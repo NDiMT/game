@@ -1284,6 +1284,15 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   each a block of ashlar with its pool of wheels), stairs at their sides, a toothed column between two of them;
   blockout `design/level7/gears/tower_open_blockout.html` → `tower_open_blockout.jpg`, painted as `tower_open.jpg`
   (`tower_open_prompt.txt`; it kept the layout, every floor's top in view).
+  **Richer and more ancient Greek** (the owner: "can we make it richer and more ancient Greek?"): the image model's edit
+  of `tower_open.jpg` alone, keeping all else, with the rule written into the prompt (nothing on or over a floor's top,
+  its pool, wheels, spokes, slabs or her, nothing before them; new things only on the faces toward the eye, the back
+  edges, the tower, the summit and the sea at the foot): Doric half-columns and an entablature of triglyphs and painted
+  metopes (zodiac, sea creatures, gear wheels) on the blocks, a crepidoma into the sea, an Ionic tholos with a zodiac
+  frieze round the tower, the gate a temple front with pediment and acroteria, statues, tripods and a brazier at the
+  back corners, fallen drums, a capital and a moored ship at the foot: `tower_open_rich.jpg`
+  (`tower_open_rich_prompt.txt`; beside the plain one in `tower_open_rich_compare.jpg`). Painted again from the
+  blockout instead (`tower_open_rich_b.jpg`), the model gave the gate an arched opening: not used.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
