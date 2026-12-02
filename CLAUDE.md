@@ -1401,6 +1401,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   (`design/level7/waters/play.html`: the stream running by the clock, the levers leaning the way they send it, the
   mill's bar turning, the siphons' bronze tubes, her amphora, Hero's pipe up the tower's face; its rules checked against
   the solver on 9,000 move strings, each solution played to the gate); `boards.jpg` a still of each.
+  **Then (2/12) "more"**: seven more put to him, each water going from floor to floor: the shaft lift (a well through
+  the tower's core with a floating platform; the water in the shaft decides at which floor it stands, the floors' spouts
+  fill it and its sluices drain it; she rides it up and down; recommended), screws on every floor (she turns an
+  Archimedes screw to lift a measure one floor up; the spouts let it fall), the well bucket (a bucket on a rope down
+  through holes in every floor, wound from a winch on any floor, carrying a measure between any two), the water clock
+  (a valve left open keeps pouring a measure at each of her moves until shut or empty: the levels change as she walks),
+  the dam (each floor's water held behind a wall she can break once: everything below floods at once, for good; the
+  order is the puzzle), the water as a key (Hero's temple doors: a basin filled weighs down a counterweight that opens
+  a door or raises a bridge on another floor; drained, it shuts), the float and the hand (Ctesibius' clock: the
+  summit's float turns a dial whose hand is the bridge to the gate: the water's level sets the angle).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
