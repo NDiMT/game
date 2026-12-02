@@ -1348,6 +1348,24 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   water clock: the sea rises a step every few swipes and falls again, floating stones ride it to the stairs, the low
   floors drown), the tower and its image (the mirror kept on 28/11: as she climbs the tower her image climbs down its
   reflection in the water, plates in the image holding bridges in the real tower).
+- **Level 7, a proposal (2/12): the cistern** (the owner: "make a demo", of the five above: the first). A tower of
+  cisterns out of the sea, each floor a basin of water at a level from empty to its brim, in measures; the water only
+  goes down. Floating slabs (cedar rafts in the preview) stand at the water's level and carry her; pillars are under
+  the water when it stands above them; the rim never; a cistern's floor is walked only when it is empty. She steps only
+  between things of one height on her floor; floors join only by stairs (a cistern's water is held by its walls: a
+  "rim of one is the floor of the next" world was tried and dropped, she would have walked through the walls). A swipe
+  into a bronze wheel pours one measure from its cistern down into the one below, if there is water above and room
+  below, and not over the stone she stands on; the Archimedes screw at the foot lifts one from the sea into the first,
+  the sluice beside it lets one out. Solver `tools/go/cistern_trial.py` (`TOWER`, laid by hand, one idea a floor:
+  the screw, the pull (pull floor 3's water down to you: you rise, and its landing comes out of the water), room below,
+  the gate on the emptied top's floor; 22 swipes, one way, 134 of 323 states dead; the water passes down the tower as
+  she climbs it, so each floor must pass a measure down before she leaves it; forget it and a stair back down lets her
+  mend it). An annealer about it (`anneal_s.py` in the scratchpad's way) gave cluttered floors that read as noise:
+  designed by hand, as the gears tower. Playable, isometric, the eye following her, at
+  https://claude.ai/artifact/UAAmy28b8jpVGsdfb7Ypgb (`design/level7/cistern/play.html`: the water rising and falling,
+  a stream down each spout as it pours, an arrow along the spout of the wheel beside her, a line saying why a wheel
+  will not turn, the levels under the picture; its rules checked against the solver on 6,000 move strings);
+  `boards.jpg` the way in six whole-tower stills with captions.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
