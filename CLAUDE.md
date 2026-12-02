@@ -1293,6 +1293,23 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   back corners, fallen drums, a capital and a moored ship at the foot: `tower_open_rich.jpg`
   (`tower_open_rich_prompt.txt`; beside the plain one in `tower_open_rich_compare.jpg`). Painted again from the
   blockout instead (`tower_open_rich_b.jpg`), the model gave the gate an arched opening: not used.
+  **The whole tower, playable** (the owner, 2/12, of the rich painting: "how will this work with our logic? I mean what
+  we do with a swipe a square", then "make me the whole tower in the preview's form"): `tools/go/gears_tower.py`, the
+  gears' rules on many floors in one grid: each floor a basin at its own height; a stair one swipe up or down between
+  its foot and its head; wheels on one floor mesh as before; `links` mesh a wheel below with one above (the toothed
+  column) and the last floor's wheel with the dial (the core); the dial `D` is a bar two places each way with no crank,
+  set only from below, the bridge from the stair's head to the gate. Floor 1 is 9 swipes and its stair. Floors 2 and 3
+  are 30: the third's exit is reached only over the linked wheel, which has no crank of its own, so how she leaves the
+  second sets it. Floor 4 and the summit are 21: she must leave the fourth with the bar along the way to the gate.
+  Found stretch by stretch by annealing (`anneal_t.py`, `layout.py`, `combine.py` in the scratchpad's way): the layout
+  fixed (floors, stairs, linked hubs, the dial), the floors' wheels, spokes, cranks and slabs searched, scored as the
+  gears' plus every link needed (without it, no way), turns on every floor, no crank pushed over and over. Joined and
+  proven: 62 swipes, one way, no way at all without either link, a random player through 0 of 400 tries. Laid out by
+  the never-hidden rule (floors higher toward the back in a zigzag, front, left, right, left; the core behind).
+  Playable, isometric, the eye following her (a button shows the whole tower), at
+  https://claude.ai/artifact/GHs3xK1qkKtrgRiRsKjJnK (`design/level7/gears/tower/play.html`, its rules checked against
+  the solver on 8,000 move strings; `boards.jpg`; the rich painting at its foot). Before it, the rich painting was
+  annotated with the route and the links (`tower_open_rich_logic.jpg`); its floor 3 has its two stairs side by side.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
