@@ -1310,6 +1310,17 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   https://claude.ai/artifact/GHs3xK1qkKtrgRiRsKjJnK (`design/level7/gears/tower/play.html`, its rules checked against
   the solver on 8,000 move strings; `boards.jpg`; the rich painting at its foot). Before it, the rich painting was
   annotated with the route and the links (`tower_open_rich_logic.jpg`); its floor 3 has its two stairs side by side.
+  **Then laid by hand, one idea a floor** (the owner, 2/12: "I like the logic but not how it's solved"; the annealed
+  tower pushed one crank twice running, walked on and on, and read as chance): floor 1, the wheel (turn it, step on, ride
+  it round twice, step off); floor 2, the pair (ride the near wheel and the far one's spoke comes round to meet you, ride
+  that one, then one last push at the stair's foot, which turns floor 3's wheel through the column); floor 3, the column
+  (a small landing, its bar with no crank, laid from floor 2; the stair down leaves from its arm); floor 4, the tower
+  (ride, don't walk across: the ride turns the dial through the core; walked across, the bar lies wrong at the summit);
+  the summit, the bar to the gate (arms one place, the dial smaller). 33 swipes, one way, no crank pushed twice running,
+  no way at all without either link; a random player through 3 of 400 tries. `TOWER` in `gears_tower.py` (the first,
+  annealed, kept only in this note); the page republished at the same address, checked on 8,000 move strings. Searching
+  about hand-laid skeletons with a score for a clean way (`anneal2.py`, `tpl*.py` in the scratchpad's way) still gave
+  floors that only walked or rode three quarters round: good floors here are designed by hand and proven.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

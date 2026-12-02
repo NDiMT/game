@@ -95,7 +95,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   // the tower (tools/go/gears_tower.py's TOWER, proven there): floors at their place in the tower's grid and their
   // height; rows as the gears' floors ('O' a wheel's hub, '+' its arms, 'c' a crank, 'D' the dial's hub, 'o' a slab,
   // '#' a column, 'S' her start, 'G' the gate); stairs [foot, the way up, head]; links [hub, hub] meshed across floors
-  const TOWER = /*TOWER*/{"floors": [{"name": "Όροφος 1", "at": [12, 12], "h": 0.0, "rows": [".....o", ".ooo.o", "o.c.co", "oo+O.o", "....cS"]}, {"name": "Όροφος 2", "at": [3, 11], "h": 1.6, "rows": ["..oc.c.o", ".oo.O.oo", "..c.+...", ".O+ooooo", ".....o.."]}, {"name": "Όροφος 3", "at": [6, 4], "h": 3.2, "rows": [".......", "oo.o.+.", ".+.o.O.", "+O.oc..", "....oo."]}, {"name": "Όροφος 4", "at": [0, 2], "h": 4.8, "rows": ["ooc+.", "o.+O+", "oo.+.", ".o.oo", ".oc.c", ".o.O+", ".o.+."]}, {"name": "Η κορυφή", "at": [-1, -6], "h": 6.4, "rows": ["..G..", ".....", ".....", "++D++", ".....", ".....", "..o.."]}], "stairs": [[[12, 14], "L", [10, 14]], [[10, 11], "U", [10, 8]], [[6, 5], "L", [4, 5]], [[1, 2], "U", [1, 0]]], "links": [[[7, 12], [7, 7]], [[3, 3], [1, -3]]], "way": "LLULULLLULLLLLLUURURDRURRRUUUURULLDLLUULLDDLDLLUUULUURRUUUUUUU"}/*END*/;
+  const TOWER = /*TOWER*/{"floors": [{"name": "floor 1", "title": "Ο τροχός", "at": [12, 12], "h": 0.0, "rows": ["......", ".c+c..", "o.O.o.", "...cS.", "......"]}, {"name": "floor 2", "title": "Το ζευγάρι", "at": [7, 11], "h": 1.6, "rows": ["..co", ".O+o", "..c.", "..co", ".O+o", "...."]}, {"name": "floor 3", "title": "Η κολόνα", "at": [7, 6], "h": 3.2, "rows": [".+..", ".O.o", ".+.o"]}, {"name": "floor 4", "title": "Ο πύργος", "at": [0, 2], "h": 4.8, "rows": [".o...", ".o+O.", "..c+.", "...o.", "...o.", "...oo"]}, {"name": "summit", "title": "Το καντράν", "at": [0, -5], "h": 6.4, "rows": [".G.", "...", "+D+", "...", ".o."]}], "stairs": [[[12, 14], "L", [10, 14]], [[10, 11], "U", [10, 8]], [[7, 7], "L", [4, 7]], [[1, 2], "U", [1, -1]]], "links": [[[8, 12], [8, 7]], [[3, 3], [1, -3]]], "way": "LULULLLDLUURRULUULLLLLUUULLUUUUUU"}/*END*/;
   const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
   const ARMS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const key = p => p[0] + ',' + p[1];
@@ -205,7 +205,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     ring: '#fdfbf6', ringIn: '#9a7a6c', pierE: '#a99aa6', bronze: '#b58248', bronzeL: '#e0b574', bronzeD: '#7a5131',
     under: 'rgba(120,88,70,0.22)', pool: '#a9b3d6', poolE: '#9aa4cc', stone: '#e4d9d6', stone1: '#b3a5ae', stone2: '#958794', course: 'rgba(100,86,104,0.32)' };
   let b, st, TW = 40, TH = 20, ZH = 20, cam = [0, 0], dpr = 1, Wd = 400, Hd = 500;
-  const SLAB = 0.22, COLH = 1.5, RIM = 1.47, PIN = 0.24, DIAL_R = 2.6, CORE_R = 3.6;
+  const SLAB = 0.22, COLH = 1.5, RIM = 1.47, PIN = 0.24, DIAL_R = 1.62, CORE_R = 3.6;
   const view = { her: [0, 0, 0, 0], layer: 0, ang: [], bump: [0, 0], flash: 0, turning: false, whole: false, camT: null };
   const scr0 = (x, y, z) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
   function scr(x, y, z) { const p = scr0(x, y, z); return [p[0] - cam[0], p[1] - cam[1]]; }
@@ -554,7 +554,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   let busy = false, pending = null, playing = false, hist = [];
   const stats = { moves: 0 };
   const msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), wholeBt = document.getElementById('whole');
-  const floorName = f => b.floors[f].rows.some(r => r.includes('D')) ? 'Η κορυφή' : 'Όροφος ' + (f + 1);
+  const floorName = f => (b.floors[f].rows.some(r => r.includes('D')) ? 'Η κορυφή' : 'Όροφος ' + (f + 1)) + (b.floors[f].title ? ' · ' + b.floors[f].title : '');
   function showStats() {
     const f = b.floorOf.get(key(st.h));
     document.getElementById('tier').innerHTML = `${floorName(f)} <span class="of">· ${b.floors.length - 1} όροφοι και η κορυφή</span>`;
