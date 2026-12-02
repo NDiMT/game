@@ -1338,6 +1338,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   the hands (marble hands hold the floors up, the tower in a carved veil, statues hung upside down in the sky; an extra
   figure painted out), 4 the clockwork sea (great gears half sunk, waterfalls into water wheels, bronze birds and fish).
   The model adds a second figure unless told "only one figure"; name every floor that must stay.
+  **Then (2/12) "can you think of other puzzles with the logic of floors and tower? not necessarily with gears"**: five
+  put to him, each living on the tower's up and down: the cistern (water flows only down: a valve on a floor drains its
+  pool into the floor below, floating slabs rise and fall with the level, an Archimedes' screw at the foot lifts one
+  measure a floor; recommended), the falling light (one shaft of sun down through holes in the floors, the goddess's
+  mirrors on each floor send it down other shafts, lighting rings that open doors below; her body casts a shadow), the
+  fallen (a tower she goes down; the sixth level's statues move behind her back and, stepping into a hole, fall to the
+  same place on the floor below and stay, so she drops them ahead onto the plates and gaps she will need), the tide (a
+  water clock: the sea rises a step every few swipes and falls again, floating stones ride it to the stairs, the low
+  floors drown), the tower and its image (the mirror kept on 28/11: as she climbs the tower her image climbs down its
+  reflection in the water, plates in the image holding bridges in the real tower).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
