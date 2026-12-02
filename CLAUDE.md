@@ -1374,6 +1374,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   wall at (4, 2), its water falling straight into the floor below at (1, 0). The same ideas re-laid (`TOWER`): 24
   swipes, one way, 22 of 89 states dead (forget the sluice and only "back" mends it); the page, its sheet and its
   check redone (the same address).
+  **Then (2/12) "I'd like something where the waters go from floor to floor, and give me some more ideas"**: six put
+  to him, each with water travelling through the tower: the cascade you steer (one stream from the summit, bronze
+  sluice gates on each floor send it left or right down other channels; where it runs it fills basins and lifts
+  slabs, where it stops they drain; a gate high up changes where it lands on every floor below; recommended), the
+  water mill (the falling stream turns wheels that turn the gears floors only while it runs: the gears' logic driven
+  by water), the cup of Pythagoras (a cistern filled to its brim empties all at once through its siphon into the one
+  below, which may fill and empty in turn: chain reactions down the tower), communicating vessels (a pipe opened
+  between two floors' cisterns brings them to one height, so water rises to a floor above from one higher still),
+  the jar (she carries one measure in an amphora, up or down the stairs: she is the only pump), Hero's fountain
+  (water sent down into a sealed vessel drives as much up out of another into the summit: the only way up).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
