@@ -66,7 +66,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <div class="wrap">
   <header>
     <h1>Η στέρνα</h1>
-    <p class="sub">Ένας πύργος από στέρνες που ανεβαίνει πίσω και ψηλά από τη θάλασσα. Το νερό πάει μόνο προς τα κάτω· ό,τι κατεβάζεις σε σηκώνει, κι η στέρνα από πάνω αδειάζει. Ένα swipe, ένα τετράγωνο.</p>
+    <p class="sub">Ένας πύργος από στέρνες, η μία πάνω από την άλλη, έξω από τη θάλασσα. Το νερό πάει μόνο προς τα κάτω· ό,τι κατεβάζεις σε σηκώνει, κι η στέρνα από πάνω αδειάζει. Ένα swipe, ένα τετράγωνο.</p>
   </header>
   <p class="tier" id="tier"></p>
   <div class="stage" id="stage">
@@ -89,9 +89,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     <p><span class="new">Οι στέρνες:</span> κάθε όροφος είναι μια στέρνα με νερό, από άδεια ως γεμάτη (τα σημάδια στον τοίχο είναι τα μέτρα της).</p>
     <p><span class="new">Οι σχεδίες:</span> επιπλέουν, στέκουν πάντα στο ύψος του νερού και σε παίρνουν μαζί τους. Γεμάτη η στέρνα, η σχεδία φτάνει το χείλος· μισή, τις κολόνες.</p>
     <p><span class="new">Οι κολόνες</span> σκεπάζονται όταν το νερό ανέβει πάνω από την κορυφή τους· <span class="new">ο πάτος</span> της στέρνας πατιέται μόνο όταν είναι άδεια.</p>
-    <p><span class="new">Ο τροχός:</span> σύρε προς έναν μπρούτζινο τροχό. Δεν κινείσαι· ένα μέτρο νερό τρέχει από τον κρουνό του, από τη στέρνα από πάνω στη στέρνα από κάτω (το βέλος δείχνει πού). Δεν γυρίζει αν η πάνω είναι άδεια, αν η κάτω είναι γεμάτη, ή αν το νερό θα σκέπαζε την πέτρα όπου στέκεσαι.</p>
+    <p><span class="new">Ο τροχός:</span> σύρε προς έναν μπρούτζινο τροχό. Δεν κινείσαι· ένα μέτρο νερό πέφτει από το λιοντάρι στον τοίχο, από τη στέρνα από πάνω στη στέρνα από κάτω (το βέλος δείχνει ποιον κρουνό ανοίγει). Δεν γυρίζει αν η πάνω είναι άδεια, αν η κάτω είναι γεμάτη, ή αν το νερό θα σκέπαζε την πέτρα όπου στέκεσαι.</p>
     <p><span class="new">Ο κοχλίας</span> του Αρχιμήδη στη βάση ανεβάζει ένα μέτρο από τη θάλασσα στην πρώτη στέρνα· <span class="new">το στόμιο</span> δίπλα του το αφήνει πίσω στη θάλασσα. Αλλιώς το νερό δεν ανεβαίνει ποτέ.</p>
-    <p><span class="new">Σκάλες:</span> ένα swipe προς τη σκάλα σε ανεβάζει στον επόμενο όροφο· ένα ανάποδα σε κατεβάζει. Οι δύο άκρες της πρέπει να είναι έξω από το νερό.</p>
+    <p><span class="new">Σκάλες:</span> όλες στο ίδιο σημείο, από την πίσω γωνία κάθε ορόφου στον επόμενο από πάνω. Ένα swipe πάνω (↗) σε ανεβάζει, ένα κάτω (↙) σε κατεβάζει. Οι δύο άκρες της πρέπει να είναι έξω από το νερό.</p>
     <p><span class="k">Σκοπός:</span> η πύλη στην κορυφή.</p>
   </div>
   <p class="hint">Ο πύργος έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση (το νερό που έτρεξε δεν ξαναγυρίζει αλλιώς). «Όλος ο πύργος» δείχνει όλο το κτίσμα.</p>
@@ -103,7 +103,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   // and brim in measures, the level they start at and their rows ('#' rim, 'r' a floating slab, '1' '2' pillars, '_' the
   // cistern's floor, '.' deep water, 'v' a wheel, 'G' the gate on a rim, 'g' on a floor); stairs [foot, the way up,
   // head]; spouts [wheel, from, to, outlet, inlet] ('sea' the sea at the foot); her start; the shortest way
-  const TOWER = /*TOWER*/{"floors":[{"name":"floor 1","title":"ο κοχλίας","at":[13,4],"base":0,"cap":2,"lv":1,"rows":["##v","#r1",".v."]},{"name":"floor 2","title":"ο κρουνός","at":[8,4],"base":3,"cap":2,"lv":1,"rows":["####","#r11","vv.."]},{"name":"floor 3","title":"χώρος από κάτω","at":[8,-1],"base":6,"cap":2,"lv":2,"rows":["__","rv","1."]},{"name":"top","title":"η πύλη","at":[2,-1],"base":9,"cap":1,"lv":1,"rows":["g_r#","..v."]}],"stairs":[[[13,5],"L",[11,5]],[[13,4],"L",[11,4]],[[8,4],"U",[8,1]],[[8,-1],"L",[5,-1]]],"spouts":[[[14,6],"sea",0,[0,1],[14,5]],[[15,4],0,"sea",[15,4],[1,0]],[[8,6],1,0,[11,6],[13,6]],[[9,6],2,1,[9,1],[10,5]],[[9,0],2,1,[9,1],[10,5]],[[4,0],3,2,[5,0],[8,0]]],"start":[15,5],"way":"LDURLDLLLDLDUUURULLDLL"}/*END*/;
+  const TOWER = /*TOWER*/{"floors":[{"name":"floor 1","title":"ο κοχλίας","at":[9,9],"base":0,"cap":2,"lv":1,"rows":["#rv..","v1...","....."]},{"name":"floor 2","title":"ο κρουνός","at":[6,6],"base":3,"cap":2,"lv":1,"rows":["#rv..","v1...",".111."]},{"name":"floor 3","title":"χώρος από κάτω","at":[3,3],"base":6,"cap":2,"lv":2,"rows":["___..",".vr..","..11."]},{"name":"top","title":"η πύλη","at":[0,0],"base":9,"cap":1,"lv":1,"rows":[".....","..v..","g_r#."]}],"stairs":[[[9,9],"U",[9,8]],[[6,6],"U",[6,5]],[[3,3],"U",[3,2]]],"spouts":[[[11,9],"sea",0,[1,0],[13,9]],[[9,10],0,"sea",[9,11],[0,1]],[[6,7],1,0,[10,8],[10,9]],[[8,6],2,1,[7,5],[7,6]],[[4,4],2,1,[7,5],[7,6]],[[2,1],3,2,[4,2],[4,3]]],"start":[10,10],"way":"URLDULLUURLDULULULLULULL"}/*END*/;
   const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
   const key = p => p[0] + ',' + p[1];
   const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
@@ -123,7 +123,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     b.stairs = T.stairs.map(([foot, d, head]) => {
       const v = DIRS[d], back = Object.keys(DIRS).find(k => DIRS[k][0] === -v[0] && DIRS[k][1] === -v[1]);
       b.up.set(key(foot) + '|' + d, head); b.down.set(key(head) + '|' + back, foot);
-      return { foot, d, head, lo: b.floorOf.get(key(foot)), hi: b.floorOf.get(key(head)) };
+      return { foot, d, head, lo: b.floorOf.get(key(foot)), hi: b.floorOf.get(key(head)), near: Math.abs(head[0] - foot[0]) + Math.abs(head[1] - foot[1]) === 1 };
     });
     b.spouts = T.spouts.map(([w, a, c, out, inl]) => { b.spout.set(key(w), [a, c]); return { w, a, c, out, inl }; });
     return b;
@@ -310,6 +310,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       if (pouring) { const s0 = scr(o[0] + v[0] * 0.15, o[1] + v[1] * 0.15, z), s1 = scr(o[0] + v[0] * 0.45, o[1] + v[1] * 0.45, SEA); stream(s0, s1, t); }
       return;
     }
+    if (Math.abs(s.out[0] - s.inl[0]) + Math.abs(s.out[1] - s.inl[1]) === 1) {
+      const o = edgeMid(s.out, s.inl), v = [s.inl[0] - s.out[0], s.inl[1] - s.out[1]], z = zf(s.a) + 0.2;
+      lionHead(o, z);
+      if (pouring) { const s0 = scr(o[0] + v[0] * 0.08, o[1] + v[1] * 0.08, z - 0.05), s1 = scr(o[0] + v[0] * 0.3, o[1] + v[1] * 0.3, zw(s.c)); stream(s0, s1, t); }
+      return;
+    }
     const a = edgeMid(s.out, s.inl), c = edgeMid(s.inl, s.out), za = zf(s.a) + 0.16, zc = zr(s.c) + 0.08;
     const L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, pr = [-(c[1] - a[1]) / L * 0.17, (c[0] - a[0]) / L * 0.17];
     poly([scr(a[0] + pr[0], a[1] + pr[1], za), scr(c[0] + pr[0], c[1] + pr[1], zc), scr(c[0] + pr[0], c[1] + pr[1], zc - 0.12), scr(a[0] + pr[0], a[1] + pr[1], za - 0.12)]);
@@ -336,6 +342,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       let P0, P1;
       if (s.a === 'sea') { const v = s.out || [1, 0], top = [s.inl[0] + 0.5, s.inl[1] + 0.5]; P0 = scr(top[0] + v[0] * 1.2, top[1] + v[1] * 1.2, zr(s.c) - 0.6); P1 = scr(top[0], top[1], zr(s.c) + 0.3); }
       else if (s.c === 'sea') { const v = s.inl || [1, 0], o = [s.out[0] + 0.5 + v[0] * 0.5, s.out[1] + 0.5 + v[1] * 0.5]; P0 = scr(o[0], o[1], zf(s.a) + 0.5); P1 = scr(o[0] + v[0] * 0.7, o[1] + v[1] * 0.7, SEA + 0.2); }
+      else if (Math.abs(s.out[0] - s.inl[0]) + Math.abs(s.out[1] - s.inl[1]) === 1) { const o = edgeMid(s.out, s.inl), v = [s.inl[0] - s.out[0], s.inl[1] - s.out[1]]; P0 = scr(o[0] + v[0] * 0.15, o[1] + v[1] * 0.15, zf(s.a) + 0.55); P1 = scr(o[0] + v[0] * 0.35, o[1] + v[1] * 0.35, zr(s.c) + 0.15); }
       else { const a = edgeMid(s.out, s.inl), c = edgeMid(s.inl, s.out); P0 = scr(a[0], a[1], zf(s.a) + 0.45); P1 = scr(c[0], c[1], zr(s.c) + 0.35); }
       ctx.save(); ctx.strokeStyle = 'rgba(212,138,104,0.95)'; ctx.lineWidth = Math.max(2.5, TW * 0.05); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.lineTo(P1[0], P1[1]); ctx.stroke();
@@ -380,6 +387,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         if (ch === 'v') things.push({ d: d + 0.3, o: 3, f: () => wheelAt(p, f) });
         if (ch === 'S') things.push({ d: d + 0.04, o: 1, f: () => { ctx.strokeStyle = 'rgba(154,122,108,0.7)'; ctx.lineWidth = Math.max(1.5, TH * 0.06); poly([scr(p[0] + 0.18, p[1] + 0.18, z1), scr(p[0] + 0.82, p[1] + 0.18, z1), scr(p[0] + 0.82, p[1] + 0.82, z1), scr(p[0] + 0.18, p[1] + 0.82, z1)]); ctx.stroke(); } });
       } else things.push({ d, o: 0, f: () => cellAt(p, ch, f) });
+      b.stairs.forEach((s, si) => { if (s.near && eq(s.foot, p)) things.push({ d: d + 0.02, o: 0.5, f: () => { stairSteps(s, si); if (!'#SGv'.includes(ch) && view.lv[f] > 0.002) waterAt(p[0], p[1], f, zw(f)); } }); });
       things.push({ d: d + 0.05, o: 1, f: () => wayAt(p) });
       if (ch === 'G' || ch === 'g') {
         const alongX = [[1, 0], [-1, 0]].some(v => b.floorOf.get(key(add(p, v))) === f && !'.v'.includes(b.kind.get(key(add(p, v)))));
@@ -390,6 +398,20 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
     boxR(x1, y0 - t, x1 + t, y1 + t, SEA, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');      // the walls before the water
     boxR(x0 - t, y1, x1, y1 + t, SEA, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+  }
+  // a stair between neighbours: steps over the back half of its foot, up to the top of the wall it climbs over
+  const stairTop = s => Math.max(fixedH(s.foot), fixedH(s.head), b.base[s.hi] + b.cap[s.hi]) * LU;
+  function stairSteps(s, si) {
+    const v = DIRS[s.d], z0 = fixedH(s.foot) * LU, z1 = stairTop(s), n = Math.max(3, Math.round((z1 - z0) / 0.17));
+    const cx = s.foot[0] + 0.5, cy = s.foot[1] + 0.5, pr = [-v[1], v[0]];
+    for (let k = n - 1; k >= 0; k--) {
+      const u0 = 0.5 * k / n, u1 = 0.5 * (k + 1) / n, zt = z0 + (z1 - z0) * (k + 1) / n;
+      const P = (u, w) => [cx + v[0] * u + pr[0] * w, cy + v[1] * u + pr[1] * w];
+      const pts = [P(u0, -0.38), P(u1 + (k === n - 1 ? 0.02 : 0), -0.38), P(u1 + (k === n - 1 ? 0.02 : 0), 0.38), P(u0, 0.38)];
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      boxR(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), z0, zt, COL.top, COL.stone1, COL.stone2, '#8c7d8a');
+    }
+    if (view.layer === 's' + si) herNow();
   }
   // a stair: steps of ashlar over the gap, from the foot's height up to the head's
   function stairLayer(s, si) {
@@ -409,8 +431,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     order.forEach((f, oi) => {
       const nxt = order[oi + 1];
       out.push(() => floorLayer(f));
-      b.spouts.forEach(s => { if (s.a === f && s.c !== 'sea') out.push(() => spoutLayer(s)); });
-      b.stairs.forEach((s, si) => { if (Math.max(b.base[s.lo], b.base[s.hi]) === b.base[f] && s.lo !== s.hi) out.push(() => stairLayer(s, si)); });
+      b.spouts.forEach(s => { if (s.c === f && s.a !== 'sea') out.push(() => spoutLayer(s)); });
+      b.stairs.forEach((s, si) => { if (!s.near && Math.max(b.base[s.lo], b.base[s.hi]) === b.base[f] && s.lo !== s.hi) out.push(() => stairLayer(s, si)); });
       if (nxt === undefined) b.spouts.forEach(s => { if (s.a === 'sea' || s.c === 'sea') out.push(() => spoutLayer(s)); });
     });
     return out;
@@ -549,9 +571,17 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     }
     if (r.kind === 'stair' || (r.kind === 'win' && b.floorOf.get(key(r.h)) !== b.floorOf.get(key(h)))) {      // up or down the flight
       const si = b.stairs.findIndex(s => (eq(s.foot, h) && eq(s.head, r.h)) || (eq(s.head, h) && eq(s.foot, r.h)));
-      const z0 = view.her[2], z1 = herAt(r.h, st.lv)[2];
+      const z0 = view.her[2], z1 = herAt(r.h, st.lv)[2], S = b.stairs[si];
       view.layer = 's' + si;
-      await tween(560, t => { view.her = [h[0] + 0.5 + (r.h[0] - h[0]) * t, h[1] + 0.5 + (r.h[1] - h[1]) * t, z0 + (z1 - z0) * t, 0]; });
+      if (S.near) {      // the foot's floor is drawn after the head's: she stays in the foot's layer till the step down
+        const zt = stairTop(S), up = eq(S.foot, h), e = [S.foot[0] + 0.5 + DIRS[S.d][0] * 0.5, S.foot[1] + 0.5 + DIRS[S.d][1] * 0.5];
+        const a = [h[0] + 0.5, h[1] + 0.5], c = [r.h[0] + 0.5, r.h[1] + 0.5];
+        await tween(620, t => {
+          const k = up ? 0.62 : 0.38, w = t < k ? t / k : (t - k) / (1 - k), from = t < k ? a : e, to = t < k ? e : c;
+          const za = t < k ? z0 : zt, zb = t < k ? zt : z1;
+          view.her = [from[0] + (to[0] - from[0]) * w, from[1] + (to[1] - from[1]) * w, za + (zb - za) * Math.sin(w * Math.PI / 2) ** (zb > za ? 1 : 2), 0];
+        });
+      } else await tween(560, t => { view.her = [h[0] + 0.5 + (r.h[0] - h[0]) * t, h[1] + 0.5 + (r.h[1] - h[1]) * t, z0 + (z1 - z0) * t, 0]; });
     } else {
       const z = view.her[2];
       await tween(220, t => { view.her = [h[0] + 0.5 + (r.h[0] - h[0]) * t, h[1] + 0.5 + (r.h[1] - h[1]) * t, z, Math.max(depth(h), depth(r.h)) + 0.08]; });

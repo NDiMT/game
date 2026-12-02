@@ -1366,6 +1366,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   a stream down each spout as it pours, an arrow along the spout of the wheel beside her, a line saying why a wheel
   will not turn, the levels under the picture; its rules checked against the solver on 6,000 move strings);
   `boards.jpg` the way in six whole-tower stills with captions.
+  **Then stood up as a tower** (the owner, of the first, a zigzag of floors with stairs across the gaps between them,
+  two of them side by side: "the stairs confuse as they are, and I'd like it all more vertical, in a tower's logic"):
+  floors of 5 x 3 stacked straight up the picture, each 3 places back along the eye's line (so each one's top shows
+  above the last, and nothing above hides her); every stair is the same, a short flight from a floor's back corner
+  (0, 0) over the wall to the next one's landing (3, 2), up (↗); every spout a lion's head in the upper floor's front
+  wall at (4, 2), its water falling straight into the floor below at (1, 0). The same ideas re-laid (`TOWER`): 24
+  swipes, one way, 22 of 89 states dead (forget the sluice and only "back" mends it); the page, its sheet and its
+  check redone (the same address).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

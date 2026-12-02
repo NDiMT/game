@@ -168,26 +168,29 @@ def show(b, r, out=print):
     out('  %s: %s' % (b.floors[f][0], ' '.join(line)))
 
 
-TOWER = dict(      # laid by hand, one idea a floor; the water goes down the tower as she goes up it:
-    # floor 1, the screw: lift the sea into the cistern, the slab rises to the rim; then let a measure back out by the
-    #   sluice (the floors above will need the room);
-    # floor 2, the pull: pull floor 3's water down to you: your slab rises to the rim, and floor 3's landing comes out
-    #   of the water; then pass a measure of your own down to floor 1, which has room for it now;
-    # floor 3, room below: let its water down to floor 2 and walk its floor to the stair (floor 2 must have room);
+TOWER = dict(      # the tower stood up (the owner, of the first: "the stairs confuse as they are, and I'd like it all more
+    # vertical, in a tower's logic"): floors of 5 x 3 stacked straight up the picture, each 3 places back along the eye's
+    # line; every stair climbs from a floor's back corner (0, 0) to the next one's landing (3, 2), the same way (up, the
+    # screen's upper right); every spout falls out of a floor's front wall at (4, 2) into the one below at (1, 0).
+    # Laid by hand, one idea a floor; the water goes down the tower as she goes up it:
+    # floor 1, the screw: lift the sea into the cistern, the slab rises to the stair; let a measure back out by the
+    #   sluice beside it (the floor above will need the room);
+    # floor 2, the pull: cross on the pillars, pull floor 3's water down to you: your slab rises to the stair, and floor
+    #   3's landing comes out of the water; pass a measure down to floor 1 before you climb;
+    # floor 3, room below: let its water down to floor 2 and walk its floor to the stair;
     # the top: let its water down to floor 3 and walk its floor to the gate.
-    # 22 swipes, one way. Forget the sluice or the pass on floor 2 and a wheel above will not turn; the stair back down
-    # beside the landing (floor 2's back rim to floor 1's) lets her go down and mend it.
+    # 24 swipes, one way. (The first, laid out in a zigzag of floors with stairs between them, is in CLAUDE.md's notes.)
     floors=[
-        ('floor 1', (13, 4), 0, 2, 1, ['##v', '#r1', '.v.']),
-        ('floor 2', (8, 4), 3, 2, 1, ['####', '#r11', 'vv..']),
-        ('floor 3', (8, -1), 6, 2, 2, ['__', 'rv', '1.']),
-        ('top', (2, -1), 9, 1, 1, ['g_r#', '..v.']),
+        ('floor 1', (9, 9), 0, 2, 1, ['#rv..', 'v1...', '.....']),
+        ('floor 2', (6, 6), 3, 2, 1, ['#rv..', 'v1...', '.111.']),
+        ('floor 3', (3, 3), 6, 2, 2, ['___..', '.vr..', '..11.']),
+        ('top', (0, 0), 9, 1, 1, ['.....', '..v..', 'g_r#.']),
     ],
-    stairs=[((13, 5), 'L', (11, 5)), ((13, 4), 'L', (11, 4)), ((8, 4), 'U', (8, 1)), ((8, -1), 'L', (5, -1))],
-    spouts=[((14, 6), 'sea', 0, (0, 1), (14, 5)), ((15, 4), 0, 'sea', (15, 4), (1, 0)),      # the screw, the sluice
-            ((8, 6), 1, 0, (11, 6), (13, 6)), ((9, 6), 2, 1, (9, 1), (10, 5)), ((9, 0), 2, 1, (9, 1), (10, 5)),
-            ((4, 0), 3, 2, (5, 0), (8, 0))],
-    start=(15, 5),
+    stairs=[((9, 9), 'U', (9, 8)), ((6, 6), 'U', (6, 5)), ((3, 3), 'U', (3, 2))],
+    spouts=[((11, 9), 'sea', 0, (1, 0), (13, 9)), ((9, 10), 0, 'sea', (9, 11), (0, 1)),      # the screw, the sluice
+            ((6, 7), 1, 0, (10, 8), (10, 9)), ((8, 6), 2, 1, (7, 5), (7, 6)), ((4, 4), 2, 1, (7, 5), (7, 6)),
+            ((2, 1), 3, 2, (4, 2), (4, 3))],
+    start=(10, 10),
 )
 
 if __name__ == '__main__':
