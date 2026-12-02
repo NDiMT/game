@@ -1384,6 +1384,23 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   between two floors' cisterns brings them to one height, so water rises to a floor above from one higher still),
   the jar (she carries one measure in an amphora, up or down the stairs: she is the only pump), Hero's fountain
   (water sent down into a sealed vessel drives as much up out of another into the summit: the only way up).
+- **Level 7, a proposal (2/12): the waters, six demos** (the owner, of the six above: "a demo for all"): one engine,
+  `tools/go/waters_trial.py` (the cistern's rules, many basins a floor (`bas` rows), devices worked by a swipe: `spout`,
+  `lever` (the stream's gates), `pipe` (communicating vessels: a measure at a time from the higher surface while the
+  two stand two or more apart), `jar` (her amphora, one measure), `hero` (a measure from a into b drives one from c into
+  s); the cascade's `flow` (a spring, each basin running on into another, by a gate into one of two, or into the sea;
+  the stream's basins full, the rest empty); `wheels` (a mill's bar at the rim's height turning a quarter after each
+  swipe while its basin is full, carrying her); `siphon` (a basin at its brim empties at once into the one below, the
+  overflow to the sea, in chains)), and six small towers stacked as the cistern's, each laid by hand and proven one way
+  (`TOWERS`): the cascade 21 swipes (each floor's lever, then at the top the stream sent out of the tower dries every
+  floor below), the mill 14 (ride the turning bar across), the cup of Pythagoras 15 (fill floor 1 and it empties under
+  her; fill floor 2 and it empties into floor 1, which empties in turn), communicating vessels 8 (the full basin and the
+  empty one meet at half, level with the pillar), the jar 9 (two trips: down again for the second measure), Hero's
+  fountain 12 (floor 2 sinks as the summit rises). They are demos of each way, not yet a great structure; the chosen one
+  is to be made one. Playable, isometric, six tabs, at https://claude.ai/artifact/AFAGsNPqzp8xywjNDG4z5U
+  (`design/level7/waters/play.html`: the stream running by the clock, the levers leaning the way they send it, the
+  mill's bar turning, the siphons' bronze tubes, her amphora, Hero's pipe up the tower's face; its rules checked against
+  the solver on 9,000 move strings, each solution played to the gate); `boards.jpg` a still of each.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

@@ -1,0 +1,820 @@
+<title>Τα νερά του πύργου</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Six small towers, each a way the water goes from floor to floor, played a place a swipe in the game's eye; the
+   game's plum and cream round them, as the other previews. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --bronze: #d9a865;
+  --water: #9fb4e6;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { padding: 7px 11px; font-size: 13.5px; }
+.tier { font-family: var(--display); font-size: 21px; font-weight: 600; margin: 0; }
+.tier .of { color: var(--muted); font-size: 16px; font-weight: 500; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.9); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(42, 32, 48, 0.88); border: 1px solid var(--line);
+  border-radius: 10px; padding: 7px 12px; font-size: 13.5px; color: var(--fg); pointer-events: none; max-width: 90%; text-align: center; }
+.toast[hidden] { display: none; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stats b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .new { color: var(--bronze); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Τα νερά του πύργου</h1>
+    <p class="sub">Έξι μικροί πύργοι, ένας για κάθε τρόπο που το νερό πάει από όροφο σε όροφο. Διάλεξε έναν· ένα swipe, ένα τετράγωνο.</p>
+  </header>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <p class="tier" id="tier"></p>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="700" aria-label="Ο πύργος: σύρε διαγώνια για να περπατήσεις, προς έναν μηχανισμό για να τον δουλέψεις, προς μια σκάλα για να ανέβεις"></canvas>
+    <div class="msg" id="msg" hidden></div>
+    <div class="toast" id="toast" hidden></div>
+  </div>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="whole" type="button" aria-pressed="false">Όλος ο πύργος</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules" id="rules"></div>
+  <p class="hint">Κάθε πύργος έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση.</p>
+</div>
+
+<script>
+(() => {
+  // the towers (tools/go/waters_trial.py's TOWERS, proven there), each with its way
+  const TOWERS = /*TOWERS*/{"cascade":{"floors":[{"name":"floor 1","base":0,"cap":1,"rows":["#r#r.","..vr.","...#."],"bas":["aa bb","aa bb","aa bb"],"basin":"a","at":[6,6]},{"name":"floor 2","base":3,"cap":1,"rows":["#r...",".rvr.",".r##."],"bas":["cc dd","cc dd","cc dd"],"basin":"c","at":[3,3]},{"name":"top","base":6,"cap":1,"rows":[".....","..v#.","g_r#."],"bas":["wweee","ff  e","fff e"],"basin":"e","at":[0,0]}],"stairs":[[[6,6],"U",[6,5]],[[3,3],"U",[3,2]]],"devices":[[[8,7],"lever",2],[[5,4],"lever",1],[[2,1],"lever",0]],"start":[9,8],"basins":{"a":{"floor":0},"b":{"floor":0},"c":{"floor":1},"d":{"floor":1},"e":{"floor":2},"f":{"floor":2},"w":{"floor":2,"lv":1}},"flow":{"source":"w","out":{"w":["gate",0,"f","e"],"f":"sea","e":["gate",1,"c","d"],"c":"sea","d":["gate",2,"a","b"],"a":"sea","b":"sea"}},"switches":[1,1,1],"way":"UULDLLULULUULUULDLULL"},"mill":{"floors":[{"name":"floor 1","base":0,"cap":1,"rows":["##+..","#+O+#","..+.v"],"bas":["  mmm"," mmm "," mmm "],"basin":"m","at":[3,3]},{"name":"top","base":4,"cap":1,"rows":[".....","..v#.","g_r#."],"bas":["wweee","ff  e","fff e"],"basin":"e","at":[0,0]}],"stairs":[[[3,3],"U",[3,2]]],"devices":[[[7,5],"lever",1],[[2,1],"lever",0]],"start":[7,4],"basins":{"m":{"floor":0},"e":{"floor":1},"f":{"floor":1},"w":{"floor":1,"lv":1}},"flow":{"source":"w","out":{"w":["gate",0,"f","e"],"f":"sea","e":["gate",1,"sea","m"],"m":"sea"}},"switches":[1,0],"wheels":[{"hub":[5,4],"arms":[[0,1],[0,-1]],"basin":"m"}],"way":"DLULLLUULDLULL"},"siphon":{"floors":[{"name":"floor 1","base":0,"cap":2,"rows":["_rv..",".1...","....."],"basin":"a","at":[6,6]},{"name":"floor 2","base":3,"cap":3,"rows":["___..",".vr..","..11."],"basin":"b","at":[3,3]},{"name":"top","base":7,"cap":2,"rows":[".....",".....","g___."],"basin":"c","at":[0,0]}],"stairs":[[[6,6],"U",[6,5]],[[3,3],"U",[3,2]]],"devices":[[[8,6],"spout","b","a"],[[4,4],"spout","c","b"]],"start":[7,7],"basins":{"a":{"floor":0,"lv":1},"b":{"floor":1,"lv":2},"c":{"floor":2,"lv":2}},"siphon":{"a":"sea","b":"a"},"way":"URLULULLULLULLL"},"vessels":{"floors":[{"name":"floor 1","base":0,"cap":2,"rows":["#rv..",".rr1v","....."],"bas":["aabbb","aabbb","aabbb"],"basin":"a","at":[3,3]},{"name":"top","base":3,"cap":2,"rows":[".....",".....","..G#."],"basin":"c","at":[0,0]}],"stairs":[[[3,3],"U",[3,2]]],"devices":[[[5,3],"spout","c","a"],[[7,4],"pipe","a","b"]],"start":[6,4],"basins":{"a":{"floor":0,"lv":2},"b":{"floor":0,"lv":0},"c":{"floor":1,"lv":2}},"way":"RLLURLUL"},"jar":{"floors":[{"name":"floor 1","base":0,"cap":2,"rows":["#....","v....","....."],"basin":"a","at":[3,3]},{"name":"top","base":3,"cap":2,"rows":[".....","...v.",".Gr#."],"basin":"c","at":[0,0]}],"stairs":[[[3,3],"U",[3,2]]],"devices":[[[3,4],"jar","a"],[[3,1],"jar","c"]],"start":[3,3],"basins":{"a":{"floor":0,"lv":2},"c":{"floor":1,"lv":0}},"jar":true,"way":"DUUDDUULL"},"hero":{"floors":[{"name":"floor 1","base":0,"cap":2,"rows":["#....","#....","....."],"bas":[" vvv "," vvv ","kkkk "],"basin":"k","at":[6,6]},{"name":"floor 2","base":3,"cap":2,"rows":["1r...",".1v..",".1r#."],"basin":"x","at":[3,3]},{"name":"top","base":6,"cap":2,"rows":[".....","..v..",".Gr1."],"basin":"s","at":[0,0]}],"stairs":[[[6,6],"U",[6,5]],[[3,3],"U",[3,2]]],"devices":[[[5,4],"hero","x","v","k","s"],[[2,1],"hero","x","v","k","s"]],"start":[6,7],"basins":{"k":{"floor":0,"lv":2},"v":{"floor":0,"lv":0},"x":{"floor":1,"lv":2},"s":{"floor":2,"lv":0}},"way":"UULULUULULUL"}}/*END*/;
+  const ORDER = ['cascade', 'mill', 'siphon', 'vessels', 'jar', 'hero'];
+  const TEXT = {
+    cascade: { tab: '1 Καταρράκτης', title: 'Ο καταρράκτης που στρίβεις', rules: [
+      ['new', 'Το ρυάκι:', 'μια πηγή στην κορυφή. Όσες λεκάνες περνά το νερό είναι γεμάτες· όσες δεν περνά, άδειες.'],
+      ['new', 'Οι μοχλοί:', 'σύρε προς έναν μοχλό: το θυρόφραγμα του ορόφου στέλνει το ρυάκι στην άλλη λεκάνη. Η αριστερή το χύνει στη θάλασσα· η δεξιά το ρίχνει στον όροφο από κάτω.'],
+      ['new', 'Από πάνω προς τα κάτω:', 'ένα θυρόφραγμα ψηλά αλλάζει το νερό σε όλους τους ορόφους από κάτω του.']] },
+    mill: { tab: '2 Νερόμυλος', title: 'Ο νερόμυλος', rules: [
+      ['new', 'Ο μύλος:', 'όσο το ρυάκι περνά από τη λεκάνη του, η ράβδος του γυρίζει ένα τέταρτο μετά από κάθε κίνησή σου, και σε παίρνει μαζί αν στέκεσαι πάνω της.'],
+      ['new', 'Οι μοχλοί:', 'στέλνουν το ρυάκι στον μύλο ή αλλού· χωρίς νερό ο μύλος στέκει.']] },
+    siphon: { tab: '3 Κούπα Πυθαγόρα', title: 'Η κούπα του Πυθαγόρα', rules: [
+      ['new', 'Ο σίφωνας:', 'μια στέρνα με σίφωνα, όταν γεμίσει ως το χείλος, αδειάζει μονομιάς στην από κάτω (ό,τι δεν χωράει πάει στη θάλασσα). Αν γεμίσει κι εκείνη, αδειάζει κι αυτή.'],
+      ['new', 'Ο τροχός:', 'ένα μέτρο νερό πέφτει από τη στέρνα από πάνω στην από κάτω.']] },
+    vessels: { tab: '4 Συγκοινωνούντα', title: 'Τα συγκοινωνούντα δοχεία', rules: [
+      ['new', 'Ο σωλήνας:', 'ανοίγεις τον σωλήνα ανάμεσα σε δύο λεκάνες και το νερό τους βρίσκει ένα ύψος: η γεμάτη και η άδεια συναντιούνται στη μέση.'],
+      ['new', 'Ο τροχός:', 'ένα μέτρο νερό πέφτει από τη στέρνα από πάνω στην από κάτω.']] },
+    jar: { tab: '5 Στάμνα', title: 'Η στάμνα', rules: [
+      ['new', 'Η στάμνα:', 'σύρε προς μια κρήνη: γεμίζεις τη στάμνα με ένα μέτρο από τη στέρνα του ορόφου, ή αδειάζεις το μέτρο της μέσα. Τη κουβαλάς πάνω-κάτω στις σκάλες· είσαι η μόνη αντλία.']] },
+    hero: { tab: '6 Κρήνη του Ήρωνα', title: 'Η κρήνη του Ήρωνα', rules: [
+      ['new', 'Η κρήνη:', 'σύρε προς τον τροχό της: ένα μέτρο νερό πέφτει από τον 2ο όροφο στο κλειστό δοχείο κάτω, και ο αέρας που διώχνει σπρώχνει ένα μέτρο από το άλλο δοχείο πάνω από τον σωλήνα, στην κορυφή. Ο μόνος δρόμος του νερού προς τα πάνω.']] },
+  };
+  const COMMON = [
+    ['k', 'Κίνηση:', 'σύρε διαγώνια (ή τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα swipe, ένα τετράγωνο, μόνο σε ό,τι στέκει στο ίδιο ύψος.'],
+    ['new', 'Οι σχεδίες', 'στέκουν στο ύψος του νερού της λεκάνης τους και σε παίρνουν μαζί· οι κολόνες σκεπάζονται όταν το νερό τις ξεπεράσει· ο πάτος πατιέται μόνο άδειος.'],
+    ['new', 'Σκάλες:', 'όλες στο ίδιο σημείο, από την πίσω γωνία κάθε ορόφου στον επόμενο (↗ ανεβαίνεις, ↙ κατεβαίνεις).'],
+    ['k', 'Σκοπός:', 'η πύλη στην κορυφή.']];
+  const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+  const ARMS4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+  const isDigit = c => c >= '1' && c <= '9';
+  const mod4 = k => ((k % 4) + 4) % 4;
+  const cw = (v, k) => { k = mod4(k); for (let i = 0; i < k; i++) v = [-v[1], v[0]]; return v; };
+
+  // ---- the rules, as the solver has them ----
+  function parse(T) {
+    const b = { T, kind: new Map(), floorOf: new Map(), basinOf: new Map(), G: null, S: T.start, floors: T.floors };
+    b.bids = Object.keys(T.basins); b.bix = {}; b.bids.forEach((id, i) => { b.bix[id] = i; });
+    b.bfloor = b.bids.map(id => T.basins[id].floor); b.lv0 = b.bids.map(id => T.basins[id].lv || 0);
+    b.base = T.floors.map(f => f.base); b.cap = T.floors.map(f => f.cap);
+    b.cells = b.bids.map(() => []);
+    T.floors.forEach((f, fi) => f.rows.forEach((r, y) => [...r].forEach((c, x) => {
+      const q = [f.at[0] + x, f.at[1] + y], k = key(q); b.kind.set(k, c); b.floorOf.set(k, fi);
+      if (c === 'G' || c === 'g') b.G = q;
+      if ('r_g.123+O'.includes(c)) { const bc = f.bas ? f.bas[y][x] : f.basin; if (bc !== ' ') { b.basinOf.set(k, b.bix[bc]); b.cells[b.bix[bc]].push(q); } }
+    })));
+    b.up = new Map(); b.down = new Map();
+    b.stairs = (T.stairs || []).map(([foot, d, head]) => {
+      const v = DIRS[d], back = Object.keys(DIRS).find(k => DIRS[k][0] === -v[0] && DIRS[k][1] === -v[1]);
+      b.up.set(key(foot) + '|' + d, head); b.down.set(key(head) + '|' + back, foot);
+      return { foot, d, head, lo: b.floorOf.get(key(foot)), hi: b.floorOf.get(key(head)), near: Math.abs(head[0] - foot[0]) + Math.abs(head[1] - foot[1]) === 1 };
+    });
+    const ix = a => (typeof a === 'string' && a in b.bix) ? b.bix[a] : a;
+    b.dev = new Map(); b.devs = [];
+    for (const dv of T.devices || []) { const d = [dv[1], ...dv.slice(2).map(ix)]; b.dev.set(key(dv[0]), d); b.devs.push({ at: dv[0], d }); }
+    b.flow = null;
+    if (T.flow) {
+      const out = new Map();
+      for (const [bb, t] of Object.entries(T.flow.out)) out.set(b.bix[bb], Array.isArray(t) ? ['gate', t[1], ix(t[2]), ix(t[3])] : ix(t));
+      b.flow = { src: b.bix[T.flow.source], out };
+    }
+    b.sw0 = (T.switches || []).slice();
+    b.siphon = Object.entries(T.siphon || {}).map(([a, t]) => [b.bix[a], ix(t)]);
+    b.wheels = (T.wheels || []).map(w => ({ hub: w.hub, arms: w.arms, basin: b.bix[w.basin] }));
+    b.wheelAt = new Map();
+    b.wheels.forEach((w, i) => { for (const d of ARMS4) b.wheelAt.set(key(add(w.hub, d)), [i, d]); });
+    b.jarOn = !!T.jar;
+    return b;
+  }
+  const capb = (b, x) => b.cap[b.bfloor[x]];
+  function height(b, q, st) {
+    const k = key(q), c = b.kind.get(k); if (c === undefined) return null;
+    const f = b.floorOf.get(k), B = b.base[f];
+    if (c === '#' || c === 'S' || c === 'G' || c === 'O') return B + b.cap[f];
+    if (c === '+') {
+      const [i, d] = b.wheelAt.get(k), w = b.wheels[i], r = cw(d, -st.rot[i]);
+      return w.arms.some(a => a[0] === r[0] && a[1] === r[1]) ? B + b.cap[f] : null;
+    }
+    if (!b.basinOf.has(k)) return null;
+    const L = st.lv[b.basinOf.get(k)];
+    if (c === 'r') return B + L;
+    if (isDigit(c)) return L <= +c ? B + +c : null;
+    if (c === '_' || c === 'g') return L === 0 ? B : null;
+    return null;
+  }
+  function streamPath(b, sw) {      // the stream's basins, in order, and where it ends
+    if (!b.flow) return { on: [], end: null };
+    const on = []; let x = b.flow.src;
+    while (x !== 'sea' && x !== undefined && !on.includes(x)) {
+      on.push(x); const t = b.flow.out.has(x) ? b.flow.out.get(x) : 'sea';
+      x = Array.isArray(t) ? (sw[t[1]] === 0 ? t[2] : t[3]) : t;
+    }
+    return { on, end: x };
+  }
+  function flowed(b, lv, sw) {
+    if (!b.flow) return lv;
+    const nl = lv.slice(), on = streamPath(b, sw).on, all = new Set([b.flow.src]);
+    for (const [x, t] of b.flow.out) { all.add(x); if (Array.isArray(t)) { if (typeof t[2] === 'number') all.add(t[2]); if (typeof t[3] === 'number') all.add(t[3]); } else if (typeof t === 'number') all.add(t); }
+    for (const x of all) nl[x] = on.includes(x) ? capb(b, x) : 0;
+    return nl;
+  }
+  function siphons(b, lv) {
+    lv = lv.slice(); let n = 0;
+    while (true) {
+      const hit = b.siphon.filter(([a]) => lv[a] >= capb(b, a));
+      if (!hit.length || n > 20) return lv;
+      for (const [a, t] of hit) { const amt = lv[a]; lv[a] = 0; if (t !== 'sea') lv[t] = Math.min(capb(b, t), lv[t] + amt); }
+      n++;
+    }
+  }
+  function startState(b) { return { h: b.S, lv: flowed(b, b.lv0.slice(), b.sw0), sw: b.sw0.slice(), jar: 0, rot: b.wheels.map(() => 0) }; }
+  function turnMills(b, st) {
+    if (!b.wheels.length) return st;
+    let h = st.h; const rot = st.rot.slice();
+    b.wheels.forEach((w, i) => {
+      if (st.lv[w.basin] >= capb(b, w.basin)) {
+        rot[i] = mod4(rot[i] + 1);
+        const at = b.wheelAt.get(key(h));
+        if (at && at[0] === i) h = add(w.hub, cw(at[1], 1));
+      }
+    });
+    return { ...st, h, rot };
+  }
+  function act(b, st, d) {      // a device worked: { lv, sw, jar } or { why }
+    const kind = d[0]; let nl = st.lv.slice(), nsw = st.sw, nj = st.jar;
+    const room = x => x === 'sea' || nl[x] < capb(b, x), has = x => x === 'sea' || nl[x] > 0;
+    if (kind === 'spout') {
+      const [a, c] = [d[1], d[2]];
+      if (!has(a)) return { why: 'empty' }; if (!room(c)) return { why: 'full' };
+      if (a !== 'sea') nl[a]--; if (c !== 'sea') nl[c]++;
+    } else if (kind === 'lever') {
+      nsw = st.sw.map((x, i) => i === d[1] ? x ^ 1 : x);
+    } else if (kind === 'pipe') {
+      const [a, c] = [d[1], d[2]]; let moved = 0;
+      while (true) {
+        const sa = b.base[b.bfloor[a]] + nl[a], sc = b.base[b.bfloor[c]] + nl[c], hi = sa >= sc ? a : c, lo = hi === a ? c : a;
+        if (Math.abs(sa - sc) >= 2 && nl[hi] > 0 && nl[lo] < capb(b, lo)) { nl[hi]--; nl[lo]++; moved++; } else break;
+      }
+      if (!moved) return { why: 'still' };
+    } else if (kind === 'jar') {
+      const a = d[1];
+      if (st.jar === 0) { if (nl[a] === 0) return { why: 'empty' }; nl[a]--; nj = 1; }
+      else { if (nl[a] >= capb(b, a)) return { why: 'full' }; nl[a]++; nj = 0; }
+    } else if (kind === 'hero') {
+      const [a, c2, c, s2] = d.slice(1, 5);
+      if (!has(a) || !has(c)) return { why: 'empty' }; if (!room(c2) || !room(s2)) return { why: 'full' };
+      for (const [x, dd] of [[a, -1], [c2, 1], [c, -1], [s2, 1]]) if (x !== 'sea') nl[x] += dd;
+    }
+    nl = siphons(b, nl); nl = flowed(b, nl, nsw);
+    return { lv: nl, sw: nsw, jar: nj };
+  }
+  // one swipe: { kind: blocked | move | stair | work | win, st, why, w }
+  function step(b, st, d) {
+    const h = st.h, v = DIRS[d], q = add(h, v), kq = key(q), fh = b.floorOf.get(key(h));
+    if (b.kind.get(kq) === 'v' && b.floorOf.get(kq) === fh) {
+      const r = act(b, st, b.dev.get(kq));
+      if (r.why) return { kind: 'blocked', why: r.why, w: q };
+      const n = { h, lv: r.lv, sw: r.sw, jar: r.jar, rot: st.rot };
+      if (height(b, h, n) === null) return { kind: 'blocked', why: 'drown', w: q };
+      return { kind: 'work', st: turnMills(b, n), pre: n, w: q };
+    }
+    const sk = key(h) + '|' + d;
+    if (b.up.has(sk) || b.down.has(sk)) {
+      const s = b.up.get(sk) || b.down.get(sk);
+      if (height(b, s, st) === null) return { kind: 'blocked' };
+      if (eq(s, b.G)) return { kind: 'win', st: { ...st, h: s } };
+      const n = { ...st, h: s }; return { kind: 'stair', st: turnMills(b, n), pre: n };
+    }
+    if (b.floorOf.get(kq) !== fh) return { kind: 'blocked' };
+    const hq = height(b, q, st);
+    if (hq === null || hq !== height(b, h, st)) return { kind: 'blocked' };
+    if (eq(q, b.G)) return { kind: 'win', st: { ...st, h: q } };
+    const n = { ...st, h: q }; return { kind: 'move', st: turnMills(b, n), pre: n };
+  }
+  const sig = st => key(st.h) + ' ' + st.lv.join('') + '|' + st.sw.join('') + '|' + st.jar + '|' + st.rot.join('');
+  window.__tower = {
+    simulate(name, moves) {      // the state after the moves, or 'win n' at the move that ends it
+      const b = parse(TOWERS[name]); let st = startState(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win') return 'win ' + n;
+        if (r.kind !== 'blocked') st = r.st;
+      }
+      return sig(st);
+    },
+    way: name => TOWERS[name].way
+  };
+
+  // ---- drawing: the game's eye, isometric from the front corner, following her ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c', side2: '#6f5f71', way: '#c79a84',
+    bronze: '#b58248', bronzeL: '#e0b574', bronzeD: '#7a5131', pave: '#ddd2d4', paveE: '#c3b6bb', deep: '#5d6390',
+    stone: '#e4d9d6', stone1: '#b3a5ae', stone2: '#958794', course: 'rgba(100,86,104,0.32)', water: 'rgba(118,146,210,0.55)',
+    waterTop: 'rgba(210,224,248,0.5)', raft: '#d6a77f', raftE: '#8e6448', raft1: '#a8785a', raft2: '#8f6249', mark: 'rgba(90,96,140,0.55)',
+    stream: 'rgba(170,196,244,0.9)', foam: 'rgba(240,246,255,0.85)', terra: '#bb6243' };
+  let b, st, TW = 40, TH = 20, ZH = 20, cam = [0, 0], dpr = 1, Wd = 400, Hd = 500, NAME = 'cascade';
+  const LU = 0.36, SEA = -0.7;
+  const view = { her: [0, 0, 0, 0], layer: 0, lv: [], bump: [0, 0], flash: 0, whole: false, wang: {}, rot: [], lever: [], work: null, t: 0 };
+  const scr0 = (x, y, z) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
+  function scr(x, y, z) { const p = scr0(x, y, z); return [p[0] - cam[0], p[1] - cam[1]]; }
+  const depth = p => p[0] + p[1];
+  const zf = f => b.base[f] * LU, zr = f => (b.base[f] + b.cap[f]) * LU, zwb = x => (b.base[b.bfloor[x]] + view.lv[x]) * LU;
+  function fixedH(p) {
+    const k = key(p), c = b.kind.get(k), f = b.floorOf.get(k);
+    if (c === '_' || c === 'g') return b.base[f];
+    if (isDigit(c)) return b.base[f] + +c;
+    return b.base[f] + b.cap[f];
+  }
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function boxR(x0, y0, x1, y1, z0, z1, top, s1, s2, edge) {
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    if (top) { poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke(); }
+  }
+  const box = (x, y, z0, z1, top, s1, s2, edge, i = 0.03) => boxR(x + i, y + i, x + 1 - i, y + 1 - i, z0, z1, top, s1, s2, edge);
+  function quad(x0, y0, x1, y1, z, fill, edge) { poly([scr(x0, y0, z), scr(x1, y0, z), scr(x1, y1, z), scr(x0, y1, z)]); ctx.fillStyle = fill; ctx.fill(); if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke(); } }
+  function prism(pts, z0, z1, top, s1, s2, edge) {
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % pts.length]; let nx = q[1] - p[1], ny = p[0] - q[0];
+      if (nx * ((p[0] + q[0]) / 2 - cx) + ny * ((p[1] + q[1]) / 2 - cy) < 0) { nx = -nx; ny = -ny; }
+      if (nx + ny <= 0.001) return;
+      poly([scr(p[0], p[1], z1), scr(q[0], q[1], z1), scr(q[0], q[1], z0), scr(p[0], p[1], z0)]);
+      ctx.fillStyle = Math.abs(nx) >= Math.abs(ny) ? s1 : s2; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    });
+    poly(pts.map(p => scr(p[0], p[1], z1))); ctx.fillStyle = top; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+  }
+  function cylinder(x, y, z0, z1, r, top, side, edge) {
+    const a = scr(x, y, z0), c = scr(x, y, z1), rx = r * TW / Math.SQRT2, ry = r * TH / Math.SQRT2;
+    const g = ctx.createLinearGradient(a[0] - rx, 0, a[0] + rx, 0);
+    g.addColorStop(0, side[0]); g.addColorStop(0.55, side[1]); g.addColorStop(1, side[2]);
+    ctx.fillStyle = g; ctx.strokeStyle = edge; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a[0] - rx, a[1]); ctx.lineTo(c[0] - rx, c[1]); ctx.ellipse(c[0], c[1], rx, ry, 0, Math.PI, 0, true);
+    ctx.lineTo(a[0] + rx, a[1]); ctx.ellipse(a[0], a[1], rx, ry, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (top) { ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = top; ctx.fill(); ctx.stroke(); }
+  }
+  function figure([cx, cy], jar) {      // her: white, in terracotta bands; a terracotta amphora on her shoulder when she carries water
+    const r = TW * 0.13;
+    ctx.save();
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+    g.addColorStop(0, '#fcfaf8'); g.addColorStop(1, '#f1ebe8');
+    ctx.fillStyle = g; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = COL.terra; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r - r * 0.25); ctx.lineTo(cx + r, cy - o * r + r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (jar) {
+      const jx = cx + r * 1.05, jy = cy - r * 2.2;
+      ctx.fillStyle = '#c47a52'; ctx.strokeStyle = '#6e3a26'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(jx, jy, r * 0.55, r * 0.8, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillRect(jx - r * 0.12, jy - r * 1.15, r * 0.3, r * 0.4); ctx.strokeRect(jx - r * 0.12, jy - r * 1.15, r * 0.3, r * 0.4);
+      ctx.strokeStyle = '#2f1e18'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(jx - r * 0.5, jy - r * 0.1); ctx.lineTo(jx + r * 0.5, jy + r * 0.05); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const herNow = () => { const p = scr(view.her[0], view.her[1], view.her[2]); figure([p[0] + view.bump[0], p[1] + view.bump[1]], st && st.jar); };
+  const wayLine = (a, c) => { ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(2, TW * 0.035); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); };
+  const wayDot = a => { ctx.fillStyle = COL.way; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(2.5, TW * 0.05), Math.max(1.4, TH * 0.05), 0, 0, Math.PI * 2); ctx.fill(); };
+  const settled = () => !view.work;
+  function wayAt(p) {      // the way's line from a place toward each place she can step to now, and down a stair
+    if (!settled() || playing) return;
+    const hp = height(b, p, st); if (hp === null || eq(p, b.G)) return;
+    const z = hp * LU + (b.kind.get(key(p)) === 'r' ? 0.12 : 0.002), a = scr(p[0] + 0.5, p[1] + 0.5, z), f = b.floorOf.get(key(p));
+    for (const [dn, v] of Object.entries(DIRS)) {
+      const q = add(p, v), kq = key(q);
+      const stair = b.up.has(key(p) + '|' + dn) || b.down.has(key(p) + '|' + dn);
+      if (!stair && (b.floorOf.get(kq) !== f || height(b, q, st) !== hp)) continue;
+      if (stair) { const s = b.up.get(key(p) + '|' + dn) || b.down.get(key(p) + '|' + dn); if (height(b, s, st) === null) continue; }
+      wayLine(a, scr(p[0] + 0.5 + v[0] * 0.5, p[1] + 0.5 + v[1] * 0.5, z));
+    }
+    wayDot(a);
+  }
+  const nearHer = p => settled() && !playing && st && b.floorOf.get(key(st.h)) === b.floorOf.get(key(p)) && Math.abs(st.h[0] - p[0]) + Math.abs(st.h[1] - p[1]) === 1;
+  function glow(p, z) { const c = scr(p[0] + 0.5, p[1] + 0.5, z); ctx.fillStyle = 'rgba(212,138,104,0.3)'; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.42, TH * 0.42, 0, 0, Math.PI * 2); ctx.fill(); }
+  function handwheel(p, z, ang) {      // a bronze handwheel on a short stem
+    const cx = p[0] + 0.5, cy = p[1] + 0.5;
+    cylinder(cx, cy, z, z + 0.42, 0.07, null, [COL.bronzeL, COL.bronze, COL.bronzeD], COL.bronzeD);
+    const zw0 = z + 0.42, R = 0.34, c = scr(cx, cy, zw0), rx = R * TW / Math.SQRT2, ry = R * TH / Math.SQRT2;
+    ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1.5, TW * 0.04);
+    for (let t = 0; t < 4; t++) { const a = ang + t * Math.PI / 2, e = scr(cx + Math.cos(a) * R, cy + Math.sin(a) * R, zw0); ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); }
+    ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(3, TW * 0.08); ctx.beginPath(); ctx.ellipse(c[0], c[1] + 1, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.bronzeL; ctx.lineWidth = Math.max(1.5, TW * 0.04); ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  function deviceAt(p, f) {      // the thing a swipe works, on its block of the rim
+    const d = b.dev.get(key(p)), z = zr(f), k = key(p);
+    if (nearHer(p)) glow(p, z + 0.01);
+    if (d[0] === 'lever') {      // a bronze lever leaning the way the gate sends the stream
+      const lean = view.lever[d[1]] !== undefined ? view.lever[d[1]] : (st.sw[d[1]] ? 1 : -1);
+      const c0 = scr(p[0] + 0.5, p[1] + 0.5, z), tip = scr(p[0] + 0.5 + lean * 0.32, p[1] + 0.5 - lean * 0.32, z + 0.62);
+      ctx.fillStyle = COL.bronzeD; ctx.beginPath(); ctx.ellipse(c0[0], c0[1], TW * 0.16, TH * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(3, TW * 0.075); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+      ctx.strokeStyle = COL.bronzeL; ctx.lineWidth = Math.max(1.5, TW * 0.035); ctx.beginPath(); ctx.moveTo(c0[0], c0[1] - 1); ctx.lineTo(tip[0], tip[1] - 1); ctx.stroke();
+      ctx.fillStyle = COL.bronzeL; ctx.beginPath(); ctx.arc(tip[0], tip[1], Math.max(3, TW * 0.07), 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = 1; ctx.stroke();
+    } else if (d[0] === 'jar') {      // a fountain: a round stone basin on its block, its water as the cistern's
+      cylinder(p[0] + 0.5, p[1] + 0.5, z, z + 0.3, 0.36, '#cfd9f0', ['#efe7e5', '#cfc2c5', '#a99aa6'], '#8c7d8a');
+      const c = scr(p[0] + 0.5, p[1] + 0.5, z + 0.3), a = d[1], full = capb(b, a) ? view.lv[a] / capb(b, a) : 0;
+      ctx.fillStyle = `rgba(118,146,210,${0.25 + 0.6 * full})`; ctx.beginPath(); ctx.ellipse(c[0], c[1], 0.27 * TW / Math.SQRT2, 0.27 * TH / Math.SQRT2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = COL.bronze; ctx.beginPath(); ctx.arc(c[0], c[1] - TH * 0.35, Math.max(2.5, TW * 0.06), 0, Math.PI * 2); ctx.fill();
+    } else handwheel(p, z, view.wang[k] || 0);
+  }
+  function raftAt(x, y, z) {
+    box(x, y, z - 0.05, z + 0.12, COL.raft, COL.raft1, COL.raft2, COL.raftE, 0.1);
+    ctx.strokeStyle = 'rgba(120,80,56,0.55)'; ctx.lineWidth = 1;
+    for (const u of [0.37, 0.63]) { const a = scr(x + u, y + 0.1, z + 0.12), c = scr(x + u, y + 0.9, z + 0.12); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); }
+    ctx.strokeStyle = COL.bronze; ctx.lineWidth = Math.max(1.2, TW * 0.025);
+    poly([scr(x + 0.1, y + 0.1, z + 0.12), scr(x + 0.9, y + 0.1, z + 0.12), scr(x + 0.9, y + 0.9, z + 0.12), scr(x + 0.1, y + 0.9, z + 0.12)]); ctx.stroke();
+  }
+  function waterAt(x, y, z, sealed) {
+    quad(x, y, x + 1, y + 1, z, sealed ? 'rgba(100,120,180,0.62)' : COL.water);
+    const h = ((x * 73 + y * 37) % 7) / 7, a = scr(x + 0.15 + h * 0.3, y + 0.3 + h * 0.4, z), c = scr(x + 0.55 + h * 0.3, y + 0.3 + h * 0.4, z);
+    ctx.strokeStyle = COL.waterTop; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+  }
+  // a place in a basin: its floor, a pillar, the water over it, a slab on the water
+  function cellAt(p, ch, f) {
+    const [x, y] = p, z0 = zf(f), bx = b.basinOf.has(key(p)) ? b.basinOf.get(key(p)) : null;
+    const zs = bx === null ? z0 : zwb(bx), wet = bx !== null && view.lv[bx] > 0.002, sealed = bx !== null && sealedB.has(bx);
+    quad(x, y, x + 1, y + 1, z0 + 0.001, ch === '.' || ch === '+' ? COL.deep : COL.pave, ch === '.' || ch === '+' ? null : COL.paveE);
+    if (ch === '.' || ch === '+') quad(x + 0.15, y + 0.15, x + 0.85, y + 0.85, z0 + 0.002, '#4c517c');
+    if (isDigit(ch)) {
+      const zt = z0 + (+ch) * LU;
+      if (!wet || zt >= zs) {
+        if (wet) box(x, y, z0, zs, null, COL.side1, COL.side2, COL.topE, 0.08);
+        if (wet) waterAt(x, y, zs, sealed);
+        box(x, y, wet ? zs : z0, zt, COL.top, COL.side1, COL.side2, COL.topE, 0.08);
+      } else { box(x, y, z0, zt, COL.top, COL.side1, COL.side2, COL.topE, 0.08); waterAt(x, y, zs, sealed); }
+    } else if (wet) waterAt(x, y, zs, sealed);
+    if (ch === 'r') raftAt(x, y, zs);
+    if (ch === 'O') cylinder(x + 0.5, y + 0.5, z0, zr(f), 0.3, '#efe7e5', ['#f3eef0', '#d9cfd4', '#a99aa6'], '#9a8b98');
+  }
+  // partitions: a thin wall to the rim between two neighbouring places of different basins
+  function partitions(f) {
+    const F = b.floors[f], [x0, y0] = F.at, out = [];
+    F.rows.forEach((r, y) => [...r].forEach((ch, x) => {
+      const p = [x0 + x, y0 + y], k = key(p); if (!b.basinOf.has(k)) return;
+      for (const v of [[1, 0], [0, 1]]) {
+        const q = add(p, v), kq = key(q);
+        if (b.floorOf.get(kq) === f && b.basinOf.has(kq) && b.basinOf.get(kq) !== b.basinOf.get(k)) out.push([p, v]);
+      }
+    }));
+    return out;
+  }
+  function partitionAt(p, v, f) {
+    const z0 = zf(f), z1 = zr(f) - 0.02, t = 0.05;
+    if (v[0]) boxR(p[0] + 1 - t, p[1], p[0] + 1 + t, p[1] + 1, z0, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+    else boxR(p[0], p[1] + 1 - t, p[0] + 1, p[1] + 1 + t, z0, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+  }
+  // a mill: its bar of marble at the rim's height turning about its hub
+  function millArms(i, f) {
+    const w = b.wheels[i], cx = w.hub[0] + 0.5, cy = w.hub[1] + 0.5, th = (view.rot[i] || 0) * Math.PI / 2, z = zr(f) - 0.02;
+    const out = [];
+    for (const a of w.arms) {
+      const ux = a[0] * Math.cos(th) - a[1] * Math.sin(th), uy = a[0] * Math.sin(th) + a[1] * Math.cos(th), px = -uy, py = ux;
+      const pts = [[0.32, -0.42], [1.45, -0.42], [1.45, 0.42], [0.32, 0.42]].map(([u, v]) => [cx + ux * u + px * v, cy + uy * u + py * v]);
+      out.push({ d: cx + cy - 1 + (ux + uy) + 0.02, f: () => {
+        prism(pts, z - 0.16, z, COL.top, COL.side1, COL.side2, COL.topE);
+        ctx.strokeStyle = COL.bronze; ctx.lineWidth = Math.max(1.2, TW * 0.03); poly(pts.map(p => scr(p[0], p[1], z + 0.002))); ctx.stroke();
+      } });
+    }
+    out.push({ d: cx + cy - 1 + 0.03, f: () => { const c = scr(cx, cy, z + 0.02); ctx.fillStyle = COL.bronze; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.2, TH * 0.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1, TW * 0.025); for (let t = 0; t < 4; t++) { const a = th + t * Math.PI / 2 + Math.PI / 4, e = scr(cx + Math.cos(a) * 0.2, cy + Math.sin(a) * 0.2, z + 0.02); ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); } } });
+    return out;
+  }
+  function gateAt(p, z, alongX) {      // two Doric columns and their lintel across the way to it, the opening white
+    const [x, y] = p, c = (px, py) => cylinder(px, py, z, z + 2.2, 0.17, '#f4efee', ['#f3eef0', '#ddd3d8', '#b9abb5'], '#a99aa6');
+    const P = (u, w, h) => alongX ? scr(x + w, y + u, h) : scr(x + u, y + w, h);
+    const Q = (u, w) => alongX ? [x + w, y + u] : [x + u, y + w];
+    ctx.fillStyle = 'rgba(255,252,240,0.92)'; poly([P(0.12, 0.35, z), P(0.88, 0.35, z), P(0.88, 0.35, z + 2.15), P(0.12, 0.35, z + 2.15)]); ctx.fill();
+    c(...Q(-0.02, 0.35)); c(...Q(1.02, 0.35));
+    const l0 = Q(-0.25, 0.1), l1 = Q(1.25, 0.6);
+    boxR(Math.min(l0[0], l1[0]), Math.min(l0[1], l1[1]), Math.max(l0[0], l1[0]), Math.max(l0[1], l1[1]), z + 2.2, z + 2.55, COL.top, COL.side1, COL.side2, COL.topE);
+    poly([P(-0.25, 0.35, z + 2.55), P(0.5, 0.35, z + 3.05), P(1.25, 0.35, z + 2.55)]); ctx.fillStyle = '#efe7e5'; ctx.fill(); ctx.strokeStyle = COL.topE; ctx.stroke();
+  }
+  // a stair between neighbours: steps over the back half of its foot, up to the top of the wall it climbs over
+  const stairTop = s => Math.max(fixedH(s.foot), fixedH(s.head), b.base[s.hi] + b.cap[s.hi]) * LU;
+  function stairSteps(s, si) {
+    const v = DIRS[s.d], z0 = fixedH(s.foot) * LU, z1 = stairTop(s), n = Math.max(3, Math.round((z1 - z0) / 0.17));
+    const cx = s.foot[0] + 0.5, cy = s.foot[1] + 0.5, pr = [-v[1], v[0]];
+    for (let k = n - 1; k >= 0; k--) {
+      const u0 = 0.5 * k / n, u1 = 0.5 * (k + 1) / n + (k === n - 1 ? 0.02 : 0), zt = z0 + (z1 - z0) * (k + 1) / n;
+      const P = (u, w) => [cx + v[0] * u + pr[0] * w, cy + v[1] * u + pr[1] * w];
+      const pts = [P(u0, -0.38), P(u1, -0.38), P(u1, 0.38), P(u0, 0.38)];
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      boxR(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), z0, zt, COL.top, COL.stone1, COL.stone2, '#8c7d8a');
+    }
+    if (view.layer === 's' + si) herNow();
+  }
+  let sealedB = new Set();
+  // a floor: its body of ashlar out of the sea, its basins' walls, its places, the walls before them
+  function floorLayer(f) {
+    const F = b.floors[f], [x0, y0] = F.at, W = F.rows[0].length, H = F.rows.length, x1 = x0 + W, y1 = y0 + H, z0 = zf(f), z1 = zr(f), t = 0.14;
+    boxR(x0, y0, x1, y1, SEA, z0, COL.pave, COL.stone1, COL.stone2, '#7c6d7a');
+    ctx.strokeStyle = COL.course; ctx.lineWidth = 1;
+    for (let c = SEA + 0.3; c < z0 - 0.15; c += 0.42) {
+      let a = scr(x1, y0, c), e = scr(x1, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      a = scr(x0, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+    }
+    boxR(x0 - t, y0 - t, x1, y0, z0, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+    boxR(x0 - t, y0, x0, y1, z0, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+    ctx.strokeStyle = COL.mark; ctx.lineWidth = Math.max(1, TW * 0.025);
+    for (let m = 1; m <= b.cap[f]; m++) {
+      const zm = z0 + m * LU - (m === b.cap[f] ? 0.03 : 0);
+      let a = scr(x0, y0, zm), e = scr(x1, y0, zm); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      e = scr(x0, y1, zm); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+    }
+    const things = [];
+    F.rows.forEach((r, y) => [...r].forEach((ch, x) => {
+      const p = [x0 + x, y0 + y], d = depth(p);
+      if ('#SGv'.includes(ch)) {
+        things.push({ d, o: 0, f: () => box(p[0], p[1], z0, z1, COL.top, COL.side1, COL.side2, COL.topE, 0.005) });
+        if (ch === 'v') things.push({ d: d + 0.3, o: 3, f: () => deviceAt(p, f) });
+      } else things.push({ d, o: 0, f: () => cellAt(p, ch, f) });
+      if (eq(p, b.S)) things.push({ d: d + 0.04, o: 1, f: () => { const z = fixedH(p) * LU + 0.004; ctx.strokeStyle = 'rgba(154,122,108,0.7)'; ctx.lineWidth = Math.max(1.5, TH * 0.06); poly([scr(p[0] + 0.18, p[1] + 0.18, z), scr(p[0] + 0.82, p[1] + 0.18, z), scr(p[0] + 0.82, p[1] + 0.82, z), scr(p[0] + 0.18, p[1] + 0.82, z)]); ctx.stroke(); } });
+      things.push({ d: d + 0.05, o: 1, f: () => wayAt(p) });
+      b.stairs.forEach((s, si) => { if (s.near && eq(s.foot, p)) things.push({ d: d + 0.02, o: 0.5, f: () => { stairSteps(s, si); const bx = b.basinOf.get(key(p)); if (bx !== undefined && view.lv[bx] > 0.002) waterAt(p[0], p[1], zwb(bx)); } }); });
+      if (ch === 'G' || ch === 'g') {
+        const alongX = [[1, 0], [-1, 0]].some(v => b.floorOf.get(key(add(p, v))) === f && !'.v'.includes(b.kind.get(key(add(p, v)))));
+        things.push({ d: d - 0.6 + 1e-3, o: 3, f: () => gateAt(p, ch === 'G' ? z1 : z0, alongX) });
+      }
+    }));
+    for (const [p, v] of partitions(f)) things.push({ d: depth(p) + 0.6, o: 0.6, f: () => partitionAt(p, v, f) });
+    b.wheels.forEach((w, i) => { if (b.floorOf.get(key(w.hub)) === f) for (const t of millArms(i, f)) things.push({ d: t.d, o: 2, f: t.f }); });
+    if (view.layer === 'f' + f) things.push({ d: view.her[3], o: 2.5, f: herNow });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    boxR(x1, y0 - t, x1 + t, y1 + t, SEA, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+    boxR(x0 - t, y1, x1, y1 + t, SEA, z1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+  }
+
+  // ---- the water's ways: streams, spouts, pipes, siphons ----
+  function nearPair(a, c) {      // the two places of basins a and c nearest each other
+    let best = null, bd = 1e9;
+    for (const p of b.cells[a]) for (const q of b.cells[c]) { const dd = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]); if (dd < bd) { bd = dd; best = [p, q]; } }
+    return best;
+  }
+  function edgeMid(p, toward) {
+    const dx = Math.sign(toward[0] - p[0]), dy = Math.sign(toward[1] - p[1]);
+    if (Math.abs(toward[0] - p[0]) >= Math.abs(toward[1] - p[1])) return [p[0] + 0.5 + dx * 0.5, p[1] + 0.5];
+    return [p[0] + 0.5, p[1] + 0.5 + dy * 0.5];
+  }
+  function lionHead(o, z) { const c = scr(o[0], o[1], z); ctx.fillStyle = COL.bronze; ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c[0], c[1] - 2, Math.max(3, TW * 0.09), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  function stream(s0, s1, a, wide) {      // falling water, its ripples running down by the clock
+    const w = Math.max(3, TW * (wide ? 0.11 : 0.08)) * (0.4 + 0.6 * a);
+    ctx.strokeStyle = `rgba(170,196,244,${0.35 + 0.6 * a})`; ctx.lineWidth = w; ctx.lineCap = 'round';
+    const mx = s0[0] + (s1[0] - s0[0]) * 0.6, my = s0[1];
+    ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.quadraticCurveTo(mx, my, s1[0], s1[1]); ctx.stroke();
+    ctx.strokeStyle = `rgba(240,246,255,${0.55 * a})`; ctx.lineWidth = Math.max(1, w * 0.3); ctx.setLineDash([w * 0.9, w * 1.6]); ctx.lineDashOffset = -view.t * 0.06;
+    ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.quadraticCurveTo(mx, my, s1[0], s1[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = `rgba(235,242,255,${0.6 * a})`; ctx.beginPath(); ctx.ellipse(s1[0], s1[1], w * 1.6, w * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // the water passing between two basins (or out to the sea): over the joint of two floors, or a lip between two basins
+  function fallBetween(a, c, amt, wide) {
+    const fa = b.bfloor[a];
+    if (c === 'sea') {      // out over the floor's left face
+      const cs = b.cells[a]; let p = cs[0]; for (const q of cs) if (q[0] - q[1] * 0.01 < p[0] - p[1] * 0.01) p = q;
+      const o = [p[0], p[1] + 0.5], z = zwb(a) + 0.02; lionHead(o, zr(fa) - 0.05);
+      stream(scr(o[0] - 0.05, o[1], z), scr(o[0] - 0.5, o[1] + 0.2, SEA + 0.2), amt, wide); return;
+    }
+    const [p, q] = nearPair(a, c), fc = b.bfloor[c];
+    if (fa !== fc) { const o = edgeMid(p, q), v = [q[0] - p[0], q[1] - p[1]]; lionHead(o, zf(fa) + 0.2); stream(scr(o[0] + v[0] * 0.08, o[1] + v[1] * 0.08, zf(fa) + 0.15), scr(o[0] + v[0] * 0.3, o[1] + v[1] * 0.3, zwb(c)), amt, wide); }
+    else { const o = edgeMid(p, q); stream(scr(o[0], o[1], Math.max(zwb(a), zwb(c)) + 0.12), scr(o[0] + (q[0] - p[0]) * 0.25, o[1] + (q[1] - p[1]) * 0.25, zwb(c) + 0.02), amt, wide); }
+  }
+  function waterLayer() {      // drawn over all: the stream (cascade, mill), the device's water while it works, pipes and siphons
+    if (b.flow) {
+      const { on, end } = streamPath(b, st.sw), src = b.flow.src, sc = b.cells[src][0], fs = b.bfloor[src];
+      const o = [sc[0] + 0.5, sc[1]]; lionHead(o, zr(fs) + 0.15); stream(scr(o[0], o[1] + 0.05, zr(fs) + 0.1), scr(o[0], o[1] + 0.35, zwb(src) + 0.02), 1, true);
+      for (let i = 0; i + 1 < on.length; i++) fallBetween(on[i], on[i + 1], 1, true);
+      if (on.length && end === 'sea') fallBetween(on[on.length - 1], 'sea', 1, true);
+    }
+    for (const [a, t] of b.siphon) {      // a bent bronze tube over the basin's wall
+      const p = t === 'sea' ? b.cells[a][0] : nearPair(a, t)[0], fa = b.bfloor[a];
+      const o = t === 'sea' ? [p[0], p[1] + 0.5] : edgeMid(p, nearPair(a, t)[1]), zt = zr(fa) + 0.25;
+      const i0 = scr(o[0] + 0.25, o[1] - 0.1, zf(fa) + 0.1), i1 = scr(o[0] + 0.25, o[1] - 0.1, zt), o1 = scr(o[0] - 0.1, o[1] + 0.15, zt), o2 = scr(o[0] - 0.1, o[1] + 0.15, zf(fa) - 0.2);
+      ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(3, TW * 0.08); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(i0[0], i0[1]); ctx.lineTo(i1[0], i1[1]); ctx.lineTo(o1[0], o1[1]); ctx.lineTo(o2[0], o2[1]); ctx.stroke();
+      ctx.strokeStyle = COL.bronzeL; ctx.lineWidth = Math.max(1.5, TW * 0.035); ctx.beginPath(); ctx.moveTo(i0[0], i0[1]); ctx.lineTo(i1[0], i1[1]); ctx.lineTo(o1[0], o1[1]); ctx.lineTo(o2[0], o2[1]); ctx.stroke();
+      if (view.work && view.work.flush && view.work.flush.includes(a)) { const e = t === 'sea' ? scr(o[0] - 0.5, o[1] + 0.4, SEA + 0.2) : scr(o[0] - 0.1, o[1] + 0.4, zwb(t)); stream(o2, e, Math.sin(Math.PI * Math.min(1, view.work.t)), true); }
+    }
+    for (const dv of b.devs) {
+      const d = dv.d;
+      if (d[0] === 'pipe') {      // a bronze pipe through the partition, at the basins' floor
+        const [p, q] = nearPair(d[1], d[2]), o = edgeMid(p, q), z = zf(b.bfloor[d[1]]) + 0.12, v = [q[0] - p[0], q[1] - p[1]];
+        const a0 = scr(o[0] - v[0] * 0.45, o[1] - v[1] * 0.45, z), a1 = scr(o[0] + v[0] * 0.45, o[1] + v[1] * 0.45, z);
+        ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(4, TW * 0.1); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
+        ctx.strokeStyle = COL.bronzeL; ctx.lineWidth = Math.max(1.5, TW * 0.04); ctx.beginPath(); ctx.moveTo(a0[0], a0[1] - 1); ctx.lineTo(a1[0], a1[1] - 1); ctx.stroke();
+      }
+      if (d[0] === 'hero') {      // the fountain's pipe from the vessels up the tower's right face to the summit, and its jet
+        const f0 = b.bfloor[d[3]], f1 = b.bfloor[d[4]], F0 = b.floors[f0], F1 = b.floors[f1];
+        const x0 = F0.at[0] + F0.rows[0].length + 0.06, y0 = F0.at[1] + 0.5, x1 = F1.at[0] + F1.rows[0].length + 0.06, y1 = F1.at[1] + 0.5;
+        const a0 = scr(x0, y0, zf(f0) + 0.15), a1 = scr(x1, y1, zr(f1) + 0.35), a2 = scr(x1 - 0.6, y1, zr(f1) + 0.35);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(4, TW * 0.09); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
+        ctx.strokeStyle = COL.bronzeL; ctx.lineWidth = Math.max(1.5, TW * 0.035); ctx.beginPath(); ctx.moveTo(a0[0] - 1, a0[1]); ctx.lineTo(a1[0] - 1, a1[1]); ctx.lineTo(a2[0], a2[1] - 1); ctx.stroke();
+        for (const fi of [f0, f1]) { const F = b.floors[fi], c = scr(F.at[0] + F.rows[0].length + 0.06, F.at[1] + 0.5, fi === f0 ? zf(fi) + 0.15 : zr(fi) + 0.35); ctx.fillStyle = COL.bronze; ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(3, TW * 0.07), 0, Math.PI * 2); ctx.fill(); }
+        if (view.work && eq(view.work.w, dv.at)) { const k = Math.sin(Math.PI * Math.min(1, view.work.t)), tip = scr(x1 - 0.95, y1, zwb(d[4]) + 0.05); stream(a2, tip, k, true); }
+      }
+    }
+    if (view.work && view.work.pour) for (const [a, c] of view.work.pour) fallBetween(a, c, Math.sin(Math.PI * Math.min(1, view.work.t * 1.15)), false);
+  }
+  function layers() {      // back to front: the floors from the highest down, the water's ways over them all
+    const order = b.floors.map((f, i) => i).sort((p, q) => b.base[q] - b.base[p]), out = [];
+    order.forEach(f => out.push(() => floorLayer(f)));
+    out.push(() => waterLayer());
+    return out;
+  }
+  let LAYERS = [];
+  function camTarget() {
+    if (view.whole) return wholeCam();
+    const p = scr0(view.her[0], view.her[1], view.her[2]);
+    return [p[0] - Wd / 2, p[1] - Hd * 0.58];
+  }
+  let wholeTW = 20;
+  function fitWhole() {
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    const take = (x, y, z) => { const u = x - y, w = (x + y) / 2 - z; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); };
+    b.floors.forEach((F, f) => { const [x0, y0] = F.at, x1 = x0 + F.rows[0].length, y1 = y0 + F.rows.length; for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { take(x, y, zr(f) + 3.2); take(x, y, SEA); } });
+    const s1 = (Wd - 24) / ((u1 - u0) / 2), s2 = 2 * (Hd - 24) / (v1 - v0);
+    wholeTW = Math.min(s1, s2); return { u0, u1, v0, v1 };
+  }
+  function wholeCam() { const { u0, u1, v0, v1 } = fitWhole(); return [(u0 + u1) / 2 * TW / 2 - Wd / 2, (v0 + v1) / 2 * TH - Hd / 2]; }
+  function layout() {
+    Wd = Math.min(560, cv.parentElement.clientWidth || 360); Hd = Math.round(Wd * 1.3);
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); cv.style.aspectRatio = Wd + ' / ' + Hd;
+    setZoom();
+  }
+  function setZoom() { fitWhole(); TW = view.whole ? wholeTW : Math.max(30, Math.min(64, Wd / 8.6)); TH = TW / 2; ZH = TH; }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.clip();
+    LAYERS.forEach(f => f());
+    ctx.restore();
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+  // the eye follows her; a tower with a stream keeps drawing so its water runs
+  let loop = false;
+  function kick() {
+    if (loop) return; loop = true;
+    const f = now => {
+      view.t = now || performance.now();
+      const t = camTarget(), dx = t[0] - cam[0], dy = t[1] - cam[1];
+      cam = [cam[0] + dx * (reduce ? 1 : 0.14), cam[1] + dy * (reduce ? 1 : 0.14)];
+      draw();
+      if (Math.hypot(dx, dy) > 0.4 || busy || (b.flow && !reduce)) requestAnimationFrame(f); else { cam = t; draw(); loop = false; }
+    };
+    requestAnimationFrame(f);
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t), t); kick(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+  // ---- the game ----
+  let busy = false, pending = null, playing = false, hist = [], token = 0;
+  const stats = { moves: 0 };
+  const msg = document.getElementById('msg'), toast = document.getElementById('toast'), undoBt = document.getElementById('undo'), wholeBt = document.getElementById('whole');
+  const floorName = f => (f === b.floors.length - 1 ? 'Η κορυφή' : 'Όροφος ' + (f + 1));
+  function showStats() {
+    const f = b.floorOf.get(key(st.h));
+    document.getElementById('tier').innerHTML = `${TEXT[NAME].title} <span class="of">· ${floorName(f)}</span>`;
+    document.getElementById('stats').innerHTML = `<span>Κινήσεις <b>${stats.moves}</b> · Λύση σε <b>${TOWERS[NAME].way.length}</b></span>`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  let toastT = null;
+  function say1(text) { toast.textContent = text; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toast.hidden = true; }, 1900); }
+  const herAt = (p, s) => { const h = height(b, p, s); return [p[0] + 0.5, p[1] + 0.5, (h === null ? fixedH(p) : h) * LU + (b.kind.get(key(p)) === 'r' ? 0.12 : 0), depth(p) + 0.08]; };
+  function settleView() {
+    view.lv = st.lv.slice(); view.rot = st.rot.slice(); view.lever = []; view.her = herAt(st.h, st); view.layer = 'f' + b.floorOf.get(key(st.h)); view.bump = [0, 0]; view.work = null;
+  }
+  function reset() {
+    st = startState(b); hist = []; view.wang = {};
+    view.flash = 0; settleView(); stats.moves = 0; msg.hidden = true; toast.hidden = true; showStats(); kick();
+  }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary'; bt.onclick = fn; row.appendChild(bt); }
+    msg.hidden = false;
+  }
+  function undo() { if (playing || !hist.length) return; const h = hist.pop(); st = h.st; stats.moves = h.moves; busy = false; msg.hidden = true; view.flash = 0; settleView(); showStats(); kick(); }
+  function bumpOf(p, v) { const a = scr(p[0] + 0.5, p[1] + 0.5, 0), c = scr(p[0] + 0.5 + v[0], p[1] + 0.5 + v[1], 0); return [(c[0] - a[0]) * 0.1, (c[1] - a[1]) * 0.1]; }
+  const WHY = { empty: 'Δεν έχει νερό να τρέξει από εκεί.', full: 'Η λεκάνη που θα το δεχόταν είναι γεμάτη.', drown: 'Το νερό θα σκέπαζε την πέτρα όπου στέκεσαι.', still: 'Το νερό στέκει ήδη στο ίδιο ύψος και στις δύο.' };
+  // the mills turn after the swipe: she rides a spoke round
+  async function millTurn(pre, post, my) {
+    if (!b.wheels.length || pre.rot.every((r, i) => r === post.rot[i])) return;
+    const from = pre.rot.slice(), on = b.wheelAt.get(key(pre.h)), ride = on && post.rot[on[0]] !== pre.rot[on[0]] ? on : null;
+    await tween(420, t => {
+      if (my !== token) return;
+      view.rot = from.map((r, i) => r + (post.rot[i] !== pre.rot[i] ? t : 0));
+      if (ride) { const w = b.wheels[ride[0]], th = t * Math.PI / 2, u = ride[1][0] * Math.cos(th) - ride[1][1] * Math.sin(th), v = ride[1][0] * Math.sin(th) + ride[1][1] * Math.cos(th); view.her = [w.hub[0] + 0.5 + u, w.hub[1] + 0.5 + v, zr(b.floorOf.get(key(w.hub))) + 0.0, w.hub[0] + w.hub[1] + 1 + u + v + 0.08]; view.layer = 'f' + b.floorOf.get(key(w.hub)); }
+    });
+  }
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true; const my = token;
+    const r = step(b, st, d), h = st.h;
+    if (r.kind === 'blocked') {
+      const bh = bumpOf(h, DIRS[d]);
+      if (r.why && !playing) say1(WHY[r.why]);
+      await tween(90, t => { view.bump = [bh[0] * t, bh[1] * t]; });
+      await tween(90, t => { view.bump = [bh[0] * (1 - t), bh[1] * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++;
+    if (r.kind === 'work') {      // she works the device: the water moves, her slab with it
+      const bh = bumpOf(h, DIRS[d]), from = st.lv.slice(), to = r.pre.lv, k = key(r.w), a0 = view.wang[k] || 0, dv = b.dev.get(k), bx = b.basinOf.get(key(h)), onRaft = b.kind.get(key(h)) === 'r';
+      const pour = [], flush = [];
+      if (dv[0] === 'spout') pour.push([dv[1], dv[2]]);
+      if (dv[0] === 'hero') pour.push([dv[1], dv[2]]);
+      for (const [a] of b.siphon) if (to[a] === 0 && from[a] > 0 && !(dv[0] === 'spout' && dv[1] === a)) flush.push(a);
+      if (dv[0] === 'lever') view.lever[dv[1]] = st.sw[dv[1]] ? 1 : -1;
+      await tween(110, t => { view.bump = [bh[0] * t, bh[1] * t]; });
+      view.work = { w: r.w, t: 0, pour, flush };
+      await tween(800, (t, lin) => {
+        if (my !== token) return;
+        view.work.t = lin; view.wang[k] = a0 + t * Math.PI;
+        if (dv[0] === 'lever') view.lever[dv[1]] = (st.sw[dv[1]] ? 1 : -1) * (1 - 2 * t);
+        view.lv = from.map((l, i) => l + (to[i] - l) * t);
+        if (onRaft && bx !== undefined) view.her = [h[0] + 0.5, h[1] + 0.5, zwb(bx) + 0.12, depth(h) + 0.08];
+      });
+      view.work = null;
+      await tween(110, t => { view.bump = [bh[0] * (1 - t), bh[1] * (1 - t)]; });
+      if (my !== token) return;
+      st = r.pre; view.lv = st.lv.slice(); view.lever = [];
+      await millTurn(r.pre, r.st, my); if (my !== token) return;
+      st = r.st; settleView(); showStats(); kick(); busy = false; return next();
+    }
+    if (r.kind === 'stair' || (r.kind === 'win' && b.floorOf.get(key(r.st.h)) !== b.floorOf.get(key(h)))) {      // up or down the flight
+      const si = b.stairs.findIndex(s => (eq(s.foot, h) && eq(s.head, r.st.h)) || (eq(s.head, h) && eq(s.foot, r.st.h)));
+      const z0 = view.her[2], z1 = herAt(r.st.h, st)[2], S = b.stairs[si];
+      view.layer = 's' + si;
+      const zt = stairTop(S), up = eq(S.foot, h), e = [S.foot[0] + 0.5 + DIRS[S.d][0] * 0.5, S.foot[1] + 0.5 + DIRS[S.d][1] * 0.5];
+      const a = [h[0] + 0.5, h[1] + 0.5], c = [r.st.h[0] + 0.5, r.st.h[1] + 0.5];
+      await tween(620, t => {
+        const k = up ? 0.62 : 0.38, w = t < k ? t / k : (t - k) / (1 - k), from = t < k ? a : e, to = t < k ? e : c;
+        const za = t < k ? z0 : zt, zb = t < k ? zt : z1;
+        view.her = [from[0] + (to[0] - from[0]) * w, from[1] + (to[1] - from[1]) * w, za + (zb - za) * Math.sin(w * Math.PI / 2) ** (zb > za ? 1 : 2), 0];
+      });
+    } else {
+      const z = view.her[2], to = r.kind === 'win' ? r.st.h : r.pre.h;
+      await tween(220, t => { view.her = [h[0] + 0.5 + (to[0] - h[0]) * t, h[1] + 0.5 + (to[1] - h[1]) * t, z, Math.max(depth(h), depth(to)) + 0.08]; });
+    }
+    if (my !== token) return;
+    if (r.kind === 'win') {
+      st = r.st; settleView();
+      await tween(700, t => { view.flash = 0.85 * t; });
+      showStats();
+      say('Η πύλη', `Ο πύργος σε ${stats.moves} κινήσεις (η συντομότερη: ${TOWERS[NAME].way.length}).`, [['Ξανά', () => reset(), true], ['Επόμενος', () => pick(ORDER[(ORDER.indexOf(NAME) + 1) % ORDER.length]), false]]);
+      busy = false; pending = null; return;
+    }
+    st = r.pre; settleView();
+    await millTurn(r.pre, r.st, my); if (my !== token) return;
+    st = r.st; settleView(); showStats(); kick(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null; const my = token;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of TOWERS[NAME].way) { if (my !== token) break; await move(d); while (busy) await sleep(30); await sleep(160); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats(); kick();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr0(0, 0, 0), c = scr0(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  wholeBt.onclick = () => { view.whole = !view.whole; wholeBt.setAttribute('aria-pressed', String(view.whole)); setZoom(); cam = camTarget(); kick(); };
+  addEventListener('resize', () => { layout(); cam = camTarget(); kick(); });
+
+  // ---- the six towers ----
+  const tabs = document.getElementById('tabs');
+  function pick(name) {
+    token++; playing = false; busy = false; pending = null;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false;
+    NAME = name; b = parse(TOWERS[name]); LAYERS = layers();
+    sealedB = new Set(); for (const dv of b.devs) if (dv.d[0] === 'hero') { sealedB.add(dv.d[2]); sealedB.add(dv.d[3]); }
+    [...tabs.children].forEach(bt => bt.setAttribute('aria-pressed', String(bt.dataset.name === name)));
+    const T = TEXT[name], line = ([c, k, t]) => `<p><span class="${c}">${k}</span> ${t}</p>`;
+    document.getElementById('rules').innerHTML = line(COMMON[0]) + T.rules.map(line).join('') + COMMON.slice(1).map(line).join('');
+    layout(); st = startState(b); settleView(); cam = camTarget(); reset();
+    try { localStorage.setItem('waters-tab', name); } catch (e) { }
+  }
+  for (const name of ORDER) {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = TEXT[name].tab; bt.dataset.name = name; bt.setAttribute('aria-pressed', 'false');
+    bt.onclick = () => pick(name); tabs.appendChild(bt);
+  }
+  let first = 'cascade'; try { const s = localStorage.getItem('waters-tab'); if (s && TOWERS[s]) first = s; } catch (e) { }
+  if (location.hash && TOWERS[location.hash.slice(1)]) first = location.hash.slice(1);
+  pick(first);
+  window.__view = { pick, set whole(v) { view.whole = v; wholeBt.setAttribute('aria-pressed', String(v)); setZoom(); cam = camTarget(); kick(); } };
+})();
+</script>
