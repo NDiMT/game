@@ -185,21 +185,22 @@ def trace(b, path, out=print):
         st = n
 
 
-TOWER = dict(      # laid by hand (2/12, after the owner: "I like the logic but not how it's solved"), each floor one idea:
-    # 1 the wheel: turn it, step on, ride it round, step off; 2 the pair: ride the near wheel and the far one's spoke comes
-    # to meet you, ride that one, and one last push before the stair (it turns floor 3's wheel through the column);
-    # 3 the column: its wheel has no crank, its bar is laid from floor 2; 4 the tower: ride, don't walk across (the ride
-    # turns the dial through the core); the summit: over the bar to the gate. 33 swipes, one way, no crank pushed twice
-    # running; without the column or the core, no way at all. (The first tower, annealed, was 62 swipes.)
+TOWER = dict(      # the third tower (2/12, the owner: "can you think of another puzzle"), laid by hand: floor 1 the wheel
+    # (ride it); floor 2 the bridge (its wheel is a bar lying across the way to floor 4, and it has no crank: up the
+    # other stair); floor 3 the crank room, a side room (walk out to the wheel's far spoke and push: the wheel carries
+    # you back to the stair, and through the column the bar below swings into line); floor 2 again (cross the bar to the
+    # stair to floor 4); floor 4 the tower (ride, don't walk across: the ride turns the dial through the core); the
+    # summit (step onto the dial's hand and ride it to the gate). 33 swipes, one way; no way without either link.
+    # (The second, laid by hand on one line of floors, and the first, annealed, are in CLAUDE.md's notes.)
     floors=[
-        ('floor 1', (12, 12), 0.0, ['......', '.c+c..', 'o.O.o.', '...cS.', '......']),
-        ('floor 2', (7, 11), 1.6, ['..co', '.O+o', '..c.', '..co', '.O+o', '....']),
-        ('floor 3', (7, 6), 3.2, ['.+..', '.O.o', '.+.o']),
-        ('floor 4', (0, 2), 4.8, ['.o...', '.o+O.', '..c+.', '...o.', '...o.', '...oo']),
-        ('summit', (0, -5), 6.4, ['.G.', '...', '+D+', '...', '.o.']),
+        ('floor 1', (13, 4), 0.0, ['......', '.c+c..', 'o.O.o.', '...cS.', '......']),
+        ('floor 2', (7, 5), 1.6, ['.+.o.', '.O.oo', '.+...']),
+        ('floor 3', (7, 0), 3.2, ['.+c.', '.O+o', '...o']),
+        ('floor 4', (0, 2), 4.8, ['.o...', '.o+O.', '..c+.', '...o.', '...oo']),
+        ('summit', (-1, -3), 6.4, ['G+D.', '.c..', '..o.']),
     ],
-    stairs=[((12, 14), 'L', (10, 14)), ((10, 11), 'U', (10, 8)), ((7, 7), 'L', (4, 7)), ((1, 2), 'U', (1, -1))],
-    links=[((8, 12), (8, 7)), ((3, 3), (1, -3))],      # the toothed column between floors 2 and 3; the core, floor 4 to the dial
+    stairs=[((13, 6), 'L', (11, 6)), ((10, 5), 'U', (10, 2)), ((7, 6), 'L', (4, 6)), ((1, 2), 'U', (1, -1))],
+    links=[((8, 6), (8, 1)), ((3, 3), (1, -3))],      # the toothed column between floors 2 and 3; the core, floor 4 to the dial
 )
 
 if __name__ == '__main__':

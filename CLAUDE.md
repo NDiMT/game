@@ -1321,6 +1321,15 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   annealed, kept only in this note); the page republished at the same address, checked on 8,000 move strings. Searching
   about hand-laid skeletons with a score for a clean way (`anneal2.py`, `tpl*.py` in the scratchpad's way) still gave
   floors that only walked or rode three quarters round: good floors here are designed by hand and proven.
+  **Then another puzzle** (the owner, 2/12: "can you think of another puzzle"), the logic kept, laid by hand round a side
+  room: floor 2, the bridge (its wheel a bar lying across the way to floor 4, with no crank of its own); floor 3, the
+  crank room, up a second stair from floor 2 and going nowhere else (walk out to the wheel's far spoke and push: the
+  wheel carries you back to the stair, and through the column the bar below swings into line; pushed from the near
+  spoke it carries you off the other way and back, the bar unchanged); down again and over the bar to floor 4; floor 4
+  as before (ride, don't walk); the summit, the dial's hand one arm with a crank of its own beside it: it must point at
+  the landing when she comes up (set from floor 4), then she rides it round to the gate at its side. 33 swipes, one way,
+  one stair taken back down; no way without either link; a random player through 6 of 400. `TOWER` in `gears_tower.py`;
+  the page (same address) draws cranks on the summit and a gate facing either way; checked on 8,000 move strings.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

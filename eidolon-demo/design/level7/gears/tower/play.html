@@ -57,7 +57,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <div class="wrap">
   <header>
     <h1>Ο πύργος των γραναζιών</h1>
-    <p class="sub">Όλος ο πύργος σε ένα: τέσσερις όροφοι με τροχούς που ανεβαίνουν πίσω και ψηλά από τη θάλασσα, σκάλες ανάμεσά τους, και στην κορυφή το μεγάλο καντράν με την πύλη. Ένα swipe, ένα τετράγωνο.</p>
+    <p class="sub">Όλος ο πύργος σε ένα: όροφοι με τροχούς που ανεβαίνουν πίσω και ψηλά από τη θάλασσα, σκάλες ανάμεσά τους, ένα πλαϊνό δωμάτιο με μανιβέλα, και στην κορυφή το καντράν με την πύλη. Ένα swipe, ένα τετράγωνο.</p>
   </header>
   <p class="tier" id="tier"></p>
   <div class="stage" id="stage">
@@ -79,8 +79,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     <p><span class="new">Η μανιβέλα:</span> σύρε προς μια μπρούτζινη μανιβέλα. Δεν κινείσαι· ο τροχός γυρίζει ένα τέταρτο, όπως τον σπρώχνεις (το βέλος στο χείλος δείχνει πού).</p>
     <p><span class="new">Δεμένοι τροχοί:</span> τροχοί που ακουμπούν πιάνουν σαν γρανάζια και γυρίζουν ανάποδα. Ό,τι στέκεται πάνω σε τροχό γυρίζει μαζί του, κι εσύ.</p>
     <p><span class="new">Σκάλες:</span> ένα swipe προς τη σκάλα σε ανεβάζει στον επόμενο όροφο· ένα swipe ανάποδα σε κατεβάζει.</p>
-    <p><span class="new">Η κολόνα-γρανάζι:</span> η μπρούτζινη κολόνα ανάμεσα στον 2ο και τον 3ο όροφο πιάνει έναν τροχό από κάτω κι έναν από πάνω: γυρίζουν μαζί, ανάποδα. Όπως αφήνεις τον έναν, βρίσκεις τον άλλον.</p>
-    <p><span class="new">Ο πύργος και το καντράν:</span> ο τροχός του 4ου ορόφου γυρίζει τον πύργο, κι ο πύργος το καντράν της κορυφής. Ο δείκτης του είναι γέφυρα· μανιβέλα στην κορυφή δεν έχει.</p>
+    <p><span class="new">Η κολόνα-γρανάζι:</span> η μπρούτζινη κολόνα ανάμεσα στον 2ο και τον 3ο όροφο πιάνει έναν τροχό από κάτω κι έναν από πάνω: γυρίζουν μαζί, ανάποδα. Ό,τι γυρίσεις στον έναν όροφο, γυρίζει και στον άλλον.</p>
+    <p><span class="new">Ο πύργος και το καντράν:</span> ο τροχός του 4ου ορόφου γυρίζει τον πύργο, κι ο πύργος το καντράν της κορυφής. Ο δείκτης του είναι γέφυρα προς την πύλη.</p>
     <p><span class="k">Σκοπός:</span> η πύλη στην κορυφή.</p>
   </div>
   <p class="hint">Ο πύργος έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση. «Όλος ο πύργος» δείχνει όλο το κτίσμα.</p>
@@ -95,7 +95,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   // the tower (tools/go/gears_tower.py's TOWER, proven there): floors at their place in the tower's grid and their
   // height; rows as the gears' floors ('O' a wheel's hub, '+' its arms, 'c' a crank, 'D' the dial's hub, 'o' a slab,
   // '#' a column, 'S' her start, 'G' the gate); stairs [foot, the way up, head]; links [hub, hub] meshed across floors
-  const TOWER = /*TOWER*/{"floors": [{"name": "floor 1", "title": "Ο τροχός", "at": [12, 12], "h": 0.0, "rows": ["......", ".c+c..", "o.O.o.", "...cS.", "......"]}, {"name": "floor 2", "title": "Το ζευγάρι", "at": [7, 11], "h": 1.6, "rows": ["..co", ".O+o", "..c.", "..co", ".O+o", "...."]}, {"name": "floor 3", "title": "Η κολόνα", "at": [7, 6], "h": 3.2, "rows": [".+..", ".O.o", ".+.o"]}, {"name": "floor 4", "title": "Ο πύργος", "at": [0, 2], "h": 4.8, "rows": [".o...", ".o+O.", "..c+.", "...o.", "...o.", "...oo"]}, {"name": "summit", "title": "Το καντράν", "at": [0, -5], "h": 6.4, "rows": [".G.", "...", "+D+", "...", ".o."]}], "stairs": [[[12, 14], "L", [10, 14]], [[10, 11], "U", [10, 8]], [[7, 7], "L", [4, 7]], [[1, 2], "U", [1, -1]]], "links": [[[8, 12], [8, 7]], [[3, 3], [1, -3]]], "way": "LULULLLDLUURRULUULLLLLUUULLUUUUUU"}/*END*/;
+  const TOWER = /*TOWER*/{"floors": [{"name": "floor 1", "title": "Ο τροχός", "at": [13, 4], "h": 0.0, "rows": ["......", ".c+c..", "o.O.o.", "...cS.", "......"]}, {"name": "floor 2", "title": "Η γέφυρα", "at": [7, 5], "h": 1.6, "rows": [".+.o.", ".O.oo", ".+..."]}, {"name": "floor 3", "title": "Το δωμάτιο της μανιβέλας", "at": [7, 0], "h": 3.2, "rows": [".+c.", ".O+o", "...o"]}, {"name": "floor 4", "title": "Ο πύργος", "at": [0, 2], "h": 4.8, "rows": [".o...", ".o+O.", "..c+.", "...o.", "...oo"]}, {"name": "summit", "title": "Το καντράν", "at": [-1, -3], "h": 6.4, "rows": ["G+D.", ".c..", "..o."]}], "stairs": [[[13, 6], "L", [11, 6]], [[10, 5], "U", [10, 2]], [[7, 6], "L", [4, 6]], [[1, 2], "U", [1, -1]]], "links": [[[8, 6], [8, 1]], [[3, 3], [1, -3]]], "way": "LULULLLLUUULLURRDDDLLLLLUULLUUULL"}/*END*/;
   const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
   const ARMS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const key = p => p[0] + ',' + p[1];
@@ -426,17 +426,21 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       if (settled()) for (const o of arms) { const hc = scr(cx, cy, z + 0.05 + SLAB), e = R(o.a[0] * (o.n + 0.5), o.a[1] * (o.n + 0.5)); wayLine(hc, scr(e[0], e[1], z + 0.05 + SLAB)); for (let m = 1; m <= o.n; m++) { const q = R(o.a[0] * m, o.a[1] * m); wayDot(scr(q[0], q[1], z + 0.05 + SLAB)); } }
     } });
     if (view.layer === 'f' + f) things.push({ d: view.her[3], o: 2.5, f: herNow });
-    things.push({ d: depth(b.G) - 0.6, o: 3, f: () => gateAt(b.G, z) });
+    for (const k of b.crank.keys()) if (b.floorOf.get(k) === f) { const p = k.split(',').map(Number); things.push({ d: depth(p) + 0.2, o: 2, f: () => crankAt(k) }); }
+    const alongX = [[1, 0], [-1, 0]].some(v => { const q = key([b.G[0] + v[0], b.G[1] + v[1]]); return b.cell.has(q) || b.land.has(q); });
+    things.push({ d: depth(b.G) - 0.6, o: 3, f: () => gateAt(b.G, z, alongX) });
     things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
   }
-  function gateAt(p, z) {      // two Doric columns and their lintel across the way to it, the opening white
+  function gateAt(p, z, alongX) {      // two Doric columns and their lintel across the way to it, the opening white
     const [x, y] = p, c = (px, py) => cylinder(px, py, z + SLAB, z + SLAB + 2.2, 0.17, '#f4efee', ['#f3eef0', '#ddd3d8', '#b9abb5'], '#a99aa6');
-    const a = scr(x + 0.12, y + 0.35, z + SLAB), e = scr(x + 0.88, y + 0.35, z + SLAB), d = scr(x + 0.12, y + 0.35, z + SLAB + 2.15), g = scr(x + 0.88, y + 0.35, z + SLAB + 2.15);
-    ctx.fillStyle = 'rgba(255,252,240,0.92)'; poly([a, e, g, d]); ctx.fill();
-    c(x - 0.02, y + 0.35); c(x + 1.02, y + 0.35);
-    boxR(x - 0.25, y + 0.1, x + 1.25, y + 0.6, z + SLAB + 2.2, z + SLAB + 2.55, COL.top, COL.side1, COL.side2, COL.topE);
-    const top = [scr(x - 0.25, y + 0.35, z + SLAB + 2.55), scr(x + 0.5, y + 0.35, z + SLAB + 3.05), scr(x + 1.25, y + 0.35, z + SLAB + 2.55)];
-    poly(top); ctx.fillStyle = '#efe7e5'; ctx.fill(); ctx.strokeStyle = COL.topE; ctx.stroke();
+    // P(u, w): u across the way, w along it (0.35 toward the far side)
+    const P = (u, w, h) => alongX ? scr(x + w, y + u, h) : scr(x + u, y + w, h);
+    const Q = (u, w) => alongX ? [x + w, y + u] : [x + u, y + w];
+    ctx.fillStyle = 'rgba(255,252,240,0.92)'; poly([P(0.12, 0.35, z + SLAB), P(0.88, 0.35, z + SLAB), P(0.88, 0.35, z + SLAB + 2.15), P(0.12, 0.35, z + SLAB + 2.15)]); ctx.fill();
+    c(...Q(-0.02, 0.35)); c(...Q(1.02, 0.35));
+    const l0 = Q(-0.25, 0.1), l1 = Q(1.25, 0.6);
+    boxR(Math.min(l0[0], l1[0]), Math.min(l0[1], l1[1]), Math.max(l0[0], l1[0]), Math.max(l0[1], l1[1]), z + SLAB + 2.2, z + SLAB + 2.55, COL.top, COL.side1, COL.side2, COL.topE);
+    poly([P(-0.25, 0.35, z + SLAB + 2.55), P(0.5, 0.35, z + SLAB + 3.05), P(1.25, 0.35, z + SLAB + 2.55)]); ctx.fillStyle = '#efe7e5'; ctx.fill(); ctx.strokeStyle = COL.topE; ctx.stroke();
   }
   // a stair: steps of ashlar over the gap, from the foot's floor up to the head's
   function stairLayer(s, si) {
