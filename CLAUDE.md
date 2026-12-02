@@ -1330,6 +1330,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   the landing when she comes up (set from floor 4), then she rides it round to the gate at its side. 33 swipes, one way,
   one stair taken back down; no way without either link; a random player through 6 of 400. `TOWER` in `gears_tower.py`;
   the page (same address) draws cranks on the summit and a gate facing either way; checked on 8,000 move strings.
+  **Painted much more masterfully and strangely** (the owner, 2/12: "can you design it much more masterful and strange
+  in Gemini?"): four directions, each the image model's repaint of the playable tower's own whole view with the rich
+  painting for the look, the layout kept and nothing on or over a floor's top (`design/level7/gears/tower/paint/`,
+  README, prompts, `sheet.jpg`): 1 the astronomer (armillary rings round the tower, star maps inlaid, a starry sea), 2
+  the sleeper (a colossal marble woman under the water, hands holding gears; its first take lost the front floor), 3
+  the hands (marble hands hold the floors up, the tower in a carved veil, statues hung upside down in the sky; an extra
+  figure painted out), 4 the clockwork sea (great gears half sunk, waterfalls into water wheels, bronze birds and fish).
+  The model adds a second figure unless told "only one figure"; name every floor that must stay.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
