@@ -1,0 +1,4 @@
+1 carve down to climb       3 swipes RRR                1 strikes, shortest ways 1,   3 states,   0 dead, random player 100.0%
+2 leave it whole            6 swipes DLLLUL             2 strikes, shortest ways 1,  26 states,  18 dead, random player 8.8%
+3 round the pit            16 swipes DDDDDLLLUUUUUURD   6 strikes, shortest ways 1, 170 states, 130 dead, random player 1.5%
+4 the shoulder             17 swipes RRUURRULLLLLLLDDR  6 strikes, shortest ways 1, 351 states, 203 dead, random player 2.0%

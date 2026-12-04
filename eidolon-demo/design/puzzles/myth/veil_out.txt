@@ -1,0 +1,42 @@
+== face away  (9x8)
+   #########
+   #~~~#~~~#
+   #~G~#~~~#
+   #~~~~~~~#
+   #S..A...#
+   #~~V~~~.#
+   #.......#
+   #########
+   states 219, dead states 75 (reachable, cannot win any more)
+   minimum swipes 17, shortest swipe sequences 2
+   plans (a node = the land she can walk + where the veil rests): 13 reachable, 5 dead; fewest crossings 2, plans of that length 1
+   plan nodes every win must pass: veil at (4, 3)
+     land (4, 6) from (4, 5) going D -> veil rests (4, 3)
+     land (2, 2) from (1, 2) going R -> the ring
+   one shortest way: RRDRDRRRUULLLULUL
+     lands (4, 6) going D: the veil drifts back to (4, 3)
+     lands (2, 2) going L: the veil drifts back to (3, 2)
+
+== two moles  (9x10)
+   #########
+   #~G~~~~~#
+   #~~~~~~~#
+   #.A.A...#
+   #.~#~~~~#
+   #.~~~~#~#
+   #..AA...#
+   #.~V~~~~#
+   #.S.....#
+   #########
+   states 533, dead states 144 (reachable, cannot win any more)
+   minimum swipes 19, shortest swipe sequences 1
+   plans (a node = the land she can walk + where the veil rests): 21 reachable, 6 dead; fewest crossings 3, plans of that length 1
+   plan nodes every win must pass: veil at (2, 2), veil at (3, 5)
+     land (3, 8) from (3, 7) going D -> veil rests (3, 5)
+     land (2, 6) from (2, 5) going D -> veil rests (2, 2)
+     land (2, 1) from (1, 1) going R -> the ring
+   one shortest way: RUDLLUURRULDLUUURUU
+     lands (3, 8) going D: the veil drifts back to (3, 5)
+     lands (2, 6) going D: the veil drifts back to (2, 2)
+     lands (2, 1) going U: the veil drifts back to (2, 5)
+

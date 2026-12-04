@@ -1,0 +1,44 @@
+== toward the light
+   ~ ~ ~ ~ G ~
+   S . ~ ~ ~ <
+   shortest 5 swipes: RRRRU   ways of that length: 1   states: 5   dead states: 0   drowning swipes: 0
+   random swiper wins 99.5% of 4000 tries (120 swipes each)
+   without each thing: <(5, 1):needed
+== send it away
+   ~ v ~ ~ ~ ~ ~
+   ~ / ~ ~ ~ ~ \
+   ~ . ~ ~ ~ ~ ~
+   ~ S ~ ~ ~ ~ /
+   ~ ~ ~ ~ ~ G ~
+   shortest 8 swipes: UUDRRRRD   ways of that length: 1   states: 8   dead states: 0   drowning swipes: 0
+   random swiper wins 86.9% of 4000 tries (120 swipes each)
+   without each thing: v(1, 0):needed, /(1, 1):needed, turning (1, 1):needed, \(6, 1):needed, /(6, 3):needed
+== the Mourner's stone
+   > ~ ~ G
+   . \ ~ ~
+   . ^ . ~
+   M ~ ~ <
+   ~ S ~ ~
+   shortest 13 swipes: ULUURDDRRUUUR   ways of that length: 1   states: 19   dead states: 4   drowning swipes: 1
+   random swiper wins 1.7% of 4000 tries (120 swipes each)
+   without each thing: >(0, 0):needed, \(1, 1):needed, turning (1, 1):needed, ^(1, 2):needed, M(0, 3):needed, <(3, 3):needed
+== the strait
+   ~ ~ ~ ~ M G
+   ~ > ~ . ~ ~
+   ~ ~ ~ / / ~
+   . . . ~ ~ ~
+   . ~ . \ ~ <
+   ~ ~ S . ~ ~
+   shortest 12 swipes: UURULUURDRUR   ways of that length: 1   states: 88   dead states: 40   drowning swipes: 6
+   random swiper wins 0.4% of 4000 tries (120 swipes each)
+   without each thing: M(4, 0):needed, >(1, 1):needed, /(3, 2):needed, turning (3, 2):needed, /(4, 2):needed, turning (4, 2):not needed (12), \(3, 4):needed, turning (3, 4):not needed (12), <(5, 4):needed
+== the strait, two mirrors fixed
+   ~ ~ ~ ~ M G
+   ~ > ~ . ~ ~
+   ~ ~ ~ / / ~
+   . . . ~ ~ ~
+   . ~ . \ ~ <
+   ~ ~ S . ~ ~
+   shortest 12 swipes: UURULUURDRUR   ways of that length: 1   states: 32   dead states: 0   drowning swipes: 1
+   random swiper wins 4.3% of 4000 tries (120 swipes each)
+   without each thing: M(4, 0):needed, >(1, 1):needed, /(3, 2):needed, turning (3, 2):needed, /(4, 2):needed, \(3, 4):needed, <(5, 4):needed

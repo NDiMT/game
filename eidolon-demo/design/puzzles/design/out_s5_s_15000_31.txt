@@ -1,0 +1,7 @@
+s 31 score -8.9 {'L': 12, 'ways': 1, 'states': 20, 'dead': 0, 'path': 'RRRUURRULUUL', 'drown_moves': 0} {'sea': 3, 'turns': 0, 'turn_on_sea': 0, 'body_sinks': 1, 'maxrun': 3, 'sunk': 1, 'stone_used': 1}
+  '~~~GM~',
+  '~~~~.~',
+  '~~~~~.',
+  '~~~.~.',
+  '~~>~~~',
+  'S...^~',

@@ -1,0 +1,10 @@
+The first image is a diagram of a puzzle level of our game, seen from above at an angle (isometric). The second image is a concept painting of another level of the same game: paint in exactly its style, light and atmosphere (soft painterly 3D, thick carved white marble slabs with chamfered broken edges on dark faceted rock, a hazy glowing golden-morning sky, a soft sun, a still sea mirroring it, mist). The third image is the heroine: a young woman of white marble wrapped in spiral terracotta bands; paint only one figure of her, small, as in the diagram.
+
+Repaint the first image as one finished concept painting in the second image's style, keeping its layout exactly (the same places, the same shapes, the same angle, the heroine where she stands). The flat lilac background of the diagram is the still sea in mist. Do not paint any user interface, thin guide lines, arrows, Roman numerals or text labels.
+
+This level is an ancient marble quarry at the sea's edge (like the quarries of Paros), its squared stepped cuts climbing to a small marble temple doorway at the back:
+- The square stones marked with a Greek letter are heavy white marble ashlar blocks, their letter carved deeply in the top face.
+- The dark squares with a letter are clean squared pits cut down into the marble floor, the same letter carved in their floor: a stone's empty home.
+- One of the lettered blocks is lifting out of its pit in a short arc through the air toward another pit, trailing a breath of marble dust, as if called.
+- The tall white shape at the back right is an ancient marble doorway full of soft white light; the white ring before it is a ring of soft white light set in a stone disc.
+- Wedge holes along the quarry's cut lines, a half-carved kouros lying in its bed in the rock at one side, chisel marks on the faces.

@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Το σπίτι των εποχών</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* The house at four ages: one hall of Theron's house stacked as a tower, each floor the same hall at a later age; a
+   bronze ring swings its gate in its own age and in every age above. The game's plum and cream round it. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --bronze: #d9a865;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.boards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.boards::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px;
+  padding: 7px 13px; font: 500 13px var(--ui); cursor: pointer; display: flex; gap: 7px; align-items: center;
+}
+.chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+.chip .done { color: var(--accent); }
+.chip:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.9); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(42, 32, 48, 0.88); border: 1px solid var(--line);
+  border-radius: 10px; padding: 7px 12px; font-size: 13.5px; color: var(--fg); pointer-events: none; max-width: 90%; text-align: center; }
+.toast[hidden] { display: none; }
+.ages { color: var(--muted); font-size: 13px; margin: 0; }
+.ages b { color: var(--fg); font-weight: 600; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button:disabled { opacity: 0.45; cursor: default; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .new { color: var(--bronze); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+<a class="ideas-back" href="./" onclick="if(history.length>1){history.back();return false;}" style="display:inline-block;margin:0 0 6px;color:#b9a9b9;font:500 13px Inter,system-ui,sans-serif;text-decoration:none;border:1px solid #4b3d52;border-radius:999px;padding:5px 12px;">← Οι δέκα γρίφοι</a>
+
+  <header>
+    <h1>Το σπίτι των εποχών</h1>
+    <p class="sub">Πρωτότυπο γρίφου. Η ίδια αίθουσα του σπιτιού του Θήρωνα, σε εποχές στοιβαγμένες σαν πύργος: ό,τι αλλάζεις κάτω, αλλάζει και πάνω.</p>
+  </header>
+  <div class="boards" id="boards" role="group" aria-label="Πίνακες"></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Ο πύργος των εποχών: σύρε διαγώνια για να κινηθείς, πάνω στη σκάλα για να αλλάξεις εποχή"></canvas>
+    <div class="msg" id="msg" hidden></div>
+    <div class="toast" id="toast" hidden></div>
+  </div>
+  <p class="ages" id="ages"></p>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα τετράγωνο. Η σκάλα στη γωνία σε ανεβάζει μία εποχή (↗) ή σε κατεβάζει (↙).</p>
+    <p><span class="new">Ο πύργος:</span> η ίδια αίθουσα σε διαδοχικές εποχές, η μία πάνω από την άλλη· από κάτω ολόκληρη, πιο πάνω με τα πέπλα και τα αγάλματα, στην κορυφή ερείπιο.</p>
+    <p><span class="new">Οι πύλες:</span> μια χάλκινη πύλη έχει δύο φύλλα στο ίδιο χρώμα· όταν το ένα είναι κλειστό, το άλλο είναι ανοιχτό.</p>
+    <p><span class="new">Ο κρίκος:</span> πάτα τον χάλκινο κρίκο της στο πάτωμα και η πύλη γυρίζει: σε αυτή την εποχή και σε κάθε εποχή από πάνω της, ποτέ από κάτω. Όπου έπεσε το πάτωμα, χάθηκε κι ο κρίκος.</p>
+    <p><span class="k">Σκοπός:</span> ο λευκός κύκλος της πύλης στην κορυφή.</p>
+    <p><span class="k">Το κόλπο:</span> το παρελθόν γράφει το μέλλον. Μια πύλη που δεν φτάνεις εδώ είναι η ίδια πύλη πιο κάτω.</p>
+  </div>
+  <p class="hint">Ο κάθε πίνακας έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση.</p>
+</div>
+
+<script>
+(() => {
+  // the towers, as structure/ages_trial.py proves them (oldest age first): '.' floor, '~' fallen floor, '#' wall (a
+  // veiled statue in the age of the statues), 'S' start, 'G' the gate, '1' '2' the leaves of a gate (the first leaf
+  // met, oldest age first and in reading order, starts shut unless the gate is in `open`), 'a' 'b' the ring of gate 1, 2;
+  // stairs [age, foot, the way up, head in the age above]
+  const TOWERS = [
+    { name: "Ο κρίκος που έπεσε", floors: [["..a#", "1..#", "##1S"], ["G~~~", "1~~~", "..1~"]],
+      stairs: [[0, [0, 0], "U", [0, 2]]], open: [], ages: ["whole", "veil"], way: "LUULLUUU" },
+    { name: "Δύο κρίκοι", floors: [[".1.#", "1#a#", "...S"], ["a1.G", "1###", ".~~~"]],
+      stairs: [[0, [0, 0], "U", [0, 2]]], open: ["1"], ages: ["whole", "statues"], way: "LUDLLUUUUURRR" },
+    { name: "Ξανά κάτω", floors: [[".a##", "1...", "#1#S"], ["b~..", "1~.~", ".1.~"], ["G2..", "~~~.", "~~2."]],
+      stairs: [[0, [0, 0], "U", [0, 2]], [1, [3, 0], "U", [3, 2]]], open: ["1"], ages: ["whole", "veil", "ruin"], way: "ULLLUUUUDDDRLURRUURUUULLL" },
+  ];
+  const AGE = { whole: 'ολόκληρη', veil: 'τα πέπλα', statues: 'τα αγάλματα', ruin: 'το ερείπιο' };
+  const ROMAN = ['Ι', 'ΙΙ', 'ΙΙΙ', 'ΙV'];
+  const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] }, BACK = { U: 'D', D: 'U', L: 'R', R: 'L' };
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+  const isDigit = c => c >= '1' && c <= '9';
+
+  // ---- the rules, as the solver has them ----
+  function parse(T) {
+    const N = T.floors.length, H = T.floors[0].length, W = T.floors[0][0].length;
+    const b = { T, N, H, W, walk: [], rings: [], leaves: {}, leafOf: new Map(), up: new Map(), down: new Map() };
+    T.floors.forEach((rows, k) => {
+      const walk = new Set(), rings = new Map();
+      rows.forEach((r, y) => [...r].forEach((c, x) => {
+        const q = [x, y], kq = key(q);
+        if ('.SG'.includes(c) || 'abcdefghi'.includes(c)) walk.add(kq);
+        if ('abcdefghi'.includes(c)) rings.set(kq, String('abcdefghi'.indexOf(c) + 1));
+        if (c === 'S') b.S = [k, q];
+        if (c === 'G') b.G = [k, q];
+        if (isDigit(c)) { const L = (b.leaves[c] = b.leaves[c] || []); if (!L.some(p => eq(p, q))) L.push(q); }
+      }));
+      b.walk.push(walk); b.rings.push(rings);
+    });
+    b.gates = Object.keys(b.leaves).sort();
+    b.gates.forEach(g => b.leaves[g].forEach((q, i) => b.leafOf.set(key(q), [g, i])));
+    T.stairs.forEach(([k, foot, d, head]) => {
+      b.up.set(k + '|' + key(foot) + '|' + d, [k + 1, head]); b.down.set((k + 1) + '|' + key(head) + '|' + BACK[d], [k, foot]);
+    });
+    b.g0 = b.gates.map(g => Array(N).fill(T.open.includes(g) ? 1 : 0));      // per gate and age: which leaf is shut
+    return b;
+  }
+  const hasLeaf = (b, k, q) => q[1] >= 0 && q[1] < b.H && q[0] >= 0 && q[0] < b.W && isDigit(b.T.floors[k][q[1]][q[0]]);
+  function free(b, k, q, gs) {
+    if (b.walk[k].has(key(q))) return true;
+    const lf = b.leafOf.get(key(q));
+    if (lf && hasLeaf(b, k, q)) return gs[b.gates.indexOf(lf[0])][k] !== lf[1];
+    return false;
+  }
+  const startState = b => ({ k: b.S[0], h: b.S[1], gs: b.g0.map(r => r.slice()) });
+  // one swipe: { kind: none | stair | move | swing | win, k, h, gs, dir, g }
+  function step(b, st, d) {
+    const { k, h, gs } = st, sk = k + '|' + key(h) + '|' + d;
+    if (b.up.has(sk)) { const [k2, h2] = b.up.get(sk); return { kind: 'stair', dir: 'up', k: k2, h: h2, gs }; }
+    if (b.down.has(sk)) { const [k2, h2] = b.down.get(sk); return { kind: 'stair', dir: 'down', k: k2, h: h2, gs }; }
+    const q = add(h, DIRS[d]);
+    if (k === b.G[0] && eq(q, b.G[1])) return { kind: 'win', k, h: q, gs };
+    if (!free(b, k, q, gs)) return { kind: 'none' };
+    const g = b.rings[k].get(key(q));
+    if (g) {
+      const j = b.gates.indexOf(g), nv = 1 - gs[j][k], ng = gs.map(r => r.slice());
+      for (let kk = k; kk < b.N; kk++) ng[j][kk] = nv;      // the ring swings its gate here and in every age above
+      return { kind: 'swing', k, h: q, gs: ng, g, j, from: gs[j].slice() };
+    }
+    return { kind: 'move', k, h: q, gs };
+  }
+  const sig = (b, st) => st.k + ':' + key(st.h) + '|' + b.gates.map((g, j) => g + ':' + st.gs[j].join('')).join(' ');
+  window.__game = {
+    boards: TOWERS.map(t => t.name),
+    simulate(i, moves) {      // the state after the moves, or 'win n' at the move that wins
+      const b = parse(TOWERS[i]); let st = startState(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win') return 'win ' + n;
+        if (r.kind !== 'none') st = { k: r.k, h: r.h, gs: r.gs };
+      }
+      return sig(b, st);
+    },
+    way: i => TOWERS[i].way
+  };
+  function goodStates(b) {      // the states from which the gate can still be reached
+    const s0 = startState(b), seen = new Set([sig(b, s0)]), queue = [s0], edges = new Map(), wins = new Set();
+    while (queue.length) {
+      const s = queue.shift(), k = sig(b, s), out = [];
+      for (const d of 'UDLR') {
+        const r = step(b, s, d);
+        if (r.kind === 'win') wins.add(k);
+        else if (r.kind !== 'none') { const n = { k: r.k, h: r.h, gs: r.gs }, nk = sig(b, n); out.push(nk); if (!seen.has(nk)) { seen.add(nk); queue.push(n); } }
+      }
+      edges.set(k, out);
+    }
+    const good = new Set(wins); let grew = true;
+    while (grew) { grew = false; for (const [k, out] of edges) if (!good.has(k) && out.some(n => good.has(n))) { good.add(k); grew = true; } }
+    return good;
+  }
+
+  // ---- drawing: the game's eye, isometric; each age three places further back and a storey up ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', shim: '#c9cde3', way: '#c79a84', ring: '#fdfbf6', ringIn: '#9a7a6c', edge: '#8c7d8a',
+    g1: ['#b98247', '#e6b878', '#7a5131'], g2: ['#4f9586', '#8fcabb', '#2f6157'] };
+  const TINT = {      // each age a little different: top, two sides, edge, the body's courses
+    whole: { top: '#fcf5ea', s1: '#a8948a', s2: '#8a766f', e: '#c9b8ad', wall: ['#f3e6d6', '#b39d8c', '#957f70'] },
+    veil: { top: '#efe9f1', s1: '#938799', s2: '#776b80', e: '#c8bfcc', wall: ['#e9e1ec', '#9a8ea3', '#7e7288'] },
+    statues: { top: '#e9e6ee', s1: '#878095', s2: '#6d6679', e: '#bfb9c7', wall: ['#e4dfe9', '#8f889b', '#75707f'] },
+    ruin: { top: '#e3e2e8', s1: '#7d7888', s2: '#635e6f', e: '#b5b2bd', wall: ['#d9d6de', '#827d8d', '#686373'] },
+  };
+  let b, st, good, TW = 40, TH = 20, ZH = 20, ox = 0, oy = 0, dpr = 1, Wd = 360, Hd = 400;
+  const SLAB = 0.2, STOREY = 1.35, SEA = -0.45;
+  const view = { her: [0, 0, 0], herLayer: 0, bump: [0, 0], flash: 0, gs: [], glint: new Map(), ringFlash: null, dead: false };
+  const atOf = k => [0, b.H * (b.N - 1 - k)];      // where an age's hall stands in the tower's grid
+  const zOf = k => k * STOREY;
+  const W2 = (k, q) => { const a = atOf(k); return [q[0] + a[0], q[1] + a[1]]; };
+  function scr(x, y, z) { return [ox + (x - y) * TW / 2, oy + (x + y) * TH / 2 - z * ZH]; }
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function boxR(x0, y0, x1, y1, z0, z1, top, s1, s2, edge) {
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    if (top) { poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke(); }
+  }
+  const box = (x, y, z0, z1, top, s1, s2, edge, i) => boxR(x + (i ?? 0.02), y + (i ?? 0.02), x + 1 - (i ?? 0.02), y + 1 - (i ?? 0.02), z0, z1, top, s1, s2, edge);
+  function isoText(x, y, z, text, color, size) {
+    const o = scr(x, y, z), ex = scr(x + 1, y, z), ey = scr(x, y + 1, z);
+    ctx.save();
+    ctx.setTransform(dpr * (ex[0] - o[0]) / 100, dpr * (ex[1] - o[1]) / 100, dpr * (ey[0] - o[0]) / 100, dpr * (ey[1] - o[1]) / 100, dpr * o[0], dpr * o[1]);
+    ctx.font = `700 ${size}px "Cormorant Garamond", Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color; ctx.fillText(text, 50, 54); ctx.restore();
+  }
+  function layout() {
+    Wd = Math.min(560, cv.parentElement.clientWidth || 360);
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (let k = 0; k < b.N; k++) {
+      const a = atOf(k);
+      for (const [x, y] of [[0, 0], [b.W, 0], [0, b.H], [b.W, b.H]]) for (const z of [SEA, zOf(k) + (k === b.N - 1 ? 2.4 : 1.2)]) {
+        const X = x + a[0], Y = y + a[1], u = X - Y, v = (X + Y) / 2 - z;
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+      }
+    }
+    const pad = 14, lab = 22; TW = Math.min(110, (Wd - 2 * pad - lab) / ((u1 - u0) / 2)); TH = TW / 2; ZH = TH;
+    Hd = Math.round((v1 - v0) * TH + 2 * pad);
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); cv.style.aspectRatio = Wd + ' / ' + Hd;
+    ox = (Wd + lab) / 2 - (u0 + u1) / 2 * TW / 2; oy = pad - v0 * TH;
+  }
+  function figure([cx, cy], kind) {      // her (white, terracotta bands), or a veiled statue of the age of the statues
+    const r = TW * 0.13;
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    if (kind === 'her') {
+      ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+      for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else {
+      const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#ded8e4'); g.addColorStop(1, '#b9b0c6');
+      ctx.fillStyle = g; ctx.strokeStyle = '#6d6080'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cx - r * 1.05, cy); ctx.quadraticCurveTo(cx - r * 0.95, cy - r * 1.6, cx - r * 0.5, cy - r * 2.5);
+      ctx.quadraticCurveTo(cx, cy - r * 3.5, cx + r * 0.5, cy - r * 2.5); ctx.quadraticCurveTo(cx + r * 0.95, cy - r * 1.6, cx + r * 1.05, cy);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  function wall(X, Y, z, style, fade) {      // a wall of the hall, as its age has it (faded when it stands just before her)
+    const t = TINT[style], w = t.wall;
+    if (style === 'statues') { box(X, Y, z - 0.02, z + SLAB, t.top, t.s1, t.s2, t.e); ctx.save(); ctx.globalAlpha = fade ? 0.4 : 1; figure(scr(X + 0.5, Y + 0.5, z + SLAB), 'statue'); ctx.restore(); return; }
+    const hgt = style === 'ruin' ? 0.34 : 0.5;
+    box(X, Y, z - 0.02, z + hgt, w[0], w[1], w[2], t.e, 0.03);
+    if (style === 'ruin') {      // broken: a notch out of its top
+      poly([scr(X + 0.55, Y + 0.03, z + hgt), scr(X + 0.97, Y + 0.03, z + hgt), scr(X + 0.97, Y + 0.45, z + hgt)]); ctx.fillStyle = w[1]; ctx.fill();
+    }
+    if (style === 'veil') {      // a pale veil hung over it, its hem uneven
+      ctx.fillStyle = 'rgba(250,246,252,0.55)';
+      const a = scr(X + 0.03, Y + 0.97, z + hgt), c = scr(X + 0.97, Y + 0.97, z + hgt), e = scr(X + 0.97, Y + 0.03, z + hgt);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(e[0], e[1]);
+      const f = scr(X + 0.97, Y + 0.03, z + 0.18), g = scr(X + 0.97, Y + 0.97, z + 0.08), h = scr(X + 0.03, Y + 0.97, z + 0.22);
+      ctx.quadraticCurveTo(f[0] + 2, (e[1] + f[1]) / 2, f[0], f[1]); ctx.quadraticCurveTo((f[0] + g[0]) / 2, g[1] + 4, g[0], g[1]);
+      ctx.quadraticCurveTo((g[0] + h[0]) / 2, g[1] - 2, h[0], h[1]); ctx.closePath(); ctx.fill();
+    }
+  }
+  function hole(X, Y, z) {      // where the floor has fallen: a dark gap and the sea far below
+    const i = 0.06;
+    poly([scr(X + i, Y + i, z + 0.02), scr(X + 1 - i, Y + i, z + 0.02), scr(X + 1 - i, Y + 1 - i, z + 0.02), scr(X + i, Y + 1 - i, z + 0.02)]);
+    ctx.fillStyle = '#3f3650'; ctx.fill();
+    poly([scr(X + i, Y + i, z + 0.02), scr(X + 1 - i, Y + i, z + 0.02), scr(X + 1 - i, Y + i, z - 0.3), scr(X + i, Y + i, z - 0.3)]); ctx.fillStyle = '#6a5f74'; ctx.fill();
+    poly([scr(X + i, Y + i, z + 0.02), scr(X + i, Y + 1 - i, z + 0.02), scr(X + i, Y + 1 - i, z - 0.3), scr(X + i, Y + i, z - 0.3)]); ctx.fillStyle = '#564b62'; ctx.fill();
+    const c = scr(X + 0.62, Y + 0.62, z - 0.3); ctx.strokeStyle = 'rgba(170,184,226,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(c[0] - TW * 0.12, c[1]); ctx.lineTo(c[0] + TW * 0.06, c[1]); ctx.stroke();
+  }
+  function ringAt(X, Y, z, g) {      // a bronze ring set in the floor, the gate's number in it
+    const c = scr(X + 0.5, Y + 0.5, z), C = COL['g' + g], fl = view.ringFlash && view.ringFlash.X === X && view.ringFlash.Y === Y ? view.ringFlash.t : 0;
+    if (fl > 0) { const gr = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], TW * 0.6); gr.addColorStop(0, `rgba(255,230,170,${0.8 * fl})`); gr.addColorStop(1, 'rgba(255,230,170,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(c[0], c[1], TW * 0.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = C[2]; ctx.lineWidth = TH * 0.16; ctx.beginPath(); ctx.ellipse(c[0], c[1] + 1, TW * 0.27, TH * 0.27, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = C[0]; ctx.lineWidth = TH * 0.11; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.27, TH * 0.27, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = C[1]; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 1, TW * 0.27, TH * 0.27, Math.PI, 0.2, Math.PI - 0.2); ctx.stroke();
+    isoText(X, Y, z, g, C[2], 46);
+  }
+  function leafAt(k, X, Y, z, q, g, i, axis) {      // a gate's leaf: a bronze grille, standing when shut, folded flat when open
+    const j = b.gates.indexOf(g), v = view.gs[j] ? view.gs[j][k] : 0, shut = i === 0 ? 1 - v : v;      // 1 standing .. 0 lying
+    const C = COL['g' + g], th = shut * Math.PI / 2, hgt = 0.5;
+    const A = axis === 'x' ? [1, 0] : [0, 1], Nn = axis === 'x' ? [0, 1] : [1, 0];      // the panel runs along A, falls toward Nn
+    const P = (u, w) => scr(X + 0.5 + A[0] * (u - 0.5) + Nn[0] * Math.cos(th) * w * 0.9, Y + 0.5 + A[1] * (u - 0.5) + Nn[1] * Math.cos(th) * w * 0.9, z + Math.sin(th) * w * hgt);
+    isoText(X, Y, z, g, 'rgba(120,90,60,0.35)', 40);
+    const gl = view.glint.get(k + '|' + key(q)) || 0;
+    ctx.strokeStyle = C[2]; ctx.lineWidth = Math.max(2, TW * 0.05); ctx.lineCap = 'round';
+    poly([P(0.08, 0), P(0.92, 0), P(0.92, 1), P(0.08, 1)]); ctx.fillStyle = `rgba(80,60,40,${0.12 + 0.12 * shut})`; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = C[0]; ctx.lineWidth = Math.max(1.5, TW * 0.03);
+    for (const u of [0.25, 0.42, 0.58, 0.75]) { const a = P(u, 0), c = P(u, 1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); }
+    const m0 = P(0.08, 0.55), m1 = P(0.92, 0.55); ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.lineTo(m1[0], m1[1]); ctx.stroke();
+    ctx.strokeStyle = gl > 0 ? `rgba(255,236,190,${gl})` : C[1]; ctx.lineWidth = gl > 0 ? 3 : 1.2;
+    const t0 = P(0.08, 1), t1 = P(0.92, 1); ctx.beginPath(); ctx.moveTo(t0[0], t0[1]); ctx.lineTo(t1[0], t1[1]); ctx.stroke();
+  }
+  function passAxis(k, q) {      // the way through a leaf runs along x or y: its panel stands across it
+    const rows = b.T.floors[k], at = p => p[1] >= 0 && p[1] < b.H && p[0] >= 0 && p[0] < b.W ? rows[p[1]][p[0]] : '~';
+    const open = c => c !== '~' && c !== '#';
+    const nx = [[-1, 0], [1, 0]].filter(v => open(at(add(q, v)))).length, ny = [[0, -1], [0, 1]].filter(v => open(at(add(q, v)))).length;
+    return nx > ny ? 'y' : 'x';
+  }
+  function gateArch(X, Y, z) {      // the white ring before the gate and its arch beyond
+    const c = scr(X + 0.5, Y + 0.5, z);
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.3, TH * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = view.dead ? 0.35 : 1;
+    ctx.strokeStyle = 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.12; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.ring; ctx.lineWidth = TH * 0.06; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function arch(k, q, X, Y, z) {
+    const rows = b.T.floors[k], inFrom = Object.values(DIRS).find(v => { const p = add(q, v); return p[1] >= 0 && p[1] < b.H && p[0] >= 0 && p[0] < b.W && rows[p[1]][p[0]] !== '~' && rows[p[1]][p[0]] !== '#'; }) || [0, 1];
+    const far = [-inFrom[0], -inFrom[1]], ex = far[0] !== 0, e = far[0] > 0 || far[1] > 0 ? 1 : 0;
+    const P = (u, zz) => ex ? scr(X + e, Y + u, zz) : scr(X + u, Y + e, zz), hgt = 1.5;
+    ctx.fillStyle = 'rgba(255,252,240,0.92)'; poly([P(0.15, z), P(0.85, z), P(0.85, z + hgt), P(0.15, z + hgt)]); ctx.fill();
+    for (const u of [0.08, 0.92]) { const a = P(u, z), c = P(u, z + hgt), r = TW * 0.07; ctx.fillStyle = '#efe8ea'; ctx.strokeStyle = '#a99aa6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.rect(a[0] - r, c[1], 2 * r, a[1] - c[1]); ctx.fill(); ctx.stroke(); }
+    const l0 = P(-0.05, z + hgt), l1 = P(1.05, z + hgt), th = ZH * 0.22;
+    poly([l0, l1, [l1[0], l1[1] - th], [l0[0], l0[1] - th]]); ctx.fillStyle = '#f6f1ef'; ctx.fill(); ctx.strokeStyle = '#a99aa6'; ctx.stroke();
+  }
+  function stairSteps(k, foot, d) {      // steps over the back half of the foot, up to the hall above
+    const v = DIRS[d], [X, Y] = W2(k, foot), z0 = zOf(k) + SLAB, z1 = zOf(k + 1) + SLAB, n = 6, pr = [-v[1], v[0]], t = TINT[b.T.ages[k]];
+    for (let s = n - 1; s >= 0; s--) {
+      const u0 = 0.5 * s / n, u1 = 0.5 * (s + 1) / n + (s === n - 1 ? 0.03 : 0), zt = z0 + (z1 - z0) * (s + 1) / n;
+      const P = (u, w) => [X + 0.5 + v[0] * u + pr[0] * w, Y + 0.5 + v[1] * u + pr[1] * w];
+      const pts = [P(u0, -0.36), P(u1, -0.36), P(u1, 0.36), P(u0, 0.36)], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      boxR(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), z0 - 0.02, zt, t.top, t.s1, t.s2, t.e);
+    }
+  }
+  function canGo(k, q) { return free(b, k, q, st.gs) || (k === b.G[0] && eq(q, b.G[1])); }
+  function wayAt(k, q) {
+    const [X, Y] = W2(k, q), z = zOf(k) + SLAB, a = scr(X + 0.5, Y + 0.5, z);
+    ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(2.2, TW * 0.032); ctx.lineCap = 'round';
+    for (const v of Object.values(DIRS)) {
+      const p = add(q, v); if (!canGo(k, p)) continue;
+      const c = scr(X + 0.5 + v[0] * 0.5, Y + 0.5 + v[1] * 0.5, z); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+  }
+  function hallLayer(k) {      // an age's hall: its body of ashlar out of the sea, its places, the stair up, her if she is here
+    const t = TINT[b.T.ages[k]], [ax, ay] = atOf(k), z = zOf(k), things = [];
+    boxR(ax, ay, ax + b.W, ay + b.H, SEA, z, null, t.s1, t.s2, '#6f6276');
+    ctx.strokeStyle = 'rgba(90,76,96,0.28)'; ctx.lineWidth = 1;
+    for (let c = SEA + 0.32; c < z - 0.1; c += 0.36) {
+      let p = scr(ax + b.W, ay, c), e = scr(ax + b.W, ay + b.H, c); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      p = scr(ax, ay + b.H, c); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+    }
+    const style = b.T.ages[k];
+    if (style === 'veil') {      // pale veils hung down the hall's two faces
+      ctx.fillStyle = 'rgba(252,248,253,0.38)';
+      for (const u of [0.35, 1.45, 2.6, 3.5]) if (u < b.W) {
+        const a = scr(ax + u, ay + b.H, z), c = scr(ax + u + 0.5, ay + b.H, z), e = scr(ax + u + 0.55, ay + b.H, z - 0.85), f = scr(ax + u - 0.05, ay + b.H, z - 0.95);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.quadraticCurveTo(c[0] + 3, (c[1] + e[1]) / 2, e[0], e[1]); ctx.quadraticCurveTo((e[0] + f[0]) / 2, e[1] + 5, f[0], f[1]); ctx.closePath(); ctx.fill();
+      }
+      for (const u of [0.4, 1.6, 2.6]) if (u < b.H) {
+        const a = scr(ax + b.W, ay + u, z), c = scr(ax + b.W, ay + u + 0.5, z), e = scr(ax + b.W, ay + u + 0.55, z - 0.8), f = scr(ax + b.W, ay + u - 0.05, z - 0.9);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.quadraticCurveTo(c[0] - 3, (c[1] + e[1]) / 2, e[0], e[1]); ctx.quadraticCurveTo((e[0] + f[0]) / 2, e[1] + 5, f[0], f[1]); ctx.closePath(); ctx.fill();
+      }
+    }
+    if (style === 'ruin') {      // cracks down its faces
+      ctx.strokeStyle = 'rgba(50,40,60,0.45)'; ctx.lineWidth = 1.3;
+      for (const [u, len] of [[0.9, 0.9], [2.3, 1.3], [3.4, 0.7]]) {
+        const pts = [0, 0.25, 0.5, 0.75, 1].map((t, i) => scr(ax + u + (i % 2 ? 0.12 : -0.05), ay + b.H, z - t * len));
+        ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, p[0], p[1])); ctx.stroke();
+      }
+      for (const [u, len] of [[0.7, 1.1], [2.1, 0.8]]) {
+        const pts = [0, 0.25, 0.5, 0.75, 1].map((t, i) => scr(ax + b.W, ay + u + (i % 2 ? 0.1 : -0.06), z - t * len));
+        ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, p[0], p[1])); ctx.stroke();
+      }
+    }
+    b.T.floors[k].forEach((r, y) => [...r].forEach((c, x) => {
+      const q = [x, y], X = ax + x, Y = ay + y, d = X + Y;
+      if (c === '~') { things.push({ d, o: 0, f: () => hole(X, Y, z) }); return; }
+      if (c === '#') {
+        const hx = Math.floor(view.her[0]), hy = Math.floor(view.her[1]), fade = view.herLayer === k && X >= hx && Y >= hy && X + Y - hx - hy >= 1 && X + Y - hx - hy <= 2;
+        things.push({ d, o: 0, f: () => wall(X, Y, z, b.T.ages[k], fade) }); return;
+      }
+      things.push({ d, o: 0, f: () => {
+        box(X, Y, z - 0.02, z + SLAB, t.top, t.s1, t.s2, t.e);
+        if (c === 'S') { ctx.strokeStyle = 'rgba(154,122,108,0.7)'; ctx.lineWidth = Math.max(1.5, TH * 0.06); poly([scr(X + 0.2, Y + 0.2, z + SLAB), scr(X + 0.8, Y + 0.2, z + SLAB), scr(X + 0.8, Y + 0.8, z + SLAB), scr(X + 0.2, Y + 0.8, z + SLAB)]); ctx.stroke(); }
+        if ('abcdefghi'.includes(c)) ringAt(X, Y, z + SLAB, String('abcdefghi'.indexOf(c) + 1));
+      } });
+      if (canGo(k, q)) things.push({ d: d + 0.05, o: 1, f: () => wayAt(k, q) });
+      if (isDigit(c)) things.push({ d: d + 0.04, o: 2, f: () => leafAt(k, X, Y, z + SLAB, q, c, b.leafOf.get(key(q))[1], passAxis(k, q)) });
+      if (c === 'G') { things.push({ d: d + 0.06, o: 1, f: () => gateArch(X, Y, z + SLAB) }); things.push({ d: d - 0.5, o: 3, f: () => arch(k, q, X, Y, z + SLAB) }); }
+    }));
+    b.T.stairs.forEach(([kk, foot, d]) => { if (kk === k) { const [X, Y] = W2(k, foot); things.push({ d: X + Y + 0.02, o: 0.5, f: () => stairSteps(k, foot, d) }); } });
+    if (view.herLayer === k) things.push({ d: view.her[3], o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], view.her[2]); figure([p[0] + view.bump[0], p[1] + view.bump[1]], 'her'); } });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    const lab = scr(ax, ay + b.H, z + 0.1);      // the age's number at its front-left corner
+    ctx.font = `600 ${Math.round(Math.max(13, TW * 0.36))}px "Cormorant Garamond", Georgia, serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(42,32,48,0.75)'; ctx.fillText(ROMAN[k], lab[0] - 6, lab[1] - 2);
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    for (let k = b.N - 1; k >= 0; k--) hallLayer(k);      // the highest age first: it stands furthest back
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); draw(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  const toast = document.getElementById('toast'); let toastT = null;
+  function say1(text) { toast.textContent = text; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toast.hidden = true; }, 2100); }
+
+  // ---- the game ----
+  let idx = 0, busy = false, pending = null, playing = false, hist = [];
+  const solved = new Set(), stats = { moves: 0 };
+  const boardsEl = document.getElementById('boards'), msg = document.getElementById('msg'), undoBt = document.getElementById('undo');
+  function chips() {
+    boardsEl.innerHTML = '';
+    TOWERS.forEach((bd, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'board-' + (i + 1);
+      c.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+      c.innerHTML = `<span>${i + 1} · ${bd.name}</span><span class="n">${bd.way.length}</span>` + (solved.has(i) ? '<span class="done">✓</span>' : '');
+      c.onclick = () => { if (playing || busy) return; idx = i; load(); };
+      boardsEl.appendChild(c);
+    });
+  }
+  function showStats() {
+    document.getElementById('stats').innerHTML = `«${TOWERS[idx].name}» · Λύση σε <b>${TOWERS[idx].way.length}</b> κινήσεις · Κινήσεις <b>${stats.moves}</b>`;
+    document.getElementById('ages').innerHTML = 'Εποχές, από κάτω προς τα πάνω: ' + TOWERS[idx].ages.map((a, k) => `<b>${ROMAN[k]}</b> ${AGE[a]}`).join(' · ') + ` · τώρα στην <b>${ROMAN[st.k]}</b>`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  const herAt = (k, q) => { const [X, Y] = W2(k, q); return [X + 0.5, Y + 0.5, zOf(k) + SLAB, X + Y + 0.08]; };
+  function settle() {
+    view.her = herAt(st.k, st.h); view.herLayer = st.k; view.gs = st.gs.map(r => r.slice()); view.glint = new Map(); view.ringFlash = null;
+    view.dead = !good.has(sig(b, st));
+    if (view.dead) say1('Δεν βγαίνει πια — Πίσω');
+  }
+  function reset() {
+    st = startState(b); hist = []; busy = false;
+    Object.assign(view, { bump: [0, 0], flash: 0 }); settle(); stats.moves = 0; msg.hidden = true; showStats(); draw();
+  }
+  function load() { b = parse(TOWERS[idx]); good = goodStates(b); st = startState(b); layout(); chips(); reset(); }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; settle(); showStats(); draw();
+  }
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true;
+    const r = step(b, st, d);
+    if (r.kind === 'none') {
+      const [X, Y] = W2(st.k, st.h), z = zOf(st.k), a = scr(X + 0.5, Y + 0.5, z), c = scr(X + 0.5 + DIRS[d][0], Y + 0.5 + DIRS[d][1], z);
+      const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(90, t => { view.bump = [dx * t, dy * t]; });
+      await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ st: { k: st.k, h: st.h.slice(), gs: st.gs.map(x => x.slice()) }, moves: stats.moves }); stats.moves++; showStats();
+    const f = herAt(st.k, st.h), to = herAt(r.k, r.h);
+    if (r.kind === 'stair') {      // up or down the stair, drawn with the lower hall (it stands in front)
+      view.herLayer = Math.min(st.k, r.k);
+      await tween(460, t => { view.her = [f[0] + (to[0] - f[0]) * t, f[1] + (to[1] - f[1]) * t, f[2] + (to[2] - f[2]) * t, Math.max(f[3], to[3])]; });
+      st = { k: r.k, h: r.h, gs: r.gs }; settle(); showStats();
+      say1(r.dir === 'up' ? `Ανεβαίνεις στην εποχή ${ROMAN[r.k]}` : `Κατεβαίνεις στην εποχή ${ROMAN[r.k]}: πίσω στο παρελθόν`);
+      draw(); busy = false; return next();
+    }
+    await tween(200, t => { view.her = [f[0] + (to[0] - f[0]) * t, f[1] + (to[1] - f[1]) * t, f[2], Math.max(f[3], to[3])]; });
+    if (r.kind === 'win') {
+      st = { k: r.k, h: r.h, gs: r.gs }; draw();
+      await tween(650, t => { view.flash = 0.85 * t; });
+      solved.add(idx); chips();
+      const nextIdx = idx + 1 < TOWERS.length ? idx + 1 : null;
+      say('Πέρασε στο φως', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${TOWERS[idx].way.length}).`,
+        [['Ξανά', () => reset()], ...(nextIdx !== null ? [['Επόμενος πίνακας', () => { idx = nextIdx; load(); }, true]] : [])]);
+      busy = false; pending = null; return;
+    }
+    if (r.kind === 'swing') {      // the ring: its gate swings here, then each copy above, one after another
+      st = { k: r.k, h: r.h, gs: r.gs };
+      const [X, Y] = W2(r.k, r.h);
+      say1(r.k < b.N - 1 ? `Η πύλη ${r.g} γυρίζει εδώ και σε κάθε εποχή από πάνω` : `Η πύλη ${r.g} γυρίζει`);
+      await tween(160, t => { view.ringFlash = { X, Y, t }; });
+      for (let kk = r.k; kk < b.N; kk++) {
+        const a = view.gs[r.j][kk], c = r.gs[r.j][kk];
+        const leaves = b.leaves[r.g].filter(q => hasLeaf(b, kk, q));
+        await tween(300, t => { view.gs[r.j][kk] = a + (c - a) * t; leaves.forEach(q => view.glint.set(kk + '|' + key(q), Math.sin(t * Math.PI))); view.ringFlash = { X, Y, t: 1 - 0.5 * t }; });
+        await sleep(110);
+      }
+      settle(); draw(); busy = false; return next();
+    }
+    st = { k: r.k, h: r.h, gs: r.gs }; settle(); draw(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of TOWERS[idx].way) { await move(d); while (busy) await sleep(30); await sleep(260); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr(0, 0, 0), c = scr(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) reset(); };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  addEventListener('resize', () => { layout(); settle(); draw(); });
+  window.__ui = { load: i => { idx = i; load(); }, move: d => move(d), busy: () => busy };
+
+  function start(data) {
+    if (data && Number.isInteger(data.idx) && data.idx < TOWERS.length) idx = data.idx;
+    (data && data.solved || []).forEach(i => solved.add(i));
+    load();
+  }
+  window.claude?.hot?.snapshot?.(() => ({ idx, solved: [...solved] }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (b) draw(); });
+})();
+</script>

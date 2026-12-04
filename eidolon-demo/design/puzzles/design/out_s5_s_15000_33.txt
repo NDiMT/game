@@ -1,0 +1,7 @@
+s 33 score -83.9 {'L': 4, 'ways': 1, 'states': 6, 'dead': 0, 'path': 'DRRR', 'drown_moves': 0} {'sea': 1, 'turns': 0, 'turn_on_sea': 0, 'body_sinks': 1, 'maxrun': 1, 'sunk': 1, 'stone_used': 0}
+  '~~~~~~',
+  '~Sv~~~',
+  '~.~.G~',
+  '~~~~~~',
+  '~~M~~~',
+  '~~~~~~',

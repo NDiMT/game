@@ -1,0 +1,8 @@
+1 the note                  7 swipes RUURRRR              2 strikes, shortest ways 1,  13 states, 0 dead, without her weight: 7, random player 49.5%
+2 her weight                6 swipes RRURRR               1 strikes, shortest ways 1,   9 states, 0 dead, without her weight: no way, random player 68.8%
+3 where you stand           7 swipes RRRURRR              1 strikes, shortest ways 1,  24 states, 0 dead, without her weight: no way, random player 50.5%
+4 the round                14 swipes URURDRRDRDLDLL       4 strikes, shortest ways 1,  96 states, 0 dead, without her weight: no way, random player 10.0%
+5 one bell, three bridges  14 swipes RDRURURDRDLDDD       4 strikes, shortest ways 1,  88 states, 0 dead, without her weight: no way, random player 9.2%
+6 the summit               19 swipes LULUURDRURURDRDLDDD  5 strikes, shortest ways 1, 256 states, 0 dead, without her weight: no way, random player 0.5%
+corridor of n raised bridges, gong at the start, n = 1..5: strikes 1 (4 swipes), 3 (8 swipes), 7 (14 swipes), 15 (24 swipes), 31 (42 swipes)
+'@.a.B.C.D$': gong on the shore 14 strikes (23 swipes); gong hung over 'a', struck standing on it: 7 strikes (16 swipes)

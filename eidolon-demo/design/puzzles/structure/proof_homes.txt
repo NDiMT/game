@@ -1,0 +1,4 @@
+the bed: 4 swipes (LUUU), ways 1, 6 states reachable, 0 dead (no way to the gate from them), calls A, random player 372/400
+under her feet: 6 swipes (URULLU), ways 1, 7 states reachable, 0 dead (no way to the gate from them), calls A, random player 341/400
+behind becomes ahead: 6 swipes (RRRUUU), ways 1, 6 states reachable, 0 dead (no way to the gate from them), calls A, random player 349/400
+the lent threshold: 22 swipes (UUUUURRRDDDRDDRRUUULLU), ways 1, 46 states reachable, 0 dead (no way to the gate from them), calls ACABBC, random player 7/400

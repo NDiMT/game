@@ -1,0 +1,30 @@
+{
+ "page": "play_veils.html",
+ "boards": [
+  "Περνώντας",
+  "Ο μακρύς δρόμος",
+  "Γεμάτα χέρια",
+  "Το περιστύλιο"
+ ],
+ "sameBoardsAsSolver": true,
+ "cases": 4000,
+ "mismatches": 0,
+ "firstMismatches": [],
+ "solutionsWinBySimulate": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "solutionsWinByPlaying": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "screenshot": "shot_veils.png",
+ "halfway": "10/20 moves: 5,1|v:4,2|h:1|s:3,3;3,4;3,5;4,3;4,4;4,5;5,2;5,3;5,4;5,5",
+ "noHorizontalScrollAt390": true,
+ "errors": [],
+ "failedRequestsOtherThanFonts": []
+}

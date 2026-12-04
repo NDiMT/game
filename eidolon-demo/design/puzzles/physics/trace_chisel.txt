@@ -1,0 +1,63 @@
+== 2 strike once, not twice
+ 2  5  ~
+@1  4 $5
+
+1 U move
+2 R strike
+@2  4  ~
+ 1  4 $5
+
+3 R strike
+@2  3  ~
+ 1  4 $5
+
+4 R move
+5 D move
+6 R win
+
+== 3 round the pit
+@1  3  4  2
+ 4 $5  ~  4
+ 5  3  1  2
+
+1 R strike
+@1  2  4  2
+ 4 $5  ~  4
+ 5  3  1  2
+
+2 R move
+3 R strike
+ 1 @2  3  2
+ 4 $5  ~  4
+ 5  3  1  2
+
+4 R move
+5 R move
+6 D strike
+ 1  2  3 @2
+ 4 $5  ~  3
+ 5  3  1  2
+
+7 D move
+8 D move
+9 L move
+10 L strike
+ 1  2  3  2
+ 4 $5  ~  3
+ 5  2 @1  2
+
+11 L move
+12 L strike
+ 1  2  3  2
+ 4 $5  ~  3
+ 4 @2  1  2
+
+13 L strike
+ 1  2  3  2
+ 4 $5  ~  3
+ 3 @2  1  2
+
+14 L move
+15 U move
+16 R win
+

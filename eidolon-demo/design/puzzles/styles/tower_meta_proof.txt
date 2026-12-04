@@ -1,0 +1,52 @@
+floor-1 walk 1 : 6 swipes; then floor 2 has 0 ways
+      + + +-G
+         v|u 
+      + + + +
+         v|u 
+      +-+-+ +
+      |u u u 
+      S + + +
+  floor 2 above it (= and : the groove carved by that walk; - and | her floor-2 line):
+      G + +=+
+       u v:v 
+      + + + +
+         v:u 
+      +=+=+ +
+      :  v u 
+      + + + G
+
+floor-1 walk 2 : 8 swipes; then floor 2 has 1 ways
+      + + +-G
+         v|u 
+      +-+ + +
+      | |v|u 
+      + +-+ +
+      |u u u 
+      S + + +
+  floor 2 above it (= and : the groove carved by that walk; - and | her floor-2 line):
+      G-+ +=+
+       u|v:v 
+      +=+-+-+
+      : :v:u|
+      + +=+-+
+      :  v|u 
+      + + +-S
+  floor-2 walk 8 swipes
+
+floor-1 walk 3 : 10 swipes; then floor 2 has 0 ways
+      +-+ +-G
+      | |v|u 
+      + + + +
+      | |v|u 
+      + +-+ +
+      |u u u 
+      S + + +
+  floor 2 above it (= and : the groove carved by that walk; - and | her floor-2 line):
+      G=+ +=+
+      :u:v:v 
+      + + + +
+      : :v:u 
+      + +=+ +
+      :  v u 
+      + + + G
+

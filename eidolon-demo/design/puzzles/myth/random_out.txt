@@ -1,0 +1,4 @@
+veil  face away: 0.3% of random tries of 100 swipes come through
+veil  two moles: 0.0% of random tries of 100 swipes come through
+eye   the hand-over: 66.6% of random tries of 100 swipes come through
+eye   the court: 1.4% of random tries of 100 swipes come through

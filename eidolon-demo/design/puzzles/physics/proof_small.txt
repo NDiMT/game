@@ -1,0 +1,3 @@
+gnomon (5, 1, 'RURDR', 5)
+lodestone (5, 1, 'DRRRR', 6)
+chladni (7, 1, 'RRRULDD', 8)

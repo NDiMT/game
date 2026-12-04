@@ -1,0 +1,8 @@
+h 21 score 107.0 {'L': 20, 'ways': 1, 'states': 95, 'dead': 40, 'path': 'URUURRRDDRRDRUUULUUR', 'drown_moves': 2} {'sea': 8, 'turns': 1, 'turn_on_sea': 1, 'body_sinks': 1, 'maxrun': 4, 'sunk': 1}
+  'v.~~~MG',
+  '~.~.~.~',
+  '~.~.~~.',
+  '~v^.~~.',
+  '~/~..~~',
+  'S~..~~.',
+  '~~...^.',

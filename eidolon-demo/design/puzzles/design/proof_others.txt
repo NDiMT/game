@@ -1,0 +1,6 @@
+3 looks                      {'L': 9, 'ways': 4, 'states': 19, 'dead': 2, 'path': 'RURLRDRRR'}
+4 casts                      {'L': 10, 'ways': 1, 'states': 23, 'dead': 2, 'path': 'RRDDRLUURR'}
+5 keeping                    {'L': 8, 'ways': 1, 'states': 15, 'dead': 0, 'path': 'RDRURRRR'}
+6 chisel                     {'L': 8, 'ways': 1, 'states': 10, 'dead': 0, 'path': 'RRRRRDDR'}
+9 kneeling                   {'L': 7, 'ways': 1, 'states': 8, 'dead': 0, 'path': 'DDRRUUR'}
+10 cymbal                    {'L': 11, 'ways': 2, 'states': 25, 'dead': 0, 'path': 'RRRRDDLRLDD'}

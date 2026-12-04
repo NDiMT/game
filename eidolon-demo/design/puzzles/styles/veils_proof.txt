@@ -1,0 +1,78 @@
+V1 passing (teaches lift and lay): 5 swipes RRRRR | shortest ways 1 | every winning walk 1 | one-stroke walks to the ring if the veils did not matter 1 | 5 states, 0 dead (0%) | passes where her hands kept a statue as it was 0 | random swiper wins 100.0% | (if slabs did not sink: 5 swipes, 1 shortest ways)
+V2 the long way round: 9 swipes UURRRDLLD | shortest ways 1 | every winning walk 1 | one-stroke walks to the ring if the veils did not matter 5 | 42 states, 33 dead (79%) | passes where her hands kept a statue as it was 0 | random swiper wins 13.2% | (if slabs did not sink: 7 swipes, 1 shortest ways)
+V3 full hands: 12 swipes URRUULLLDDLU | shortest ways 1 | every winning walk 1 | one-stroke walks to the ring if the veils did not matter 20 | 136 states, 124 dead (91%) | passes where her hands kept a statue as it was 2 | random swiper wins 1.0% | (if slabs did not sink: 10 swipes, 9 shortest ways)
+V4 the peristyle: 20 swipes RDLLUURRUULLLLDDDDRD | shortest ways 1 | every winning walk 1 | one-stroke walks to the ring if the veils did not matter 46 | 877 states, 857 dead (98%) | passes where her hands kept a statue as it was 2 | random swiper wins 0.5% | (if slabs did not sink: 18 swipes, 24 shortest ways)
+
+V3 full hands  ('&' = she carries a veil, 'b' = a bare statue, 'V' = veiled)
+   V o o o o 
+   G o b o o 
+   o o o o o 
+   o b @ o V 
+
+1 U move 
+   V o o o o 
+   G o b o o 
+   o o @ o o 
+   o b ~ o V 
+
+2 R move 
+   V o o o o 
+   G o b o o 
+   o o ~ @ o 
+   o b ~ o V 
+
+3 R move lift
+   V o o o o 
+   G o b o o 
+   o o ~ ~ & 
+   o b ~ o b 
+
+4 U move 
+   V o o o o 
+   G o b o & 
+   o o ~ ~ ~ 
+   o b ~ o b 
+
+5 U move 
+   V o o o & 
+   G o b o ~ 
+   o o ~ ~ ~ 
+   o b ~ o b 
+
+6 L move 
+   V o o & ~ 
+   G o b o ~ 
+   o o ~ ~ ~ 
+   o b ~ o b 
+
+7 L move lay
+   V o @ ~ ~ 
+   G o V o ~ 
+   o o ~ ~ ~ 
+   o b ~ o b 
+
+8 L move lift
+   b & ~ ~ ~ 
+   G o V o ~ 
+   o o ~ ~ ~ 
+   o b ~ o b 
+
+9 D move 
+   b ~ ~ ~ ~ 
+   G & V o ~ 
+   o o ~ ~ ~ 
+   o b ~ o b 
+
+10 D move lay
+   b ~ ~ ~ ~ 
+   G ~ V o ~ 
+   o @ ~ ~ ~ 
+   o V ~ o b 
+
+11 L move 
+   b ~ ~ ~ ~ 
+   G ~ V o ~ 
+   @ ~ ~ ~ ~ 
+   o V ~ o b 
+
+12 U win 

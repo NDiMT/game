@@ -1,0 +1,2 @@
+score 104.8 L 26 ways 1 strikes 13 struck 5 run 3 backs 0 states 997 dead 845  ULLLLLDDDDLLUUUUUUUURRRDRR
+   (['~~21~', '55~11', '1445~', '4~151', '115~2'], (4, 4), (3, 2))

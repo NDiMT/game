@@ -1,0 +1,117 @@
+go back down: 25 swipes (ULLLUUUUDDDRLURRUURUUULLL), ways 1, 56 states reachable, 0 dead, events up g2 down g1 up up, random player 2/400
+age 3
+  G 2 . .
+  ~ ~ ~ .
+  ~ ~ _ .
+age 2
+  b ~ . .
+  _ ~ . ~
+  . 1 . ~
+age 1   <- she is here
+  . a # #
+  _ . . .
+  # 1 # @
+
+1 U move
+2 L move
+3 L move
+4 L move
+5 U move
+6 U stair up
+age 3
+  G 2 . .
+  ~ ~ ~ .
+  ~ ~ _ .
+age 2   <- she is here
+  b ~ . .
+  _ ~ . ~
+  @ 1 . ~
+age 1
+  . a # #
+  _ . . .
+  # 1 # .
+
+7 U move
+8 U swing 2
+age 3
+  G _ . .
+  ~ ~ ~ .
+  ~ ~ 2 .
+age 2   <- she is here
+  @ ~ . .
+  _ ~ . ~
+  . 1 . ~
+age 1
+  . a # #
+  _ . . .
+  # 1 # .
+
+9 D move
+10 D move
+11 D stair down
+age 3
+  G _ . .
+  ~ ~ ~ .
+  ~ ~ 2 .
+age 2
+  b ~ . .
+  _ ~ . ~
+  . 1 . ~
+age 1   <- she is here
+  @ a # #
+  _ . . .
+  # 1 # .
+
+12 R swing 1
+age 3
+  G _ . .
+  ~ ~ ~ .
+  ~ ~ 2 .
+age 2
+  b ~ . .
+  1 ~ . ~
+  . _ . ~
+age 1   <- she is here
+  . @ # #
+  1 . . .
+  # _ # .
+
+13 L move
+14 U stair up
+age 3
+  G _ . .
+  ~ ~ ~ .
+  ~ ~ 2 .
+age 2   <- she is here
+  b ~ . .
+  1 ~ . ~
+  @ _ . ~
+age 1
+  . a # #
+  1 . . .
+  # _ # .
+
+15 R move
+16 R move
+17 U move
+18 U move
+19 R move
+20 U stair up
+age 3   <- she is here
+  G _ . .
+  ~ ~ ~ .
+  ~ ~ 2 @
+age 2
+  b ~ . .
+  1 ~ . ~
+  . _ . ~
+age 1
+  . a # #
+  1 . . .
+  # _ # .
+
+21 U move
+22 U move
+23 L move
+24 L move
+25 L win

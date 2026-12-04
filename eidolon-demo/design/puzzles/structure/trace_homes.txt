@@ -1,0 +1,244 @@
+the bed: 4 swipes (LUUU), ways 1, 6 states reachable, 0 dead (no way to the gate from them), calls A, random player 372/400
+~ G ~
+~ a ~
+A . @
+
+1 L move
+~ G ~
+~ a ~
+A @ .
+
+2 U call A
+~ G ~
+~ A ~
+a @ .
+
+3 U move
+~ G ~
+~ @ ~
+a . .
+
+4 U win
+under her feet: 6 swipes (URULLU), ways 1, 7 states reachable, 0 dead (no way to the gate from them), calls A, random player 341/400
+~ G ~ ~
+~ a . ~
+~ A . ~
+~ @ ~ ~
+
+1 U move
+~ G ~ ~
+~ a . ~
+~ @ . ~
+~ . ~ ~
+
+2 R move
+~ G ~ ~
+~ a . ~
+~ A @ ~
+~ . ~ ~
+
+3 U move
+~ G ~ ~
+~ a @ ~
+~ A . ~
+~ . ~ ~
+
+4 L call A
+~ G ~ ~
+~ A @ ~
+~ a . ~
+~ . ~ ~
+
+5 L move
+~ G ~ ~
+~ @ . ~
+~ a . ~
+~ . ~ ~
+
+6 U win
+behind becomes ahead: 6 swipes (RRRUUU), ways 1, 6 states reachable, 0 dead (no way to the gate from them), calls A, random player 349/400
+~ ~ ~ G
+~ ~ ~ a
+@ . A .
+
+1 R move
+~ ~ ~ G
+~ ~ ~ a
+. @ A .
+
+2 R move
+~ ~ ~ G
+~ ~ ~ a
+. . @ .
+
+3 R move
+~ ~ ~ G
+~ ~ ~ a
+. . A @
+
+4 U call A
+~ ~ ~ G
+~ ~ ~ A
+. . a @
+
+5 U move
+~ ~ ~ G
+~ ~ ~ @
+. . a .
+
+6 U win
+the lent threshold: 22 swipes (UUUUURRRDDDRDDRRUUULLU), ways 1, 46 states reachable, 0 dead (no way to the gate from them), calls ACABBC, random player 7/400
+~ ~ ~ ~ G ~
+c . A ~ C .
+. ~ . ~ ~ .
+a ~ b . ~ .
+@ ~ ~ B . .
+
+1 U call A
+~ ~ ~ ~ G ~
+c . a ~ C .
+. ~ . ~ ~ .
+A ~ b . ~ .
+@ ~ ~ B . .
+
+2 U move
+~ ~ ~ ~ G ~
+c . a ~ C .
+. ~ . ~ ~ .
+@ ~ b . ~ .
+. ~ ~ B . .
+
+3 U move
+~ ~ ~ ~ G ~
+c . a ~ C .
+@ ~ . ~ ~ .
+A ~ b . ~ .
+. ~ ~ B . .
+
+4 U call C
+~ ~ ~ ~ G ~
+C . a ~ c .
+@ ~ . ~ ~ .
+A ~ b . ~ .
+. ~ ~ B . .
+
+5 U move
+~ ~ ~ ~ G ~
+@ . a ~ c .
+. ~ . ~ ~ .
+A ~ b . ~ .
+. ~ ~ B . .
+
+6 R move
+~ ~ ~ ~ G ~
+C @ a ~ c .
+. ~ . ~ ~ .
+A ~ b . ~ .
+. ~ ~ B . .
+
+7 R call A
+~ ~ ~ ~ G ~
+C @ A ~ c .
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ B . .
+
+8 R move
+~ ~ ~ ~ G ~
+C . @ ~ c .
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ B . .
+
+9 D move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ @ ~ ~ .
+a ~ b . ~ .
+. ~ ~ B . .
+
+10 D call B
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ @ ~ ~ .
+a ~ B . ~ .
+. ~ ~ b . .
+
+11 D move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ .
+a ~ @ . ~ .
+. ~ ~ b . .
+
+12 R move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ .
+a ~ B @ ~ .
+. ~ ~ b . .
+
+13 D call B
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ .
+a ~ b @ ~ .
+. ~ ~ B . .
+
+14 D move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ @ . .
+
+15 R move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ B @ .
+
+16 R move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ B . @
+
+17 U move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ .
+a ~ b . ~ @
+. ~ ~ B . .
+
+18 U move
+~ ~ ~ ~ G ~
+C . A ~ c .
+. ~ . ~ ~ @
+a ~ b . ~ .
+. ~ ~ B . .
+
+19 U move
+~ ~ ~ ~ G ~
+C . A ~ c @
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ B . .
+
+20 L call C
+~ ~ ~ ~ G ~
+c . A ~ C @
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ B . .
+
+21 L move
+~ ~ ~ ~ G ~
+c . A ~ @ .
+. ~ . ~ ~ .
+a ~ b . ~ .
+. ~ ~ B . .
+
+22 U win

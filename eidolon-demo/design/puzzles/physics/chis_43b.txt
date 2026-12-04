@@ -1,0 +1,34 @@
+run 85.3 L 16 ways 1 strikes 7 struck 5 run 2 dead 85/124 RRDRRRRUUUUULLLL (['5454', '13~4', '~141'], (0, 1), (0, 0))
+run 77.5 L 16 ways 1 strikes 7 struck 4 run 2 dead 0/31 DDDRRRDRRRUUUULD (['1~23', '4515', '~242'], (0, 0), (2, 1))
+run 84.1 L 16 ways 1 strikes 7 struck 5 run 2 dead 140/276 UUUURRRRRRDDDLLL (['4144', '1~15', '2553'], (0, 2), (1, 2))
+run 81.2 L 16 ways 1 strikes 7 struck 4 run 2 dead 820/1388 RRRRULUUULLLLDDR (['5245', '5512', '1252'], (1, 2), (1, 1))
+run 85.3 L 16 ways 1 strikes 7 struck 5 run 2 dead 91/127 DDDRRRRURRUULLLL (['5534', '1~13', '414~'], (0, 1), (0, 0))
+run 79.0 L 16 ways 1 strikes 6 struck 4 run 2 dead 0/45 LURDDDRRRRUUUUUL (['1134', '23~4', '~141'], (1, 1), (2, 0))
+run 83.9 L 16 ways 1 strikes 7 struck 5 run 2 dead 90/187 DRRRRRRRUULLLLLL (['5552', '12~3', '1355'], (0, 1), (0, 0))
+run 80.5 L 16 ways 1 strikes 7 struck 5 run 2 dead 0/41 UUURRRRDDDDLLLLL (['4132', '1~~1', '4544'], (0, 1), (0, 2))
+run 84.8 L 16 ways 1 strikes 7 struck 5 run 2 dead 162/239 UUURRRRDDDDLLLLU (['4213', '15~5', '1542'], (0, 1), (1, 1))
+run 84.8 L 16 ways 1 strikes 7 struck 5 run 2 dead 180/269 UULLLLDDDDRRRRRU (['3124', '5~52', '2551'], (3, 1), (2, 1))
+run 84.8 L 16 ways 1 strikes 7 struck 5 run 2 dead 150/231 LLLLLLLLDDRRRRRU (['5541', '3~15', '2454'], (3, 0), (3, 1))
+run 84.5 L 16 ways 1 strikes 7 struck 5 run 2 dead 107/192 ULLLLLLLDDDDRRRR (['2541', '4~21', '5355'], (3, 1), (3, 2))
+run 80.5 L 16 ways 1 strikes 7 struck 5 run 2 dead 0/36 LLLLLLLDRRDDRRRU (['2541', '24~4', '~535'], (3, 0), (3, 1))
+run 86.3 L 16 ways 1 strikes 6 struck 5 run 2 dead 153/189 LLLLLLUUURRRRRDL (['3435', '1~54', '4131'], (3, 2), (2, 1))
+run 85.3 L 16 ways 1 strikes 7 struck 5 run 2 dead 303/339 DDDLLLUUUURRRRRD (['2435', '5~15', '314~'], (2, 1), (3, 1))
+run 82.3 L 16 ways 1 strikes 7 struck 4 run 2 dead 601/733 DDDDDLLLLLUUURRU (['~~51', '5453', '4125'], (3, 0), (2, 0))
+run 86.3 L 16 ways 1 strikes 6 struck 5 run 2 dead 148/222 DDDLLLLLLUUURRRD (['4551', '2~51', '3553'], (3, 0), (2, 1))
+run 84.9 L 16 ways 1 strikes 7 struck 5 run 2 dead 49/89 RRDDDDLLLLLLUURU (['~513', '54~1', '5314'], (2, 0), (1, 0))
+run 86.3 L 16 ways 1 strikes 6 struck 5 run 2 dead 186/224 UUURRRRRRDDDLLLU (['1325', '35~5', '1453'], (0, 2), (1, 1))
+run 80.5 L 16 ways 1 strikes 7 struck 5 run 2 dead 0/39 RRRUULLLLLLDDDDR (['2441', '4~~2', '5425'], (2, 2), (1, 2))
+run 83.8 L 16 ways 1 strikes 7 struck 5 run 2 dead 83/176 DLLLLLUUUURRRRRR (['2555', '5~22', '3131'], (3, 1), (3, 0))
+run 81.8 L 16 ways 1 strikes 7 struck 4 run 2 dead 604/734 RDDDRRRRUUUULLLL (['5455', '21~2', '5414'], (0, 1), (0, 0))
+score 86.3 L 16 ways 1 strikes 6 struck 5 run 2 backs 0 states 189 dead 153  LLLLLLUUURRRRRDL
+   (['3435', '1~54', '4131'], (3, 2), (2, 1))
+score 86.3 L 16 ways 1 strikes 6 struck 5 run 2 backs 0 states 222 dead 148  DDDLLLLLLUUURRRD
+   (['4551', '2~51', '3553'], (3, 0), (2, 1))
+score 86.3 L 16 ways 1 strikes 6 struck 5 run 2 backs 0 states 224 dead 186  UUURRRRRRDDDLLLU
+   (['1325', '35~5', '1453'], (0, 2), (1, 1))
+score 85.3 L 16 ways 1 strikes 7 struck 5 run 2 backs 0 states 124 dead 85  RRDRRRRUUUUULLLL
+   (['5454', '13~4', '~141'], (0, 1), (0, 0))
+score 85.3 L 16 ways 1 strikes 7 struck 5 run 2 backs 0 states 127 dead 91  DDDRRRRURRUULLLL
+   (['5534', '1~13', '414~'], (0, 1), (0, 0))
+score 85.3 L 16 ways 1 strikes 7 struck 5 run 2 backs 0 states 339 dead 303  DDDLLLUUUURRRRRD
+   (['2435', '5~15', '314~'], (2, 1), (3, 1))

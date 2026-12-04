@@ -1,0 +1,19 @@
+veil Γύρνα την πλάτη: simulate(solution RRDRDRRRUULLLULUL) = win 16 OK
+veil Δύο μώλοι: simulate(solution RUDLLUURRULDLUUURUU) = win 18 OK
+veil Γύρνα την πλάτη: played with the Λύση button -> "Πέρασε στο φως" (Γύρνα την πλάτη · Λύση σε 17 κινήσεις · Κινήσεις: 17)
+veil Δύο μώλοι: played with the Λύση button -> "Πέρασε στο φως" (Δύο μώλοι · Λύση σε 19 κινήσεις · Κινήσεις: 19)
+graeae Από χέρι σε χέρι: simulate(solution DUDDD) = win 4 OK
+graeae Η αυλή: simulate(solution DRRRRRDDLLLLR) = win 12 OK
+graeae Από χέρι σε χέρι: played with the Λύση button -> "Πέρασε στο φως" (Από χέρι σε χέρι · Λύση σε 5 κινήσεις · Κινήσεις: 5)
+graeae Η αυλή: played with the Λύση button -> "Πέρασε στο φως" (Η αυλή · Λύση σε 13 κινήσεις · Κινήσεις: 13)
+page errors: 0 []
+veil: 3600 move strings, 0 mismatches []
+graeae: 3600 move strings, 0 mismatches []
+outcomes: {'graeae/seen': 1126, 'graeae/state': 1849, 'graeae/win': 625, 'veil/state': 3435, 'veil/win': 165}
+veil   face away: solver solution RRDRDRRRUULLLULUL -> win 16
+veil   two moles: solver solution RUDLLUURRULDLUUURUU -> win 18
+graeae the hand-over: solver solution DUDDD -> win 4
+graeae the court: solver solution DRRRRRDDLLLLR -> win 12
+
+veil dead-end call: 3435 states checked, 169 dead, 0 disagreements with the solver
+

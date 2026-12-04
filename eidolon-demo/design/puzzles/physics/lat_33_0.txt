@@ -1,0 +1,5 @@
+run 80.0 L 17 ways 1 strikes 5 gongs 2 twice 0 backs 0 dead 0/216 nohold None ULULDLDRDDRDRURRR ['.A.~~', 'b*c~~', '.~@~~', 'd*~~~', '.f.h$']
+run 74.0 L 16 ways 1 strikes 4 gongs 2 twice 0 backs 0 dead 0/116 nohold None DLDLLURUULULDLDD ['.A.~~', 'b*C~~', '$~.~@', '~~D*f', '~~.H.']
+run 65.1 L 13 ways 1 strikes 3 gongs 2 twice 0 backs 0 dead 0/148 nohold None RURULUURULLDD ['.A.~~', 'b~C*~', '$~.~~', '~*D~~', '@f.~~']
+run 76.9 L 18 ways 1 strikes 4 gongs 2 twice 0 backs 0 dead 0/476 nohold None LULURUUURRDRDRURUU ['.a.~$', 'B~c*d', '.~.F.', 'H*~~~', '.i@~~']
+run 70.9 L 17 ways 1 strikes 3 gongs 2 twice 0 backs 0 dead 0/476 nohold None URURRDLDRRUUULULL ['~~$A.', '~~~*b', '.C.~.', 'd*F~h', '@~.I.']

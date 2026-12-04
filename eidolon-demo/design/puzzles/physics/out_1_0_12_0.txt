@@ -1,0 +1,2 @@
+run score 101.3 L 27 ways 1 strikes 6 holds 2 twice 1 ['~~~~~~', '$*Ab..', 'cD.~F*', '..~~..', '.*.H@~', '.~~~~~']
+run score 94.0 L 21 ways 1 strikes 7 holds 5 twice 1 ['.~~@A*', '#.$*b.', '~c~.d~', '*F...~', 'h.~~~~', '.~.~~.']

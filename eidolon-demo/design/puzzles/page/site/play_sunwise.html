@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Επί δεξιά</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* The game's plum and cream round bronze braziers on rocks in a dusk sea, drawn as the game's eye sees them
+   (isometric, from one corner): a fire she passes on her right catches, one on her left goes out. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --new: #ffc27a;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px; overflow-x: hidden;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.boards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.boards::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px;
+  padding: 7px 13px; font: 500 13px var(--ui); cursor: pointer; display: flex; gap: 7px; align-items: center;
+}
+.chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+.chip .done { color: var(--accent); }
+.chip:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.92); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.status { min-height: 20px; font-size: 14px; color: var(--new); margin: -4px 0 0; }
+.status.dead { color: #f0a08a; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button:disabled { opacity: 0.45; cursor: default; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .new { color: var(--new); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+</head>
+<body>
+<a class="ideas-back" href="./" onclick="if(history.length>1){history.back();return false;}" style="display:inline-block;margin:0 0 6px;color:#b9a9b9;font:500 13px Inter,system-ui,sans-serif;text-decoration:none;border:1px solid #4b3d52;border-radius:999px;padding:5px 12px;">← Οι δέκα γρίφοι</a>
+
+<div class="wrap">
+  <header>
+    <h1>Επί δεξιά</h1>
+    <p class="sub">Πρωτότυπο γρίφου. Κρατάς μια φλόγα στο δεξί σου χέρι: ό,τι περνάς από δεξιά ανάβει, ό,τι περνάς από αριστερά σβήνει.</p>
+  </header>
+  <div class="boards" id="boards" role="group" aria-label="Πίνακες"></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Οι φωτιές στη θάλασσα: σύρε διαγώνια για να κινηθεί"></canvas>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα.</p>
+    <p><span class="new">Οι φωτιές:</span> μόλις μπαίνεις σε μια θέση, η φωτιά που είναι ακριβώς στο δεξί σου χέρι (εκεί που κρατάς τη φλόγα) ανάβει, και η φωτιά που είναι ακριβώς στο αριστερό σου σβήνει. Μια φωτιά μπροστά, πίσω ή μόνο διαγώνια δεν αλλάζει.</p>
+    <p><span class="new">Οι πέτρες:</span> γύρω από κάθε φωτιά, οι πέτρες στέκονται πάνω από το νερό (λάμπουν στο χρώμα της) όσο καίει μια φωτιά δίπλα τους ή διαγώνια. Αλλιώς βουλιάζουν, κι αν πατάς πάνω τους, σε παίρνει η θάλασσα.</p>
+    <p><span class="k">Σκοπός:</span> ο λευκός κύκλος μπροστά στην πύλη.</p>
+    <p><span class="new">Το κόλπο:</span> δεν μετράει πού πατάς, αλλά από ποια μεριά περνάς.</p>
+  </div>
+  <p class="hint">Ο κάθε πίνακας έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση.</p>
+</div>
+
+<script>
+(() => {
+  // the boards, each the very board proven by the solver (design/sunwise_trial.py): rows from the top (y down), a
+  // character per x: '.' slab, '~' sea, 'S' start, 'G' the ring, 'F' a burning brazier, 'f' a cold one, 'o' a stone
+  // (it stands while a brazier among its eight neighbours burns)
+  const BOARDS = [
+    { name: 'Κράτα τη φωτιά δεξιά σου', rows: ['~~ooo~~', 'S.oFo.G', '~~ooo~~'], way: 'RRURRDRR' },
+    { name: 'Η παράδοση της φλόγας', rows: ['~~~oooG', '~~~oFo~', '~o~o.o~', '~of.~~~', '~oFo~~~', 'S...~~~'], way: 'RUUDDRRUUUUURRR' },
+  ];
+  const FIRE_COL = [[255, 196, 60], [255, 105, 140], [110, 190, 255], [150, 210, 110]];      // each brazier its own colour
+  const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+  const rightOf = d => [-d[1], d[0]], leftOf = d => [d[1], -d[0]];      // (y runs down the board)
+
+  // ---- the rules, as the solver has them ----
+  function parse(bd) {
+    const W = Math.max(...bd.rows.map(r => r.length)), H = bd.rows.length;
+    const b = { W, H, land: new Set(), stones: [], fires: [], S: null, G: null, lit0: 0 };
+    bd.rows.forEach((r, y) => [...r.padEnd(W, '~')].forEach((c, x) => {
+      const q = [x, y];
+      if ('.SG'.includes(c)) b.land.add(key(q));
+      if (c === 'o') b.stones.push(q);
+      if (c === 'F' || c === 'f') { if (c === 'F') b.lit0 |= 1 << b.fires.length; b.fires.push(q); }
+      if (c === 'S') b.S = q;
+      if (c === 'G') b.G = q;
+    }));
+    b.fpos = new Map(b.fires.map((q, i) => [key(q), i]));
+    b.spos = new Map(b.stones.map((q, i) => [key(q), i]));
+    b.near = new Map(b.stones.map(q => {
+      const l = [];
+      for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { const k = key([q[0] + dx, q[1] + dy]); if (b.fpos.has(k)) l.push(b.fpos.get(k)); }
+      return [key(q), l];
+    }));
+    return b;
+  }
+  const up = (b, q, lit) => b.near.get(key(q)).some(i => lit >> i & 1);
+  // one swipe: { kind: blocked | move | win | fall, st, lit: the fire she lit (index), out: the fire she put out }
+  function step(b, st, dn) {
+    const d = DIRS[dn], q = add(st.me, d);
+    if (b.land.has(key(q))) { /* a slab */ }
+    else if (b.spos.has(key(q)) && up(b, q, st.lit)) { /* a standing stone */ }
+    else return { kind: 'blocked' };
+    if (eq(q, b.G)) return { kind: 'win', st: { me: q, lit: st.lit, f: d } };
+    let lit = st.lit;
+    const r = add(q, rightOf(d)), l = add(q, leftOf(d));
+    const ri = b.fpos.has(key(r)) ? b.fpos.get(key(r)) : -1, li = b.fpos.has(key(l)) ? b.fpos.get(key(l)) : -1;
+    if (ri >= 0) lit |= 1 << ri;
+    if (li >= 0) lit &= ~(1 << li);
+    const nst = { me: q, lit, f: d };
+    if (b.spos.has(key(q)) && !up(b, q, lit)) return { kind: 'fall', st: nst, ri, li };
+    return { kind: 'move', st: nst, ri, li };
+  }
+  const bits = (v, n) => n ? [...Array(n)].map((_, i) => (v >> i & 1) ? '1' : '0').join('') : '-';
+  const sig = (b, st) => key(st.me) + ' ' + bits(st.lit, b.fires.length);
+  const start = b => ({ me: b.S, lit: b.lit0, f: DIRS.R });
+  window.__game = {
+    boards: BOARDS.map(x => x.name),
+    ways: BOARDS.map(x => x.way),
+    counts(i) { const bb = parse(BOARDS[i]), g = survey(bb); return [g.states, g.states - g.size]; },      // [states, dead states]
+    simulate(i, moves) {      // the state after the moves, or 'win|fall n' at the move (counted from 0) that ends it
+      const b = parse(BOARDS[i]); let st = start(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win' || r.kind === 'fall') return r.kind + ' ' + n;
+        if (r.kind === 'move') st = r.st;
+      }
+      return sig(b, st);
+    }
+  };
+  function survey(b) {      // the states from which the ring can still be reached (the solver's dead states are the rest)
+    const s0 = start(b), seen = new Set([sig(b, s0)]), edges = new Map(), wins = new Set(), dq = [s0];
+    while (dq.length) {
+      const s = dq.shift(), k = sig(b, s), out = []; edges.set(k, out);
+      for (const dn of 'URDL') {
+        const r = step(b, s, dn);
+        if (r.kind === 'win') wins.add(k);
+        if (r.kind === 'move') { const k2 = sig(b, r.st); out.push(k2); if (!seen.has(k2)) { seen.add(k2); dq.push(r.st); } }
+      }
+    }
+    const good = new Set(wins); let grew = true;
+    while (grew) { grew = false; for (const [k, out] of edges) if (!good.has(k) && out.some(k2 => good.has(k2))) { good.add(k); grew = true; } }
+    good.states = seen.size;
+    return good;
+  }
+
+  // ---- drawing: the game's eye, isometric from the front corner ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#7d84b4', seaE: 'rgba(110,118,170,0.55)', shim: '#8c93c0', top: '#faf6f4', topE: '#d9cfd5',
+    side1: '#d8ccd2', side2: '#bfb0b9', rock1: '#5f4a5d', rock2: '#4a3949', rockE: '#3a2c3a', ring: '#fdfbf6', ringIn: '#9a7a6c' };
+  let b, st, good, TW, TH, ZH, ox, oy, dpr = 1;
+  const SLAB = 0.3, ROCK = 0.12, STONE = 0.07;
+  const view = { her: [0, 0, 0, 0], herA: 1, bump: [0, 0], flash: 0, ringA: 1, f: [1, 0], fire: [], stone: [], sparks: [], ripples: [] };
+  function layout() {
+    const w = Math.min(560, cv.parentElement.clientWidth || 360), pad = 14;
+    const u0 = -b.H, u1 = b.W, v0 = 0, v1 = b.W + b.H;
+    TW = Math.floor(Math.min((w - 2 * pad) / ((u1 - u0) / 2 + 0.3), 110)); TH = TW / 2; ZH = TH;
+    const h = (v1 - v0) * TH / 2 + 2.4 * ZH + 2 * pad;
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = w + ' / ' + h;
+    ox = w / 2 - (u0 + u1) / 2 * TW / 2; oy = pad + 2.1 * ZH - v0 * TH / 2;
+  }
+  function scr(x, y, z) { return [ox + (x - y) * TW / 2, oy + (x + y) * TH / 2 - z * ZH]; }
+  const depth = p => p[0] + p[1];
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  function occ(p, reach) {      // a tall thing nearer the eye than she is, in front of her on the screen: faded so she is never hidden
+    const hx = view.her[0] - 0.5, hy = view.her[1] - 0.5, dd = (p[0] + p[1]) - (hx + hy), du = Math.abs((p[0] - p[1]) - (hx - hy));
+    return dd > 0.05 && dd <= (reach || 2.6) && du < 1.15 ? 0.35 : 1;
+  }
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function box(x, y, z0, z1, top, s1, s2, edge, inset) {
+    const i = inset ?? 0.03, x0 = x + i, x1 = x + 1 - i, y0 = y + i, y1 = y + 1 - i;
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    if (top) { poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke(); }
+  }
+  function slab(x, y) { box(x, y, -0.05, ROCK, null, COL.rock1, COL.rock2, COL.rockE, 0.0); box(x, y, ROCK, SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.05); }
+  function seaTile(x, y) {
+    poly([scr(x, y, 0), scr(x + 1, y, 0), scr(x + 1, y + 1, 0), scr(x, y + 1, 0)]);
+    ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill(); ctx.strokeStyle = COL.seaE; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // a stone of a ring: u is how far up it stands (1 at the surface, 0 sunk); it glows in the colours of the fires holding it
+  function stoneAt(q, i) {
+    const s = view.stone[i], [x, y] = q, u = s.u;
+    const z1 = -0.14 + (STONE + 0.14) * u;
+    if (u < 0.05) {      // sunk: its shape under the water
+      poly([scr(x + 0.12, y + 0.12, 0), scr(x + 0.88, y + 0.12, 0), scr(x + 0.88, y + 0.88, 0), scr(x + 0.12, y + 0.88, 0)]);
+      ctx.strokeStyle = 'rgba(230,226,240,0.45)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+      return;
+    }
+    const cols = s.cols;
+    if (cols.length) {      // the glow of its fires on the water about it
+      const c = scr(x + 0.5, y + 0.5, 0.01);
+      cols.forEach((fc, k) => {
+        const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], TW * 0.6);
+        g.addColorStop(0, rgba(fc, 0.42 * u / cols.length + 0.1 * u)); g.addColorStop(1, rgba(fc, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.6, TH * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.save(); ctx.globalAlpha = 0.45 + 0.55 * u;
+    box(x, y, z1 - 0.1, z1, '#ece6ef', '#cbc0d2', '#b4a8bd', '#6d6080', 0.12);
+    if (cols.length) {      // its top tinted by its fires
+      const mix = cols.reduce((a, c) => [a[0] + c[0] / cols.length, a[1] + c[1] / cols.length, a[2] + c[2] / cols.length], [0, 0, 0]);
+      poly([scr(x + 0.12, y + 0.12, z1), scr(x + 0.88, y + 0.12, z1), scr(x + 0.88, y + 0.88, z1), scr(x + 0.12, y + 0.88, z1)]);
+      ctx.fillStyle = rgba(mix.map(Math.round), 0.3 * u); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function flameShape(cx, cy, h, w, col, a) {
+    ctx.save(); ctx.globalAlpha *= a;
+    const g = ctx.createRadialGradient(cx, cy - h * 0.4, 0, cx, cy - h * 0.4, h * 1.4);
+    g.addColorStop(0, rgba(col, 0.55)); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy - h * 0.4, h * 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = rgba(col, 0.95);
+    ctx.beginPath(); ctx.moveTo(cx - w, cy); ctx.quadraticCurveTo(cx - w * 1.1, cy - h * 0.55, cx, cy - h); ctx.quadraticCurveTo(cx + w * 1.1, cy - h * 0.55, cx + w, cy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,220,0.95)';
+    ctx.beginPath(); ctx.moveTo(cx - w * 0.45, cy); ctx.quadraticCurveTo(cx - w * 0.5, cy - h * 0.35, cx, cy - h * 0.6); ctx.quadraticCurveTo(cx + w * 0.5, cy - h * 0.35, cx + w * 0.45, cy); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function brazierAt(q, i) {      // a bronze bowl on three legs, on a rock in the sea; its fire in its own colour
+    const [x, y] = q, F = view.fire[i], col = FIRE_COL[i % FIRE_COL.length];
+    box(x, y, -0.05, 0.16, '#6a5568', COL.rock1, COL.rock2, COL.rockE, 0.14);
+    const c0 = scr(x + 0.5, y + 0.5, 0.16), bowl = scr(x + 0.5, y + 0.5, 0.72), r = TW * 0.2;
+    ctx.strokeStyle = '#5a3c1c'; ctx.lineWidth = Math.max(1.5, TW * 0.03); ctx.lineCap = 'round';
+    for (const o of [-0.8, 0, 0.8]) { ctx.beginPath(); ctx.moveTo(c0[0] + o * r * 0.9, c0[1] - (o === 0 ? -r * 0.15 : 0)); ctx.lineTo(bowl[0] + o * r * 0.55, bowl[1] + r * 0.2); ctx.stroke(); }
+    const g = ctx.createLinearGradient(bowl[0] - r, 0, bowl[0] + r, 0); g.addColorStop(0, '#e1ad6b'); g.addColorStop(1, '#8a5a2a');
+    ctx.fillStyle = g; ctx.strokeStyle = '#4e3218'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(bowl[0] - r, bowl[1]); ctx.quadraticCurveTo(bowl[0], bowl[1] + r * 0.95, bowl[0] + r, bowl[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3c2a1c'; ctx.beginPath(); ctx.ellipse(bowl[0], bowl[1], r, r * 0.32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (F.h > 0.01) flameShape(bowl[0], bowl[1], TW * 0.42 * F.h * (1 + 0.35 * F.flare), TW * 0.13 * Math.max(0.3, F.h), col, Math.min(1, F.h * 1.2));
+    if (F.flare > 0) {      // a burst ring as it catches or flares
+      ctx.strokeStyle = rgba(col, 0.8 * F.flare); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(bowl[0], bowl[1] - TW * 0.15, TW * (0.5 - 0.3 * F.flare), TH * (0.5 - 0.3 * F.flare), 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (F.smoke > 0) {      // a grey puff as it dies
+      ctx.fillStyle = `rgba(200,195,210,${0.55 * F.smoke})`;
+      for (const [dx, dy, rr] of [[0, 0, 0.16], [-0.12, -0.2, 0.12], [0.1, -0.34, 0.1]]) {
+        const k = 1.6 - F.smoke * 0.6;
+        ctx.beginPath(); ctx.arc(bowl[0] + dx * TW * k, bowl[1] - TW * 0.1 + dy * TW * k, rr * TW * k, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (F.h <= 0.01 && F.smoke <= 0) {      // cold: a thin wisp
+      ctx.strokeStyle = 'rgba(210,205,220,0.5)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(bowl[0], bowl[1] - 2); ctx.bezierCurveTo(bowl[0] - r * 0.6, bowl[1] - r, bowl[0] + r * 0.6, bowl[1] - r * 1.6, bowl[0], bowl[1] - r * 2.3); ctx.stroke();
+    }
+  }
+  function her([cx, cy], a) {      // her (white marble, terracotta bands), a small flame in her RIGHT hand
+    if (a <= 0) return;
+    const r = TW * 0.13, f = view.f, rt = rightOf(f), lf = leftOf(f);
+    ctx.save(); ctx.globalAlpha = a;
+    // her two sides on the ground: warm to the right, cool to the left
+    const hx = view.her[0], hy = view.her[1], hz = view.her[2];
+    const pr = scr(hx + rt[0] * 0.3, hy + rt[1] * 0.3, hz), pl = scr(hx + lf[0] * 0.3, hy + lf[1] * 0.3, hz);
+    for (const [p, c] of [[pr, 'rgba(255,190,90,0.7)'], [pl, 'rgba(160,180,240,0.5)']]) {
+      const g = ctx.createRadialGradient(p[0] + view.bump[0], p[1] + view.bump[1], 0, p[0] + view.bump[0], p[1] + view.bump[1], TW * 0.2);
+      g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(p[0] + view.bump[0], p[1] + view.bump[1], TW * 0.2, TH * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // the flame in her right hand: a little out from her side toward her right, at the height of her hand
+    const hand0 = scr(hx, hy, hz), hand1 = scr(hx + rt[0] * 0.4, hy + rt[1] * 0.4, hz);
+    const fx = cx + (hand1[0] - hand0[0]), fy = cy + (hand1[1] - hand0[1]) - r * 1.5;
+    ctx.strokeStyle = '#463a4a'; ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + (fx - cx) * 0.25, cy - r * 1.8); ctx.lineTo(fx, fy + r * 0.25); ctx.stroke();
+    ctx.fillStyle = '#8a5a2a'; ctx.beginPath(); ctx.ellipse(fx, fy + r * 0.25, r * 0.35, r * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    flameShape(fx, fy + r * 0.2, r * 1.7, r * 0.5, [255, 170, 70], 1);
+    ctx.restore();
+    view.handPt = [fx, fy];
+  }
+  function ringAt() {
+    const c = scr(b.G[0] + 0.5, b.G[1] + 0.5, SLAB);
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * view.ringA;
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.3, TH * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.12; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.ring; ctx.lineWidth = TH * 0.06; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function arch() {      // the gate: a marble arch standing behind the ring, its opening full of light
+    const [gx, gy] = b.G, base = scr(gx + 0.35, gy + 0.35, SLAB), w = TW * 0.3, hgt = ZH * 1.35;
+    ctx.save(); ctx.globalAlpha = (0.45 + 0.55 * view.ringA) * occ(b.G, 3);
+    const g = ctx.createLinearGradient(0, base[1] - hgt, 0, base[1]);
+    g.addColorStop(0, 'rgba(255,250,232,0.15)'); g.addColorStop(1, 'rgba(255,250,232,0.9)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(base[0] - w * 0.72, base[1]); ctx.lineTo(base[0] - w * 0.72, base[1] - hgt * 0.7);
+    ctx.arc(base[0], base[1] - hgt * 0.7, w * 0.72, Math.PI, 0); ctx.lineTo(base[0] + w * 0.72, base[1]); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#efe7ea'; ctx.lineWidth = Math.max(3, TW * 0.09);
+    ctx.beginPath(); ctx.moveTo(base[0] - w * 0.85, base[1]); ctx.lineTo(base[0] - w * 0.85, base[1] - hgt * 0.7);
+    ctx.arc(base[0], base[1] - hgt * 0.7, w * 0.85, Math.PI, 0); ctx.lineTo(base[0] + w * 0.85, base[1]); ctx.stroke();
+    ctx.restore();
+  }
+  function sparkAt(s) {      // a spark from her flame to the fire on her right, or a cold breath to the one on her left
+    const t = s.t, p = [s.a[0] + (s.c[0] - s.a[0]) * t, s.a[1] + (s.c[1] - s.a[1]) * t];
+    ctx.strokeStyle = s.warm ? `rgba(255,200,110,${0.9 * (1 - t * 0.5)})` : `rgba(190,205,240,${0.8 * (1 - t * 0.5)})`;
+    ctx.lineWidth = s.warm ? 3 : 2; ctx.lineCap = 'round'; if (!s.warm) ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(s.a[0], s.a[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = s.warm ? 'rgba(255,240,190,0.95)' : 'rgba(230,236,255,0.9)'; ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  function ripple(rp) {
+    const c = scr(rp.x, rp.y, 0.01), k = rp.t;
+    ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - k)})`; ctx.lineWidth = 1.5;
+    for (const f of [0.6, 1]) { ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.45 * k * f + 2, TH * 0.45 * k * f + 1, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  function draw() {
+    const Wd = cv.width / dpr, Hd = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) if (!b.land.has(key([x, y]))) seaTile(x, y);
+    view.ripples.forEach(ripple);
+    const things = [];
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      const p = [x, y], k = key(p), d = depth(p);
+      if (b.land.has(k)) things.push({ d, o: 0, f: () => slab(x, y) });
+      if (b.spos.has(k)) { const i = b.spos.get(k); things.push({ d, o: 0.2, f: () => stoneAt(p, i) }); }
+      if (b.fpos.has(k)) { const i = b.fpos.get(k); things.push({ d: d + 0.05, o: 2, f: () => { ctx.save(); ctx.globalAlpha = occ(p); brazierAt(p, i); ctx.restore(); } }); }
+    }
+    things.push({ d: depth(b.G) - 0.3, o: 0.9, f: arch });
+    things.push({ d: depth(b.G) + 0.06, o: 1, f: ringAt });
+    things.push({ d: view.her[3], o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], view.her[2]); her([p[0] + view.bump[0], p[1] + view.bump[1]], view.herA); } });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    view.sparks.forEach(sparkAt);
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); draw(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+  // ---- the game ----
+  let idx = 0, busy = false, pending = null, playing = false, hist = [];
+  const solved = new Set(), stats = { moves: 0 };
+  const boardsEl = document.getElementById('boards'), msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), statusEl = document.getElementById('status');
+  function chips() {
+    boardsEl.innerHTML = '';
+    BOARDS.forEach((bd, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'board-' + (i + 1);
+      c.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+      c.innerHTML = `<span>${i + 1} · ${bd.name}</span><span class="n">${bd.way.length}</span>` + (solved.has(i) ? '<span class="done">✓</span>' : '');
+      c.onclick = () => { if (playing || busy) return; idx = i; load(); };
+      boardsEl.appendChild(c);
+    });
+  }
+  function showStats(note) {
+    document.getElementById('stats').innerHTML = `${BOARDS[idx].name} · Λύση σε <b>${BOARDS[idx].way.length}</b> κινήσεις · Κινήσεις <b>${stats.moves}</b>`;
+    undoBt.disabled = !hist.length || playing;
+    const dead = !good.has(sig(b, st));
+    view.ringA = dead ? 0 : 1;
+    statusEl.className = 'status' + (dead ? ' dead' : '');
+    statusEl.textContent = dead ? 'Δεν βγαίνει πια — Πίσω' : (note || '');
+  }
+  const stoneCols = (q, lit) => b.near.get(key(q)).filter(i => lit >> i & 1).map(i => FIRE_COL[i % FIRE_COL.length]);
+  const herAt = p => [p[0] + 0.5, p[1] + 0.5, b.land.has(key(p)) ? SLAB : STONE, depth(p) + 0.08];
+  function settleView() {
+    view.her = herAt(st.me); view.herA = 1; view.bump = [0, 0]; view.f = st.f;
+    view.fire = b.fires.map((q, i) => ({ h: (st.lit >> i & 1) ? 1 : 0, flare: 0, smoke: 0 }));
+    view.stone = b.stones.map(q => ({ u: up(b, q, st.lit) ? 1 : 0, cols: stoneCols(q, st.lit) }));
+    view.sparks = []; view.ripples = [];
+  }
+  function reset() { st = start(b); hist = []; view.flash = 0; settleView(); stats.moves = 0; msg.hidden = true; showStats(); draw(); }
+  function load() { b = parse(BOARDS[idx]); good = survey(b); layout(); chips(); reset(); }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; settleView(); showStats(); draw();
+  }
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true;
+    const r = step(b, st, d);
+    if (r.kind === 'blocked') {
+      const a = scr(st.me[0] + 0.5, st.me[1] + 0.5, 0), c = scr(st.me[0] + 0.5 + DIRS[d][0], st.me[1] + 0.5 + DIRS[d][1], 0);
+      const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(90, t => { view.bump = [dx * t, dy * t]; });
+      await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++; showStats();
+    const old = st, from = old.me, to = r.st.me, z0 = view.her[2], z1 = herAt(to)[2];
+    view.f = r.st.f;
+    await tween(220, t => { view.her = [from[0] + (to[0] - from[0]) * t + 0.5, from[1] + (to[1] - from[1]) * t + 0.5, z0 + (z1 - z0) * t, Math.max(depth(from), depth(to)) + 0.08]; });
+    if (r.kind === 'win') {
+      st = r.st; draw();
+      await tween(650, t => { view.flash = 0.85 * t; });
+      solved.add(idx); chips();
+      const nextIdx = idx + 1 < BOARDS.length ? idx + 1 : null;
+      say('Πέρασε στο φως', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${BOARDS[idx].way.length}).`,
+        [['Ξανά', () => reset()], ...(nextIdx !== null ? [['Επόμενος πίνακας', () => { idx = nextIdx; load(); }, true]] : [])]);
+      busy = false; pending = null; return;
+    }
+    // the fire at her right hand catches (or flares), the one at her left goes out: a spark, or a cold breath, from her
+    const bowlOf = i => scr(b.fires[i][0] + 0.5, b.fires[i][1] + 0.5, 0.72);
+    draw();
+    const hand = view.handPt, herP = scr(view.her[0], view.her[1], view.her[2] + 0.4);
+    const acts = [];
+    if (r.ri >= 0) acts.push({ i: r.ri, warm: true, was: !!(old.lit >> r.ri & 1) });
+    if (r.li >= 0) acts.push({ i: r.li, warm: false, was: !!(old.lit >> r.li & 1) });
+    if (acts.length) {
+      view.sparks = acts.map(a => ({ a: a.warm ? hand : herP, c: bowlOf(a.i), t: 0, warm: a.warm }));
+      await tween(200, t => view.sparks.forEach(s => s.t = t));
+      view.sparks = [];
+      await tween(380, t => {
+        for (const a of acts) {
+          const F = view.fire[a.i];
+          if (a.warm) { F.h = a.was ? 1 : t; F.flare = Math.sin(Math.PI * t); }
+          else if (a.was) { F.h = 1 - t; F.smoke = Math.sin(Math.PI * Math.min(1, t * 1.2)); }
+        }
+      });
+      acts.forEach(a => { view.fire[a.i].flare = 0; view.fire[a.i].smoke = 0; });
+    }
+    // the stones: those no fire holds go down, those a fire now holds come up
+    const nowLit = r.st.lit, changes = b.stones.map((q, i) => ({ i, u0: view.stone[i].u, u1: up(b, q, nowLit) ? 1 : 0 }));
+    b.stones.forEach((q, i) => { view.stone[i].cols = stoneCols(q, nowLit.valueOf() | (changes[i].u0 && !changes[i].u1 ? old.lit : 0)); });
+    if (changes.some(c => c.u0 !== c.u1)) {
+      const falling = r.kind === 'fall';
+      if (falling) view.ripples = [{ x: to[0] + 0.5, y: to[1] + 0.5, t: 0 }];
+      await tween(falling ? 700 : 320, t => {
+        changes.forEach(c => { if (c.u0 !== c.u1) view.stone[c.i].u = c.u0 + (c.u1 - c.u0) * t; });
+        if (falling) { view.her[2] = STONE - 0.75 * t; view.herA = 1 - t; view.ripples[0].t = t; }
+      });
+    }
+    b.stones.forEach((q, i) => { view.stone[i].cols = stoneCols(q, nowLit); });
+    st = r.st;
+    if (r.kind === 'fall') {
+      say('Σε πήρε η θάλασσα', 'Καμία φωτιά δεν κρατούσε πια την πέτρα κάτω από τα πόδια σου.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    settleView(); showStats(); draw(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of BOARDS[idx].way) { await move(d); while (busy) await sleep(30); await sleep(120); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr(0, 0, 0), c = scr(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  addEventListener('resize', () => { layout(); draw(); });
+  window.__ui = { pick(i) { if (!playing && !busy) { idx = i; load(); } }, busy: () => busy || playing, moves: () => stats.moves, won: () => !msg.hidden && msg.textContent.includes('Πέρασε') };
+  load();
+})();
+</script>
+</body>
+</html>

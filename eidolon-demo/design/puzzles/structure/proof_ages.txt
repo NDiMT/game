@@ -1,0 +1,1 @@
+go back down: 25 swipes (ULLLUUUUDDDRLURRUURUUULLL), ways 1, 56 states reachable, 0 dead, events up g2 down g1 up up, random player 2/400

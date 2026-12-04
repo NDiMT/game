@@ -1,0 +1,6 @@
+q5 41 score 42.0 {'L': 9, 'ways': 1, 'states': 18, 'dead': 8, 'path': 'LUURURUUR', 'drown_moves': 2} {'sea': 6, 'turns': 1, 'turn_on_sea': 1, 'body_sinks': 0, 'maxrun': 1, 'sunk': 0, 'stone_used': 0}
+  '>~.~G',
+  '~/\~~',
+  '~~~.~',
+  '~~^~~',
+  '~~S~~',

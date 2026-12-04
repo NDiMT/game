@@ -1,0 +1,1 @@
+run score 105.5 L 26 ways 1 strikes 8 holds 8 twice 1 ['~@~...', '..#a~b', '.~~$~.', '..~.~C', '~..~~.', '~~.df.']

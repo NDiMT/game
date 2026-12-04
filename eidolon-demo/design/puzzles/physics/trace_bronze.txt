@@ -1,0 +1,79 @@
+== 1 the note
+~ * ~ ~ ~ ~
+@ . a . B $
+
+1 R move
+2 U strike swings ab
+~ * ~ ~ ~ ~
+. @ A . b $
+
+3 U strike swings a
+~ * ~ ~ ~ ~
+. @ a . b $
+
+4 R move
+5 R move
+6 R move
+7 R win
+
+== 3 where you stand
+~ * ~ * ~ ~ ~
+@ a . b . D $
+
+1 R move
+2 R move
+3 R move
+4 U strike swings ad
+~ * ~ * ~ ~ ~
+. A . @ . d $
+
+5 R move
+6 R move
+7 R win
+
+== 5 one bell, three bridges
+~ ~ . A .
+~ ~ B * c
+@ d . ~ .
+~ * ~ ~ f
+~ ~ ~ ~ $
+
+1 R move
+2 D strike swings b
+~ ~ . A .
+~ ~ b * c
+. @ . ~ .
+~ * ~ ~ f
+~ ~ ~ ~ $
+
+3 R move
+4 U move
+5 R strike swings acdf
+~ ~ . a .
+~ ~ @ * C
+. D . ~ .
+~ * ~ ~ F
+~ ~ ~ ~ $
+
+6 U move
+7 R move
+8 D strike swings bcd
+~ ~ . @ .
+~ ~ B * c
+. d . ~ .
+~ * ~ ~ F
+~ ~ ~ ~ $
+
+9 R move
+10 D move
+11 L strike swings abf
+~ ~ . A .
+~ ~ b * @
+. d . ~ .
+~ * ~ ~ f
+~ ~ ~ ~ $
+
+12 D move
+13 D move
+14 D win
+

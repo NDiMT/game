@@ -1,0 +1,2 @@
+run 68.0 L 15 ways 1 strikes 3 gongs 2 twice 0 backs 0 dead 0/216 nohold None RDRDDRDRDLDLLLL ['~~@a.~~', '~~~*B~~', '~~~~.c.', '~~~~~*D', '~~$F.h.']
+run 55.1 L 12 ways 1 strikes 2 gongs 1 twice 0 backs 0 dead 0/76 nohold None RRRURULULLLL ['~~~~~~~', '~~~~~~~', '$A.b.~~', '~~~*C~~', '@d.f.~~']

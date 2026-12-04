@@ -1,0 +1,38 @@
+== the hand-over  (9x8)
+   #########     #########
+   #...S...#     #...S...#
+   #.......#     #.......#
+   #.1...2.#     #a1***2b#
+   #...G...#     #..*G*..#
+   #...3...#     #...3...#
+   #.......#     #...c...#
+   #########     #########
+   facings: 1 looks L, 2 looks R, 3 looks D   (right: a/b/c each sister's line, * where the eye passes)
+   states 144, dead states 0; minimum swipes 5, shortest swipe sequences 15
+   the nearest place the eye passes is 2 steps away if no one looked
+   shortest: DUDDD
+   shortest: DDUDD
+   shortest: DDDUD
+   shortest: DDLRD
+   shortest: DDRLD
+   shortest: DLDRD
+   takes the eye at (4, 3) as it passes from sister 1 to sister 2
+   fewest swipes if the eye is taken only at ...  (3, 3): 9 swipes; (3, 4): 7 swipes; (4, 3): 5 swipes; (5, 3): 9 swipes; (5, 4): 9 swipes
+
+== the court  (9x9)
+   #########     #########
+   #.S~....#     #.S~....#
+   #~......#     #~......#
+   #.1...2.#     #.1***2.#
+   #...G...#     #..*G*..#
+   #..~3...#     #..~3...#
+   #.......#     #...c...#
+   #.......#     #...c...#
+   #########     #########
+   facings: 1 looks R, 2 looks L, 3 looks D   (right: a/b/c each sister's line, * where the eye passes)
+   states 156, dead states 0; minimum swipes 13, shortest swipe sequences 1
+   the nearest place the eye passes is 3 steps away if no one looked
+   shortest: DRRRRRDDLLLLR
+   takes the eye at (3, 4) as it passes from sister 3 to sister 1
+   fewest swipes if the eye is taken only at ...  (3, 3): never; (3, 4): 13 swipes; (4, 3): never; (5, 3): never; (5, 4): 15 swipes
+

@@ -1411,6 +1411,20 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   order is the puzzle), the water as a key (Hero's temple doors: a basin filled weighs down a counterweight that opens
   a door or raises a bridge on another floor; drained, it shuts), the float and the hand (Ctesibius' clock: the
   summit's float turns a dial whose hand is the bridge to the gate: the water's level sets the angle).
+- **Ten puzzles from five agents (4/12)** (the owner: "put 5 agents on it and think of many clever puzzles that would
+  make the game interesting; I'm very open to proposals and styles of gameplay"): five agents, one angle each (puzzle
+  design, myth, ancient physics, other styles, the structure), one brief of what exists and was set aside; 43 ideas,
+  the top 2 of each proven by a solver and made playable, isometric, each page checked against its solver
+  (`eidolon-demo/design/puzzles/`, README). On one page, painted and playable:
+  https://claude.ai/artifact/Edz6y5yYNZstxwxFV9D51h. The ten: the Singing Bronze (a struck gong swings every bronze
+  bridge of its joined land, the one under her held by her weight), Leander's Lamp (lamp light stills the sea and holds
+  her; she casts a shadow, so she walks on light only toward its lamp), the Quarry of Ione (each lettered stone has two
+  homes; a hole calls its stone, never the one under her), Leucothea's Veil (ashore, the veil drifts back opposite her
+  last stroke; arches pass the veil, not her), Sunwise (a brazier passed on her right lights, on her left dies; fires
+  hold their stones up), the Veils (one stroke, slabs sink behind; passing a statue lifts or lays a veil), the Wake
+  (she glides on glass sea; the water she breaks stops her), the House at Four Ages (a ring swings its gate in its age
+  and every age above), the Chisel (strike a stack two higher, its top block falls), the Grey Sisters' Eye (take the
+  eye as it is passed). Proposed first: the Bronze, the Lamp, the Quarry.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

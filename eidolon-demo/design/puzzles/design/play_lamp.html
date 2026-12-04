@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Το λυχνάρι του Λέανδρου</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* The game's plum and cream round a strait drawn as the game's eye sees it (isometric, from one corner): beams of
+   lamplight lie on the sea as still glass, and her own marble body casts a shadow that ends them. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --new: #f1d79a;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px; overflow-x: hidden;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.boards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.boards::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px;
+  padding: 7px 13px; font: 500 13px var(--ui); cursor: pointer; display: flex; gap: 7px; align-items: center;
+}
+.chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+.chip .done { color: var(--accent); }
+.chip:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.92); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.status { min-height: 20px; font-size: 14px; color: var(--new); margin: -4px 0 0; }
+.status.dead { color: #f0a08a; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button:disabled { opacity: 0.45; cursor: default; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .new { color: var(--new); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Το λυχνάρι του Λέανδρου</h1>
+    <p class="sub">Πρωτότυπο γρίφου. Όπου πέφτει το φως ενός λυχναριού, η θάλασσα ακινητεί και σε κρατά.</p>
+  </header>
+  <div class="boards" id="boards" role="group" aria-label="Πίνακες"></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Το στενό: σύρε διαγώνια για να κινηθεί"></canvas>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα.</p>
+    <p><span class="new">Το φως:</span> κάθε άγαλμα με λυχνάρι ρίχνει μια ευθεία ακτίνα. Όπου πέφτει στη θάλασσα, το νερό ακινητεί σαν γυαλί και σε κρατά. Αλλού η θάλασσα σε παίρνει.</p>
+    <p><span class="new">Η σκιά σου:</span> είσαι μάρμαρο. Η ακτίνα σταματά πάνω σου, και πιο πέρα, στη σκιά σου, η θάλασσα μένει ταραγμένη.</p>
+    <p><span class="k">Καθρέφτες:</span> σύρε προς έναν χάλκινο καθρέφτη δίπλα σου και γυρίζει (όσοι είναι χτισμένοι στον βράχο δεν γυρίζουν). Αν σβήσει το φως κάτω από τα πόδια σου, βουλιάζεις.</p>
+    <p><span class="k">Η Πενθούσα:</span> το άγαλμα με το πέπλο στέκεται στη θάλασσα όσο το φωτίζει μια ακτίνα. Στο σκοτάδι βουλιάζει και γίνεται πέτρα που πατιέται. <span class="k">Σκοπός:</span> ο λευκός κύκλος μπροστά στην πύλη.</p>
+    <p><span class="new">Το κόλπο:</span> για να πας κάπου, το φως πρέπει να έρχεται από εκεί.</p>
+  </div>
+  <p class="hint">Ο κάθε πίνακας έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση.</p>
+</div>
+
+<script>
+(() => {
+  // the boards, each the very board proven by the solver (design/lamp_trial.py): rows from the top (y down), a
+  // character per x: '.' slab, '~' sea, 'S' start, 'G' the ring, '> < ^ v' a statue with a lamp shining that way,
+  // '/' '\' a bronze mirror (a swipe into it turns it; those in 'fixed' are set in the rock and never turn),
+  // 'M' a veiled Mourner standing on the sea
+  const BOARDS = [
+    { name: 'Προς το φως', rows: ['~~~~G~', 'S.~~~<'], way: 'RRRRU' },
+    { name: 'Στείλ’ το μακριά', rows: ['~v~~~~~', '~/~~~~\\', '~.~~~~~', '~S~~~~/', '~~~~~G~'], way: 'UUDRRRRD', fixed: [[6, 1], [6, 3]] },
+    { name: 'Η πέτρα της Πενθούσας', rows: ['>~~G', '.\\~~', '.^.~', 'M~~<', '~S~~'], way: 'ULUURDDRRUUUR' },
+    { name: 'Το στενό', rows: ['~~~~MG', '~>~.~~', '~~~//~', '...~~~', '.~.\\~<', '~~S.~~'], way: 'UURULUURDRUR' },
+  ];
+  const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+  const LAMP = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], 'v': [0, 1] };
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+
+  // ---- the rules, as the solver has them ----
+  function parse(bd) {
+    const W = Math.max(...bd.rows.map(r => r.length)), H = bd.rows.length;
+    const b = { W, H, land: new Set(), sea: new Set(), col: new Set(), lamps: [], mir: [], M: [], S: null, G: null };
+    bd.rows.forEach((r, y) => [...r.padEnd(W, '~')].forEach((c, x) => {
+      const q = [x, y], k = key(q);
+      if ('.SG'.includes(c)) b.land.add(k);
+      if (c === '~') b.sea.add(k);
+      if (c === '#') b.col.add(k);
+      if (LAMP[c]) b.lamps.push([q, LAMP[c]]);
+      if (c === '/' || c === '\\') b.mir.push([q, c]);
+      if (c === 'M') { b.M.push(q); b.sea.add(k); }
+      if (c === 'S') b.S = q;
+      if (c === 'G') b.G = q;
+    }));
+    b.mpos = new Map(b.mir.map(([q], i) => [key(q), i]));
+    b.fixed = new Set((bd.fixed || []).map(key));
+    b.Mpos = new Map(b.M.map((q, i) => [key(q), i]));
+    b.lampcells = new Set(b.lamps.map(([q]) => key(q)));
+    b.m0 = b.mir.reduce((s, [q, c], i) => s | (c === '\\' ? 1 << i : 0), 0);
+    return b;
+  }
+  const inside = (b, q) => q[0] >= 0 && q[0] < b.W && q[1] >= 0 && q[1] < b.H;
+  const refl = (m, d) => m === '/' ? [-d[1], -d[0]] : [d[1], d[0]];
+  // the lit places, and each beam as the list of places it crosses (with the way it goes there), and why it ended
+  function light(b, me, mb, sunk) {
+    const standing = new Set(b.M.filter((q, i) => !(sunk >> i & 1)).map(key));
+    const lit = new Set(), beams = [];
+    for (const [q0, d0] of b.lamps) {
+      let q = q0, d = d0; const seen = new Set(), path = [{ q: q0, din: null, dout: d0 }]; let end = 'edge';
+      while (true) {
+        q = add(q, d);
+        if (!inside(b, q) || b.col.has(key(q)) || b.lampcells.has(key(q))) { end = inside(b, q) ? 'block' : 'edge'; break; }
+        lit.add(key(q));
+        const node = { q, din: d, dout: d }; path.push(node);
+        if (standing.has(key(q))) { node.dout = null; end = 'mourner'; break; }
+        if (eq(q, me)) { node.dout = null; end = 'her'; break; }
+        if (b.mpos.has(key(q))) {
+          d = refl(mb >> b.mpos.get(key(q)) & 1 ? '\\' : '/', d); node.dout = d;
+          const s = key(q) + ' ' + d; if (seen.has(s)) break; seen.add(s);
+        }
+      }
+      beams.push({ path, end });
+    }
+    return { lit, beams };
+  }
+  function settle(b, me, mb, sunk) {      // sink every Mourner left in the dark (a sunk one lets the light run on)
+    while (true) {
+      const L = light(b, me, mb, sunk); let nw = sunk;
+      b.M.forEach((q, i) => { if (!(sunk >> i & 1) && !L.lit.has(key(q))) nw |= 1 << i; });
+      if (nw === sunk) return { sunk, L };
+      sunk = nw;
+    }
+  }
+  const floor = (b, q, sunk) => b.land.has(key(q)) || (b.Mpos.has(key(q)) && !!(sunk >> b.Mpos.get(key(q)) & 1));
+  function start(b) { return { me: b.S, mb: b.m0, sunk: settle(b, b.S, b.m0, 0).sunk }; }
+  // one swipe: { kind: blocked | move | turn | win | drown, st (the state after), why (for a blocked swipe) }
+  function step(b, st, dn) {
+    const q = add(st.me, DIRS[dn]);
+    if (!inside(b, q)) return { kind: 'blocked' };
+    if (b.mpos.has(key(q)) && b.fixed.has(key(q))) return { kind: 'blocked' };
+    if (b.mpos.has(key(q))) {
+      const mb2 = st.mb ^ (1 << b.mpos.get(key(q))), r = settle(b, st.me, mb2, st.sunk);
+      if (!floor(b, st.me, r.sunk) && !r.L.lit.has(key(st.me))) return { kind: 'drown', mi: b.mpos.get(key(q)), st: { me: st.me, mb: mb2, sunk: r.sunk } };
+      return { kind: 'turn', mi: b.mpos.get(key(q)), st: { me: st.me, mb: mb2, sunk: r.sunk } };
+    }
+    if (b.col.has(key(q)) || b.lampcells.has(key(q))) return { kind: 'blocked' };
+    if (b.Mpos.has(key(q)) && !(st.sunk >> b.Mpos.get(key(q)) & 1)) return { kind: 'blocked' };
+    const lit = light(b, st.me, st.mb, st.sunk).lit;
+    if (!(floor(b, q, st.sunk) || lit.has(key(q)))) {
+      const shade = light(b, [-9, -9], st.mb, st.sunk).lit.has(key(q));      // lit but for her body: her shadow
+      return { kind: 'blocked', why: shade ? 'shadow' : 'sea' };
+    }
+    if (eq(q, b.G)) return { kind: 'win', st: { me: q, mb: st.mb, sunk: st.sunk } };
+    return { kind: 'move', st: { me: q, mb: st.mb, sunk: settle(b, q, st.mb, st.sunk).sunk } };
+  }
+  const bits = (v, n) => n ? [...Array(n)].map((_, i) => (v >> i & 1) ? '1' : '0').join('') : '-';
+  const sig = (b, st) => key(st.me) + ' ' + bits(st.mb, b.mir.length) + ' ' + bits(st.sunk, b.M.length);
+  window.__game = {
+    boards: BOARDS.map(x => x.name),
+    ways: BOARDS.map(x => x.way),
+    counts(i) { const bb = parse(BOARDS[i]), g = survey(bb); return [g.states, g.states - g.size]; },      // [states, dead states]
+    simulate(i, moves) {      // the state after the moves, or 'win|drown n' at the move (counted from 0) that ends it
+      const b = parse(BOARDS[i]); let st = start(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win' || r.kind === 'drown') return r.kind + ' ' + n;
+        if (r.kind === 'move' || r.kind === 'turn') st = r.st;
+      }
+      return sig(b, st);
+    }
+  };
+  // every state the board can reach, and those from which the ring can still be reached (the solver's dead states)
+  function survey(b) {
+    const s0 = start(b), seen = new Map([[sig(b, s0), s0]]), edges = new Map(), wins = new Set(), dq = [s0];
+    while (dq.length) {
+      const s = dq.shift(), k = sig(b, s), out = []; edges.set(k, out);
+      for (const dn of 'URDL') {
+        const r = step(b, s, dn);
+        if (r.kind === 'win') wins.add(k);
+        if (r.kind === 'move' || r.kind === 'turn') { const k2 = sig(b, r.st); out.push(k2); if (!seen.has(k2)) { seen.set(k2, r.st); dq.push(r.st); } }
+      }
+    }
+    const good = new Set(wins); let grew = true;
+    while (grew) { grew = false; for (const [k, out] of edges) if (!good.has(k) && out.some(k2 => good.has(k2))) { good.add(k); grew = true; } }
+    good.states = seen.size;
+    return good;
+  }
+
+  // ---- drawing: the game's eye, isometric from the front corner ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#8a92bf', seaE: 'rgba(118,126,176,0.55)', shim: '#99a1ca', rough: 'rgba(48,52,104,0.5)',
+    still: 'rgba(255,244,206,', top: '#faf6f4', topE: '#d9cfd5', side1: '#d8ccd2', side2: '#bfb0b9',
+    rock1: '#5f4a5d', rock2: '#4a3949', rockE: '#3a2c3a', ring: '#fdfbf6', ringIn: '#9a7a6c',
+    stone: '#ded8e4', stoneD: '#b9b0c6', stoneE: '#6d6080', bronze: '#c08a4a', bronzeD: '#7e5528' };
+  let b, st, good, TW, TH, ZH, ox, oy, dpr = 1;
+  const SLAB = 0.3, ROCK = 0.12;
+  const view = { her: [0, 0, 0, 0], herA: 1, bump: [0, 0], flash: 0, ringA: 1, LA: null, LB: null, lt: 1, mang: [], mourn: [], ripples: [] };
+  function layout() {
+    const w = Math.min(560, cv.parentElement.clientWidth || 360), pad = 14;
+    const u0 = -b.H, u1 = b.W, v0 = 0, v1 = b.W + b.H;
+    TW = Math.floor(Math.min((w - 2 * pad) / ((u1 - u0) / 2 + 0.3), 110)); TH = TW / 2; ZH = TH;
+    const h = (v1 - v0) * TH / 2 + 2.4 * ZH + 2 * pad;
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = w + ' / ' + h;
+    ox = w / 2 - (u0 + u1) / 2 * TW / 2; oy = pad + 2.1 * ZH - v0 * TH / 2;
+  }
+  function scr(x, y, z) { return [ox + (x - y) * TW / 2, oy + (x + y) * TH / 2 - z * ZH]; }
+  const depth = p => p[0] + p[1];
+  function occ(p, reach) {      // a tall thing nearer the eye than she is, in front of her on the screen: faded so she is never hidden
+    const hx = view.her[0] - 0.5, hy = view.her[1] - 0.5, dd = (p[0] + p[1]) - (hx + hy), du = Math.abs((p[0] - p[1]) - (hx - hy));
+    return dd > 0.05 && dd <= (reach || 2.6) && du < 1.15 ? 0.35 : 1;
+  }
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function box(x, y, z0, z1, top, s1, s2, edge, inset) {      // a block on a place: its two faces toward the eye and its top
+    const i = inset ?? 0.03, x0 = x + i, x1 = x + 1 - i, y0 = y + i, y1 = y + 1 - i;
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    if (top) { poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke(); }
+  }
+  function slab(x, y) {      // a thick marble block on dark rock
+    box(x, y, -0.05, ROCK, null, COL.rock1, COL.rock2, COL.rockE, 0.0);
+    box(x, y, ROCK, SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.05);
+  }
+  const surf = q => b.land.has(key(q)) ? SLAB : 0.02;
+  function seaTile(x, y, s) {      // the sea's place: rough marks, or still glass where light lies (s = how still)
+    const k = key([x, y]);
+    poly([scr(x, y, 0), scr(x + 1, y, 0), scr(x + 1, y + 1, 0), scr(x, y + 1, 0)]);
+    ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill(); ctx.strokeStyle = COL.seaE; ctx.lineWidth = 1; ctx.stroke();
+    if (s < 1) {      // rough water: little dark crests
+      ctx.strokeStyle = COL.rough; ctx.globalAlpha = 1 - s; ctx.lineWidth = 1.3;
+      for (const [u, v] of [[0.3, 0.35], [0.65, 0.55], [0.35, 0.75]]) {
+        const a = scr(x + u - 0.12, y + v, 0), c = scr(x + u, y + v - 0.08, 0), e = scr(x + u + 0.12, y + v, 0);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(c[0], c[1] - 3, e[0], e[1]); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (s > 0) {      // still glass
+      poly([scr(x + 0.03, y + 0.03, 0), scr(x + 0.97, y + 0.03, 0), scr(x + 0.97, y + 0.97, 0), scr(x + 0.03, y + 0.97, 0)]);
+      ctx.fillStyle = COL.still + (0.78 * s) + ')'; ctx.fill(); ctx.strokeStyle = `rgba(255,214,130,${0.6 * s})`; ctx.lineWidth = 1.2; ctx.stroke();
+      const a = scr(x + 0.2, y + 0.35, 0), c = scr(x + 0.55, y + 0.2, 0);
+      ctx.strokeStyle = `rgba(255,255,255,${0.7 * s})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+  }
+  // a beam's part on one place: from the side it came in by to the side it leaves by (or the middle, where it ends)
+  function beamParts(L) {
+    const parts = new Map();
+    for (const bm of L.beams) {
+      bm.path.forEach((n, i) => {
+        const c = [n.q[0] + 0.5, n.q[1] + 0.5], z = i === 0 ? 0.02 : surf(n.q) + 0.015;
+        const a = n.din ? [c[0] - n.din[0] * 0.5, c[1] - n.din[1] * 0.5] : [c[0] + n.dout[0] * 0.32, c[1] + n.dout[1] * 0.32];
+        const e = n.dout ? [c[0] + n.dout[0] * 0.5, c[1] + n.dout[1] * 0.5] : [c[0] - n.din[0] * 0.12, c[1] - n.din[1] * 0.12];
+        const pts = n.din && n.dout && (n.din[0] !== n.dout[0] || n.din[1] !== n.dout[1]) ? [a, c, e] : [a, e];
+        const k = key(n.q); if (!parts.has(k)) parts.set(k, []);
+        parts.get(k).push(pts.map(p => [p[0], p[1], i === 0 ? 0.02 : z]));
+      });
+    }
+    return parts;
+  }
+  function drawBeam(pts, al) {
+    if (al <= 0) return;
+    const P = pts.map(p => scr(p[0], p[1], p[2]));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = `rgba(255,214,120,${0.5 * al})`; ctx.lineWidth = Math.max(8, TW * 0.26);
+    ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, p[0], p[1])); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,253,240,${al})`; ctx.lineWidth = Math.max(2.5, TW * 0.06);
+    ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, p[0], p[1])); ctx.stroke();
+  }
+  function veiled([cx, cy], r, lit, alpha) {      // a veiled statue (lilac stone)
+    ctx.save(); ctx.globalAlpha *= alpha ?? 1;
+    if (lit) {
+      const g = ctx.createRadialGradient(cx, cy - r * 1.4, 0, cx, cy - r * 1.4, r * 2.4);
+      g.addColorStop(0, 'rgba(255,240,200,0.45)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy - r * 1.4, r * 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, COL.stone); g.addColorStop(1, COL.stoneD);
+    ctx.fillStyle = g; ctx.strokeStyle = COL.stoneE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r * 1.05, cy); ctx.quadraticCurveTo(cx - r * 0.95, cy - r * 1.6, cx - r * 0.5, cy - r * 2.5);
+    ctx.quadraticCurveTo(cx, cy - r * 3.5, cx + r * 0.5, cy - r * 2.5); ctx.quadraticCurveTo(cx + r * 0.95, cy - r * 1.6, cx + r * 1.05, cy);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(109,96,128,0.5)'; ctx.lineWidth = 1.2;
+    for (const o of [-0.35, 0.05, 0.42]) { ctx.beginPath(); ctx.moveTo(cx + o * r, cy - r * 2.3); ctx.quadraticCurveTo(cx + o * r * 1.6, cy - r * 1.2, cx + o * r * 1.9, cy); ctx.stroke(); }
+    ctx.restore();
+  }
+  function lampAt(q, d) {      // a veiled statue on a rock, holding a lamp out the way it shines
+    const [x, y] = q;
+    box(x, y, -0.05, 0.14, '#6a5568', COL.rock1, COL.rock2, COL.rockE, 0.12);
+    const base = scr(x + 0.5, y + 0.5, 0.14), r = TW * 0.13;
+    const hand = scr(x + 0.5 + d[0] * 0.3, y + 0.5 + d[1] * 0.3, 0.14 + 0.55);
+    const behind = d[0] + d[1] < 0;      // the lamp held away from the eye: drawn before the statue
+    const flame = () => {
+      const g = ctx.createRadialGradient(hand[0], hand[1], 0, hand[0], hand[1], TW * 0.28);
+      g.addColorStop(0, 'rgba(255,236,170,0.95)'); g.addColorStop(0.35, 'rgba(255,214,120,0.55)'); g.addColorStop(1, 'rgba(255,214,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hand[0], hand[1], TW * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a5a2a'; ctx.beginPath(); ctx.ellipse(hand[0], hand[1] + r * 0.25, r * 0.45, r * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff4cf'; ctx.beginPath(); ctx.ellipse(hand[0], hand[1] - r * 0.12, r * 0.18, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+    };
+    if (behind) flame();
+    veiled(base, r, false);
+    ctx.strokeStyle = COL.stoneE; ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(base[0] + (hand[0] - base[0]) * 0.25, base[1] - r * 1.7); ctx.lineTo(hand[0], hand[1] + r * 0.15); ctx.stroke();
+    if (!behind) flame();
+  }
+  function mirrorAt(q, ang, fixed) {      // the goddess's bronze mirror on a plinth: a thick plate standing across the place
+    const [x, y] = q, cx = x + 0.5, cy = y + 0.5;
+    if (fixed) box(x, y, -0.05, 0.22, '#6a5568', COL.rock1, COL.rock2, COL.rockE, 0.06);      // set in the rock: it never turns
+    else box(x, y, -0.05, 0.14, '#efe8ea', '#cfc3ca', '#b7a9b3', '#9c8d99', 0.06);
+    const z0 = fixed ? 0.22 : 0.14, z1 = z0 + 0.62, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy * 0.07, ny = ux * 0.07, L = 0.45;
+    const P = [[cx - ux * L - nx, cy - uy * L - ny], [cx + ux * L - nx, cy + uy * L - ny], [cx + ux * L + nx, cy + uy * L + ny], [cx - ux * L + nx, cy - uy * L + ny]];
+    const faces = [];
+    for (let e = 0; e < 4; e++) {      // the plate as a thin block: its faces toward the eye, then its top
+      const a = P[e], c = P[(e + 1) % 4], ex = c[0] - a[0], ey = c[1] - a[1], fx = ey, fy = -ex;      // outward normal
+      if (fx + fy > 0.0001) faces.push([a, c, fx > fy]);
+    }
+    for (const [a, c, right] of faces) {
+      poly([scr(a[0], a[1], z1), scr(c[0], c[1], z1), scr(c[0], c[1], z0), scr(a[0], a[1], z0)]);
+      const A = scr(a[0], a[1], z1), C = scr(c[0], c[1], z0), g = ctx.createLinearGradient(A[0], A[1], C[0], C[1]);
+      g.addColorStop(0, '#f3cf8e'); g.addColorStop(0.45, right ? '#c8914f' : '#a9733a'); g.addColorStop(1, '#7a4f24');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#4e3218'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    poly(P.map(p => scr(p[0], p[1], z1))); ctx.fillStyle = '#f6dca4'; ctx.fill(); ctx.strokeStyle = '#4e3218'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  function stoneAt(q, s) {      // a sunk Mourner: a stone flush with the sea (s: how far it has come up)
+    const [x, y] = q; if (s <= 0) return;
+    ctx.save(); ctx.globalAlpha = s;
+    box(x, y, -0.06, 0.05, '#e6e0ea', '#c9bfd0', '#b2a7bb', COL.stoneE, 0.1);
+    const c = scr(x + 0.5, y + 0.5, 0.05);
+    ctx.strokeStyle = 'rgba(109,96,128,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.12, TH * 0.12, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function her([cx, cy], a) {
+    if (a <= 0) return;
+    const r = TW * 0.13;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function shadowFrom(L, al) {      // where a beam ends on her, her shadow lies on the sea beyond: rough, dark
+    for (const bm of L.beams) {
+      if (bm.end !== 'her') continue;
+      const n = bm.path[bm.path.length - 1], d = n.din, z = 0.01;
+      const p0 = scr(n.q[0] + 0.5 + d[0] * 0.15, n.q[1] + 0.5 + d[1] * 0.15, z), p1 = scr(n.q[0] + 0.5 + d[0] * 1.6, n.q[1] + 0.5 + d[1] * 1.6, z);
+      const g = ctx.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
+      g.addColorStop(0, `rgba(30,22,50,${0.75 * al})`); g.addColorStop(0.55, `rgba(30,22,50,${0.5 * al})`); g.addColorStop(1, 'rgba(30,22,50,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = Math.max(7, TW * 0.26); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    }
+  }
+  function ringAt() {
+    const c = scr(b.G[0] + 0.5, b.G[1] + 0.5, SLAB);
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * view.ringA;
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.3, TH * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.12; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.ring; ctx.lineWidth = TH * 0.06; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function arch() {      // the gate: a marble arch standing behind the ring, its opening full of light
+    const [gx, gy] = b.G, cx = gx + 0.5, cy = gy + 0.5;
+    const base = scr(cx - 0.15, cy - 0.15, SLAB), w = TW * 0.3, hgt = ZH * 1.35;
+    ctx.save(); ctx.globalAlpha = (0.45 + 0.55 * view.ringA) * occ(b.G, 3);
+    const g = ctx.createLinearGradient(0, base[1] - hgt, 0, base[1]);
+    g.addColorStop(0, 'rgba(255,250,232,0.15)'); g.addColorStop(1, 'rgba(255,250,232,0.9)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(base[0] - w * 0.72, base[1]); ctx.lineTo(base[0] - w * 0.72, base[1] - hgt * 0.7);
+    ctx.arc(base[0], base[1] - hgt * 0.7, w * 0.72, Math.PI, 0); ctx.lineTo(base[0] + w * 0.72, base[1]); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#efe7ea'; ctx.lineWidth = Math.max(3, TW * 0.09); ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(base[0] - w * 0.85, base[1]); ctx.lineTo(base[0] - w * 0.85, base[1] - hgt * 0.7);
+    ctx.arc(base[0], base[1] - hgt * 0.7, w * 0.85, Math.PI, 0); ctx.lineTo(base[0] + w * 0.85, base[1]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,100,115,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  function ripple(rp) {
+    const c = scr(rp.x, rp.y, 0.01), k = rp.t;
+    ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - k)})`; ctx.lineWidth = 1.5;
+    for (const f of [0.6, 1]) { ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.45 * k * f + 2, TH * 0.45 * k * f + 1, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  function draw() {
+    const Wd = cv.width / dpr, Hd = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    const LA = view.LA, LB = view.LB, lt = view.lt;
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {      // the sea's places: rough, or still where light lies
+      const k = key([x, y]); if (!b.sea.has(k)) continue;
+      const s = (LA.lit.has(k) ? 1 - lt : 0) + (LB.lit.has(k) ? lt : 0);
+      seaTile(x, y, Math.min(1, s));
+    }
+    view.ripples.forEach(ripple);
+    const PA = beamParts(LA), PB = beamParts(LB), things = [];
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      const p = [x, y], k = key(p), d = depth(p);
+      if (b.land.has(k)) things.push({ d, o: 0, f: () => slab(x, y) });
+      if (b.Mpos.has(k)) { const i = b.Mpos.get(k); things.push({ d, o: 0.2, f: () => stoneAt(p, view.mourn[i].stone) }); }
+      if (PA.has(k) && lt < 1) things.push({ d, o: 0.5, f: () => PA.get(k).forEach(pts => drawBeam(pts, 1 - lt)) });
+      if (PB.has(k)) things.push({ d, o: 0.5, f: () => PB.get(k).forEach(pts => drawBeam(pts, lt)) });
+      if (b.lampcells.has(k)) { const dd = b.lamps.find(([q]) => eq(q, p))[1]; things.push({ d: d + 0.05, o: 2, f: () => { ctx.save(); ctx.globalAlpha = occ(p); lampAt(p, dd); ctx.restore(); } }); }
+      if (b.mpos.has(k)) { const i = b.mpos.get(k); things.push({ d: d + 0.05, o: 2, f: () => { ctx.save(); ctx.globalAlpha = occ(p); mirrorAt(p, view.mang[i], b.fixed.has(k)); ctx.restore(); } }); }
+      if (b.Mpos.has(k)) {
+        const i = b.Mpos.get(k), m = view.mourn[i];
+        if (m.a > 0) things.push({ d: d + 0.05, o: 2, f: () => veiled(scr(x + 0.5, y + 0.5, m.z), TW * 0.13, m.lit, m.a * occ(p)) });
+      }
+    }
+    things.push({ d: depth(b.G) - 0.3, o: 0.9, f: arch });
+    things.push({ d: depth(b.G) + 0.06, o: 1, f: ringAt });
+    things.push({ d: view.her[3], o: 0.7, f: () => { shadowFrom(LA, 1 - lt); shadowFrom(LB, lt); } });
+    things.push({ d: view.her[3], o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], view.her[2]); her([p[0] + view.bump[0], p[1] + view.bump[1]], view.herA); } });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); draw(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  const angOf = (mb, i) => (mb >> i & 1) ? Math.PI / 4 : -Math.PI / 4;      // '\' runs down-right on the board, '/' up-right
+
+  // ---- the game ----
+  let idx = 0, busy = false, pending = null, playing = false, hist = [];
+  const solved = new Set(), stats = { moves: 0 };
+  const boardsEl = document.getElementById('boards'), msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), statusEl = document.getElementById('status');
+  function chips() {
+    boardsEl.innerHTML = '';
+    BOARDS.forEach((bd, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'board-' + (i + 1);
+      c.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+      c.innerHTML = `<span>${i + 1} · ${bd.name}</span><span class="n">${bd.way.length}</span>` + (solved.has(i) ? '<span class="done">✓</span>' : '');
+      c.onclick = () => { if (playing || busy) return; idx = i; load(); };
+      boardsEl.appendChild(c);
+    });
+  }
+  const isDead = () => !good.has(sig(b, st));
+  function showStats(note) {
+    document.getElementById('stats').innerHTML = `${BOARDS[idx].name} · Λύση σε <b>${BOARDS[idx].way.length}</b> κινήσεις · Κινήσεις <b>${stats.moves}</b>`;
+    undoBt.disabled = !hist.length || playing;
+    const dead = isDead();
+    view.ringA = dead ? 0 : 1;
+    statusEl.className = 'status' + (dead ? ' dead' : '');
+    statusEl.textContent = dead ? 'Δεν βγαίνει πια — Πίσω' : (note || '');
+  }
+  const herAt = p => [p[0] + 0.5, p[1] + 0.5, b.land.has(key(p)) ? SLAB : (floor(b, p, st.sunk) ? 0.05 : 0.02), depth(p) + 0.08];
+  function settleView() {
+    view.her = herAt(st.me); view.herA = 1; view.bump = [0, 0];
+    view.LA = view.LB = light(b, st.me, st.mb, st.sunk); view.lt = 1;
+    view.mang = b.mir.map((_, i) => angOf(st.mb, i));
+    view.mourn = b.M.map((q, i) => (st.sunk >> i & 1) ? { a: 0, z: 0, stone: 1, lit: false } : { a: 1, z: 0.02, stone: 0, lit: view.LB.lit.has(key(q)) });
+    view.ripples = [];
+  }
+  function reset() {
+    st = start(b); hist = [];
+    view.flash = 0; settleView(); stats.moves = 0; msg.hidden = true; showStats(); draw();
+  }
+  function load() { b = parse(BOARDS[idx]); good = survey(b); layout(); chips(); reset(); }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; settleView(); showStats(); draw();
+  }
+  async function relight(Lnew, ms, extra) {      // the light goes from what it was to what it is: old beams fade, new ones come
+    view.LA = view.LB; view.LB = Lnew; view.lt = 0;
+    await tween(ms, t => { view.lt = t; if (extra) extra(t); });
+    view.LA = view.LB; view.lt = 1;
+  }
+  async function sinkMourners(old, nw) {      // the Mourners left in the dark go down, and their stones come up
+    const went = b.M.map((q, i) => i).filter(i => !(old >> i & 1) && (nw >> i & 1));
+    if (!went.length) return;
+    went.forEach(i => { view.mourn[i].lit = false; view.ripples.push({ x: b.M[i][0] + 0.5, y: b.M[i][1] + 0.5, t: 0 }); });
+    await tween(650, t => {
+      went.forEach(i => { view.mourn[i].z = 0.02 - 0.9 * t; view.mourn[i].a = 1 - t; view.mourn[i].stone = Math.max(0, (t - 0.45) / 0.55); });
+      view.ripples.forEach(r => r.t = t);
+    });
+    view.ripples = [];
+  }
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true;
+    const r = step(b, st, d);
+    if (r.kind === 'blocked') {
+      const a = scr(st.me[0] + 0.5, st.me[1] + 0.5, 0), c = scr(st.me[0] + 0.5 + DIRS[d][0], st.me[1] + 0.5 + DIRS[d][1], 0);
+      const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(90, t => { view.bump = [dx * t, dy * t]; });
+      await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      if (r.why === 'shadow') showStats('Εκεί πέφτει η σκιά σου: η θάλασσα είναι ταραγμένη.');
+      else if (r.why === 'sea') showStats('Εκεί η θάλασσα είναι σκοτεινή και ταραγμένη.');
+      busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++; showStats();
+    const old = st;
+    if (r.kind === 'turn' || r.kind === 'drown') {      // the mirror turns; the light swings with it
+      const i = r.mi, a0 = view.mang[i], a1 = angOf(r.st.mb, i);
+      const mid = light(b, old.me, r.st.mb, old.sunk);
+      view.LA = view.LB; view.LB = mid; view.lt = 0;
+      await tween(300, t => { view.mang[i] = a0 + (a1 - a0) * t; view.lt = t; });
+      view.LA = view.LB; view.lt = 1;
+      b.M.forEach((q, j) => { if (!(old.sunk >> j & 1)) view.mourn[j].lit = mid.lit.has(key(q)); });
+      if (r.kind === 'drown') {
+        view.ripples = [{ x: old.me[0] + 0.5, y: old.me[1] + 0.5, t: 0 }];
+        await tween(700, t => { view.her[2] = 0.02 - 0.7 * t; view.herA = 1 - t; view.ripples[0].t = t; });
+        st = r.st;
+        say('Σε πήρε η θάλασσα', 'Ο καθρέφτης πήρε το φως κάτω από τα πόδια σου.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+        pending = null; return;
+      }
+    } else {      // she steps; the beam that met her old place runs on, and her body cuts what it meets now
+      const from = old.me, to = r.st.me, z0 = view.her[2], z1 = herAt(to)[2];
+      const mid = light(b, to, old.mb, old.sunk);
+      view.LA = view.LB; view.LB = mid; view.lt = 0;
+      await tween(230, t => {
+        view.her = [from[0] + (to[0] - from[0]) * t + 0.5, from[1] + (to[1] - from[1]) * t + 0.5, z0 + (z1 - z0) * t, Math.max(depth(from), depth(to)) + 0.08];
+        view.lt = t;
+      });
+      view.LA = view.LB; view.lt = 1;
+      b.M.forEach((q, j) => { if (!(old.sunk >> j & 1)) view.mourn[j].lit = mid.lit.has(key(q)); });
+      if (r.kind === 'win') {
+        st = r.st; draw();
+        await tween(650, t => { view.flash = 0.85 * t; });
+        solved.add(idx); chips();
+        const nextIdx = idx + 1 < BOARDS.length ? idx + 1 : null;
+        say('Πέρασε στο φως', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${BOARDS[idx].way.length}).`,
+          [['Ξανά', () => reset()], ...(nextIdx !== null ? [['Επόμενος πίνακας', () => { idx = nextIdx; load(); }, true]] : [])]);
+        busy = false; pending = null; return;
+      }
+    }
+    st = r.st;
+    await sinkMourners(old.sunk, r.st.sunk);
+    const fin = light(b, st.me, st.mb, st.sunk);
+    if ([...fin.lit].some(k => !view.LB.lit.has(k)) || [...view.LB.lit].some(k => !fin.lit.has(k))) await relight(fin, 260);
+    settleView(); showStats(); draw(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of BOARDS[idx].way) { await move(d); while (busy) await sleep(30); await sleep(150); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  // a swipe along a screen diagonal: the board's way that runs that way on the screen
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr(0, 0, 0), c = scr(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  addEventListener('resize', () => { layout(); draw(); });
+  window.__ui = { pick(i) { if (!playing && !busy) { idx = i; load(); } }, busy: () => busy || playing, moves: () => stats.moves, won: () => !msg.hidden && msg.textContent.includes('Πέρασε') };
+  load();
+})();
+</script>
+</body>
+</html>

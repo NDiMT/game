@@ -1,0 +1,5 @@
+run 85.3 L 16 ways 1 strikes 6 struck 5 run 2 dead 169/260 DDRDDDLLLLULLUUR (['112~', '5542', '42~4', '~523'], (2, 0), (1, 1))
+run 83.3 L 16 ways 1 strikes 6 struck 4 run 2 dead 357/397 URRUUUURRRDDDLDD (['~413', '~135', '134~', '1~5~'], (0, 3), (2, 3))
+run 85.8 L 18 ways 1 strikes 6 struck 6 run 1 dead 181/235 UUURRRRRDDDDLLLLUR (['1342', '32~1', '1453', '~431'], (0, 2), (2, 2))
+run 83.7 L 15 ways 1 strikes 6 struck 5 run 2 dead 140/269 UUUUULLLLDDDRRR (['~~~~', '4235', '51~3', '3551'], (3, 3), (2, 3))
+run 84.8 L 17 ways 1 strikes 6 struck 5 run 2 dead 69/115 UUURRURDDDDRRDDLL (['~21~', '244~', '3~13', '1544'], (0, 3), (1, 3))

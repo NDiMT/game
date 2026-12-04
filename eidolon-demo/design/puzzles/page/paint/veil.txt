@@ -1,0 +1,9 @@
+The first image is a diagram of a puzzle level of our game, seen from above at an angle (isometric). The second image is a concept painting of another level of the same game: paint in exactly its style, light and atmosphere (soft painterly 3D, thick carved white marble slabs with chamfered broken edges on dark faceted rock, a hazy glowing golden-morning sky, a soft sun, a still sea mirroring it, mist). The third image is the heroine: a young woman of white marble wrapped in spiral terracotta bands; paint only one figure of her, small, as in the diagram.
+
+Repaint the first image as one finished concept painting in the second image's style, keeping its layout exactly (the same places, the same shapes, the same angle, the heroine where she stands). The flat lilac background of the diagram is the still sea in mist. Do not paint any user interface, thin guide lines, arrows, Roman numerals or text labels.
+
+This level is a sacred harbour: two long marble moles (breakwaters) enclosing basins of calm sea, with low marble arches through the moles where the water passes under, and a white marble quay around.
+- A pale, shimmering, translucent veil of fine cloth floats on the water of a basin, softly glowing, with a little foam where it rests.
+- The heroine stands on the mole, just come ashore, wet, looking away from the veil.
+- The dark square blocks in the water are rough rocks.
+- The tall white shape is an ancient marble doorway full of soft white light, a white ring of light before it.

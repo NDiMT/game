@@ -1,0 +1,572 @@
+<title>Το πέπλο της Λευκοθέας</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* One column, the board first: the game's plum and cream round a harbour drawn as the game's eye sees it (isometric,
+   from one corner). The sea bears her only in Leucothea's veil, and the veil goes back to the sea when she lands. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --new: #c9c2e6;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px; overflow-x: hidden;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.boards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.boards::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px;
+  padding: 7px 13px; font: 500 13px var(--ui); cursor: pointer; display: flex; gap: 7px; align-items: center;
+}
+.chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+.chip .done { color: var(--accent); }
+.chip:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg.low { align-items: flex-end; padding: 8px; }
+.msg.low .card { padding: 8px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.msg.low h2 { font-family: var(--ui); font-size: 14px; font-weight: 600; margin: 0; }
+.msg.low p { display: none; }
+.msg.low button { padding: 6px 11px; font-size: 13px; }
+.msg .card { background: rgba(42, 32, 48, 0.9); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button:disabled { opacity: 0.45; cursor: default; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .new { color: var(--new); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Το πέπλο της Λευκοθέας</h1>
+    <p class="sub">Πρωτότυπο γρίφου. Το πέπλο σε κρατά στη θάλασσα· όταν βγαίνεις στη στεριά, γυρίζει πίσω στο νερό.</p>
+  </header>
+  <div class="boards" id="boards" role="group" aria-label="Πίνακες"></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Το λιμάνι: σύρε διαγώνια για να κινηθεί"></canvas>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα.</p>
+    <p><span class="new">Το πέπλο:</span> η θάλασσα δεν σε κρατά, εκτός από εκεί που επιπλέει το πέπλο. Πάτα πάνω του από τη στεριά και το φοράς· με αυτό κολυμπάς σε όλο το νερό.</p>
+    <p><span class="new">Στη στεριά:</span> μόλις βγεις, το πέπλο γυρίζει στη θάλασσα πίσω σου. Ξεκινά από εκεί που κολυμπούσες και πάει ίσια προς τα πίσω (αντίθετα από το τελευταίο σου βήμα), ώσπου να ακουμπήσει βράχο ή στεριά.</p>
+    <p><span class="k">Καμάρες:</span> για σένα γέφυρα (περπατάς από πάνω), για το πέπλο νερό (περνά από κάτω). Μόνο έτσι πάει το πέπλο από λιμάνι σε λιμάνι.</p>
+    <p><span class="k">Σκοπός:</span> ο λευκός κύκλος. Αν το πέπλο σταματήσει εκεί που δεν το φτάνεις πια, ο πίνακας δεν βγαίνει: Πίσω.</p>
+    <p><span class="k">Το κόλπο:</span> το πέπλο πηγαίνει εκεί που γυρίζεις την πλάτη σου.</p>
+  </div>
+  <p class="hint">Κάθε πίνακας έχει ένα μόνο σχέδιο που βγαίνει. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση.</p>
+</div>
+
+<script>
+(() => {
+  // the boards ('.' land, '~' sea, '#' rock, 'A' an arch, 'S' start, 'G' the ring, 'V' the veil), each proven by the
+  // solver (veil_trial.py); way: its shortest solution
+  const BOARDS = [
+    { name: "Γύρνα την πλάτη", rows: ["#########", "#~~~#~~~#", "#~G~#~~~#", "#~~~~~~~#", "#S..A...#", "#~~V~~~.#", "#.......#", "#########"],
+      way: 'RRDRDRRRUULLLULUL' },
+    { name: "Δύο μώλοι", rows: ["#########", "#~G~~~~~#", "#~~~~~~~#", "#.A.A...#", "#.~#~~~~#", "#.~~~~#~#", "#..AA...#", "#.~V~~~~#", "#.S.....#", "#########"],
+      way: 'RUDLLUURRULDLUUURUU' },
+  ];
+  const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => Array.isArray(a) && Array.isArray(c) && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+
+  // ---- the rules, as the solver has them ----
+  function parse(bd) {
+    const b = { W: bd.rows[0].length, H: bd.rows.length, rows: bd.rows };
+    bd.rows.forEach((r, y) => [...r].forEach((ch, x) => {
+      if (ch === 'S') b.S = [x, y];
+      if (ch === 'G') b.G = [x, y];
+      if (ch === 'V') b.V = [x, y];
+    }));
+    return b;
+  }
+  const at = (b, q) => (q[0] >= 0 && q[0] < b.W && q[1] >= 0 && q[1] < b.H) ? b.rows[q[1]][q[0]] : null;
+  const LAND = '.SGA', WATER_V = '~VA', SEA_H = '~V';
+  function drift(b, p, e) {      // the veil back in the sea at p, drifting along e until the next place is not water
+    let c = p; const path = [p];
+    for (;;) {
+      const n = add(c, e), t = at(b, n);
+      if (t === null) return { rest: 'lost', path: [...path, n] };
+      if (!WATER_V.includes(t)) return { rest: c, path };
+      c = n; path.push(c);
+    }
+  }
+  // one swipe: { kind: none | move | win, st: new state, put (she puts the veil on), land: { p, d, drift } }
+  function step(b, st, d) {
+    const v = DIRS[d], q = add(st.h, v), t = at(b, q);
+    if (t === null || t === '#') return { kind: 'none' };
+    if (!st.w) {
+      if (LAND.includes(t)) return { kind: eq(q, b.G) ? 'win' : 'move', st: { h: q, w: false, v: st.v } };
+      if (eq(q, st.v)) return { kind: 'move', st: { h: q, w: true, v: null }, put: true };
+      return { kind: 'none' };
+    }
+    if (SEA_H.includes(t)) return { kind: 'move', st: { h: q, w: true, v: null } };
+    const dr = drift(b, st.h, [-v[0], -v[1]]);
+    return { kind: eq(q, b.G) ? 'win' : 'move', st: { h: q, w: false, v: dr.rest }, land: { p: st.h, d: v, drift: dr } };
+  }
+  const sig = st => key(st.h) + ' ' + (st.w ? 1 : 0) + ' ' + (st.w ? '-' : st.v === 'lost' ? 'lost' : key(st.v));
+  const start = b => ({ h: b.S.slice(), w: false, v: b.V.slice() });
+  function canWin(b, st0) {      // can she still win from here? (the solver's dead states are the ones that cannot)
+    const seen = new Set([sig(st0)]), q = [st0];
+    while (q.length) {
+      const s = q.shift();
+      for (const d of 'UDLR') {
+        const r = step(b, s, d);
+        if (r.kind === 'win') return true;
+        if (r.kind === 'move' && !seen.has(sig(r.st))) { seen.add(sig(r.st)); q.push(r.st); }
+      }
+    }
+    return false;
+  }
+  window.__game = {
+    boards: BOARDS.map(bd => bd.name),
+    simulate(i, moves) {      // the state after the moves ('x,y worn veil'), or 'win n' at the move that wins
+      const b = parse(BOARDS[i]); let st = start(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win') return 'win ' + n;
+        if (r.kind === 'move') st = r.st;
+      }
+      return sig(st);
+    },
+    solutions: BOARDS.map(bd => bd.way),
+    layouts: BOARDS.map(bd => bd.rows),
+    dead(i, moves) {      // can she no longer win after the moves? (the page dims the ring and says so)
+      const b = parse(BOARDS[i]); let st = start(b);
+      for (const d of moves) { const r = step(b, st, d); if (r.kind === 'win') return false; if (r.kind === 'move') st = r.st; }
+      return !canWin(b, st);
+    },
+    jump(i, moves) {      // for pictures: board i as it stands after the moves, the last landing's line shown
+      idx = i; load(); let last = null;
+      for (const d of moves) { const r = step(b, st, d); if (r.kind === 'move') { hist.push({ st, moves: stats.moves }); stats.moves++; st = r.st; if (r.land) last = r; else last = null; } }
+      settle(); showStats();
+      if (last) view.drift = { path: last.land.drift.path, rest: last.land.drift.rest, a: 0.7, dead: !!view.dead };
+    },
+  };
+
+  // ---- drawing: the game's eye, isometric from the front corner ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', seaE: 'rgba(150,158,196,0.45)', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c',
+    side2: '#6f5f71', way: '#c79a84', ring: '#fdfbf6', ringIn: '#9a7a6c', rockT: '#6e5e72', rock1: '#4f4155', rock2: '#3f3346', rockE: '#33283a',
+    skirt1: '#5d4e62', skirt2: '#4a3d50' };
+  let b, st, TW, TH, ZH, ox, oy, dpr = 1;
+  const SLAB = 0.24, SKIRT = 0.16;
+  const view = { her: [0, 0, 0], herA: 1, herD: 0, worn: false, bump: [0, 0], flash: 0, veil: null, drift: null, dead: 0, t: 0 };
+  function layout() {      // fit the harbour (its outer rock ring may run off the edge) to the width
+    const w = Math.min(560, cv.parentElement.clientWidth || 360), pad = 10;
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      if (at(b, [x, y]) === '#') continue;
+      for (const [cx, cy] of [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]) {
+        u0 = Math.min(u0, cx - cy); u1 = Math.max(u1, cx - cy); v0 = Math.min(v0, cx + cy); v1 = Math.max(v1, cx + cy);
+      }
+    }
+    TW = Math.floor(Math.min((w - 2 * pad) / ((u1 - u0) / 2), 110)); TH = TW / 2; ZH = TH;
+    const h = (v1 - v0) * TH / 2 + 1.6 * ZH + 2 * pad;
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = w + ' / ' + h;
+    ox = w / 2 - (u0 + u1) / 2 * TW / 2; oy = pad + 1.3 * ZH - v0 * TH / 2;
+  }
+  function scr(x, y, z) { return [ox + (x - y) * TW / 2, oy + (x + y) * TH / 2 - z * ZH]; }
+  const depth = p => p[0] + p[1];
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function box(x, y, z0, z1, top, s1, s2, edge, inset) {      // a block on a place: its two faces toward the eye and its top
+    const i = inset ?? 0.03, x0 = x + i, x1 = x + 1 - i, y0 = y + i, y1 = y + 1 - i;
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke();
+  }
+  function landAt(x, y) {      // a marble slab on its dark rock
+    box(x, y, -SKIRT, 0, COL.skirt1, COL.skirt1, COL.skirt2, COL.rockE, 0.0);
+    box(x, y, 0, SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.04);
+  }
+  function rockAt(x, y) {      // rock: low and rough on the harbour's rim, taller inside it
+    const rim = x === 0 || y === 0 || x === b.W - 1 || y === b.H - 1, h = rim ? 0.12 : 0.42;
+    const j = ((x * 7 + y * 13) % 5) / 40;
+    box(x, y, -SKIRT, h + j, COL.rockT, COL.rock1, COL.rock2, COL.rockE, rim ? 0.0 : 0.06);
+    if (!rim) {      // a few cracks on its top
+      const c = scr(x + 0.5, y + 0.5, h + j);
+      ctx.strokeStyle = 'rgba(40,30,46,0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(c[0] - TW * 0.12, c[1] - TH * 0.05); ctx.lineTo(c[0] + TW * 0.02, c[1] + TH * 0.06); ctx.lineTo(c[0] + TW * 0.14, c[1] - TH * 0.02); ctx.stroke();
+    }
+  }
+  function archAt(x, y) {      // an arch: a bridge for her, an opening for the veil (water runs under it)
+    const flowY = SEA_H.includes(at(b, [x, y - 1]) ?? '#') || SEA_H.includes(at(b, [x, y + 1]) ?? '#');
+    const i = 0.03, x0 = x + i, x1 = x + 1 - i, y0 = y + i, y1 = y + 1 - i, z0 = -SKIRT, z1 = SLAB, za = SLAB * 0.62;
+    // the face the water runs through has an opening (filled even-odd so what is under shows through)
+    const faces = [
+      { pts: [scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)], fill: COL.side1, open: !flowY, a: [x1, y0], c: [x1, y1] },
+      { pts: [scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)], fill: COL.side2, open: flowY, a: [x0, y1], c: [x1, y1] },
+    ];
+    for (const f of faces) {
+      ctx.beginPath(); f.pts.forEach(([px, py], k) => (k ? ctx.lineTo : ctx.moveTo).call(ctx, px, py)); ctx.closePath();
+      if (f.open) {      // the arch's opening: a half round from the water up to under the deck
+        const m = 0.2, n = 18;
+        const P = s => [f.a[0] + (f.c[0] - f.a[0]) * s, f.a[1] + (f.c[1] - f.a[1]) * s];
+        let p = P(m); let s0 = scr(p[0], p[1], z0); ctx.moveTo(s0[0], s0[1]);
+        for (let k = 0; k <= n; k++) {
+          const s = m + (1 - 2 * m) * k / n, ang = Math.PI * k / n, z = Math.sin(ang) * za;
+          p = P(s); const e = scr(p[0], p[1], Math.max(0.02, z)); ctx.lineTo(e[0], e[1]);
+        }
+        p = P(1 - m); s0 = scr(p[0], p[1], z0); ctx.lineTo(s0[0], s0[1]); ctx.closePath();
+      }
+      ctx.fillStyle = f.fill; ctx.fill('evenodd'); ctx.strokeStyle = COL.topE; ctx.lineWidth = 1; ctx.stroke();
+    }
+    poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = COL.top; ctx.fill(); ctx.strokeStyle = COL.topE; ctx.stroke();
+    // its deck's kerbs along the way she walks
+    ctx.strokeStyle = 'rgba(150,130,145,0.7)'; ctx.lineWidth = 1.4;
+    const kerb = flowY ? [[[x0, y0 + 0.08], [x1, y0 + 0.08]], [[x0, y1 - 0.08], [x1, y1 - 0.08]]] : [[[x0 + 0.08, y0], [x0 + 0.08, y1]], [[x1 - 0.08, y0], [x1 - 0.08, y1]]];
+    for (const [a, c] of kerb) { const p = scr(a[0], a[1], z1), q = scr(c[0], c[1], z1); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+  }
+  function veilShape(px, py, a, k) {      // Leucothea's veil: a pale cloth floating, its edges stirring, a light moving over it
+    if (a <= 0) return;
+    const t = view.t, s = 0.4 * (k ?? 1), n = 7;
+    ctx.save(); ctx.globalAlpha = a;
+    const c = scr(px, py, 0.02);
+    // its shadow in the water and a soft light round it, so it reads on the pale sea
+    ctx.fillStyle = 'rgba(70,80,130,0.28)'; ctx.beginPath(); ctx.ellipse(c[0] + TW * 0.04, c[1] + TH * 0.08, TW * s * 0.95, TH * s * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+    const gl = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], TW * 0.75);
+    gl.addColorStop(0, 'rgba(255,255,255,0.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.75, TH * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+    // foam about it
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * (s + 0.1) * 0.75, TH * (s + 0.1) * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
+    const corners = [[-s, -s], [s, -s], [s, s], [-s, s]], pts = [];
+    for (let e = 0; e < 4; e++) {
+      const p0 = corners[e], p1 = corners[(e + 1) % 4];
+      for (let j = 0; j < n; j++) {
+        const u = j / n, w = Math.sin(t * 2.2 + e * 1.7 + u * 6.3) * 0.035;
+        const nx = p1[1] - p0[1], ny = p0[0] - p1[0], nl = Math.hypot(nx, ny);
+        pts.push(scr(px + p0[0] + (p1[0] - p0[0]) * u + nx / nl * w, py + p0[1] + (p1[1] - p0[1]) * u + ny / nl * w, 0.03 + 0.02 * Math.sin(t * 1.6 + e + u * 4)));
+      }
+    }
+    poly(pts);
+    const g = ctx.createLinearGradient(c[0] - TW * 0.4, c[1] - TH * 0.4, c[0] + TW * 0.4, c[1] + TH * 0.4);
+    g.addColorStop(0, 'rgba(255,255,255,0.97)'); g.addColorStop(0.55, 'rgba(240,236,248,0.92)'); g.addColorStop(1, 'rgba(214,208,232,0.9)');
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(120,110,160,0.75)'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.save(); ctx.clip();      // the moving light
+    const ph = (t * 0.45) % 1.6 - 0.3, la = scr(px - s + ph, py - s, 0.03), lb = scr(px - s + ph - 0.3, py + s, 0.03);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = TW * 0.07;
+    ctx.beginPath(); ctx.moveTo(la[0], la[1]); ctx.lineTo(lb[0], lb[1]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(190,180,215,0.45)'; ctx.lineWidth = 1;      // folds
+    for (const f of [-0.15, 0.1]) { const a1 = scr(px + f - s * 0.8, py + f + s * 0.6, 0.03), a2 = scr(px + f + s * 0.7, py + f - s * 0.5, 0.03); ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.quadraticCurveTo(c[0] + f * TW * 0.3, c[1] - TH * 0.1, a2[0], a2[1]); ctx.stroke(); }
+    ctx.restore();
+    ctx.restore();
+  }
+  function figure([cx, cy], a, k, worn) {      // her: white marble, terracotta bands; in the sea, the veil about her
+    if (a <= 0) return;
+    const r = TW * 0.15 * (k ?? 1);
+    ctx.save(); ctx.globalAlpha = a;
+    if (worn) {      // ripples round her in the water
+      const t = view.t;
+      for (const o of [0, 0.5]) {
+        const ph = (t * 0.7 + o) % 1;
+        ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - ph)})`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(cx, cy, r * (1.4 + 1.6 * ph), r * (0.6 + 0.8 * ph), 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    const base = worn ? cy + r * 0.5 : cy;      // in the sea she stands in it to the knee
+    ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, base); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, base); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (worn) {      // the veil on her: over her head and shoulders, out on the water behind
+      const t = view.t, fl = Math.sin(t * 2.4) * r * 0.25;
+      ctx.fillStyle = 'rgba(250,248,255,0.82)'; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.7, cy - r * 3.1);
+      ctx.quadraticCurveTo(cx, cy - r * 3.6, cx + r * 0.75, cy - r * 3.0);
+      ctx.quadraticCurveTo(cx + r * 1.5, cy - r * 1.4, cx + r * 2.3 + fl, cy + r * 0.2);
+      ctx.quadraticCurveTo(cx + r * 0.6, cy + r * 0.6, cx - r * 1.2, cy + r * 0.1);
+      ctx.quadraticCurveTo(cx - r * 1.3, cy - r * 1.6, cx - r * 0.7, cy - r * 3.1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function ring() {
+    const c = scr(b.G[0] + 0.5, b.G[1] + 0.5, SLAB), dim = view.dead;
+    ctx.save(); ctx.globalAlpha = 1 - 0.6 * dim;
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.3, TH * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.12; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.ring; ctx.lineWidth = TH * 0.06; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function gate() {      // the gate: an arch of marble over the ring, its opening white
+    const c = scr(b.G[0] + 0.5, b.G[1] + 0.5, SLAB), hgt = ZH * 1.25, w = TW * 0.26;
+    ctx.save(); ctx.globalAlpha = 1 - 0.55 * view.dead;
+    const g = ctx.createLinearGradient(0, c[1] - hgt, 0, c[1]);
+    g.addColorStop(0, 'rgba(255,250,232,0.15)'); g.addColorStop(0.4, 'rgba(255,250,232,0.7)'); g.addColorStop(1, 'rgba(255,250,232,0.9)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(c[0] - w * 0.75, c[1]); ctx.lineTo(c[0] - w * 0.75, c[1] - hgt * 0.7);
+    ctx.quadraticCurveTo(c[0], c[1] - hgt * 1.08, c[0] + w * 0.75, c[1] - hgt * 0.7); ctx.lineTo(c[0] + w * 0.75, c[1]); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#efe6e6'; ctx.lineWidth = Math.max(3, TW * 0.07); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(c[0] - w, c[1] + 1); ctx.lineTo(c[0] - w, c[1] - hgt * 0.72); ctx.quadraticCurveTo(c[0], c[1] - hgt * 1.22, c[0] + w, c[1] - hgt * 0.72); ctx.lineTo(c[0] + w, c[1] + 1); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,100,120,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  const walk = q => { const t = at(b, q); return t !== null && LAND.includes(t); };
+  function wayAt(p) {      // the way's line and its dots on the land she walks
+    const z = SLAB, a = scr(p[0] + 0.5, p[1] + 0.5, z);
+    ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(2, TW * 0.035); ctx.lineCap = 'round';
+    for (const d of Object.values(DIRS)) {
+      if (!walk(add(p, d))) continue;
+      const c = scr(p[0] + 0.5 + d[0] * 0.5, p[1] + 0.5 + d[1] * 0.5, z);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    if (!eq(p, b.G)) { ctx.fillStyle = COL.way; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(2.5, TW * 0.05), Math.max(1.3, TH * 0.05), 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+  function driftLine() {      // where the veil goes as she lands: a faint dotted line, and a mark where it stops
+    const D = view.drift; if (!D || D.a <= 0) return;
+    const p0 = D.path[0], pe = D.path[D.path.length - 1];
+    const a = scr(p0[0] + 0.5, p0[1] + 0.5, 0.03), c = scr(pe[0] + 0.5, pe[1] + 0.5, 0.03);
+    ctx.save(); ctx.globalAlpha = D.a;
+    ctx.strokeStyle = 'rgba(255,255,255,0.98)'; ctx.lineWidth = Math.max(2.4, TW * 0.05); ctx.setLineDash([1, TW * 0.11]); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); ctx.setLineDash([]);
+    if (D.rest !== 'lost') {
+      ctx.strokeStyle = D.dead ? 'rgba(160,60,70,0.9)' : 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.42, TH * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  let loopOn = false;
+  function draw() {
+    const Wd = cv.width / dpr, Hd = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.clip();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20) + Math.sin(view.t * 0.4 + i) * 6;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {      // the sea's places, faintly
+      if (!SEA_H.includes(at(b, [x, y]))) continue;
+      poly([scr(x, y, 0), scr(x + 1, y, 0), scr(x + 1, y + 1, 0), scr(x, y + 1, 0)]);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill(); ctx.strokeStyle = COL.seaE; ctx.lineWidth = 1; ctx.stroke();
+    }
+    const things = [];
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      const t = at(b, [x, y]), d = x + y;
+      if (t === '#') things.push({ d, o: 0, f: () => rockAt(x, y) });
+      else if (t === 'A') { things.push({ d, o: 1, f: () => archAt(x, y) }); things.push({ d: d + 0.05, o: 1, f: () => wayAt([x, y]) }); }
+      else if (LAND.includes(t)) { things.push({ d, o: 0, f: () => landAt(x, y) }); things.push({ d: d + 0.05, o: 1, f: () => wayAt([x, y]) }); }
+    }
+    things.push({ d: depth(b.G) + 0.06, o: 1, f: ring });
+    things.push({ d: depth(b.G) + 0.07, o: 2, f: gate });
+    if (view.veil && view.veil.a > 0) {      // the veil on the water (under an arch it goes before the arch's deck)
+      const V = view.veil, cx = Math.floor(V.x), cy = Math.floor(V.y), arch = at(b, [cx, cy]) === 'A';
+      things.push({ d: cx + cy + (arch ? -0.01 : 0.02), o: 0.5, f: () => veilShape(V.x, V.y, V.a, V.k) });
+    }
+    things.push({ d: view.herD, o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], view.her[2]); figure([p[0] + view.bump[0], p[1] + view.bump[1]], view.herA, 1, view.worn); } });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    driftLine();
+    ctx.restore();
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+  // the veil shimmers and the sea moves even when she stands still
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function loop(now) { view.t = reduce ? 0 : now / 1000; draw(); requestAnimationFrame(loop); }
+
+  // ---- motion ----
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+  // ---- the game ----
+  let idx = 0, busy = false, pending = [], playing = false, hist = [];
+  const solved = new Set(), stats = { moves: 0 };
+  const boardsEl = document.getElementById('boards'), msg = document.getElementById('msg'), undoBt = document.getElementById('undo');
+  function chips() {
+    boardsEl.innerHTML = '';
+    BOARDS.forEach((bd, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'board-' + (i + 1);
+      c.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+      c.innerHTML = `<span>${i + 1} · ${bd.name}</span><span class="n">${bd.way.length}</span>` + (solved.has(i) ? '<span class="done">✓</span>' : '');
+      c.onclick = () => { if (playing || busy) return; idx = i; load(); };
+      boardsEl.appendChild(c);
+    });
+  }
+  function showStats() {
+    document.getElementById('stats').innerHTML = `<b>${BOARDS[idx].name}</b> · Λύση σε <b>${BOARDS[idx].way.length}</b> κινήσεις · Κινήσεις: <b>${stats.moves}</b>`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  const herPos = (p, w) => [p[0] + 0.5, p[1] + 0.5, w ? 0.0 : SLAB];
+  function settle() {
+    view.her = herPos(st.h, st.w); view.herD = depth(st.h) + 1.1; view.herA = 1; view.worn = st.w; view.bump = [0, 0];
+    view.veil = (st.w || st.v === 'lost') ? null : { x: st.v[0] + 0.5, y: st.v[1] + 0.5, a: 1, k: 1 };
+    view.dead = canWin(b, st) ? 0 : 1;
+  }
+  function reset() {
+    st = start(b); hist = []; view.drift = null; view.flash = 0;
+    settle(); stats.moves = 0; msg.hidden = true; showStats();
+  }
+  function load() { b = parse(BOARDS[idx]); layout(); chips(); reset(); }
+  function say(title, text, buttons, low) {
+    msg.classList.toggle('low', !!low);
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; view.drift = null; settle(); showStats();
+  }
+  async function move(d) {
+    if (busy) { if (pending.length < 4) pending.push(d); return; }
+    busy = true;
+    const r = step(b, st, d);
+    if (r.kind === 'none') {
+      const a = scr(st.h[0] + 0.5, st.h[1] + 0.5, 0), c = scr(st.h[0] + 0.5 + DIRS[d][0], st.h[1] + 0.5 + DIRS[d][1], 0);
+      const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(90, t => { view.bump = [dx * t, dy * t]; });
+      await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++; showStats();
+    const from = herPos(st.h, st.w), to = herPos(r.st.h, r.st.w);
+    if (view.drift && !r.land) view.drift.a = 0;
+    if (r.put) {      // she steps onto the veil and puts it on
+      await tween(240, t => {
+        view.her = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
+        view.herD = Math.max(depth(st.h), depth(r.st.h)) + 1.1;
+        if (view.veil) { view.veil.k = 1 - 0.6 * t; view.veil.a = 1 - t; }
+      });
+      view.worn = true; view.veil = null;
+    } else {
+      await tween(200, t => {
+        view.her = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
+        view.herD = Math.max(depth(st.h), depth(r.st.h)) + 1.1;
+      });
+    }
+    if (r.land) {      // ashore: the veil goes back to the sea behind her and drifts until it touches something
+      view.worn = false;
+      const D = r.land.drift, p0 = D.path[0], pe = D.rest === 'lost' ? D.path[D.path.length - 1] : D.rest;
+      view.drift = { path: D.path, rest: D.rest, a: 0, dead: !canWin(b, r.st) };
+      view.veil = { x: p0[0] + 0.5, y: p0[1] + 0.5, a: 0, k: 0.5 };
+      await tween(140, t => { view.veil.a = t; view.veil.k = 0.5 + 0.5 * t; view.drift.a = 0.9 * t; });
+      const n = Math.max(1, D.path.length - 1);
+      await tween(Math.max(240, 110 * n), t => {
+        view.veil.x = p0[0] + 0.5 + (pe[0] - p0[0]) * t; view.veil.y = p0[1] + 0.5 + (pe[1] - p0[1]) * t;
+        if (D.rest === 'lost') view.veil.a = 1 - Math.max(0, (t - 0.6) / 0.4);
+      });
+      tween(500, t => { if (view.drift) view.drift.a = 0.95 - 0.25 * t; });
+    }
+    st = r.st;
+    if (r.kind === 'win') {
+      settle(); view.drift = null;
+      await tween(650, t => { view.flash = 0.85 * t; });
+      solved.add(idx); chips();
+      const nextIdx = idx + 1 < BOARDS.length ? idx + 1 : null;
+      say('Πέρασε στο φως', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${BOARDS[idx].way.length}).`,
+        [['Ξανά', () => reset()], ...(nextIdx !== null ? [['Επόμενος πίνακας', () => { idx = nextIdx; load(); }, true]] : [])]);
+      busy = false; pending = []; return;
+    }
+    settle();
+    if (view.dead && !playing) {
+      say('Δεν βγαίνει πια — Πίσω', st.v === 'lost' ? 'Το πέπλο χάθηκε στο ανοιχτό πέλαγος.' : 'Το πέπλο σταμάτησε εκεί που δεν το φτάνεις πια.',
+        [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]], true);
+      busy = false; pending = []; return;
+    }
+    busy = false; next();
+  }
+  function next() { if (pending.length) move(pending.shift()); }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = [];
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of BOARDS[idx].way) { await move(d); while (busy) await sleep(30); await sleep(260); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  // a swipe along a screen diagonal: the board's way that runs that way on the screen
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr(0, 0, 0), c = scr(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  addEventListener('resize', () => { layout(); settle(); });
+
+  function begin(data) {
+    if (data && Number.isInteger(data.idx) && data.idx < BOARDS.length) idx = data.idx;
+    (data && data.solved || []).forEach(i => solved.add(i));
+    load();
+    if (!loopOn) { loopOn = true; requestAnimationFrame(loop); }
+  }
+  window.claude?.hot?.snapshot?.(() => ({ idx, solved: [...solved] }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(begin) : begin(window.claude?.hot?.data ?? {});
+})();
+</script>

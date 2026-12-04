@@ -1,0 +1,12 @@
+3. the pool that keeps
+  pool: fewest swipes 8, shortest ways 3: ['DDRRRUUR', 'DDRRRURU', 'DDRRRRUU']  (states 21)
+4. the seabed
+  seabed: fewest swipes 8, shortest ways 1: ['DRRRRRRR']  (states 21)
+5. the clashing rocks
+  rocks: fewest swipes 10, shortest ways 1: ['RRLUDRRRRR']  (states 17)
+6. Lethe
+  lethe: fewest swipes 14, shortest ways 1: ['RRRRRRDULLLDDD']  (states 20)
+8. the Sirens
+  sirens: fewest swipes 2, shortest ways 1: ['RU']  (states 2)
+with the tree: fewest swipes 8, shortest ways 1: ['RRRDDLLL']
+no tree: fewest swipes None, shortest ways 0: []

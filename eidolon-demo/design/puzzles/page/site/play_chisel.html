@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Η σμίλη</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* One column, the board first: the game's plum and cream round a quarry of uncut marble drawn as the game's eye sees
+   it (isometric, from one corner); she climbs by cutting the stacks lower, and nothing is ever put back. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --new: #c9c2e6;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.boards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.boards::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px;
+  padding: 7px 13px; font: 500 13px var(--ui); cursor: pointer; display: flex; gap: 7px; align-items: center;
+}
+.chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+.chip .done { color: var(--accent); }
+.chip:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.9); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.stats .lost { color: var(--accent); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button:disabled { opacity: 0.45; cursor: default; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .new { color: var(--new); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+<a class="ideas-back" href="./" onclick="if(history.length>1){history.back();return false;}" style="display:inline-block;margin:0 0 6px;color:#b9a9b9;font:500 13px Inter,system-ui,sans-serif;text-decoration:none;border:1px solid #4b3d52;border-radius:999px;padding:5px 12px;">← Οι δέκα γρίφοι</a>
+
+  <header>
+    <h1>Η σμίλη</h1>
+    <p class="sub">Πρωτότυπο γρίφου. Ένα λατομείο από άκοπο μάρμαρο: ανεβαίνεις κόβοντάς το πιο χαμηλά, και κάθε χτύπημα μένει για πάντα.</p>
+  </header>
+  <div class="boards" id="boards" role="group" aria-label="Πίνακες"></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Το λατομείο: σύρε διαγώνια για να κινηθεί"></canvas>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ανεβαίνεις ή κατεβαίνεις ένα μάρμαρο τη φορά. Δύο κάτω δεν κατεβαίνεις: το μάρμαρο σπάει.</p>
+    <p><span class="new">Η σμίλη:</span> σύρε προς μια στοίβα δύο ή περισσότερα μάρμαρα ψηλότερη από τη δική σου. Το πάνω μάρμαρό της σπάει και πέφτει στη θάλασσα, κι εσύ μένεις στη θέση σου. Ό,τι κόπηκε δεν ξαναμπαίνει.</p>
+    <p><span class="k">Σκοπός:</span> ο λευκός κύκλος μπροστά στην πύλη. Η στοίβα του δεν κόβεται.</p>
+    <p><span class="k">Το κόλπο:</span> μια στοίβα που τώρα είναι πολύ ψηλή μπορεί να είναι το σωστό σκαλί αργότερα. Και για να κόψεις βαθιά, πρέπει να στέκεσαι χαμηλά.</p>
+  </div>
+  <p class="hint">Ο κάθε πίνακας έχει μία μόνο συντομότερη λύση. Αν ο κύκλος σβήσει, δεν βγαίνει πια: το «Πίσω» παίρνει πίσω την τελευταία κίνηση.</p>
+</div>
+
+<script>
+(() => {
+  // the boards, each proven by the solver (chisel_trial.py): a digit a stack of that many marble blocks, '~' sea;
+  // her start S and the ring E given as [x, y]
+  const BOARDS = [
+    { name: 'Κόψε για να ανέβεις', rows: ['133'], S: [0, 0], E: [2, 0], way: 'RRR' },
+    { name: 'Άφησέ το ακέραιο', rows: ['541', '~52'], S: [2, 0], E: [0, 0], way: 'DLLLUL' },
+    { name: 'Γύρω από το λατομείο', rows: ['541', '353', '1~4', '242'], S: [2, 0], E: [1, 1], way: 'DDDDDLLLUUUUUURD' },
+    { name: 'Ο ώμος', rows: ['43131', '55421', '113~~'], S: [1, 2], E: [1, 1], way: 'RRUURRULLLLLLLDDR' },
+  ];
+  const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+  const NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+
+  // ---- the rules, as the solver has them ----
+  function parse(bd) {
+    const b = { W: bd.rows[0].length, H: bd.rows.length, S: bd.S, E: bd.E, h0: [] };
+    bd.rows.forEach(r => [...r].forEach(c => b.h0.push(c === '~' ? 0 : +c)));
+    return b;
+  }
+  const inside = (b, q) => q[0] >= 0 && q[0] < b.W && q[1] >= 0 && q[1] < b.H;
+  const hAt = (b, hs, q) => inside(b, q) ? hs[q[1] * b.W + q[0]] : 0;
+  // one swipe: { kind: none | move | strike | win, p, hs, q }
+  function step(b, st, d) {
+    const p = st.p, q = add(p, DIRS[d]), H = hAt(b, st.hs, q);
+    if (H === 0) return { kind: 'none' };
+    const h = hAt(b, st.hs, p);
+    if (Math.abs(H - h) <= 1) return eq(q, b.E) ? { kind: 'win', p: q, hs: st.hs } : { kind: 'move', p: q, hs: st.hs };
+    if (H >= h + 2 && !eq(q, b.E)) { const hs = st.hs.slice(); hs[q[1] * b.W + q[0]] -= 1; return { kind: 'strike', p, hs, q }; }
+    return { kind: 'none' };
+  }
+  const sig = (b, st) => key(st.p) + ' ' + Array.from({ length: b.H }, (_, y) => st.hs.slice(y * b.W, y * b.W + b.W).map(h => h ? h : '~').join('')).join('/');
+  function explore(b) {      // every state the board can reach, and the ones from which the ring can still be reached
+    const s0 = { p: b.S, hs: b.h0.slice() }, seen = new Map([[sig(b, s0), s0]]), q = [s0], edges = new Map(), wins = new Set();
+    while (q.length) {
+      const s = q.shift(), k = sig(b, s), out = [];
+      for (const d of 'RLDU') {
+        const r = step(b, s, d);
+        if (r.kind === 'win') wins.add(k);
+        else if (r.kind !== 'none') { const n = { p: r.p, hs: r.hs }, nk = sig(b, n); out.push(nk); if (!seen.has(nk)) { seen.set(nk, n); q.push(n); } }
+      }
+      edges.set(k, out);
+    }
+    const rev = new Map(); for (const [k, out] of edges) for (const n of out) { if (!rev.has(n)) rev.set(n, []); rev.get(n).push(k); }
+    const good = new Set(wins), qq = [...wins];
+    while (qq.length) { const k = qq.shift(); for (const p of rev.get(k) || []) if (!good.has(p)) { good.add(p); qq.push(p); } }
+    return { states: seen.size, dead: seen.size - good.size, good };
+  }
+  const info = BOARDS.map(() => null);
+  const boardInfo = i => info[i] || (info[i] = explore(parse(BOARDS[i])));
+  window.__game = {
+    boards: BOARDS.map(bd => bd.name),
+    ways: BOARDS.map(bd => bd.way),
+    simulate(i, moves) {      // the state after the moves ('x,y' and the heights, rows by '/'), or 'win n' at the winning move
+      const b = parse(BOARDS[i]); let st = { p: b.S, hs: b.h0.slice() };
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win') return 'win ' + n;
+        if (r.kind !== 'none') st = { p: r.p, hs: r.hs };
+      }
+      return sig(b, st);
+    },
+    stats(i) { const r = boardInfo(i); return { states: r.states, dead: r.dead }; },
+  };
+
+  // ---- drawing: the game's eye, isometric from the front corner ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', seaE: 'rgba(150,158,196,0.5)', shim: '#c9cde3', top: '#faf6f4', topE: '#c9bec6',
+    s1: ['#d8cdd2', '#cfc3c9'], s2: ['#b9abb4', '#ae9fa9'], edge: '#8f7f8c', rock1: '#5d4e61', rock2: '#4a3d4e', rockE: '#3c3040',
+    way: '#c79a84', ring: '#fdfbf6', ringIn: '#9a7a6c', pier: '#f7f2f0', pierE: '#a99aa6', num: 'rgba(96,76,98,0.62)' };
+  let b, st, TW, TH, ZH, ox, oy, dpr = 1;
+  const BH = 0.3;      // one marble course
+  const view = { her: [0, 0, 0, 0], herA: 1, bump: [0, 0], flash: 0, hs: [], chip: null, dust: [], splash: null, dim: 0, crack: null };
+  function layout() {
+    const w = Math.min(560, cv.parentElement.clientWidth || 360), pad = 14;
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      if (!b.h0[y * b.W + x]) continue;
+      for (const [cx, cy] of [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]) {
+        u0 = Math.min(u0, cx - cy); u1 = Math.max(u1, cx - cy); v0 = Math.min(v0, cx + cy); v1 = Math.max(v1, cx + cy);
+      }
+    }
+    u0 -= 0.6; u1 += 0.6;      // room for a block knocked off into the sea
+    TW = Math.floor(Math.min((w - 2 * pad) / ((u1 - u0) / 2 + 0.2), 120)); TH = TW / 2; ZH = TH;
+    const top = Math.max(...b.h0) * BH + 1.3;
+    const h = (v1 - v0) * TH / 2 + (top + 0.5) * ZH + 2 * pad;
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = w + ' / ' + h;
+    ox = w / 2 - (u0 + u1) / 2 * TW / 2; oy = pad + top * ZH - v0 * TH / 2;
+  }
+  function scr(x, y, z) { return [ox + (x - y) * TW / 2, oy + (x + y) * TH / 2 - z * ZH]; }
+  const depth = p => p[0] + p[1];
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function box(x0, y0, x1, y1, z0, z1, top, s1, s2, edge) {
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    if (top) { poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke(); }
+  }
+  const herCell = () => [Math.floor(view.her[0]), Math.floor(view.her[1])];
+  function fadeFor(p, h) {      // a stack drawn after her (nearer the eye) whose shape covers her on the screen is drawn faint
+    if (depth(p) <= view.her[3] - 0.08 || eq(p, herCell())) return 1;
+    const f = scr(view.her[0], view.her[1], view.her[2]), r = TW * 0.12;
+    const bx0 = f[0] - r, bx1 = f[0] + r, by0 = f[1] - r * 3.3, by1 = f[1] - r * 0.4;
+    const c = scr(p[0] + 0.5, p[1] + 0.5, 0), sx0 = c[0] - TW * 0.42, sx1 = c[0] + TW * 0.42;
+    const sy0 = scr(p[0], p[1], 0.02 + h * BH)[1], sy1 = scr(p[0] + 1, p[1] + 1, 0)[1];
+    const ox_ = Math.min(bx1, sx1) - Math.max(bx0, sx0), oy_ = Math.min(by1, sy1) - Math.max(by0, sy0);
+    return ox_ > 0.6 * r && oy_ > 0.5 * r ? 0.42 : 1;
+  }
+  function stackAt(p) {      // a stack of marble courses on a dark rock foot in the sea, its height written on its top
+    const [x, y] = p, h = view.hs[y * b.W + x]; if (!h) return;
+    ctx.save(); ctx.globalAlpha = fadeFor(p, h);
+    const x0 = x + 0.05, x1 = x + 0.95, y0 = y + 0.05, y1 = y + 0.95, zt = 0.02 + h * BH;
+    box(x + 0.02, y + 0.02, x + 0.98, y + 0.98, -0.3, 0.02, null, COL.rock1, COL.rock2, COL.rockE);
+    box(x0, y0, x1, y1, 0.02, zt, COL.top, COL.s1[0], COL.s2[0], COL.edge);
+    ctx.strokeStyle = COL.edge; ctx.lineWidth = 1.1;      // the courses, one block each, cut in the two faces toward the eye
+    for (let i = 1; i < h; i++) {
+      const z = 0.02 + i * BH, a = scr(x1, y0, z), m = scr(x1, y1, z), c = scr(x0, y1, z);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(m[0], m[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(143,127,140,0.45)'; ctx.lineWidth = 1;      // a joint up the middle of each course, staggered
+    for (let i = 0; i < h; i++) {
+      const z0 = 0.02 + i * BH, z1 = z0 + BH, o = i % 2 ? 0.35 : 0.65;
+      for (const [ax, ay] of [[x1, y0 + (y1 - y0) * o], [x0 + (x1 - x0) * o, y1]]) { const a = scr(ax, ay, z0), c = scr(ax, ay, z1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); }
+    }
+    if (view.crack && eq(view.crack.p, p) && view.crack.t > 0) {      // the chisel's crack under the top block before it goes
+      const z = zt - BH; ctx.strokeStyle = `rgba(70,50,60,${0.95 * view.crack.t})`; ctx.lineWidth = 2;
+      const a = scr(x1, y0, z + 0.04), m1 = scr(x1, y0 + 0.5, z - 0.03), m = scr(x1, y1, z + 0.03), m2 = scr(x0 + 0.5, y1, z - 0.02), c = scr(x0, y1, z + 0.04);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(m1[0], m1[1]); ctx.lineTo(m[0], m[1]); ctx.lineTo(m2[0], m2[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    if (!eq(p, b.E)) {      // the height, small on its top
+      const c = scr(x + 0.5, y + 0.5, 0.02 + h * BH);
+      ctx.fillStyle = COL.num; ctx.font = `600 ${Math.max(10, Math.round(TW * 0.17))}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(h), c[0], c[1] + TH * 0.02);
+    }
+    ctx.restore();
+  }
+  const topZ = p => 0.02 + hAt(b, view.hs, p) * BH;
+  function wayAt(p) {      // the way's line toward each place she could step to from here now
+    const h = hAt(b, view.hs, p); if (!h) return;
+    const z = topZ(p), a = scr(p[0] + 0.5, p[1] + 0.5, z);
+    ctx.save(); ctx.globalAlpha = fadeFor(p, h);
+    ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(2, TW * 0.03); ctx.lineCap = 'round';
+    for (const d of NB) {
+      const q = add(p, d), H = hAt(b, view.hs, q); if (!H || Math.abs(H - h) > 1) continue;
+      const c = scr(p[0] + 0.5 + d[0] * 0.42, p[1] + 0.5 + d[1] * 0.42, z);
+      ctx.beginPath(); ctx.moveTo(a[0] + (c[0] - a[0]) * 0.45, a[1] + (c[1] - a[1]) * 0.45); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function figure([cx, cy], a) {      // her: white marble in terracotta bands
+    if (a <= 0) return;
+    const r = TW * 0.12;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function ring() {      // the white ring on the gate's stack; dim when the board can no longer be won
+    const z = topZ(b.E), c = scr(b.E[0] + 0.5, b.E[1] + 0.5, z), k = (1 - 0.78 * view.dim) * fadeFor(b.E, hAt(b, view.hs, b.E));
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.3, TH * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.12; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = view.dim ? '#a69aa6' : COL.ring; ctx.lineWidth = TH * 0.06; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function gate() {      // the gate: a marble arch behind the ring, light in its opening
+    const [x, y] = b.E, z = topZ(b.E), l0 = scr(x + 0.1, y + 0.62, z), r0 = scr(x + 0.62, y + 0.1, z), h = ZH * 1.05, k = (1 - 0.6 * view.dim) * fadeFor(b.E, hAt(b, view.hs, b.E));
+    ctx.save(); ctx.globalAlpha = 0.9 * k;
+    const g = ctx.createLinearGradient(0, l0[1] - h, 0, l0[1]);
+    g.addColorStop(0, `rgba(255,250,232,${view.dim ? 0.05 : 0.15})`); g.addColorStop(1, `rgba(255,250,232,${view.dim ? 0.2 : 0.85})`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(l0[0], l0[1]); ctx.lineTo(l0[0], l0[1] - h); ctx.lineTo(r0[0], r0[1] - h); ctx.lineTo(r0[0], r0[1]); ctx.closePath(); ctx.fill();
+    const pw = Math.max(4, TW * 0.07);
+    ctx.fillStyle = COL.pier; ctx.strokeStyle = COL.pierE; ctx.lineWidth = 1;
+    for (const q of [l0, r0]) { ctx.fillRect(q[0] - pw / 2, q[1] - h, pw, h); ctx.strokeRect(q[0] - pw / 2, q[1] - h, pw, h); }
+    poly([[l0[0] - pw * 0.9, l0[1] - h - pw * 0.9], [r0[0] + pw * 0.9, r0[1] - h - pw * 0.9], [r0[0] + pw * 0.9, r0[1] - h + 1], [l0[0] - pw * 0.9, l0[1] - h + 1]]);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function chipLayer() {      // the knocked-off block: whole, then in pieces falling away from her into the sea
+    const c = view.chip; if (!c) return;
+    const parts = c.parts.slice().sort((a, e) => (a.x + a.y) - (e.x + e.y));
+    for (const q of parts) {
+      if (q.a <= 0) continue;
+      ctx.save(); ctx.globalAlpha = q.a;
+      box(q.x - q.s, q.y - q.s, q.x + q.s, q.y + q.s, q.z, q.z + q.hz, COL.top, COL.s1[0], COL.s2[0], COL.edge);
+      ctx.restore();
+    }
+  }
+  function fx() {      // dust at the cut, and the splash where the block went in
+    for (const d of view.dust) {
+      if (d.a <= 0) continue;
+      const c = scr(d.x, d.y, d.z);
+      ctx.fillStyle = `rgba(236,226,220,${d.a})`; ctx.beginPath(); ctx.arc(c[0], c[1], d.r * TW, 0, Math.PI * 2); ctx.fill();
+    }
+    const s = view.splash; if (s && s.t > 0 && s.t < 1) {
+      const c = scr(s.x, s.y, 0), r = TW * (0.15 + 0.45 * s.t);
+      ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - s.t)})`; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(c[0], c[1], r, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(c[0], c[1], r * 0.55, r * 0.27, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - s.t)})`;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, hh = Math.sin(s.t * Math.PI) * TW * 0.25; ctx.beginPath(); ctx.arc(c[0] + Math.cos(a) * r * 0.5, c[1] + Math.sin(a) * r * 0.25 - hh, 2.2, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  function draw() {
+    const Wd = cv.width / dpr, Hd = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {      // the sea's places, faintly
+      if (b.h0[y * b.W + x]) continue;
+      poly([scr(x, y, 0), scr(x + 1, y, 0), scr(x + 1, y + 1, 0), scr(x, y + 1, 0)]);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill(); ctx.strokeStyle = COL.seaE; ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    const things = [];
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      const p = [x, y], d = depth(p); if (!b.h0[y * b.W + x]) continue;
+      things.push({ d, o: 0, f: () => stackAt(p) });
+      things.push({ d: d + 0.05, o: 1, f: () => wayAt(p) });
+    }
+    things.push({ d: depth(b.E) + 0.06, o: 1, f: ring });
+    things.push({ d: depth(b.E) + 0.07, o: 2, f: gate });
+    if (view.chip) things.push({ d: 1e9, o: 3, f: chipLayer });
+    things.push({ d: view.her[3], o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], view.her[2]); figure([p[0] + view.bump[0], p[1] + view.bump[1]], view.herA); } });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    fx();
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn, raw) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(raw ? t : ease(t)); draw(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+  // ---- the game ----
+  let idx = 0, busy = false, pending = null, playing = false, hist = [];
+  const solved = new Set(), stats = { moves: 0 };
+  const boardsEl = document.getElementById('boards'), msg = document.getElementById('msg'), undoBt = document.getElementById('undo');
+  function chips() {
+    boardsEl.innerHTML = '';
+    BOARDS.forEach((bd, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'board-' + (i + 1);
+      c.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+      c.innerHTML = `<span>${i + 1} · ${bd.name}</span><span class="n">${bd.way.length}</span>` + (solved.has(i) ? '<span class="done">✓</span>' : '');
+      c.onclick = () => { if (playing || busy) return; idx = i; load(); };
+      boardsEl.appendChild(c);
+    });
+  }
+  const lost = () => !boardInfo(idx).good.has(sig(b, st));
+  function showStats() {
+    const dead = lost();
+    document.getElementById('stats').innerHTML = `${idx + 1} · ${BOARDS[idx].name} · Λύση σε <b>${BOARDS[idx].way.length}</b> κινήσεις · Κινήσεις <b>${stats.moves}</b>` +
+      (dead ? ' · <span class="lost">Δεν βγαίνει πια — Πίσω</span>' : '');
+    view.dim = dead ? 1 : 0;
+    undoBt.disabled = !hist.length || playing;
+  }
+  const herAt = (p, hs) => [p[0] + 0.5, p[1] + 0.5, 0.02 + hAt(b, hs, p) * BH, depth(p) + 0.08];
+  function settle() {
+    view.hs = st.hs.slice(); view.her = herAt(st.p, st.hs); view.herA = 1; view.chip = null; view.dust = []; view.splash = null; view.crack = null;
+  }
+  function reset() {
+    st = { p: b.S, hs: b.h0.slice() }; hist = [];
+    Object.assign(view, { bump: [0, 0], flash: 0 }); settle(); stats.moves = 0; msg.hidden = true; showStats(); draw();
+  }
+  function load() { b = parse(BOARDS[idx]); layout(); chips(); reset(); }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = { p: h.p, hs: h.hs }; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; settle(); showStats(); draw();
+  }
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true;
+    const r = step(b, st, d);
+    const a = scr(st.p[0] + 0.5, st.p[1] + 0.5, 0), c = scr(st.p[0] + 0.5 + DIRS[d][0], st.p[1] + 0.5 + DIRS[d][1], 0);
+    if (r.kind === 'none') {
+      const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(90, t => { view.bump = [dx * t, dy * t]; });
+      await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ p: st.p.slice(), hs: st.hs.slice(), moves: stats.moves }); stats.moves++;
+    if (r.kind === 'strike') {
+      // the chisel: she leans in, a crack runs over the top course, it breaks off and goes over the far side into the sea
+      const q = r.q, h = hAt(b, st.hs, q), v = DIRS[d], z0 = 0.02 + (h - 1) * BH;
+      const dx = (c[0] - a[0]) * 0.16, dy = (c[1] - a[1]) * 0.16;
+      view.crack = { p: q, t: 0 };
+      await tween(160, t => { view.bump = [dx * t, dy * t]; view.crack.t = t; });
+      view.hs[q[1] * b.W + q[0]] = h - 1;
+      const cx = q[0] + 0.5, cy = q[1] + 0.5;
+      // one whole block first, then four pieces thrown on away from her, falling to the water and under it
+      view.chip = { parts: [{ x: cx, y: cy, z: z0, s: 0.45, hz: BH - 0.012, a: 1 }] };
+      view.dust = Array.from({ length: 10 }, (_, i) => ({ x0: cx + (Math.random() - 0.5) * 0.9, y0: cy + (Math.random() - 0.5) * 0.9, z0: z0 + 0.05, x: 0, y: 0, z: 0, r: 0, a: 0, vz: 0.3 + Math.random() * 0.4 }));
+      const beyond = add(q, v), seaBeyond = hAt(b, view.hs, beyond) === 0, land = [cx + v[0] * 0.95, cy + v[1] * 0.95];
+      await tween(170, t => {
+        view.bump = [dx * (1 - t), dy * (1 - t)];
+        Object.assign(view.chip.parts[0], { x: cx + v[0] * 0.25 * t, y: cy + v[1] * 0.25 * t, z: z0 + 0.18 * Math.sin(t * Math.PI / 2) });
+        for (const p of view.dust) { p.x = p.x0; p.y = p.y0; p.z = p.z0 + p.vz * t * 0.25; p.r = 0.03 + 0.04 * t; p.a = 0.6 * t; }
+      });
+      const w = [v[1], v[0]], start = view.chip.parts[0];
+      view.chip.parts = [-1, 1].flatMap(i => [0, 1].map(j => ({ x0: start.x + w[0] * 0.22 * i, y0: start.y + w[1] * 0.22 * i, z0: start.z + j * BH * 0.5,
+        vx: v[0] * (0.7 + 0.25 * j) + w[0] * 0.35 * i, vy: v[1] * (0.7 + 0.25 * j) + w[1] * 0.35 * i, x: 0, y: 0, z: 0, s: 0.2, hz: BH * 0.48, a: 1 })));
+      await tween(480, t => {
+        for (const pc of view.chip.parts) {
+          pc.x = pc.x0 + pc.vx * t; pc.y = pc.y0 + pc.vy * t; pc.z = pc.z0 + 0.25 * t - (pc.z0 + 0.9) * t * t;
+          pc.a = pc.z < -0.05 ? Math.max(0, 1 + pc.z * 3) : 1;
+        }
+        for (const p of view.dust) { p.z = p.z0 + 0.1 + p.vz * t * 0.5; p.r = 0.07 + 0.08 * t; p.a = 0.6 * (1 - t); }
+        if (seaBeyond && t > 0.55) { view.splash = view.splash || { x: land[0], y: land[1], t: 0 }; view.splash.t = (t - 0.55) / 0.45 * 0.6; }
+      }, true);
+      if (view.splash) await tween(220, t => { view.splash.t = 0.6 + 0.4 * t; });
+      st = { p: r.p, hs: r.hs }; settle(); showStats(); draw(); busy = false; return next();
+    }
+    showStats();
+    const f0 = herAt(st.p, st.hs), f1 = herAt(r.p, r.hs);
+    await tween(230, t => {
+      const hop = 0.18 * Math.sin(t * Math.PI) * (f0[2] !== f1[2] ? 1.6 : 1);
+      view.her = [f0[0] + (f1[0] - f0[0]) * t, f0[1] + (f1[1] - f0[1]) * t, f0[2] + (f1[2] - f0[2]) * t + hop, Math.max(f0[3], f1[3])];
+    });
+    st = { p: r.p, hs: r.hs };
+    if (r.kind === 'win') {
+      settle(); draw();
+      await tween(650, t => { view.flash = 0.85 * t; });
+      solved.add(idx); chips();
+      const nextIdx = idx + 1 < BOARDS.length ? idx + 1 : null;
+      say('Πέρασε στο φως', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${BOARDS[idx].way.length}).`,
+        [['Ξανά', () => reset()], ...(nextIdx !== null ? [['Επόμενος πίνακας', () => { idx = nextIdx; load(); }, true]] : [])]);
+      busy = false; pending = null; return;
+    }
+    settle(); showStats(); draw(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of BOARDS[idx].way) { await move(d); while (busy) await sleep(30); await sleep(220); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr(0, 0, 0), c = scr(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  addEventListener('resize', () => { layout(); settle(); draw(); });
+  window.__game.load = i => { if (!playing && !busy) { idx = i; load(); } };
+  window.__game.busy = () => busy || playing;
+
+  function start(data) {
+    if (data && Number.isInteger(data.idx) && data.idx < BOARDS.length) idx = data.idx;
+    (data && data.solved || []).forEach(i => solved.add(i));
+    load();
+  }
+  window.claude?.hot?.snapshot?.(() => ({ idx, solved: [...solved] }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>

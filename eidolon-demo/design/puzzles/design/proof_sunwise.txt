@@ -1,0 +1,17 @@
+== keep it on your right
+   ~ ~ o o o ~ ~
+   S . o F o . G
+   ~ ~ o o o ~ ~
+   shortest 8 swipes: RRURRDRR   ways of that length: 1   states: 11   dead states: 0   falling swipes: 4
+   random swiper wins 3.0% of 4000 tries (120 swipes each)
+   each brazier changed: F(3, 1) gone:no way, F(3, 1) cold:no way
+== the handover
+   ~ ~ ~ o o o G
+   ~ ~ ~ o F o ~
+   ~ o ~ o . o ~
+   ~ o f . ~ ~ ~
+   ~ o F o ~ ~ ~
+   S . . . ~ ~ ~
+   shortest 15 swipes: RUUDDRRUUUUURRR   ways of that length: 1   states: 100   dead states: 40   falling swipes: 18
+   random swiper wins 0.3% of 4000 tries (120 swipes each)
+   each brazier changed: F(4, 1) gone:no way, F(4, 1) cold:no way, f(2, 3) gone:no way, f(2, 3) lit:11, F(2, 4) gone:no way, F(2, 4) cold:19

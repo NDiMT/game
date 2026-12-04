@@ -1,0 +1,33 @@
+{
+ "page": "play_wake.html",
+ "boards": [
+  "Το γυαλί",
+  "Σπάσ’ το επίτηδες",
+  "Ο δεύτερος τοίχος",
+  "Ο κύκλος",
+  "Η λιμνοθάλασσα"
+ ],
+ "sameBoardsAsSolver": true,
+ "cases": 4000,
+ "mismatches": 0,
+ "firstMismatches": [],
+ "solutionsWinBySimulate": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "solutionsWinByPlaying": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "screenshot": "shot_wake.png",
+ "halfway": "7/14 moves: 4,1|2,1;3,3;3,4;4,2;4,3;4,4;5,3;5,4",
+ "noHorizontalScrollAt390": true,
+ "errors": [],
+ "failedRequestsOtherThanFonts": []
+}
