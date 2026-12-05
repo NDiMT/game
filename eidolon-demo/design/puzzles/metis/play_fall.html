@@ -1,0 +1,774 @@
+<title>Αυτός που πέφτει</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* A tower of cunning (Metis): the game's own dangers and tools played together over the floors of one tower, a place a
+   swipe, drawn isometric as the game's eye sees it. The game's plum and cream round it. */
+:root {
+  --bg: #2a2030; --panel: #362a3d; --line: #4b3d52; --fg: #f3e9e1; --muted: #b9a9b9; --accent: #d48a68; --bronze: #d9a865;
+  --red: #e0675a; --gold: #f4e2b0;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.tier { font-family: var(--display); font-size: 21px; font-weight: 600; margin: 0; }
+.tier .of { color: var(--muted); font-size: 16px; font-weight: 500; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.note { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(42,32,48,0.88); border: 1px solid var(--line);
+  border-radius: 10px; padding: 7px 12px; font-size: 13.5px; color: var(--fg); pointer-events: none; transition: opacity 0.3s; max-width: 92%; text-align: center; }
+.note[hidden] { display: block; opacity: 0; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.92); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stats b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .l { color: var(--gold); font-weight: 600; }
+.rules .g { color: var(--red); font-weight: 600; }
+.rules .n { color: var(--bronze); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.log { color: var(--muted); font-size: 13.5px; min-height: 1.4em; margin: 0; }
+.log b { color: var(--fg); font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Αυτός που πέφτει</h1>
+    <p class="sub">Ένα άγαλμα, τρεις όροφοι. Το ρίχνεις στο φρέαρ, το κρατά το φως, το λύνει η σκιά σου, πέφτει στο βλέμμα της Γοργούς και γίνεται η πέτρα που σου ανοίγει την πύλη της θάλασσας, κάτω, στη βάση.</p>
+  </header>
+  <p class="tier" id="tier"></p>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="728" aria-label="Ο πύργος: σύρε διαγώνια για να περπατήσεις, προς έναν καθρέφτη, φανάρι ή κεφαλή για να τα γυρίσεις, προς μια σκάλα για να ανέβεις ή να κατέβεις"></canvas>
+    <div class="note" id="note" hidden></div>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <p class="log" id="log" aria-live="polite"></p>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="whole" type="button" aria-pressed="false">Όλος ο πύργος</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα swipe, ένα τετράγωνο. Κοιτάς προς τα εκεί που πήγες.</p>
+    <p><span class="n">Τα αγάλματα:</span> μετά από κάθε κίνησή σου, κάθε άγαλμα του ορόφου σου που δεν το βλέπεις κάνει ένα βήμα προς εσένα (πρώτα από τη μεριά που απέχει περισσότερο). Βλέπεις ό,τι είναι μπροστά σου, όλη τη μισή μεριά που κοιτάς. Σε άλλους ορόφους περιμένουν. Αν σε φτάσει, πάλι.</p>
+    <p><span class="l">Το φως της θεάς:</span> πάει ίσια ως την πρώτη κολόνα ή το πρώτο σώμα. Το άγαλμα που φωτίζει μένει ακίνητο, όπου κι αν κοιτάς.</p>
+    <p><span class="l">Η σκιά σου:</span> όπου στέκεσαι μέσα στο φως, το κόβεις· ό,τι είναι πίσω σου στη γραμμή του σβήνει (και τα αγάλματα εκεί ξυπνούν).</p>
+    <p><span class="n">Τα φρέατα:</span> άγαλμα που πατά σε φρέαρ πέφτει στον όροφο από κάτω, στον σκούρο κύκλο, και περιμένει εκεί (αν ο κύκλος είναι πιασμένος, δεν πέφτει). Εσύ δεν χωράς.</p>
+    <p><span class="g">Το βλέμμα της Γοργούς:</span> πάει ίσια ως την πρώτη κολόνα, πέτρα ή σώμα. Αν πέσει πάνω σου, πάλι.</p>
+    <p><span class="g">Η πέτρα:</span> το άγαλμα που πιάνει το βλέμμα γίνεται πέτρα για πάντα: δεν κινείται, κρατά την πλάκα όπου στέκεται, σταματά βλέμμα, φως και βήματα.</p>
+    <p><span class="n">Πλάκες και γέφυρες:</span> μια πλάκα κρατά ψηλά τις γέφυρες του γράμματός της όσο κάτι στέκεται πάνω της, ακόμη κι αν η γέφυρα είναι σε άλλον όροφο. Γέφυρα που βυθίζεται παίρνει ό,τι στέκεται πάνω της.</p>
+    <p><span class="k">Σκοπός:</span> η πύλη.</p>
+  </div>
+  <p class="hint">Ο πύργος λύνεται σε 34 κινήσεις. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση· αν σε πιάσουν, γυρνάς πίσω μία κίνηση. «Όλος ο πύργος» δείχνει όλο το κτίσμα.</p>
+</div>
+
+<script>
+(() => {
+  const TOWER = {"floors": [{"at": [12, 12], "h": 0, "title": "Ο κήπος της Γοργούς", "rows": ["......", "S~~~~.", "X.c.C.", "~~~~G~"]}, {"at": [8, 8], "h": 3, "title": "Το φως", "rows": ["..~~.~", "..~~.~", "~.bv.L", "~....."]}, {"at": [4, 4], "h": 6, "title": "Το φρέαρ", "rows": ["....~~", "M~~.~~", "..v...", "~~~..."]}], "stairs": [[[13, 12], "U", [13, 11]], [[9, 8], "U", [9, 7]]], "chutes": [[[11, 10], [14, 14], false], [[6, 6], [10, 10], false]], "dirs": [[[12, 14], "R"], [[13, 10], "L"]], "fixed": [[12, 14]], "face": "U", "way": "URULLLULUUUUDUDDDDDRRRUDRDRRRRDDLD"};
+  const DV = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] }, CW = ['U', 'R', 'D', 'L'];
+  const key = p => p[0] + ',' + p[1], unkey = k => k.split(',').map(Number);
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+  const sgn = a => (a > 0) - (a < 0);
+  const refl = (d, o) => o === 0 ? [-d[1], -d[0]] : [d[1], d[0]];
+  const vd = v => CW.find(k => DV[k][0] === v[0] && DV[k][1] === v[1]);
+  const LET = 'ABCDEF';
+
+  // ---- the rules, as the solver (metis.py) has them ----
+  function parse(T) {
+    const b = { F: T.floors, floorOf: new Map(), kind: new Map(), plate: new Map(), bridge: new Map(), ring: new Map(), rot: [], rotI: new Map(),
+      statues: [], chute: new Map(), shaft: new Map(), stairs: new Map(), stairList: [], fixed: new Set((T.fixed || []).map(key)), S: null, G: null };
+    const dirs = new Map((T.dirs || []).map(([q, d]) => [key(q), d]));
+    T.floors.forEach((F, fi) => {
+      const [ox, oy] = F.at;
+      F.rows.forEach((r, y) => [...r].forEach((c, x) => {
+        const q = [ox + x, oy + y], k = key(q); b.floorOf.set(k, fi); b.kind.set(k, c);
+        if (c === 'S') b.S = q;
+        if (c === 'G') b.G = q;
+        if (c === 'M') b.statues.push(q);
+        if ('abcdef'.includes(c)) b.plate.set(k, c.toUpperCase());
+        if ('ABCDEF'.includes(c)) b.bridge.set(k, c);
+        if ('123456'.includes(c)) b.ring.set(k, LET[+c - 1]);
+        if (c === '/' || c === '\\') { b.rotI.set(k, b.rot.length); b.rot.push({ q, kind: 'mirror', r0: c === '/' ? 0 : 1 }); }
+        if (c === 'L' || c === 'X') { b.rotI.set(k, b.rot.length); b.rot.push({ q, kind: c === 'L' ? 'lamp' : 'head', r0: CW.indexOf(dirs.get(k)) }); }
+      }));
+    });
+    for (const q of T.statues || []) b.statues.push(q);
+    for (const [foot, d, head] of T.stairs || []) {
+      const v = DV[d], back = vd([-v[0], -v[1]]);
+      b.stairs.set(key(foot) + '|' + d, head); b.stairs.set(key(head) + '|' + back, foot);
+      b.stairList.push({ foot, d, head, lo: b.floorOf.get(key(foot)), hi: b.floorOf.get(key(head)) });
+    }
+    for (const [mouth, land, her] of T.chutes || []) b.chute.set(key(mouth), [land, her]);
+    b.shaftList = [];
+    for (const [a, da, c, dc] of T.shafts || []) { b.shaft.set(key(a), [c, DV[dc]]); b.shaft.set(key(c), [a, DV[da]]); b.shaftList.push([a, c]); }
+    b.face0 = DV[T.face || 'U'];
+    b.rules = Object.assign({ hold: true, stone: true, shadow: true }, T.rules || {});
+    if (!T.lamp_turns) b.rot.forEach(r => { if (r.kind === 'lamp') b.fixed.add(key(r.q)); });
+    return b;
+  }
+  const start = b => ({ h: b.S, f: b.face0, M: new Set(b.statues.map(key)), St: new Set(), R: b.rot.map(r => r.r0), dead: new Set() });
+  function ground(b, q, ups, statue) {
+    const c = b.kind.get(key(q));
+    if (c === undefined) return false;
+    if ('.SM'.includes(c) || 'abcdef'.includes(c) || '123456'.includes(c)) return true;
+    if (c === 'G') return !statue;
+    if ('ABCDEF'.includes(c)) return ups.has(c);
+    return false;
+  }
+  function lines(b, h, M, St, R, dead) {      // every lamp and live head traced: what each falls on, and its segments
+    const out = { lit: new Set(), rings: new Set(), stone: new Set(), heads: new Set(), her: false, segs: [] };
+    b.rot.forEach((r, i) => {
+      if (r.kind === 'mirror' || dead.has(key(r.q))) return;
+      const light = r.kind === 'lamp'; let d = DV[CW[R[i]]], c = r.q, fl = b.floorOf.get(key(c)), seen = new Set(), seg = { light, fl, pts: [c], edge: null, end: null };
+      while (true) {
+        const n = add(c, d), kn = key(n);
+        if (b.floorOf.get(kn) !== fl) { seg.edge = n; break; }
+        c = n; const kc = key(c), sk = kc + '|' + d;
+        if (seen.has(sk)) break;
+        seen.add(sk); seg.pts.push(c);
+        if (eq(c, h)) {
+          if (!light) { out.her = true; seg.end = 'her'; break; }
+          if (b.rules.shadow) { seg.end = 'her'; break; }
+        }
+        if (M.has(kc)) { (light ? out.lit : out.stone).add(kc); seg.end = 'statue'; break; }
+        const k = b.kind.get(kc);
+        if (St.has(kc) || k === '#' || k === 'L' || dead.has(kc)) { seg.end = 'block'; break; }
+        if (k === 'X') { if (!light) out.heads.add(kc); seg.end = 'block'; break; }
+        if ('123456'.includes(k) && light) out.rings.add(kc);
+        if (k === '/' || k === '\\') d = refl(d, R[b.rotI.get(kc)]);
+        if (k === '*' && b.shaft.has(kc)) {
+          const [o, dout] = b.shaft.get(kc); seg.end = 'shaft'; out.segs.push(seg);
+          c = o; d = dout; fl = b.floorOf.get(key(o)); seg = { light, fl, pts: [o], edge: null, end: null };
+        }
+      }
+      out.segs.push(seg);
+    });
+    return out;
+  }
+  function ups(b, h, M, St, rings) {
+    const u = new Set([...rings].map(k => b.ring.get(k)));
+    for (const k of [key(h), ...M, ...St]) if (b.plate.has(k)) u.add(b.plate.get(k));
+    return u;
+  }
+  function settle(b, h, M, St, R, dead, ev) {
+    while (true) {
+      const L = lines(b, h, M, St, R, dead);
+      if (L.her) return { r: 'caught', why: 'gaze' };
+      if (!b.rules.stone) L.stone = new Set();
+      if (L.stone.size || L.heads.size) {
+        if (L.stone.size) ev.push(['stone', [...L.stone]]);
+        if (L.heads.size) ev.push(['headstone', [...L.heads]]);
+        M = new Set([...M].filter(k => !L.stone.has(k))); St = new Set([...St, ...L.stone]); dead = new Set([...dead, ...L.heads]); continue;
+      }
+      const u = ups(b, h, M, St, L.rings), kh = key(h);
+      if (b.bridge.has(kh) && !u.has(b.bridge.get(kh))) return { r: 'fell', why: 'bridge' };
+      const sunk = [...M, ...St].filter(k => b.bridge.has(k) && !u.has(b.bridge.get(k)));
+      if (sunk.length) {
+        ev.push(['sunk', sunk]); M = new Set([...M].filter(k => !sunk.includes(k))); St = new Set([...St].filter(k => !sunk.includes(k))); continue;
+      }
+      return { r: 'ok', M, St, dead, L, u };
+    }
+  }
+  // one swipe: { kind: blocked | turn | move | stair | slide | win | caught | fell, st, ev, why }
+  function step(b, st, dn) {
+    let { h, M, St, R, dead } = st;
+    const d = DV[dn], q = add(h, d), kq = key(q), fh = b.floorOf.get(key(h)), ev = [];
+    const ups0 = ups(b, h, M, St, lines(b, h, M, St, R, dead).rings);
+    let nh, act;
+    const sk = key(h) + '|' + dn;
+    if (b.rotI.has(kq) && b.floorOf.get(kq) === fh && !b.fixed.has(kq) && !dead.has(kq)) {
+      const i = b.rotI.get(kq); R = R.slice(); R[i] = (R[i] + 1) % (b.rot[i].kind === 'mirror' ? 2 : 4);
+      nh = h; act = 'turn'; ev.push(['turn', kq]);
+    } else if (b.stairs.has(sk)) {
+      nh = b.stairs.get(sk); const kn = key(nh);
+      if (M.has(kn) || St.has(kn) || !ground(b, nh, ups0)) return { kind: 'blocked' };
+      act = 'stair';
+    } else if (b.chute.has(kq) && b.floorOf.get(kq) === fh && b.chute.get(kq)[1]) {
+      nh = b.chute.get(kq)[0]; const kn = key(nh);
+      if (M.has(kn) || St.has(kn) || !ground(b, nh, ups0)) return { kind: 'blocked' };
+      act = 'slide';
+    } else if (b.floorOf.get(kq) === fh && !M.has(kq) && !St.has(kq) && ground(b, q, ups0)) {
+      nh = q; act = 'move';
+    } else return { kind: 'blocked' };
+    if (eq(nh, b.G)) return { kind: 'win', h: nh, act };
+    let s1 = settle(b, nh, M, St, R, dead, ev);
+    if (s1.r !== 'ok') return { kind: s1.r, why: s1.why, h: nh, act, ev, R };
+    ({ M, St, dead } = s1);
+    const L = s1.L, u = s1.u, fl = b.floorOf.get(key(nh)), cur = new Set(M), moved = [];
+    const mine = [...M].map(unkey).filter(m => b.floorOf.get(key(m)) === fl);
+    mine.sort((p, c) => (Math.abs(p[0] - nh[0]) + Math.abs(p[1] - nh[1])) - (Math.abs(c[0] - nh[0]) + Math.abs(c[1] - nh[1])) || p[0] - c[0] || p[1] - c[1]);
+    for (const m of mine) {
+      if ((m[0] - nh[0]) * d[0] + (m[1] - nh[1]) * d[1] > 0) continue;      // in front of her
+      if (L.lit.has(key(m)) && b.rules.hold) continue;                       // in the light
+      const dx = nh[0] - m[0], dy = nh[1] - m[1];
+      const tries = Math.abs(dx) >= Math.abs(dy) ? [[sgn(dx), 0], [0, sgn(dy)]] : [[0, sgn(dy)], [sgn(dx), 0]];
+      for (const t of tries) {
+        if (!t[0] && !t[1]) continue;
+        const n = add(m, t), kn = key(n);
+        if (eq(n, nh)) return { kind: 'caught', why: 'statue', by: m, h: nh, act, ev, R };
+        if (b.floorOf.get(kn) !== fl || cur.has(kn) || St.has(kn)) continue;
+        if (b.chute.has(kn)) {
+          const land = b.chute.get(kn)[0], kl = key(land);
+          if (cur.has(kl) || St.has(kl) || eq(land, nh) || !ground(b, land, u, true)) continue;
+          cur.delete(key(m)); cur.add(kl); moved.push([m, n, land]); break;
+        }
+        if (!ground(b, n, u, true)) continue;
+        cur.delete(key(m)); cur.add(kn); moved.push([m, n]); break;
+      }
+    }
+    if (moved.length) ev.push(['moved', moved]);
+    const s2 = settle(b, nh, cur, St, R, dead, ev);
+    if (s2.r !== 'ok') return { kind: s2.r, why: s2.why, h: nh, act, ev, R, moved };
+    return { kind: act, act, h: nh, st: { h: nh, f: d, M: s2.M, St: s2.St, R, dead: s2.dead }, ev, moved };
+  }
+  const stKey = st => [key(st.h), vd(st.f), [...st.M].sort().join(';'), [...st.St].sort().join(';'), st.R.join(''), [...st.dead].sort().join(';')].join(' ');
+  window.__tower = {
+    simulate(moves) {      // the state after the moves, or how it ended and at which move
+      const b = parse(TOWER); let st = start(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win' || r.kind === 'caught' || r.kind === 'fell') return r.kind + ' ' + n;
+        if (r.kind !== 'blocked') st = r.st;
+      }
+      return stKey(st);
+    },
+    way: () => TOWER.way
+  };
+
+  // ---- drawing: the game's eye, isometric from the front corner, following her ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c', side2: '#6f5f71', way: '#c79a84',
+    ring: '#fdfbf6', ringIn: '#9a7a6c', pierE: '#a99aa6', bronze: '#b58248', bronzeL: '#e0b574', bronzeD: '#7a5131',
+    pool: '#a9b3d6', stone: '#e4d9d6', stone1: '#b3a5ae', stone2: '#958794', course: 'rgba(100,86,104,0.32)',
+    statue: '#cfc6dc', statueD: '#9d92b3', statueE: '#6d6080', rock: '#8f8584', rockD: '#6b6262' };
+  const LCOL = { A: '#d07a58', B: '#5f93b0', C: '#9675c0', D: '#cfa648', E: '#5fa27c', F: '#c0617f' };
+  const SHN = ['α', 'β', 'γ', 'δ'];
+  let b, st, TW = 40, TH = 20, ZH = 20, cam = [0, 0], dpr = 1, Wd = 400, Hd = 520;
+  const SLAB = 0.22, COLH = 1.5, LZ = 0.55;
+  const view = { her: [0, 0, 0, 0], layer: 'f0', bump: [0, 0], flash: 0, whole: false, ang: [], fig: new Map(), sinkA: new Map(), stoneA: new Map(), busyLines: false, red: 0 };
+  const scr0 = (x, y, z) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
+  const scr = (x, y, z) => { const p = scr0(x, y, z); return [p[0] - cam[0], p[1] - cam[1]]; };
+  const depth = p => p[0] + p[1];
+  const fOf = p => b.floorOf.get(key(p));
+  const hOf = p => { const f = fOf(p); return f === undefined ? 0 : b.F[f].h; };
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function boxR(x0, y0, x1, y1, z0, z1, top, s1, s2, edge) {
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke();
+  }
+  const box = (x, y, z0, z1, top, s1, s2, edge, i = 0.03) => boxR(x + i, y + i, x + 1 - i, y + 1 - i, z0, z1, top, s1, s2, edge);
+  function ellipseAt(x, y, z, r) { const c = scr(x, y, z); ctx.beginPath(); ctx.ellipse(c[0], c[1], r * TW / Math.SQRT2, r * TH / Math.SQRT2, 0, 0, Math.PI * 2); }
+  function cylinder(x, y, z0, z1, r, top, side, edge) {
+    const a = scr(x, y, z0), c = scr(x, y, z1), rx = r * TW / Math.SQRT2, ry = r * TH / Math.SQRT2;
+    const g = ctx.createLinearGradient(a[0] - rx, 0, a[0] + rx, 0);
+    g.addColorStop(0, side[0]); g.addColorStop(0.55, side[1]); g.addColorStop(1, side[2]);
+    ctx.fillStyle = g; ctx.strokeStyle = edge; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a[0] - rx, a[1]); ctx.lineTo(c[0] - rx, c[1]); ctx.ellipse(c[0], c[1], rx, ry, 0, Math.PI, 0, true);
+    ctx.lineTo(a[0] + rx, a[1]); ctx.ellipse(a[0], a[1], rx, ry, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (top) { ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = top; ctx.fill(); ctx.stroke(); }
+  }
+  function label(x, y, z, txt, col) {
+    const c = scr(x, y, z); ctx.font = `600 ${Math.max(10, TW * 0.26)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(42,32,48,0.75)'; ctx.strokeText(txt, c[0], c[1]); ctx.fillStyle = col; ctx.fillText(txt, c[0], c[1]);
+  }
+  function her([cx, cy]) {      // her: white, in terracotta bands
+    const r = TW * 0.13;
+    ctx.save();
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#fcfaf8'); g.addColorStop(1, '#f1ebe8');
+    ctx.fillStyle = g; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r - r * 0.25); ctx.lineTo(cx + r, cy - o * r + r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  // a veiled statue: lilac stone; lit, a pale light about it; stone, grey and cracked
+  function statue([cx, cy], lit, stone, a = 1) {
+    const r = TW * 0.135, s = stone || 0;
+    ctx.save(); ctx.globalAlpha = a;
+    if (lit && !s) {
+      const g = ctx.createRadialGradient(cx, cy - r * 1.6, 0, cx, cy - r * 1.6, r * 2.8);
+      g.addColorStop(0, 'rgba(255,248,222,0.65)'); g.addColorStop(1, 'rgba(255,248,222,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy - r * 1.6, r * 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    const mix = (c1, c2) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(c1), B = p(c2); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * s)).join(',')})`; };
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, mix(lit ? '#fbf7ef' : COL.statue, COL.rock)); g.addColorStop(1, mix(lit ? '#ddd3e2' : COL.statueD, COL.rockD));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(cx - r * 1.05, cy); ctx.quadraticCurveTo(cx - r * 0.95, cy - r * 1.6, cx - r * 0.5, cy - r * 2.5);
+    ctx.quadraticCurveTo(cx, cy - r * 3.5, cx + r * 0.5, cy - r * 2.5); ctx.quadraticCurveTo(cx + r * 0.95, cy - r * 1.6, cx + r * 1.05, cy);
+    ctx.closePath(); ctx.fill(); ctx.strokeStyle = lit && !s ? '#fffaf0' : mix(COL.statueE, '#3f3838'); ctx.lineWidth = lit && !s ? 2.6 : 2; ctx.stroke();
+    ctx.strokeStyle = s > 0.5 ? 'rgba(50,42,42,0.55)' : 'rgba(109,96,128,0.5)'; ctx.lineWidth = 1.2;
+    for (const o of [-0.35, 0.05, 0.42]) { ctx.beginPath(); ctx.moveTo(cx + o * r, cy - r * 2.3); ctx.quadraticCurveTo(cx + o * r * 1.6, cy - r * 1.2, cx + o * r * 1.9, cy); ctx.stroke(); }
+    if (s > 0.5) {      // the cracks of stone
+      ctx.strokeStyle = 'rgba(40,34,34,0.7)'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.3, cy - r * 2.9); ctx.lineTo(cx - r * 0.05, cy - r * 2.2); ctx.lineTo(cx - r * 0.35, cy - r * 1.5); ctx.lineTo(cx + r * 0.1, cy - r * 0.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + r * 0.6, cy - r * 1.9); ctx.lineTo(cx + r * 0.25, cy - r * 1.3); ctx.lineTo(cx + r * 0.5, cy - r * 0.5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function columnAt(p) {
+    const [x, y] = p, z = hOf(p), c0 = scr(x + 0.5, y + 0.5, z + SLAB), c1 = scr(x + 0.5, y + 0.5, z + SLAB + COLH), r = TW * 0.2;
+    box(x, y, z, z + SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.04);
+    const g = ctx.createLinearGradient(c0[0] - r, 0, c0[0] + r, 0); g.addColorStop(0, '#f3eef0'); g.addColorStop(0.55, '#ddd3d8'); g.addColorStop(1, '#b9abb5');
+    ctx.fillStyle = g; ctx.strokeStyle = COL.pierE; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(c0[0] - r, c0[1]); ctx.lineTo(c1[0] - r, c1[1]); ctx.ellipse(c1[0], c1[1], r, r * 0.5, 0, Math.PI, 0); ctx.lineTo(c0[0] + r, c0[1]);
+    ctx.ellipse(c0[0], c0[1], r, r * 0.5, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f7f2f0'; ctx.beginPath(); ctx.ellipse(c1[0], c1[1], r * 1.2, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  function plateAt(p, held) {
+    const L = b.plate.get(key(p)), c = LCOL[L], z = hOf(p) + SLAB + (held ? 0.0 : 0.02), [x, y] = p, s = 0.3;
+    poly([scr(x + 0.5 - s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 + s, z), scr(x + 0.5 - s, y + 0.5 + s, z)]);
+    ctx.fillStyle = c; ctx.globalAlpha = held ? 1 : 0.85; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(70,40,30,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+    label(x + 0.5, y + 0.5, z + 0.02, L.toLowerCase(), '#fff8f0');
+  }
+  function bridgeAt(p, up) {
+    const L = b.bridge.get(key(p)), c = LCOL[L], [x, y] = p, z = hOf(p), u = view.sinkA.has(key(p)) ? view.sinkA.get(key(p)) : (up ? 1 : 0);
+    if (u < 0.03) {
+      poly([scr(x + 0.08, y + 0.08, z), scr(x + 0.92, y + 0.08, z), scr(x + 0.92, y + 0.92, z), scr(x + 0.08, y + 0.92, z)]);
+      ctx.strokeStyle = c; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      label(x + 0.5, y + 0.5, z, L, c);
+      return;
+    }
+    const z1 = z + SLAB * u - (1 - u) * 0.2;
+    box(x, y, z - 0.2, z1, COL.top, COL.side1, COL.side2, c, 0.05);
+    poly([scr(x + 0.12, y + 0.12, z1), scr(x + 0.88, y + 0.12, z1), scr(x + 0.88, y + 0.88, z1), scr(x + 0.12, y + 0.88, z1)]);
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke();
+    label(x + 0.5, y + 0.5, z1, L, c);
+  }
+  function ringAt(p, lit) {
+    const [x, y] = p, z = hOf(p) + SLAB, c = scr(x + 0.5, y + 0.5, z), L = b.ring.get(key(p));
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.32, TH * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+    if (lit) { ctx.strokeStyle = 'rgba(255,248,230,0.6)'; ctx.lineWidth = TH * 0.16; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.23, TH * 0.23, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.strokeStyle = lit ? COL.ring : '#cfc9dc'; ctx.lineWidth = TH * 0.07; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.23, TH * 0.23, 0, 0, Math.PI * 2); ctx.stroke();
+    label(x + 0.5, y + 0.5, z + 0.02, L, LCOL[L]);
+  }
+  function wellAt(p) {      // a well: a dark round mouth in the slab with a bronze rim
+    const [x, y] = p, z = hOf(p) + SLAB;
+    box(x, y, hOf(p), z, COL.top, COL.side1, COL.side2, COL.topE, 0.04);
+    ellipseAt(x + 0.5, y + 0.5, z + 0.005, 0.36); ctx.fillStyle = COL.bronzeD; ctx.fill();
+    ellipseAt(x + 0.5, y + 0.5, z + 0.006, 0.3); ctx.fillStyle = '#1f1824'; ctx.fill();
+  }
+  function mouthAt(p, n) {      // a bronze shaft's mouth: a funnel on a short post, its pair's letter
+    const [x, y] = p, z = hOf(p);
+    cylinder(x + 0.5, y + 0.5, z, z + LZ - 0.12, 0.12, null, ['#cfc3cb', '#a2939f', '#7d6f7b'], COL.pierE);
+    cylinder(x + 0.5, y + 0.5, z + LZ - 0.12, z + LZ + 0.1, 0.3, '#2a2026', [COL.bronzeL, COL.bronze, COL.bronzeD], COL.bronzeD);
+    label(x + 0.5, y + 0.5, z + LZ + 0.55, SHN[n] || '·', COL.bronzeL);
+  }
+  function mirrorAt(i) {      // a bronze mirror on a post, its face along a diagonal of its place
+    const r = b.rot[i], [x, y] = r.q, z = hOf(r.q) + SLAB, a = view.ang[i], cx = x + 0.5, cy = y + 0.5;
+    cylinder(cx, cy, z, z + 0.22, 0.14, '#cfc3cb', ['#cfc3cb', '#a2939f', '#7d6f7b'], COL.pierE);
+    const ux = Math.cos(a) * 0.4, uy = Math.sin(a) * 0.4, zc = z + 0.62, hz = 0.42, z1 = zc + hz;
+    const disc = (k) => { const pts = []; for (let t = 0; t < 28; t++) { const th = t / 28 * Math.PI * 2; pts.push(scr(cx + Math.cos(th) * ux * k, cy + Math.cos(th) * uy * k, zc + Math.sin(th) * hz * k)); } return pts; };
+    poly(disc(1.08)); ctx.fillStyle = COL.bronzeD; ctx.fill();
+    const pts = disc(1); poly(pts);
+    const g = ctx.createLinearGradient(pts[7][0], pts[7][1], pts[21][0], pts[21][1]);
+    g.addColorStop(0, '#f6e2b8'); g.addColorStop(0.5, COL.bronzeL); g.addColorStop(1, COL.bronze);
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = 1.2; ctx.stroke();
+    if (b.fixed.has(key(r.q))) { const c = scr(cx, cy, z1 + 0.15); ctx.fillStyle = '#7d6f7b'; ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(2, TW * 0.04), 0, Math.PI * 2); ctx.fill(); }
+  }
+  function lampAt(i) {      // the goddess's lamp: a bronze lantern on a pedestal, its light's way marked
+    const r = b.rot[i], [x, y] = r.q, z = hOf(r.q) + SLAB, cx = x + 0.5, cy = y + 0.5, a = view.ang[i];
+    box(x, y, z, z + 0.3, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', 0.18);
+    cylinder(cx, cy, z + 0.3, z + 0.62, 0.2, null, [COL.bronzeL, COL.bronze, COL.bronzeD], COL.bronzeD);
+    const f = scr(cx, cy, z + 0.8), rr = TW * 0.13;
+    const g = ctx.createRadialGradient(f[0], f[1], 0, f[0], f[1], rr * 2.6); g.addColorStop(0, 'rgba(255,246,214,0.95)'); g.addColorStop(1, 'rgba(255,230,170,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f[0], f[1], rr * 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff6dc'; ctx.beginPath(); ctx.ellipse(f[0], f[1], rr * 0.6, rr, 0, 0, Math.PI * 2); ctx.fill();
+    const t = scr(cx + Math.cos(a) * 0.42, cy + Math.sin(a) * 0.42, z + LZ);
+    ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(2, TW * 0.05); ctx.beginPath(); const m = scr(cx, cy, z + LZ); ctx.moveTo(m[0], m[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
+  }
+  function headAt(i) {      // the Gorgon's head: dark bronze on a pedestal, serpents for hair, its eyes red toward its gaze
+    const r = b.rot[i], [x, y] = r.q, z = hOf(r.q) + SLAB, cx = x + 0.5, cy = y + 0.5, a = view.ang[i], dead = st.dead.has(key(r.q));
+    box(x, y, z, z + 0.35, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', 0.16);
+    const c = scr(cx, cy, z + 0.75), rr = TW * 0.2;
+    ctx.fillStyle = dead ? '#8f8584' : '#5a4030'; ctx.strokeStyle = dead ? '#5e5656' : '#2e1f16'; ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 9; k++) {      // serpents
+      const t = Math.PI * (0.1 + 0.8 * k / 8), sx = c[0] + Math.cos(Math.PI + t) * rr, sy = c[1] - Math.sin(t) * rr * 0.9;
+      ctx.strokeStyle = dead ? '#7a7171' : (k % 2 ? '#6b7a3a' : '#7d5a30'); ctx.lineWidth = Math.max(2, TW * 0.04);
+      ctx.beginPath(); ctx.moveTo(c[0] + Math.cos(Math.PI + t) * rr * 0.6, c[1] - Math.sin(t) * rr * 0.55);
+      ctx.quadraticCurveTo(sx + Math.cos(t * 3) * rr * 0.3, sy - rr * 0.2, sx + Math.cos(Math.PI + t) * rr * 0.35, sy - rr * 0.1); ctx.stroke();
+    }
+    ctx.fillStyle = dead ? '#9b918f' : '#6e5038'; ctx.strokeStyle = dead ? '#5e5656' : '#2e1f16'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], rr * 0.72, rr * 0.82, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const ex = Math.cos(a), ey = Math.sin(a), sv = scr0(ex, ey, 0), n = Math.hypot(sv[0], sv[1]) || 1, ox = sv[0] / n * rr * 0.3, oy = sv[1] / n * rr * 0.25;
+    if (!dead) {
+      for (const s of [-1, 1]) {
+        const qx = c[0] + ox - oy * s * 0.9, qy = c[1] - rr * 0.1 + oy + ox * s * 0.35;
+        const g = ctx.createRadialGradient(qx, qy, 0, qx, qy, rr * 0.45); g.addColorStop(0, 'rgba(255,90,70,0.9)'); g.addColorStop(1, 'rgba(255,90,70,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(qx, qy, rr * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd0c0'; ctx.beginPath(); ctx.arc(qx, qy, Math.max(1.5, rr * 0.09), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  function gateAt(p) {      // two Doric columns and their lintel across the way to it, the opening white
+    const [x, y] = p, z = hOf(p) + SLAB;
+    const alongX = [[1, 0], [-1, 0]].some(v => { const q = add(p, v), k = b.kind.get(key(q)); return fOf(q) === fOf(p) && k && k !== '~'; });
+    const c = (px, py) => cylinder(px, py, z, z + 2.2, 0.17, '#f4efee', ['#f3eef0', '#ddd3d8', '#b9abb5'], '#a99aa6');
+    const P = (u, w, hh) => alongX ? scr(x + w, y + u, hh) : scr(x + u, y + w, hh);
+    const Q = (u, w) => alongX ? [x + w, y + u] : [x + u, y + w];
+    ctx.fillStyle = 'rgba(255,252,240,0.92)'; poly([P(0.12, 0.5, z), P(0.88, 0.5, z), P(0.88, 0.5, z + 2.15), P(0.12, 0.5, z + 2.15)]); ctx.fill();
+    c(...Q(-0.02, 0.5)); c(...Q(1.02, 0.5));
+    const l0 = Q(-0.25, 0.25), l1 = Q(1.25, 0.75);
+    boxR(Math.min(l0[0], l1[0]), Math.min(l0[1], l1[1]), Math.max(l0[0], l1[0]), Math.max(l0[1], l1[1]), z + 2.2, z + 2.55, COL.top, COL.side1, COL.side2, COL.topE);
+    poly([P(-0.25, 0.5, z + 2.55), P(0.5, 0.5, z + 3.05), P(1.25, 0.5, z + 2.55)]); ctx.fillStyle = '#efe7e5'; ctx.fill(); ctx.strokeStyle = COL.topE; ctx.stroke();
+  }
+  // the lines: the goddess's light warm white, the Gorgon's gaze red, at the height of the eyes
+  function drawSeg(seg) {
+    const z = b.F[seg.fl].h + LZ, pts = seg.pts.map(p => scr(p[0] + 0.5, p[1] + 0.5, z));
+    if (seg.edge) { const p = seg.pts[seg.pts.length - 1], e = seg.edge; pts.push(scr(p[0] + 0.5 + (e[0] - p[0]) * 0.5, p[1] + 0.5 + (e[1] - p[1]) * 0.5, z)); }
+    if (pts.length < 2) return;
+    const draw = (w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([px, py], n) => (n ? ctx.lineTo : ctx.moveTo).call(ctx, px, py)); ctx.stroke(); };
+    if (seg.light) { draw(TW * 0.22, 'rgba(255,240,200,0.16)'); draw(TW * 0.1, 'rgba(255,244,214,0.45)'); draw(Math.max(1.5, TW * 0.035), 'rgba(255,252,240,0.95)'); }
+    else { draw(TW * 0.16, 'rgba(230,70,60,0.14)'); draw(TW * 0.07, 'rgba(235,85,70,0.45)'); draw(Math.max(1.5, TW * 0.03), 'rgba(255,120,100,0.95)'); }
+  }
+  let LN = null;      // the lines as they stand
+  function basin(f, front) {
+    const F = b.F[f], [x0, y0] = F.at, x1 = x0 + F.rows[0].length, y1 = y0 + F.rows.length, z = F.h, t = 0.16;
+    if (!front) {
+      boxR(x0, y0, x1, y1, -0.5, z, COL.pool, COL.stone1, COL.stone2, '#7c6d7a');
+      ctx.strokeStyle = COL.course; ctx.lineWidth = 1;
+      for (let c = -0.2; c < z - 0.25; c += 0.42) {
+        let a = scr(x1, y0, c), e = scr(x1, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+        a = scr(x0, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(122,81,49,0.5)'; ctx.lineWidth = Math.max(1.5, TW * 0.04);
+      let a = scr(x1, y0, z - 0.2), e = scr(x1, y1, z - 0.2); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      a = scr(x0, y1, z - 0.2); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      boxR(x0 - t, y0 - t, x1, y0, z - 0.05, z + 0.1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+      boxR(x0 - t, y0, x0, y1, z - 0.05, z + 0.1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+      label(x0 - 0.45, y1 - 0.2, z + 0.4, String(f + 1), 'rgba(243,233,225,0.85)');
+    } else {
+      boxR(x1, y0 - t, x1 + t, y1 + t, z - 0.05, z + 0.1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+      boxR(x0 - t, y1, x1, y1 + t, z - 0.05, z + 0.1, COL.stone, COL.stone1, COL.stone2, '#8c7d8a');
+    }
+  }
+  const settled = () => !busy || view.calm;
+  function wayAt(p, u) {      // the way's line from a slab toward each place she can step to
+    const z = hOf(p) + SLAB, a = scr(p[0] + 0.5, p[1] + 0.5, z), f = fOf(p);
+    ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(2, TW * 0.035); ctx.lineCap = 'round';
+    for (const [dn, v] of Object.entries(DV)) {
+      const q = add(p, v), stair = b.stairs.has(key(p) + '|' + dn);
+      if (!stair && (fOf(q) !== f || !ground(b, q, u))) continue;
+      const c = scr(p[0] + 0.5 + v[0] * 0.5, p[1] + 0.5 + v[1] * 0.5, z); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    if (!b.plate.has(key(p)) && !b.ring.has(key(p)) && !eq(p, b.G)) { ctx.fillStyle = COL.way; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(2.5, TW * 0.05), Math.max(1.4, TH * 0.05), 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+  function floorLayer(f) {
+    basin(f, false);
+    const F = b.F[f], [ox, oy] = F.at, z = F.h, things = [], u = view.u;
+    F.rows.forEach((r, y) => [...r].forEach((c, x) => {
+      const p = [ox + x, oy + y], k = key(p), d = depth(p);
+      if ('.SMabcdef123456G'.includes(c)) {
+        things.push({ d, o: 0, f: () => box(p[0], p[1], z, z + SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.04) });
+        if (b.plate.has(k)) things.push({ d: d + 0.02, o: 1, f: () => plateAt(p, [key(st.h), ...st.M, ...st.St].includes(k)) });
+        if (b.ring.has(k)) things.push({ d: d + 0.02, o: 1, f: () => ringAt(p, LN && LN.rings.has(k)) });
+        if (c === 'S') things.push({ d: d + 0.03, o: 1, f: () => { ctx.strokeStyle = 'rgba(154,122,108,0.7)'; ctx.lineWidth = Math.max(1.5, TH * 0.06); poly([scr(p[0] + 0.18, p[1] + 0.18, z + SLAB), scr(p[0] + 0.82, p[1] + 0.18, z + SLAB), scr(p[0] + 0.82, p[1] + 0.82, z + SLAB), scr(p[0] + 0.18, p[1] + 0.82, z + SLAB)]); ctx.stroke(); } });
+        if (c !== 'G') things.push({ d: d + 0.05, o: 1.2, f: () => { if (settled()) wayAt(p, u); } });
+      }
+      if ('ABCDEF'.includes(c)) things.push({ d, o: 0, f: () => bridgeAt(p, u.has(c)) });
+      if (c === '#') things.push({ d, o: 3, f: () => columnAt(p) });
+      if ('/\\LX'.includes(c)) things.push({ d, o: 0, f: () => box(p[0], p[1], z, z + SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.04) });
+      if (c === 'v') things.push({ d, o: 0, f: () => wellAt(p) });
+      if (c === '*') things.push({ d: d + 0.1, o: 2, f: () => mouthAt(p, b.shaftList.findIndex(s => eq(s[0], p) || eq(s[1], p))) });
+      if (c === 'G') things.push({ d: d - 0.2, o: 3, f: () => gateAt(p) });
+    }));
+    b.stairList.forEach((s, si) => { if (s.lo === f) things.push({ d: depth(s.foot) + 0.01, o: 0.5, f: () => stairLayer(s, si) }); });
+    b.rot.forEach((r, i) => { if (fOf(r.q) === f) things.push({ d: depth(r.q) + 0.1, o: 2, f: () => (r.kind === 'mirror' ? mirrorAt : r.kind === 'lamp' ? lampAt : headAt)(i) }); });
+    for (const [k, fg] of view.fig) if (fg.layer === 'f' + f) things.push({ d: fg.d, o: 2.5, f: () => statue(scr(fg.x, fg.y, fg.z), LN && LN.lit.has(k) && !fg.moving, view.stoneA.get(k) || (st.St.has(k) ? 1 : 0), fg.a ?? 1) });
+    if (view.layer === 'f' + f) things.push({ d: view.her[3], o: 2.6, f: () => { const p = scr(view.her[0], view.her[1], view.her[2]); her([p[0] + view.bump[0], p[1] + view.bump[1]]); } });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    if (LN && !view.hideLines) LN.segs.filter(s => s.fl === f).forEach(drawSeg);
+    basin(f, true);
+  }
+  function stairLayer(s, si) {      // steps of ashlar up the higher floor's wall, from the foot's place
+    const v = DV[s.d], z0 = b.F[s.lo].h, z1 = b.F[s.hi].h + SLAB, n = Math.max(4, Math.round((z1 - z0) / 0.3));
+    const cx = s.foot[0] + 0.5, cy = s.foot[1] + 0.5, pr = [-v[1], v[0]];
+    for (let k = n - 1; k >= 0; k--) {
+      const u0 = 0.12 + 0.38 * k / n, u1 = 0.12 + 0.38 * (k + 1) / n + (k === n - 1 ? 0.02 : 0), zt = z0 + SLAB + (z1 - z0 - SLAB) * (k + 1) / n;
+      const P = (uu, w) => [cx + v[0] * uu + pr[0] * w, cy + v[1] * uu + pr[1] * w];
+      const pts = [P(u0, -0.36), P(u1, -0.36), P(u1, 0.36), P(u0, 0.36)], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      boxR(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), z0, zt, COL.top, COL.stone1, COL.stone2, '#8c7d8a');
+    }
+    if (view.layer === 's' + si) { const p = scr(view.her[0], view.her[1], view.her[2]); her(p); }
+  }
+  function linksLayer() {      // the shafts' pipes and the wells' falls, faint, between their floors
+    ctx.save(); ctx.globalAlpha = 0.38;
+    for (const [k, [land]] of b.chute) {
+      const m = unkey(k), pa = scr(m[0] + 0.5, m[1] + 0.5, hOf(m)), pc = scr(land[0] + 0.5, land[1] + 0.5, hOf(land) + SLAB);
+      ctx.strokeStyle = '#3a2c3e'; ctx.lineWidth = Math.max(1.5, TW * 0.04); ctx.setLineDash([TW * 0.06, TW * 0.08]);
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pc[0], pc[1]); ctx.stroke();
+      ctx.setLineDash([]); ellipseAt(land[0] + 0.5, land[1] + 0.5, hOf(land) + SLAB + 0.01, 0.16); ctx.strokeStyle = '#3a2c3e'; ctx.stroke();
+    }
+    ctx.restore(); ctx.setLineDash([]);
+  }
+  function layers() {      // back to front: the floors from the highest down, each floor's stairs up before the floor below
+    const order = b.F.map((f, i) => i).sort((p, q) => b.F[q].h - b.F[p].h), out = [];
+    order.forEach(f => {
+      out.push(() => floorLayer(f));
+    });
+    out.push(linksLayer);
+    return out;
+  }
+  let LAYERS = [];
+  function camTarget() {
+    if (view.whole) return wholeCam();
+    const p = scr0(view.her[0], view.her[1], view.her[2]);
+    return [p[0] - Wd / 2, p[1] - Hd * 0.58];
+  }
+  let wholeTW = 20;
+  function fitWhole() {
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    const take = (x, y, z) => { const u = x - y, w = (x + y) / 2 - z; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); };
+    b.F.forEach(F => { const [x0, y0] = F.at, x1 = x0 + F.rows[0].length, y1 = y0 + F.rows.length; for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { take(x, y, F.h + 3.2); take(x, y, -0.5); } });
+    wholeTW = Math.min((Wd - 24) / ((u1 - u0) / 2), 2 * (Hd - 24) / (v1 - v0)); return { u0, u1, v0, v1 };
+  }
+  function wholeCam() { const { u0, u1, v0, v1 } = fitWhole(); return [(u0 + u1) / 2 * TW / 2 - Wd / 2, (v0 + v1) / 2 * TH - Hd / 2]; }
+  function layout() {
+    Wd = Math.min(560, cv.parentElement.clientWidth || 360); Hd = Math.round(Wd * 1.3);
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); cv.style.aspectRatio = Wd + ' / ' + Hd;
+    setZoom();
+  }
+  function setZoom() { fitWhole(); TW = view.whole ? wholeTW : Math.max(30, Math.min(64, Wd / 8.6)); TH = TW / 2; ZH = TH; }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.clip();
+    LAYERS.forEach(f => f());
+    ctx.restore();
+    if (view.red > 0) { ctx.fillStyle = `rgba(200,50,40,${view.red})`; ctx.fillRect(0, 0, Wd, Hd); }
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+  let loop = false;
+  function kick() {
+    if (loop) return; loop = true;
+    const f = () => {
+      const t = camTarget(), dx = t[0] - cam[0], dy = t[1] - cam[1];
+      cam = [cam[0] + dx * (reduce ? 1 : 0.14), cam[1] + dy * (reduce ? 1 : 0.14)];
+      draw();
+      if (Math.hypot(dx, dy) > 0.4 || busy) requestAnimationFrame(f); else { cam = t; draw(); loop = false; }
+    };
+    requestAnimationFrame(f);
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); kick(); t < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+  // ---- the game ----
+  let busy = false, pending = null, playing = false, hist = [];
+  const stats = { moves: 0 };
+  const msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), wholeBt = document.getElementById('whole'), logEl = document.getElementById('log'), note = document.getElementById('note');
+  const floorName = f => 'Όροφος ' + (f + 1) + (b.F[f].title ? ' · ' + b.F[f].title : '');
+  const ORD = ['1ο', '2ο', '3ο', '4ο', '5ο'];
+  function showStats() {
+    const f = fOf(st.h);
+    document.getElementById('tier').innerHTML = `${floorName(f)} <span class="of">· ${b.F.length} όροφοι</span>`;
+    document.getElementById('stats').innerHTML = `<span>Κινήσεις <b>${stats.moves}</b> · Λύση σε <b>${TOWER.way.length}</b></span>`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  const figAt = (p, z) => ({ x: p[0] + 0.5, y: p[1] + 0.5, z: (z ?? hOf(p)) + SLAB, d: depth(p) + 0.07, layer: 'f' + fOf(p), a: 1 });
+  function settleView() {
+    view.her = [st.h[0] + 0.5, st.h[1] + 0.5, hOf(st.h) + SLAB, depth(st.h) + 0.08]; view.layer = 'f' + fOf(st.h); view.bump = [0, 0];
+    view.ang = b.rot.map((r, i) => r.kind === 'mirror' ? (st.R[i] === 1 ? Math.PI / 4 : -Math.PI / 4) : Math.atan2(DV[CW[st.R[i]]][1], DV[CW[st.R[i]]][0]));
+    view.fig = new Map([...st.M, ...st.St].map(k => [k, figAt(unkey(k))]));
+    view.sinkA = new Map(); view.stoneA = new Map(); view.calm = false; view.hideLines = false;
+    LN = lines(b, st.h, st.M, st.St, st.R, st.dead);
+    view.u = ups(b, st.h, st.M, st.St, LN.rings);
+  }
+  function reset() { st = start(b); hist = []; view.flash = 0; view.red = 0; settleView(); stats.moves = 0; msg.hidden = true; logEl.textContent = ''; showStats(); kick(); }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [lab, fn, primary] of buttons || []) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = lab; if (primary) bt.className = 'primary'; bt.onclick = fn; row.appendChild(bt); }
+    msg.hidden = false;
+  }
+  let noteT = 0;
+  function tell(text) { note.textContent = text; note.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { note.hidden = true; }, 2600); }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; view.red = 0; settleView(); logEl.textContent = ''; showStats(); kick();
+  }
+  const where = k => { const f = fOf(unkey(k)); return f === fOf(st.h) ? '' : ` (${ORD[f]} όροφος)`; };
+  function story(ev, moved) {      // what happened, said in a line; what happened on another floor first
+    const out = [];
+    for (const [kind, v] of ev) {
+      if (kind === 'stone') v.forEach(k => out.push(`<b>Πέτρα:</b> το βλέμμα μαρμάρωσε ένα άγαλμα${where(k)}` + (b.plate.has(k) ? `, πάνω στην πλάκα ${b.plate.get(k).toLowerCase()}: η γέφυρα ${b.plate.get(k)} μένει ψηλά για πάντα.` : '.')));
+      if (kind === 'headstone') out.push('<b>Η Γοργώ</b> είδε το ίδιο της το βλέμμα και έγινε πέτρα. Το βλέμμα της έσβησε σε όλο τον πύργο.');
+      if (kind === 'sunk') v.forEach(k => out.push(`<b>Βυθίστηκε:</b> ${st.St.has(k) ? 'η πέτρα' : 'το άγαλμα'} πάνω στη γέφυρα ${b.bridge.get(k)}${where(k)}.`));
+      if (kind === 'moved') v.forEach(m => { if (m.length === 3) out.push(`<b>Έπεσε</b> ένα άγαλμα στο φρέαρ, στον ${ORD[fOf(m[2])]} όροφο.`); });
+    }
+    return out;
+  }
+  function bumpOf(p, v) { const a = scr(p[0] + 0.5, p[1] + 0.5, 0), c = scr(p[0] + 0.5 + v[0], p[1] + 0.5 + v[1], 0); return [(c[0] - a[0]) * 0.1, (c[1] - a[1]) * 0.1]; }
+  async function move(dn) {
+    if (busy) { pending = dn; return; }
+    busy = true;
+    const r = step(b, st, dn), h = st.h;
+    if (r.kind === 'blocked') {
+      const bh = bumpOf(h, DV[dn]);
+      await tween(90, t => { view.bump = [bh[0] * t, bh[1] * t]; }); await tween(90, t => { view.bump = [bh[0] * (1 - t), bh[1] * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++;
+    view.calm = false;
+    // her own motion: a step, a flight of the stair, or leaning into what she turns
+    if (r.act === 'turn') {
+      const bh = bumpOf(h, DV[dn]), i = b.rotI.get(r.ev[0][1]), a0 = view.ang[i], rr = b.rot[i];
+      const a1 = rr.kind === 'mirror' ? a0 + Math.PI / 2 : a0 + Math.PI / 2;
+      view.hideLines = true;
+      await tween(110, t => { view.bump = [bh[0] * t, bh[1] * t]; });
+      await tween(380, t => { view.ang[i] = a0 + (a1 - a0) * t; });
+      await tween(110, t => { view.bump = [bh[0] * (1 - t), bh[1] * (1 - t)]; });
+    } else if (r.act === 'stair') {
+      const si = b.stairList.findIndex(s => (eq(s.foot, h) && eq(s.head, r.h)) || (eq(s.head, h) && eq(s.foot, r.h)));
+      const z0 = hOf(h) + SLAB, z1 = hOf(r.h) + SLAB; view.layer = 's' + si;
+      await tween(520, t => { view.her = [h[0] + 0.5 + (r.h[0] - h[0]) * t, h[1] + 0.5 + (r.h[1] - h[1]) * t, z0 + (z1 - z0) * t, 0]; });
+      view.layer = 'f' + fOf(r.h); view.her = [r.h[0] + 0.5, r.h[1] + 0.5, z1, depth(r.h) + 0.08];
+    } else {
+      const z = hOf(h) + SLAB;
+      await tween(220, t => { view.her = [h[0] + 0.5 + (r.h[0] - h[0]) * t, h[1] + 0.5 + (r.h[1] - h[1]) * t, z, Math.max(depth(h), depth(r.h)) + 0.08]; });
+    }
+    if (r.kind === 'win') {
+      await tween(700, t => { view.flash = 0.85 * t; });
+      say('Η πύλη', `Ο πύργος σε ${stats.moves} κινήσεις (η συντομότερη: ${TOWER.way.length}).`, [['Ξανά', () => reset(), true]]);
+      busy = false; pending = null; return;
+    }
+    // the statues: each comes its step, or falls down its well to the floor below
+    const moved = r.moved || [];
+    if (moved.length) {
+      const from = moved.map(m => [key(m[0]), view.fig.get(key(m[0]))]);
+      await tween(240, t => {
+        moved.forEach((m, j) => {
+          const fg = from[j][1]; if (!fg) return;
+          const a = m[0], c = m[1];
+          view.fig.set(from[j][0], Object.assign({}, fg, { x: a[0] + 0.5 + (c[0] - a[0]) * t, y: a[1] + 0.5 + (c[1] - a[1]) * t, d: Math.max(depth(a), depth(c)) + 0.07, moving: true }));
+        });
+      });
+      const falls = moved.filter(m => m.length === 3);
+      if (falls.length) {
+        await tween(420, t => {
+          falls.forEach(m => {
+            const k = key(m[0]), fg = view.fig.get(k), land = m[2], z0 = hOf(m[1]) + SLAB, z1 = hOf(land) + SLAB;
+            const tt = Math.min(1, t * 1.6);
+            if (t < 0.45) view.fig.set(k, Object.assign({}, fg, { z: z0 - (t / 0.45) * 0.9, a: 1 - t / 0.45 }));
+            else view.fig.set(k, Object.assign({}, fg, { x: land[0] + 0.5, y: land[1] + 0.5, z: z1 + (1 - tt) * 1.2, d: depth(land) + 0.07, layer: 'f' + fOf(land), a: Math.min(1, (t - 0.45) / 0.3) }));
+          });
+        });
+      }
+    }
+    if (r.kind === 'caught' || r.kind === 'fell') {
+      if (r.kind === 'fell') await tween(380, t => { view.her[2] = hOf(r.h) + SLAB - t * 0.6; });
+      await tween(420, t => { view.red = 0.32 * t; });
+      const why = r.kind === 'fell' ? 'Η γέφυρα βυθίστηκε κάτω από τα πόδια σου.' : r.why === 'gaze' ? 'Σε είδε η Γοργώ.' : 'Σε έφτασε ένα άγαλμα.';
+      hist.pop(); stats.moves--;
+      say('Πάλι', why, [['Πίσω μία κίνηση', () => { msg.hidden = true; view.red = 0; settleView(); showStats(); kick(); }, true], ['Από την αρχή', () => reset()]]);
+      busy = false; pending = null; return;
+    }
+    // what followed: stones, bridges going down, the lines as they now fall
+    const ns = r.st, newStones = [...ns.St].filter(k => !st.St.has(k)), sunk = [...st.M, ...st.St].filter(k => !ns.M.has(k) && !ns.St.has(k) && !moved.some(m => key(m[0]) === k));
+    const ev = r.ev || [], lines0 = story(ev, moved);
+    st = Object.assign({}, st, { h: ns.h, f: ns.f, R: ns.R, dead: ns.dead });
+    view.her = [ns.h[0] + 0.5, ns.h[1] + 0.5, hOf(ns.h) + SLAB, depth(ns.h) + 0.08]; view.layer = 'f' + fOf(ns.h);
+    view.hideLines = false; LN = lines(b, ns.h, ns.M, new Set([...ns.St, ...newStones]), ns.R, ns.dead);
+    if (newStones.length) await tween(420, t => { newStones.forEach(k => view.stoneA.set(k, t)); });
+    const oldU = view.u, nowU = ups(b, ns.h, ns.M, ns.St, lines(b, ns.h, ns.M, ns.St, ns.R, ns.dead).rings);
+    const sinking = [...b.bridge.keys()].filter(k => oldU.has(b.bridge.get(k)) !== nowU.has(b.bridge.get(k)));
+    if (sinking.length || sunk.length) {
+      await tween(360, t => {
+        sinking.forEach(k => view.sinkA.set(k, nowU.has(b.bridge.get(k)) ? t : 1 - t));
+        sunk.forEach(k => { const fg = view.fig.get(k); if (fg) view.fig.set(k, Object.assign({}, fg, { z: hOf(unkey(k)) + SLAB - t * 0.8, a: 1 - t })); });
+      });
+    }
+    st = ns; settleView(); showStats();
+    if (lines0.length) { logEl.innerHTML = lines0.join(' '); tell(lines0[lines0.length - 1].replace(/<[^>]+>/g, '')); }
+    kick(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of TOWER.way) { await move(d); while (busy) await sleep(30); await sleep(150); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats(); kick();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DV)) {
+      const a = scr0(0, 0, 0), c = scr0(v[0], v[1], 0), ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  wholeBt.onclick = () => { view.whole = !view.whole; wholeBt.setAttribute('aria-pressed', String(view.whole)); setZoom(); cam = camTarget(); kick(); };
+  addEventListener('resize', () => { layout(); cam = camTarget(); kick(); });
+
+  b = parse(TOWER); LAYERS = layers(); layout();
+  st = start(b); settleView(); cam = camTarget(); reset();
+  window.__view = { set whole(v) { view.whole = v; wholeBt.setAttribute('aria-pressed', String(v)); setZoom(); cam = camTarget(); kick(); }, play: async s => { for (const d of s) { await move(d); while (busy) await sleep(20); } } };
+})();
+</script>
