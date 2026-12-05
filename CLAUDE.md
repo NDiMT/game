@@ -1455,6 +1455,19 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   (deduction; agent): name each statue (who, when) in a book from pose, gaze, shadow and base age, locked in threes;
   3 boards; a layer, not a core. Put to the owner: Faces as the core, the thread as the Glass Labyrinth's chapter, the
   mirror for the goddess's mirror, the oracle as the book of the thousand statues between levels.
+- **The four as whole towers (5/12)** (the owner: "Ρε θελω μεγαλες ολόκληρες κατασκευες με οροφους που συνδυάζονται
+  μεταξυ τους"): each family as one tower of 4-5 floors, a puzzle a floor, floors linked (plates holding bridges on
+  other floors, lines through shafts, faces or mirrors carried on the stairs, going back down), each one plan with
+  every link needed (cut it: no way), checked against its solver on 6,000+ strings; one page, painted:
+  https://claude.ai/artifact/6cZG25tajV4J6NvhiwtPJz (`design/smart/page/tbuild.py`, `cards_t.json`; each in
+  `design/smart/<family>/tower/`, brief `TOWER_BRIEF.md` in the scratchpad's way). **Recommended: the thread's** (46,
+  one way: one thread through every floor, three plates holding bridges on other floors, the Minotaur penned on a bridge
+  by the thread and drowned as she winds it back). Faces (mine, `tools/go/faces_tower.py`, `smart/faces/tower/`): 44;
+  a Gorgon on floor 3 looks down a shaft onto floor 2's plate row; she takes Ione's face on floor 3, goes back down to
+  wake the Faithful and draws it into the gaze onto the plate, whose stone holds the summit's bridge; the gaze falls
+  from the start, else the solver found a 90-swipe plan (disarm the Faithful asleep on the plate). Mirror 39 (the tower
+  inside its own mirror, its sea-door opening where that mirror stands, boxes α β set on ledges, wells back down).
+  Oracle 49 walk + 12 names (five ages, looks across floors, stairs opening as floors lock, the empty plinth on top).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

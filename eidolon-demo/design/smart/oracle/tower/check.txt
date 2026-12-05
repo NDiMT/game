@@ -1,0 +1,4 @@
+cases 6001 (47 reach the top): 0 mismatches
+page width at 390 px: 390 (no horizontal scroll: true)
+solution played: locked floors 0,1,2,3,4, won true, looks seen K,G
+no page errors

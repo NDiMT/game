@@ -1,0 +1,5 @@
+cases 8440 (of them ending in a win: 171) mismatches 0
+simulate(solution) -> win 38
+played with Λύση -> Πέρασε στο φως | Κινήσεις 39 · Λύση σε 39 κινήσεις
+page width at 390: 390
+no page errors

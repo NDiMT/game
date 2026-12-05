@@ -1,0 +1,16 @@
+the way: 46 swipes, 1 shortest way(s): LUUUUUUUUURDDDRRUUUULUUDDRDDDDLLUUULDDDDDDDDDR
+states 724, alive 483, dead 241, losing moves 12, states with a cut thread 0
+random player, 200 swipes a try: 0 / 400 wins
+immediate reversals in the way (step then straight back): [23]
+each link cut:
+  plate c on floor 1 holds nothing                               NO WAY
+  plate b on floor 3 holds nothing                               NO WAY
+  plate a on floor 3 holds nothing                               NO WAY
+  stair 1 removed ([2, 5] U [2, 4])                              NO WAY
+  stair 2 removed ([2, 0] U [2, -1])                             NO WAY
+  stair 3 removed ([3, 0] U [3, -1])                             NO WAY
+  stair 4 removed ([5, 0] U [5, -1])                             NO WAY
+  stair 5 removed ([4, -4] U [4, -5])                            NO WAY
+  the thread no wall for the Minotaur                            NO WAY
+with equal distance along y first instead: (True, 1)
+never hidden: yes

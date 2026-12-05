@@ -1,0 +1,35 @@
+The tower: 5 floors, 12 statues (the empty plinth one of them).
+  namings that fit everything seen: 1
+  floor 1 «Τα Κύθηρα», moments [1, 2, 3]: K=T1@2 (2 by its look), U=I@1 (2 by its look)
+  floor 2 «Το πέπλο», moments [4, 5, 6, 7]: T=T1@4 (1 by its look), W=A@7 (1 by its look)
+  floor 3 «Τα χίλια πρόσωπα», moments [8, 9]: O=O@8 (4 by its look), P=P@8 (2 by its look), A=A@9 (1 by its look)
+  floor 4 «Το λάθος», moments [10, 11]: G=T2@10 (1 by its look), F=F@11 (1 by its look)
+  floor 5 «Η αρπαγή», moments [12]: S=S@12 (2 by its look), E=E@12 (2 by its look), Q=F@12 (1 by its look)
+  floor 1 with only the floors up to it seen: 2 namings of it
+  floor 2 with only the floors up to it seen: 1 namings of it
+  floor 3 with only the floors up to it seen: 4 namings of it
+  floor 4 with only the floors up to it seen: 1 namings of it
+  floor 5 with only the floors up to it seen: 1 namings of it
+  the links between floors (each hidden in turn):
+    the look of K (floor 1) to W (floor 2) hidden: 4 namings fit
+    the look of G (floor 4) to E (floor 5) hidden: 4 namings fit
+    the stair of floor 2 opens only when floor 1 is locked
+    the stair of floor 3 opens only when floor 2 is locked
+    the stair of floor 4 opens only when floor 3 is locked
+  the order of reasoning, each step forced by what she has seen and knows (checked):
+    1. floor 2, W = Η θεά, «Η μέρα χωρίς κύμα»: Χέρια ψηλά στην αυγή, νερό στα πόδια: η θεά, τη μέρα χωρίς κύμα.
+    2. floor 2, T = Ο Θήρων, νέος, «Το πέπλο»: Όρθιος, κρατά το πέπλο, κοιτάζει κάτω: ο νέος Θήρων, το πέπλο.
+    3. floor 1, K = Ο Θήρων, νέος, «Ο όρος»: Ο γονατιστός κοιτάζει ψηλά, τη θεά του 2ου ορόφου: γονάτισε μπροστά της. Ο όρος.
+    4. floor 1, U = Η Ιόνη, «Ο γλύπτης»: Το βλέμμα του βγήκε από τον όροφο: η θεά δεν είναι εδώ, κι ο Θήρων είναι ο γονατιστός. Μένει η Ιόνη, όρθια: ο γλύπτης.
+    5. floor 3, A = Η θεά, «Ο καθρέφτης»: Σπασμένα χέρια, πεσμένα στα πόδια της, στο δειλινό: η θεά, ο καθρέφτης.
+    6. floor 4, G = Ο Θήρων, γέρος, «Το λάθος»: Όρθιος στην ομίχλη, κοιτάζει ψηλά το άδειο βάθρο: ο γέρος Θήρων, το λάθος. Κοίταζε το μισό άγαλμα: το βάθρο είσαι εσύ.
+    7. floor 4, F = Ο Φύλακας, «Ο Φύλακας»: Καθρέφτης, θραύσματα στα πόδια, κοιτάζει κάτω: ο Φύλακας.
+    8. floor 3, P = Μια Πενθούσα, «Τα χίλια πρόσωπα»: Ο Θήρων κοιτάζει πάνω, όχι κάτω: το μισό άγαλμα δεν είναι εδώ. Νύχτα, σκόνη: η Πενθούσα.
+    9. floor 3, O = Ο Παρατηρητής, «Τα χίλια πρόσωπα»: Όρθιο, άδεια χέρια, στη σκιά: ούτε η Πενθούσα ούτε το μισό άγαλμα. Ο Παρατηρητής.
+   10. floor 5, Q = Ο Φύλακας, «Η αρπαγή»: Κοιτάζει το 10, κι εκείνο κοιτάζει εσένα, το άδειο βάθρο: το 10 είναι η ψυχή της Ιόνης. Όποιος κοίταζε την ψυχή: ο Φύλακας, η αρπαγή.
+   11. floor 5, S = Η ψυχή της Ιόνης, «Η αρπαγή»: Κοιτάζει εσένα: η ψυχή της Ιόνης, που γύρισε το λείο πρόσωπό της προς εσένα.
+   12. floor 5, E = Εσύ, «Η αρπαγή»: Ανέβα στο βάθρο: ομίχλη, νερό στα πόδια σου. Εσύ, η αρπαγή.
+  shortest routes of floor visits to the top: 1, 1→2→1→2→3→4→3→4→5
+  the walk of the solution: 49 swipes and 12 writings (ULLLUUULWWRDDWDRRWLLUULLLUUUWLULULULLWRUWDRDWRWLULUULLULWUWRW)
+  a random player: books filled at random 0 of 400 won (0); walking, writing right or wrong at random: 0 of 400 won.
+cases: 6001 wins among them: 47

@@ -1,0 +1,852 @@
+<title>Ο πύργος του καθρέφτη</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* The mirror in the mirror as one whole tower: four terraces stepping back and up out of the sea, the tower itself a
+   world inside its own bronze mirror (Ν), the small worlds α and β inside theirs. The eye follows her; a button shows the
+   whole tower. The game's plum and cream round it. */
+:root {
+  --bg: #2a2030; --panel: #362a3d; --line: #4b3d52; --fg: #f3e9e1; --muted: #b9a9b9; --accent: #d48a68;
+  --bronze: #d9a865; --gold: #f4e2b0;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.tier { font-family: var(--display); font-size: 21px; font-weight: 600; margin: 0; }
+.tier .of { color: var(--muted); font-size: 16px; font-weight: 500; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.note { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(42,32,48,0.9); border: 1px solid var(--line);
+  border-radius: 10px; padding: 7px 12px; font-size: 13.5px; color: var(--fg); pointer-events: none; transition: opacity 0.3s; width: max-content; max-width: 92%; text-align: center; }
+.note[hidden] { display: block; opacity: 0; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.92); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 13px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nest { display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 13.5px; color: var(--muted); align-items: center; }
+.nest .w { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px 4px 5px; background: var(--panel); }
+.nest .w.here { border-color: var(--gold); }
+.nest .gem { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font: 600 12px var(--ui); color: #2a1a1a; box-shadow: inset 0 0 0 2px #8a5a2c; }
+.nest b { color: var(--fg); font-weight: 600; }
+.nest .self { color: var(--gold); }
+.log { color: var(--muted); font-size: 13.5px; min-height: 2.8em; margin: 0; }
+.log b { color: var(--fg); font-weight: 600; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .n { color: var(--bronze); font-weight: 600; }
+.rules .l { color: var(--gold); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ο πύργος του καθρέφτη</h1>
+    <p class="sub">Ο καθρέφτης στον καθρέφτη, ως μία κατασκευή: ο πύργος είναι κι αυτός ένας κόσμος μέσα στον καθρέφτη του, τον Ν. Η πόρτα του, στη θάλασσα, βγάζει όπου στέκεται αυτός ο καθρέφτης.</p>
+  </header>
+  <p class="tier" id="tier"></p>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="640" aria-label="Ο πύργος: σύρε διαγώνια για να κινηθείς"></canvas>
+    <div class="note" id="note" hidden></div>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="whole" type="button" aria-pressed="false">Όλος ο πύργος</button>
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="nest" id="nest" aria-live="polite"></div>
+  <p class="log" id="log"></p>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα.</p>
+    <p><span class="n">Οι καθρέφτες:</span> κάθε κόσμος είναι μέσα σε έναν μπρούτζινο καθρέφτη: ο πύργος μέσα στον Ν, τα μικρά νησιά μέσα στο α και στο β. Σύρε μέσα σε έναν καθρέφτη από το σκαλί μπροστά του: μπαίνεις στον κόσμο του, στο κατώφλι του, με ό,τι κρατάς.</p>
+    <p><span class="n">Το κατώφλι:</span> βγες από αυτό και βγαίνεις στο σκαλί μπροστά στον καθρέφτη του κόσμου, όπου κι αν στέκεται τώρα. Το κατώφλι του πύργου είναι η πόρτα της θάλασσας, στην αποβάθρα. Αν τον καθρέφτη τον κρατάς εσύ, δεν βγάζει πουθενά.</p>
+    <p><span class="n">Στα χέρια:</span> σύρε σε έναν καθρέφτη από πίσω ή από το πλάι και τον παίρνεις (έναν τη φορά). Με καθρέφτη στα χέρια, σύρε σε άδεια βάση από όποια μεριά θες: τον στήνεις εκεί.</p>
+    <p><span class="n">Τα στηθαία:</span> μια βάση στο χείλος ενός δώματος τη φτάνεις και από το δώμα από κάτω, από πίσω της. Όταν έχει τοίχο και στα δύο πλάγια, από πάνω μόνο περνάς μέσα του· τον καθρέφτη του τον παίρνεις μόνο από κάτω.</p>
+    <p><span class="n">Τα πηγάδια:</span> ένα πηγάδι σε ρίχνει στην αποβάθρα, δίπλα στην πόρτα της θάλασσας. Ανέβασμα δεν έχει.</p>
+    <p><span class="k">Σκοπός:</span> ο λευκός κύκλος, στο ιερό της κορυφής.</p>
+    <p><span class="l">Το κόλπο:</span> η πόρτα της θάλασσας ανοίγει όπου στέκεται ο καθρέφτης του πύργου, ή ο κόσμος που τον κρατά. Ό,τι αφήνεις σε ένα στηθαίο ορίζει πού θα βγεις την επόμενη φορά.</p>
+  </div>
+  <p class="hint">Ένα σχέδιο, μία λύση. Μόνο τα πηγάδια δεν γυρίζουν πίσω: αν πέσεις νωρίς, ή με λάθος καθρέφτη στα χέρια, μπορεί να μη βγαίνει πια (τότε σβήνει ο κύκλος — Πίσω). Πάνω από κάθε καθρέφτη φαίνεται ο κόσμος του, και πάνω από την πόρτα της θάλασσας ο κόσμος όπου βγάζει· η μπρούτζινη διακεκομμένη γραμμή δείχνει σε ποιο δώμα θα βρεθείς αν βγεις.</p>
+</div>
+
+<script>
+(() => {
+  // the tower, as the solver proves it (tower_trial.py): floors from the quay up ('.' slab, '~' no floor, 'S' her start,
+  // 'T' the sea-door, 'G' the ring, '#' a wall, 'o' a well down to the quay, '^' '>' 'v' '<' a stand facing that way),
+  // the small worlds, the wells, and where each mirror stands at the start ([world, x, y]; 0 the tower, 1 α, 2 β)
+  const TOWER = {"name": "Ο πύργος του καθρέφτη", "floors": [{"name": "Η αποβάθρα", "in": "στην αποβάθρα", "at": [1, 8], "h": 0.0, "rows": ["T..", "~S~"]}, {"name": "Το πρώτο δώμα", "in": "στο πρώτο δώμα", "at": [1, 6], "h": 1.2, "rows": ["o..", "~.^"]}, {"name": "Το δεύτερο δώμα", "in": "στο δεύτερο δώμα", "at": [1, 3], "h": 2.4, "rows": ["~..o", "~.<~", "#^#~"]}, {"name": "Η κορυφή", "in": "στην κορυφή", "at": [0, 1], "h": 3.6, "rows": ["G.<.o", "~~#^#"]}], "out": "L", "chutes": [[[1, 6], [2, 8]], [[4, 3], [2, 8]], [[4, 1], [2, 8]]], "worlds": [{"name": "α", "rows": ["Tv", ".."], "out": "L"}, {"name": "β", "rows": ["T<", ".."], "out": "L"}], "mirrors": [[1, 1, 0], [0, 3, 7], [0, 3, 4]], "way": "ULLLULLDRUULLLLURLRRLURDURLLDRULULLRLLL"};
+  const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+  const FACE = { '^': 'U', '>': 'R', 'v': 'D', '<': 'L' };
+  const WALK = '.SGTo';
+  const WCOL = ['#e3b85c', '#e08a84', '#7fa6d6'];
+  const LETTER = ['Ν', 'α', 'β'];
+  const key = (x, y) => x + ',' + y;
+
+  // ---- the rules, as the solver has them ----
+  function parse(T) {
+    const b = { T, F: T.floors, cell: new Map(), floorOf: new Map(), stands: [], standAt: new Map(), W: [null], Th: [], out: [], chute: new Map(), start: null, goal: null, T0: null };
+    T.floors.forEach((F, fi) => {
+      const [ox, oy] = F.at;
+      F.rows.forEach((r, y) => [...r].forEach((c, x) => {
+        if (c === '~') return;
+        const q = [ox + x, oy + y], k = key(q[0], q[1]);
+        b.cell.set(k, c); b.floorOf.set(k, fi);
+        if (c === 'S') b.start = [0, q[0], q[1]];
+        if (c === 'G') b.goal = q;
+        if (c === 'T') b.T0 = q;
+      }));
+    });
+    [...b.cell.entries()].map(([k, c]) => [k.split(',').map(Number), c]).filter(([, c]) => FACE[c])
+      .sort((a, c) => a[0][1] - c[0][1] || a[0][0] - c[0][0])
+      .forEach(([q, c]) => { b.standAt.set('0,' + q[0] + ',' + q[1], b.stands.length); b.stands.push([0, q[0], q[1], FACE[c]]); });
+    b.Th.push(b.T0); b.out.push(T.out);
+    T.worlds.forEach((W, i) => {
+      const wi = i + 1, info = { rows: W.rows, w: W.rows[0].length, h: W.rows.length };
+      b.W.push(info);
+      let Tw = null;
+      W.rows.forEach((r, y) => [...r].forEach((c, x) => {
+        if (c === 'T') Tw = [x, y];
+        if (FACE[c]) { b.standAt.set(wi + ',' + x + ',' + y, b.stands.length); b.stands.push([wi, x, y, FACE[c]]); }
+      }));
+      b.Th.push(Tw); b.out.push(W.out);
+    });
+    T.chutes.forEach(([m, l]) => b.chute.set(key(m[0], m[1]), l));
+    b.locs0 = T.mirrors.map(m => m === null ? -1 : b.standAt.get(m.join(',')));
+    b.held0 = T.mirrors.findIndex(m => m === null);
+    return b;
+  }
+  const chOf = (b, w, x, y) => { if (w === 0) return b.cell.get(key(x, y)) || '~'; const I = b.W[w]; return x >= 0 && x < I.w && y >= 0 && y < I.h ? I.rows[y][x] : '~'; };
+  const walkable = (b, w, x, y) => WALK.includes(chOf(b, w, x, y));
+  const frontOf = (b, s) => { const [w, x, y, f] = b.stands[s], v = DIRS[f]; return [w, x + v[0], y + v[1]]; };
+  const startOf = b => ({ w: 0, x: b.start[1], y: b.start[2], held: b.held0, locs: b.locs0.slice() });
+  const sameFloor = (b, x, y, qx, qy) => b.floorOf.get(key(qx, qy)) === b.floorOf.get(key(x, y));
+  // one swipe: { kind: none|walk|chute|win|enter|exit|take|set, st, s (the stand), m (the mirror), why (for none) }
+  function step(b, st, d) {
+    const v = DIRS[d], { w, x, y, held, locs } = st, Tw = b.Th[w];
+    if (x === Tw[0] && y === Tw[1] && d === b.out[w]) {
+      const loc = locs[w];
+      if (loc < 0) return { kind: 'none', st, why: 'shut' };
+      const f = frontOf(b, loc);
+      return { kind: 'exit', st: { w: f[0], x: f[1], y: f[2], held, locs }, s: loc, m: w, from: w };
+    }
+    const qx = x + v[0], qy = y + v[1], s = b.standAt.get(w + ',' + qx + ',' + qy);
+    if (s !== undefined) {
+      const m = locs.indexOf(s), f = frontOf(b, s), atFront = f[0] === w && f[1] === x && f[2] === y;
+      if (m >= 0 && atFront) { const T = b.Th[m]; return { kind: 'enter', st: { w: m, x: T[0], y: T[1], held, locs }, s, m, from: w }; }
+      if (m >= 0 && held < 0) { const l = locs.slice(); l[m] = -1; return { kind: 'take', st: { w, x, y, held: m, locs: l }, s, m }; }
+      if (m < 0 && held >= 0) { const l = locs.slice(); l[held] = s; return { kind: 'set', st: { w, x, y, held: -1, locs: l }, s, m: held }; }
+      return { kind: 'none', st, why: m >= 0 ? 'full' : 'empty' };
+    }
+    if (w === 0 && b.chute.has(key(qx, qy)) && sameFloor(b, x, y, qx, qy)) {
+      const l = b.chute.get(key(qx, qy));
+      return { kind: 'chute', st: { w: 0, x: l[0], y: l[1], held, locs }, mouth: [qx, qy] };
+    }
+    if (walkable(b, w, qx, qy) && (w !== 0 || sameFloor(b, x, y, qx, qy))) {
+      const ns = { w, x: qx, y: qy, held, locs };
+      return { kind: w === 0 && qx === b.goal[0] && qy === b.goal[1] ? 'win' : 'walk', st: ns };
+    }
+    return { kind: 'none', st, why: 'sea' };
+  }
+  const sig = st => `${st.w}:${st.x},${st.y} h${st.held} m${st.locs.join(',')}`;
+  function canWin(b, st0) {      // the solver's dead states: can the ring still be reached from here?
+    const seen = new Set([sig(st0)]), q = [st0];
+    for (let i = 0; i < q.length; i++) {
+      for (const d of 'URDL') {
+        const r = step(b, q[i], d);
+        if (r.kind === 'win') return true;
+        if (r.kind === 'none') continue;
+        const k = sig(r.st); if (!seen.has(k)) { seen.add(k); q.push(r.st); }
+      }
+    }
+    return false;
+  }
+  window.__game = {
+    boards: [TOWER.name],
+    simulate(a, c) {      // the state after the moves, as the solver writes it, or 'win n' at the move that wins
+      const moves = typeof a === 'string' ? a : c, b0 = parse(TOWER); let s = startOf(b0);
+      for (let n = 0; n < moves.length; n++) { const r = step(b0, s, moves[n]); if (r.kind === 'win') return 'win ' + n; s = r.st; }
+      return sig(s);
+    },
+    way: () => TOWER.way
+  };
+
+  // ---- words ----
+  const flIn = f => b.F[f].in;
+  const placeOfStand = s => { const [w, x, y] = b.stands[s]; return w === 0 ? flIn(b.floorOf.get(key(x, y))) : 'μέσα στο ' + LETTER[w]; };
+  function doorLeads(locs) {      // the sea-door: into which world, and in the end to which place on the tower
+    const loc = locs[0]; if (loc < 0) return null;
+    const into = b.stands[loc][0]; let m = 0; const seen = new Set();
+    while (true) {
+      const l = locs[m]; if (l < 0) return { into, tower: null, held: m };
+      const sw = b.stands[l][0];
+      if (sw === 0) return { into, tower: frontOf(b, l), top: m };
+      if (seen.has(sw)) return { into, tower: null, loop: true };
+      seen.add(sw); m = sw;
+    }
+  }
+
+  // ---- drawing ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', seaE: 'rgba(150,158,196,0.5)', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c', side2: '#6f5f71',
+    rock1: '#8f8584', rock2: '#6b6262', rockE: '#5b5252', way: '#c79a84', ring: '#fdfbf6', ringIn: '#9a7a6c', pierE: '#a99aa6',
+    bronze: '#b58248', bronzeL: '#e0b574', bronzeD: '#7a5131', stone: '#e4d9d6', stone1: '#b3a5ae', stone2: '#958794', pool: '#a9b3d6',
+    course: 'rgba(100,86,104,0.32)' };
+  const SLAB = 0.22, PED = 0.42, DISCZ = 1.72, DR = 0.42;
+  let b, st, dpr = 1, Wd = 400, Hd = 520, TWF = 48, TWW = 20, cam = [0, 0];
+  const view = { w: 0, her: [0, 0, 0], herA: 1, bump: [0, 0], flash: 0, trans: null, fly: null, hide: new Set(), heldHide: false, lost: false, whole: false, pulse: 0, fall: null, hideHer: false };
+  const S = (P, x, y, z) => [P.ox + (x - y) * P.tw / 2, P.oy + (x + y) * P.tw / 4 - z * P.tw / 2];
+  const hOf = (w, x, y) => w === 0 ? (b.F[b.floorOf.get(key(x, y))] || { h: 0 }).h : 0;
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function boxR(P, x0, y0, x1, y1, z0, z1, top, s1, s2, edge, lw = 1) {
+    poly([S(P, x1, y0, z1), S(P, x1, y1, z1), S(P, x1, y1, z0), S(P, x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+    poly([S(P, x0, y1, z1), S(P, x1, y1, z1), S(P, x1, y1, z0), S(P, x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    poly([S(P, x0, y0, z1), S(P, x1, y0, z1), S(P, x1, y1, z1), S(P, x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke();
+  }
+  // the tower's extent, in units of a cell's width on the screen
+  function towerBounds() {
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    b.F.forEach(F => {
+      const [x0, y0] = F.at, x1 = x0 + F.rows[0].length, y1 = y0 + F.rows.length;
+      for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) for (const z of [-0.7, F.h + DISCZ + DR + 0.2]) {
+        const u = (x - y) / 2, v = (x + y) / 4 - z / 2; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+      }
+    });
+    return { u0, u1, v0, v1 };
+  }
+  const towerP = (c, tw) => ({ tw: tw ?? (view.whole ? TWW : TWF), ox: -c[0], oy: -c[1] });
+  function camAt(x, y, z, tw) { tw = tw ?? (view.whole ? TWW : TWF); return [(x - y) * tw / 2 - Wd / 2, (x + y) * tw / 4 - z * tw / 2 - Hd * 0.56]; }
+  function wholeCam() { const B = towerBounds(); return [(B.u0 + B.u1) / 2 * TWW - Wd / 2, (B.v0 + B.v1) / 2 * TWW - Hd / 2]; }
+  function camTarget() { return view.whole ? wholeCam() : camAt(view.her[0], view.her[1], view.her[2] + 0.5); }
+  function worldP(w) {
+    const I = b.W[w], tw = Math.min(118, (Wd - 70) / ((I.w + I.h) / 2 + 1.2));
+    return { tw, ox: Wd / 2 - (I.w - I.h) / 2 * tw / 2, oy: Hd * 0.6 - (I.w + I.h) * tw / 8 };
+  }
+  function miniP(m, cx, cy, R) {      // world m fitted inside a disc of radius R
+    if (m === 0) {
+      const B = towerBounds(), tw = Math.min(1.7 * R / (B.u1 - B.u0), 1.7 * R / (B.v1 - B.v0));
+      return { tw, ox: cx - (B.u0 + B.u1) / 2 * tw, oy: cy - (B.v0 + B.v1) / 2 * tw };
+    }
+    const I = b.W[m], span = (I.w + I.h) / 2, tw = Math.min(1.6 * R / span, 1.4 * R / (span / 2 + 0.55));
+    return { tw, ox: cx - (I.w - I.h) / 2 * tw / 2, oy: cy - (I.w + I.h) * tw / 8 + 0.12 * tw };
+  }
+  function bronzeRim(cx, cy, R, w, gemCol, letter) {
+    const g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    g.addColorStop(0, COL.bronzeL); g.addColorStop(0.5, COL.bronze); g.addColorStop(1, COL.bronzeD);
+    ctx.strokeStyle = g; ctx.lineWidth = Math.max(1.5, R * 0.16 * w); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    if (letter && R > 9) {
+      const gy = cy + R, gr = Math.max(5.5, R * 0.27);
+      ctx.fillStyle = gemCol; ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1.2, gr * 0.22);
+      ctx.beginPath(); ctx.arc(cx, gy, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a1a1a'; ctx.font = `600 ${Math.round(gr * 1.25)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(letter, cx, gy + gr * 0.05);
+    }
+  }
+  function plainDisc(cx, cy, R, m) {      // small (the whole tower's view): the mirror read by its colour and letter
+    ctx.fillStyle = WCOL[m]; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1.5, R * 0.2); ctx.stroke();
+    if (R > 5) { ctx.fillStyle = '#2a1a1a'; ctx.font = `700 ${Math.round(R * 1.15)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(LETTER[m], cx, cy + R * 0.06); }
+  }
+  function mini(m, cx, cy, R, depth, mark, dark) {      // a world drawn small in a disc; mark: where you would arrive
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    const g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.4, R * 0.1, cx, cy, R);
+    g.addColorStop(0, '#dfe3f2'); g.addColorStop(1, '#a3aacc');
+    ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    if (depth <= 3 && R > 6) {
+      const P = miniP(m, cx, cy, R);
+      if (m === 0) drawTower(P, depth); else drawFlat(m, P, depth);
+      if (mark) {
+        const p = S(P, mark[0] + 0.5, mark[1] + 0.5, hOf(m, mark[0], mark[1]) + SLAB), t = (performance.now() % 1600) / 1600, rr = Math.max(2.2, P.tw * (0.2 + 0.06 * Math.sin(t * Math.PI * 2)));
+        ctx.strokeStyle = 'rgba(255,250,232,0.95)'; ctx.lineWidth = Math.max(1.2, P.tw * 0.07);
+        ctx.beginPath(); ctx.ellipse(p[0], p[1], rr * 1.4, rr * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(187,98,67,0.9)'; ctx.lineWidth = Math.max(0.8, P.tw * 0.03);
+        ctx.beginPath(); ctx.ellipse(p[0], p[1], rr * 1.4, rr * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    const sh = ctx.createLinearGradient(cx - R, cy - R, cx + R * 0.4, cy + R * 0.6);
+    sh.addColorStop(0, 'rgba(255,255,255,0.28)'); sh.addColorStop(0.45, 'rgba(255,255,255,0)'); ctx.fillStyle = sh; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    if (dark) { ctx.fillStyle = `rgba(30,22,34,${dark})`; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
+    ctx.restore();
+  }
+  function herFig(cx, cy, r, a = 1) {      // her: white marble, in terracotta bands
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#fcfaf8'); g.addColorStop(1, '#f1ebe8');
+    ctx.fillStyle = g; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = Math.max(1, r * 0.25);
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(1, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r - r * 0.25); ctx.lineTo(cx + r, cy - o * r + r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function herAndHeld(P, hp, depth, a) {
+    const r = P.tw * 0.13;
+    herFig(hp[0], hp[1], r, a);
+    if (st.held >= 0 && !(depth === 0 && view.heldHide)) {      // the mirror in her hands, at her side
+      const R = P.tw * (depth === 0 ? 0.21 : 0.3), c = [hp[0] + r * 1.15 + R * 0.75, hp[1] - r * 1.5];
+      if (depth === 0 && R >= 9) { mini(st.held, c[0], c[1], R, 2, null); bronzeRim(c[0], c[1], R, 1, WCOL[st.held], LETTER[st.held]); }
+      else plainDisc(c[0], c[1], Math.max(R, depth === 0 ? 6 : R), st.held);
+    }
+  }
+  // the parts of a world
+  function pedestal(P, w, x, y, z, s, full) {      // a marble stand; empty, a bronze cradle waits on it
+    boxR(P, x + 0.24, y + 0.24, x + 0.76, y + 0.76, z + SLAB, z + SLAB + PED, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', full ? 1 : 0.5);
+    const m = st.locs.indexOf(s);
+    if (m < 0 || view.hide.has(m)) {
+      const c = S(P, x + 0.5, y + 0.5, z + SLAB + PED + 0.02), r = P.tw * 0.16;
+      ctx.strokeStyle = COL.bronze; ctx.lineWidth = Math.max(1.2, P.tw * 0.045); ctx.beginPath(); ctx.ellipse(c[0], c[1], r * 1.3, r * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(c[0] - r * 0.9, c[1]); ctx.quadraticCurveTo(c[0], c[1] - r * 1.6, c[0] + r * 0.9, c[1]); ctx.stroke();
+    } else {
+      const a = S(P, x + 0.5, y + 0.5, z + SLAB + PED), c = S(P, x + 0.5, y + 0.5, z + DISCZ - 0.55);
+      ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1.5, P.tw * 0.06); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+  }
+  const discAt = (P, s) => { const [w, x, y] = b.stands[s]; return { c: S(P, x + 0.5, y + 0.5, hOf(w, x, y) + DISCZ), R: P.tw * DR }; };
+  function standDisc(P, s, m, depth) {      // the mirror on its stand shows its world; the mark: its threshold, where you arrive
+    const { c, R } = discAt(P, s);
+    if (depth >= 3 || R < 15) { plainDisc(c[0], c[1], Math.max(R, depth === 0 ? 7 : R), m); return; }
+    if (depth === 0) {
+      const g = ctx.createRadialGradient(c[0], c[1], R * 0.8, c[0], c[1], R * 1.6);
+      g.addColorStop(0, 'rgba(255,246,214,0.35)'); g.addColorStop(1, 'rgba(255,246,214,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c[0], c[1], R * 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    mini(m, c[0], c[1], R, depth + 1, depth === 0 ? b.Th[m] : null);
+    bronzeRim(c[0], c[1], R, 1, WCOL[m], depth <= 1 ? LETTER[m] : null);
+  }
+  function frontMark(P, s, full) {      // the front step: a bronze crescent at the edge toward the mirror
+    const [w, x, y, f] = b.stands[s], v = DIRS[f], fx = x + v[0], fy = y + v[1], z = hOf(w, fx, fy) + SLAB + 0.005;
+    const ex = fx + 0.5 - v[0] * 0.5, ey = fy + 0.5 - v[1] * 0.5, pr = [-v[1], v[0]], pts = [];
+    for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12, r = 0.3; pts.push(S(P, ex + pr[0] * Math.cos(a) * r + v[0] * Math.sin(a) * r * 0.9, ey + pr[1] * Math.cos(a) * r + v[1] * Math.sin(a) * r * 0.9, z)); }
+    ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, px, py)); ctx.closePath();
+    ctx.fillStyle = 'rgba(217,168,101,0.6)'; ctx.fill(); ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = full ? 1.4 : 0.6; ctx.stroke();
+  }
+  function wayAt(P, w, x, y, z) {
+    const a = S(P, x + 0.5, y + 0.5, z + SLAB);
+    ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(1.5, P.tw * 0.035); ctx.lineCap = 'round';
+    for (const v of Object.values(DIRS)) {
+      const qx = x + v[0], qy = y + v[1];
+      if (!walkable(b, w, qx, qy) || chOf(b, w, qx, qy) === 'o' || (w === 0 && !sameFloor(b, x, y, qx, qy))) continue;
+      const c = S(P, x + 0.5 + v[0] * 0.5, y + 0.5 + v[1] * 0.5, z + SLAB); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    if (chOf(b, w, x, y) !== 'G') { ctx.fillStyle = COL.way; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(2, P.tw * 0.05), Math.max(1.2, P.tw * 0.025), 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+  function ringAt(P, x, y, z) {
+    const c = S(P, x + 0.5, y + 0.5, z + SLAB);
+    ctx.save(); ctx.globalAlpha = view.lost ? 0.35 : 1;
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], P.tw * 0.3, P.tw * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,248,230,0.55)'; ctx.lineWidth = P.tw * 0.06; ctx.beginPath(); ctx.ellipse(c[0], c[1], P.tw * 0.22, P.tw * 0.11, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.ring; ctx.lineWidth = P.tw * 0.03; ctx.beginPath(); ctx.ellipse(c[0], c[1], P.tw * 0.22, P.tw * 0.11, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function gateAt(P, x, y, z) {      // two Doric columns and their lintel on the ring's far edge, the opening white
+    const hh = 1.5, zz = z + SLAB, cyl = (px, py) => {
+      const a = S(P, px, py, zz), c = S(P, px, py, zz + hh), r = P.tw * 0.07;
+      ctx.fillStyle = '#ece5e6'; ctx.strokeStyle = COL.pierE; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a[0] - r, a[1]); ctx.lineTo(c[0] - r, c[1]); ctx.lineTo(c[0] + r, c[1]); ctx.lineTo(a[0] + r, a[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    };
+    const P0 = [x + 0.06, y + 0.12], P1 = [x + 0.06, y + 0.88];
+    poly([S(P, P0[0], P0[1], zz), S(P, P1[0], P1[1], zz), S(P, P1[0], P1[1], zz + hh), S(P, P0[0], P0[1], zz + hh)]);
+    ctx.fillStyle = view.lost ? 'rgba(220,214,228,0.55)' : 'rgba(255,252,240,0.92)'; ctx.fill();
+    cyl(...P0); cyl(...P1);
+    boxR(P, x - 0.04, y, x + 0.16, y + 1, zz + hh, zz + hh + 0.22, COL.top, COL.side1, COL.side2, COL.topE);
+  }
+  function wallAt(P, x, y, z, full) {      // a wall: a marble pier on its slab
+    boxR(P, x + 0.18, y + 0.18, x + 0.82, y + 0.82, z + SLAB, z + SLAB + 0.5, '#efe7e5', '#c7bac2', '#ab9ca7', COL.pierE, full ? 1 : 0.5);
+  }
+  function wellAt(P, x, y, z, full) {      // a well down to the quay: a dark round mouth with a bronze rim
+    const c = S(P, x + 0.5, y + 0.5, z + SLAB + 0.005), rx = P.tw * 0.27, ry = P.tw * 0.135;
+    ctx.fillStyle = COL.bronzeD; ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1f1824'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + ry * 0.08, rx * 0.8, ry * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    if (full) { ctx.fillStyle = COL.bronzeL; ctx.font = `600 ${Math.max(9, P.tw * 0.24)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('↓', c[0], c[1] + ry * 0.1); }
+  }
+  function doorFloor(P, w, z, full) {      // a threshold: a bronze sill at its outer edge
+    const [tx, ty] = b.Th[w], v = DIRS[b.out[w]], pr = [-v[1], v[0]], ex = tx + 0.5 + v[0] * 0.46, ey = ty + 0.5 + v[1] * 0.46;
+    const A = S(P, ex + pr[0] * 0.42, ey + pr[1] * 0.42, z + SLAB + 0.01), B = S(P, ex - pr[0] * 0.42, ey - pr[1] * 0.42, z + SLAB + 0.01);
+    ctx.strokeStyle = COL.bronze; ctx.lineWidth = Math.max(2, P.tw * (full ? 0.07 : 0.09)); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+  }
+  function doorAt(P, w) {
+    const [tx, ty] = b.Th[w], o = b.out[w], m = { R: [tx + 1, ty + 0.5], L: [tx, ty + 0.5], U: [tx + 0.5, ty], D: [tx + 0.5, ty + 1] }[o], z = hOf(w, tx, ty);
+    return { c: S(P, m[0], m[1], z + SLAB + 0.62 * (w === 0 ? 1.4 : 1)), R: P.tw * (w === 0 ? 0.46 : 0.36), foot: S(P, m[0], m[1], z + SLAB) };
+  }
+  function doorFrame(P, w, depth) {      // a threshold's round frame: through it, where stepping out leads (dark: shut)
+    const loc = st.locs[w], dd = doorAt(P, w), [cx, cy] = dd.c, R = dd.R;
+    ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1.2, P.tw * 0.04); ctx.beginPath(); ctx.moveTo(dd.foot[0], dd.foot[1]); ctx.lineTo(cx, cy + R); ctx.stroke();
+    if (depth >= 1 || R < 15) {      // small: a little arch, lit (and in the whole view the letter of where it leads) or dark
+      const r = depth >= 1 ? R * 0.6 : Math.max(R, 8), aw = r * 0.8, top = cy - r * 0.4, bot = cy + r;
+      ctx.beginPath(); ctx.moveTo(cx - aw, bot); ctx.lineTo(cx - aw, top); ctx.arc(cx, top, aw, Math.PI, 0); ctx.lineTo(cx + aw, bot); ctx.closePath();
+      ctx.fillStyle = loc < 0 ? '#3a2c3e' : (depth >= 1 ? 'rgba(255,246,220,0.85)' : WCOL[b.stands[loc][0]]); ctx.fill();
+      ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1, r * 0.18); ctx.stroke();
+      if (depth === 0 && loc >= 0) { ctx.fillStyle = '#2a1a1a'; ctx.font = `700 ${Math.round(r * 0.95)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(LETTER[b.stands[loc][0]], cx, cy + r * 0.25); }
+      return;
+    }
+    // a doorway, not a mirror: an arch of bronze; through it, the world where stepping out leads and the step you come out on
+    const aw = R * 0.82, top = cy - R * 0.55, bot = cy + R;
+    const arch = () => { ctx.beginPath(); ctx.moveTo(cx - aw, bot); ctx.lineTo(cx - aw, top); ctx.arc(cx, top, aw, Math.PI, 0); ctx.lineTo(cx + aw, bot); ctx.closePath(); };
+    ctx.save(); arch(); ctx.clip();
+    if (loc < 0 || (view.heldHide && st.held === w)) {
+      ctx.fillStyle = '#2f2433'; ctx.fillRect(cx - aw, top - aw, 2 * aw, bot - top + aw);
+      ctx.strokeStyle = 'rgba(243,233,225,0.55)'; ctx.lineWidth = 2; const k = R * 0.34;
+      ctx.beginPath(); ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k); ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k); ctx.stroke();
+    } else {
+      const sw = b.stands[loc][0], f = frontOf(b, loc);
+      ctx.fillStyle = '#cdd2e8'; ctx.fillRect(cx - aw, top - aw, 2 * aw, bot - top + aw);
+      mini(sw, cx, cy, R * 1.15, 2, [f[1], f[2]]);
+    }
+    ctx.restore();
+    arch(); ctx.strokeStyle = COL.bronze; ctx.lineWidth = Math.max(2, R * 0.16); ctx.stroke();
+    ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = 1; ctx.stroke();
+    if (loc >= 0) {      // the gem at its top: the world it leads into
+      const sw = b.stands[loc][0], gy = top - aw, gr = Math.max(5.5, R * 0.24);
+      ctx.fillStyle = WCOL[sw]; ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1.2, gr * 0.22);
+      ctx.beginPath(); ctx.arc(cx, gy, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a1a1a'; ctx.font = `600 ${Math.round(gr * 1.25)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(LETTER[sw], cx, gy + gr * 0.05);
+    }
+  }
+  function basin(P, x0, y0, x1, y1, z, front, full, label) {      // a terrace: an ashlar block out of the sea, its kerb
+    const t = 0.14;
+    if (!front) {
+      boxR(P, x0, y0, x1, y1, -0.7, z, COL.pool, COL.stone1, COL.stone2, '#7c6d7a', full ? 1 : 0.5);
+      if (full) {
+        ctx.strokeStyle = COL.course; ctx.lineWidth = 1;
+        for (let c = -0.4; c < z - 0.2; c += 0.42) {
+          let a = S(P, x1, y0, c), e = S(P, x1, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+          a = S(P, x0, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(122,81,49,0.5)'; ctx.lineWidth = Math.max(1.5, P.tw * 0.035);
+        let a = S(P, x1, y0, z - 0.18), e = S(P, x1, y1, z - 0.18); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+        a = S(P, x0, y1, z - 0.18); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      }
+      boxR(P, x0 - t, y0 - t, x1, y0, z - 0.05, z + 0.08, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', full ? 1 : 0.5);
+      boxR(P, x0 - t, y0, x0, y1, z - 0.05, z + 0.08, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', full ? 1 : 0.5);
+      if (label && P.tw > 14) {
+        const c = S(P, x0 - 0.45, y1 - 0.3, z + 0.35); ctx.font = `600 ${Math.max(10, P.tw * 0.26)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(42,32,48,0.7)'; ctx.strokeText(label, c[0], c[1]); ctx.fillStyle = 'rgba(243,233,225,0.92)'; ctx.fillText(label, c[0], c[1]);
+      }
+    } else {
+      boxR(P, x1, y0 - t, x1 + t, y1 + t, z - 0.05, z + 0.08, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', full ? 1 : 0.5);
+      boxR(P, x0 - t, y1, x1, y1 + t, z - 0.05, z + 0.08, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', full ? 1 : 0.5);
+    }
+  }
+  function herOnTower() { return st.w === 0 && !view.trans && !view.hideHer; }
+  function herFloor() { return b.floorOf.get(key(Math.floor(view.her[0]), Math.floor(view.her[1]))); }
+  function drawTower(P, depth) {      // the tower: its terraces from the highest (furthest back) down to the quay
+    const full = depth === 0, order = b.F.map((F, i) => i).sort((p, q) => b.F[q].h - b.F[p].h);
+    const fronts = new Map();
+    b.stands.forEach(([sw], s) => { if (sw === 0) { const f = frontOf(b, s); fronts.set(key(f[1], f[2]), s); } });
+    let herDrawn = null;
+    for (const f of order) {
+      const F = b.F[f], [ox, oy] = F.at, Wf = F.rows[0].length, Hf = F.rows.length, z = F.h, items = [], tops = [];
+      basin(P, ox, oy, ox + Wf, oy + Hf, z, false, full, String(f + 1));
+      F.rows.forEach((r, yy) => [...r].forEach((c, xx) => {
+        if (c === '~') return;
+        const x = ox + xx, y = oy + yy, d = x + y;
+        items.push({ d, o: 0, f: () => boxR(P, x + 0.04, y + 0.04, x + 0.96, y + 0.96, z, z + SLAB, COL.top, COL.side1, COL.side2, COL.topE, full ? 1 : 0.5) });
+        if (c === '#') items.push({ d: d + 0.3, o: 3, f: () => wallAt(P, x, y, z, full) });
+        if (c === 'o') items.push({ d: d + 0.02, o: 1, f: () => wellAt(P, x, y, z, full) });
+        if (FACE[c]) {
+          const s = b.standAt.get('0,' + x + ',' + y);
+          items.push({ d: d + 0.02, o: 1, f: () => pedestal(P, 0, x, y, z, s, full) });
+          const m = st.locs.indexOf(s);
+          if (m >= 0 && !view.hide.has(m)) tops.push({ d: d + 0.3, f: () => standDisc(P, s, m, depth) });
+        }
+        if (full && '.SGT'.includes(c)) items.push({ d: d + 0.05, o: 0.5, f: () => wayAt(P, 0, x, y, z) });
+        if (fronts.has(key(x, y))) items.push({ d: d + 0.06, o: 0.6, f: () => frontMark(P, fronts.get(key(x, y)), full) });
+        if (c === 'G') { items.push({ d: d + 0.07, o: 0.7, f: () => ringAt(P, x, y, z) }); items.push({ d: d - 0.3, o: 2, f: () => gateAt(P, x, y, z) }); }
+        if (c === 'T') items.push({ d: d + 0.08, o: 0.8, f: () => doorFloor(P, 0, z, full) });
+      }));
+      items.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+      if (b.floorOf.get(key(b.T0[0], b.T0[1])) === f) doorFrame(P, 0, depth);
+      if (full ? (herOnTower() && herFloor() === f) : (st.w === 0 && !view.trans && b.floorOf.get(key(st.x, st.y)) === f)) {
+        const hx = full ? view.her[0] : st.x + 0.5, hy = full ? view.her[1] : st.y + 0.5, hz = full ? view.her[2] : hOf(0, st.x, st.y);
+        const hp = S(P, hx, hy, hz + SLAB); if (full) { hp[0] += view.bump[0]; hp[1] += view.bump[1]; }
+        herDrawn = hp;
+        tops.push({ d: Math.floor(hx) + Math.floor(hy) + 0.5, f: () => herAndHeld(P, hp, depth, full ? view.herA : 1) });
+      }
+      tops.sort((a, c) => a.d - c.d).forEach(t => t.f());
+      basin(P, ox, oy, ox + Wf, oy + Hf, z, true, full);
+    }
+    if (full) {
+      doorLine(P);
+      if (view.fall) fallDraw(P);
+      if (herDrawn) herFig(herDrawn[0], herDrawn[1], P.tw * 0.13, 0.32 * view.herA);      // never hidden: her silhouette over all
+    }
+  }
+  function doorLine(P) {      // where the sea-door leads on the tower, through the worlds that hold its mirror: a bronze thread
+    const L = doorLeads(st.locs); if (!L || !L.tower) return;
+    const dd = doorAt(P, 0), [, fx, fy] = L.tower, e = S(P, fx + 0.5, fy + 0.5, hOf(0, fx, fy) + SLAB + 0.02);
+    const k = 0.45 + 0.55 * view.pulse;
+    ctx.save(); ctx.setLineDash([P.tw * 0.12, P.tw * 0.1]); ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(122,81,49,${0.35 * k + 0.15})`; ctx.lineWidth = Math.max(1.5, P.tw * 0.05 * (1 + view.pulse));
+    const mx = (dd.c[0] + e[0]) / 2 - P.tw * 0.9, my = Math.min(dd.c[1], e[1]) - P.tw * 0.8;
+    ctx.beginPath(); ctx.moveTo(dd.c[0], dd.c[1]); ctx.quadraticCurveTo(mx, my, e[0], e[1]); ctx.stroke();
+    ctx.setLineDash([]);
+    const g = ctx.createRadialGradient(e[0], e[1], 0, e[0], e[1], P.tw * 0.45);
+    g.addColorStop(0, `rgba(255,236,180,${0.55 * k + 0.2})`); g.addColorStop(1, 'rgba(255,236,180,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(e[0], e[1], P.tw * 0.45, P.tw * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(122,81,49,${0.6 * k + 0.3})`; ctx.lineWidth = Math.max(1.2, P.tw * 0.035);
+    ctx.beginPath(); ctx.ellipse(e[0], e[1], P.tw * 0.28, P.tw * 0.14, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function fallDraw(P) {      // a well: she drops down its shaft to the quay
+    const f = view.fall, a = S(P, f.a[0], f.a[1], f.a[2]), c = S(P, f.c[0], f.c[1], f.c[2]);
+    ctx.save(); ctx.setLineDash([P.tw * 0.08, P.tw * 0.08]); ctx.strokeStyle = `rgba(42,30,46,${0.5 * f.glow})`; ctx.lineWidth = Math.max(2, P.tw * 0.06);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); ctx.restore();
+    if (f.t > 0) { const p = [a[0] + (c[0] - a[0]) * f.t, a[1] + (c[1] - a[1]) * f.t]; herFig(p[0], p[1], P.tw * 0.13, Math.sin(Math.PI * Math.min(1, f.t)) * 0.9 + 0.1); }
+  }
+  // a small world, flat on the sea
+  function drawFlat(w, P, depth) {
+    const I = b.W[w], full = depth === 0, items = [], tops = [];
+    if (full) for (let y = 0; y < I.h; y++) for (let x = 0; x < I.w; x++) {
+      if (I.rows[y][x] !== '~') continue;
+      poly([S(P, x, y, 0), S(P, x + 1, y, 0), S(P, x + 1, y + 1, 0), S(P, x, y + 1, 0)]);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill(); ctx.strokeStyle = COL.seaE; ctx.lineWidth = 1; ctx.stroke();
+    }
+    const fronts = new Map();
+    b.stands.forEach(([sw], s) => { if (sw === w) { const f = frontOf(b, s); fronts.set(key(f[1], f[2]), s); } });
+    for (let y = 0; y < I.h; y++) for (let x = 0; x < I.w; x++) {
+      const c = I.rows[y][x], d = x + y;
+      if (c === '~') continue;
+      items.push({ d, o: 0, f: () => {
+        boxR(P, x + 0.03, y + 0.03, x + 0.97, y + 0.97, -0.55, 0, COL.rock1, COL.rock1, COL.rock2, COL.rockE, full ? 1 : 0.5);
+        boxR(P, x + 0.04, y + 0.04, x + 0.96, y + 0.96, 0, SLAB, COL.top, COL.side1, COL.side2, COL.topE, full ? 1 : 0.5);
+      } });
+      if (FACE[c]) {
+        const s = b.standAt.get(w + ',' + x + ',' + y);
+        items.push({ d: d + 0.02, o: 1, f: () => pedestal(P, w, x, y, 0, s, full) });
+        const m = st.locs.indexOf(s);
+        if (m >= 0 && !view.hide.has(m)) tops.push({ d: d + 0.3, f: () => standDisc(P, s, m, depth) });
+      }
+      if (full && '.SGT'.includes(c)) items.push({ d: d + 0.05, o: 0.5, f: () => wayAt(P, w, x, y, 0) });
+      if (fronts.has(key(x, y))) items.push({ d: d + 0.06, o: 0.6, f: () => frontMark(P, fronts.get(key(x, y)), full) });
+      if (c === 'T') items.push({ d: d + 0.08, o: 0.8, f: () => doorFloor(P, w, 0, full) });
+    }
+    items.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    doorFrame(P, w, depth);
+    const her = st.w === w && !view.trans && !(full && view.hideHer);
+    let hp = null;
+    if (her) {
+      const hx = full ? view.her[0] : st.x + 0.5, hy = full ? view.her[1] : st.y + 0.5;
+      hp = S(P, hx, hy, SLAB); if (full) { hp[0] += view.bump[0]; hp[1] += view.bump[1]; }
+      tops.push({ d: Math.floor(hx) + Math.floor(hy) + 0.5, f: () => herAndHeld(P, hp, depth, full ? view.herA : 1) });
+    }
+    tops.sort((a, c) => a.d - c.d).forEach(t => t.f());
+    if (hp && full) herFig(hp[0], hp[1], P.tw * 0.13, 0.32 * view.herA);
+  }
+  function background() {
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+  }
+  function frameOverlay(w) {      // inside a mirror: its bronze rim at the edges
+    const g = ctx.createRadialGradient(Wd / 2, Hd / 2, Math.min(Wd, Hd) * 0.42, Wd / 2, Hd / 2, Math.hypot(Wd, Hd) * 0.6);
+    g.addColorStop(0, 'rgba(122,81,49,0)'); g.addColorStop(1, `rgba(122,81,49,${w === 0 ? 0.22 : 0.4})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+    ctx.strokeStyle = 'rgba(181,130,72,0.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(1.5, 1.5, Wd - 3, Hd - 3, 13) : ctx.rect(1.5, 1.5, Wd - 3, Hd - 3); ctx.stroke();
+    if (w !== 0) {      // which world, and where its mirror stands
+      const loc = st.locs[w], where = loc < 0 ? 'στα χέρια σου' : b.stands[loc][0] === w ? 'μέσα στον εαυτό του' : placeOfStand(loc);
+      ctx.textBaseline = 'middle'; ctx.fillStyle = WCOL[w]; ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(24, 24, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a1a1a'; ctx.font = '700 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(LETTER[w], 24, 24.5);
+      ctx.textAlign = 'left'; ctx.font = '600 15px Inter, system-ui, sans-serif'; ctx.fillStyle = '#3b2c40'; ctx.fillText('Κόσμος ' + LETTER[w], 42, 24);
+      ctx.font = '500 12.5px Inter, system-ui, sans-serif'; ctx.fillStyle = '#5a4a60'; ctx.fillText('ο καθρέφτης του: ' + where, 42, 41);
+    }
+  }
+  const viewP = w => w === 0 ? towerP(cam) : worldP(w);
+  function drawView(w, P) { if (w === 0) drawTower(P, 0); else drawFlat(w, P, 0); }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.clip();
+    background();
+    const T = view.trans;
+    if (!T) { drawView(view.w, viewP(view.w)); frameOverlay(view.w); }
+    else {      // through a mirror: the world in its disc grows to fill the frame, or shrinks back into it
+      drawView(T.outer, T.Pout); frameOverlay(T.outer);
+      const t = T.t, d0 = T.disc, Pm = miniP(T.inner, d0.c[0], d0.c[1], d0.R), Pf = T.Pin, e = t * t * (3 - 2 * t);
+      const P = { tw: Pm.tw + (Pf.tw - Pm.tw) * e, ox: Pm.ox + (Pf.ox - Pm.ox) * e, oy: Pm.oy + (Pf.oy - Pm.oy) * e };
+      const cx = d0.c[0] + (Wd / 2 - d0.c[0]) * e, cy = d0.c[1] + (Hd / 2 - d0.c[1]) * e, R = d0.R + (Math.hypot(Wd, Hd) * 0.62 - d0.R) * e;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+      background(); drawView(T.inner, P);
+      if (T.herIn) { const hp = S(P, T.herIn[0], T.herIn[1], T.herIn[2] + SLAB); herFig(hp[0], hp[1], P.tw * 0.13); }
+      ctx.restore();
+      bronzeRim(cx, cy, R, 1.6 * (1 - e) + 0.4);
+    }
+    if (view.fly) {      // a mirror flying between its stand and her hands
+      const f = view.fly, t = f.t, c = [f.a.c[0] + (f.c.c[0] - f.a.c[0]) * t, f.a.c[1] + (f.c.c[1] - f.a.c[1]) * t - Math.sin(t * Math.PI) * TWF * 0.35], R = f.a.R + (f.c.R - f.a.R) * t;
+      if (R >= 12) { mini(f.m, c[0], c[1], R, 2, null); bronzeRim(c[0], c[1], R, 1, WCOL[f.m], LETTER[f.m]); } else plainDisc(c[0], c[1], Math.max(R, 7), f.m);
+    }
+    ctx.restore();
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+  function layout() {
+    Wd = Math.min(560, cv.parentElement.clientWidth || 360); Hd = Math.round(Wd * 1.28);
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); cv.style.aspectRatio = Wd + ' / ' + Hd;
+    const B = towerBounds(); TWW = Math.min((Wd - 28) / (B.u1 - B.u0), (Hd - 28) / (B.v1 - B.v0));
+    TWF = Math.max(34, Math.min(70, Wd / 6.4));
+  }
+  // the eye follows her, a little behind
+  let loop = false;
+  function kick() {
+    if (loop) return; loop = true;
+    const f = () => {
+      const t = camTarget(), dx = t[0] - cam[0], dy = t[1] - cam[1];
+      if (!view.trans) cam = [cam[0] + dx * (reduce ? 1 : 0.16), cam[1] + dy * (reduce ? 1 : 0.16)];
+      draw();
+      if (Math.hypot(dx, dy) > 0.4 || busy) requestAnimationFrame(f); else { cam = t; draw(); loop = false; }
+    };
+    requestAnimationFrame(f);
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t), t); draw(); t < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  let idle = false;
+  function idleLoop() { if (idle) return; idle = true; const f = () => { if (!busy && !loop) draw(); setTimeout(() => requestAnimationFrame(f), 100); }; requestAnimationFrame(f); }
+
+  // ---- the game ----
+  let busy = false, pending = null, playing = false, hist = [];
+  const stats = { moves: 0 };
+  const msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), wholeBt = document.getElementById('whole');
+  const logEl = document.getElementById('log'), note = document.getElementById('note'), nestEl = document.getElementById('nest');
+  function showStats() {
+    const tier = document.getElementById('tier');
+    if (st.w === 0) { const f = b.floorOf.get(key(st.x, st.y)); tier.innerHTML = `${b.F[f].name} <span class="of">· όροφος ${f + 1} από ${b.F.length}</span>`; }
+    else tier.innerHTML = `Μέσα στον κόσμο ${LETTER[st.w]} <span class="of">· μέσα σε καθρέφτη</span>`;
+    document.getElementById('stats').innerHTML = `Κινήσεις <b>${stats.moves}</b> · Λύση σε <b>${TOWER.way.length}</b> κινήσεις`;
+    undoBt.disabled = !hist.length || playing;
+    let h = '';
+    for (let k = 0; k < 3; k++) {
+      const loc = st.locs[k], here = st.w === k;
+      const where = loc < 0 ? '<b>στα χέρια σου</b>' : b.stands[loc][0] === k ? '<span class="self">μέσα στον εαυτό του</span>' : b.stands[loc][0] === 0 ? '<b>' + placeOfStand(loc) + '</b>' : 'μέσα στο <b>' + LETTER[b.stands[loc][0]] + '</b>';
+      h += `<span class="w${here ? ' here' : ''}"><span class="gem" style="background:${WCOL[k]}">${LETTER[k]}</span>${k === 0 ? 'Ο πύργος' : 'Το ' + LETTER[k]}: ${where}${here ? ' · εσύ εδώ' : ''}</span>`;
+    }
+    const L = doorLeads(st.locs);
+    h += `<span class="w">Η πόρτα της θάλασσας: ${!L ? '<b>κλειστή</b> (κρατάς τον πύργο)' : L.tower ? 'βγάζει <b>' + flIn(b.floorOf.get(key(L.tower[1], L.tower[2]))) + '</b>' + (L.into ? ', μέσα από το ' + LETTER[L.into] + (L.top !== L.into ? ' και το ' + LETTER[L.top] : '') : '') : 'βγάζει μέσα στο <b>' + LETTER[L.into] + '</b>'}</span>`;
+    nestEl.innerHTML = h;
+  }
+  function settle() {
+    view.w = st.w; view.her = [st.x + 0.5, st.y + 0.5, hOf(st.w, st.x, st.y)]; view.herA = 1; view.bump = [0, 0];
+    view.trans = null; view.fly = null; view.hide = new Set(); view.heldHide = false; view.fall = null; view.hideHer = false; view.lost = !canWin(b, st);
+  }
+  function reset() { clearTimeout(noteT); note.hidden = true; st = startOf(b); hist = []; view.flash = 0; settle(); cam = camTarget(); stats.moves = 0; msg.hidden = true; logEl.innerHTML = ''; showStats(); kick(); }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [lab, fn, primary] of buttons || []) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = lab; if (primary) bt.className = 'primary'; bt.onclick = fn; row.appendChild(bt); }
+    msg.hidden = false;
+  }
+  let noteT = 0;
+  function tell(text) { note.textContent = text; note.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { note.hidden = true; }, 2800); }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; settle(); cam = camTarget(); logEl.innerHTML = ''; showStats(); kick();
+  }
+  const oneWay = s => { const [w, x, y, f] = b.stands[s]; if (w !== 0) return false; const v = DIRS[f], pr = [-v[1], v[0]]; return [pr, [-pr[0], -pr[1]]].every(p => !walkable(b, 0, x + p[0], y + p[1]) || !sameFloor(b, x, y, x + p[0], y + p[1])); };
+  const isLedge = s => { const [w, x, y, f] = b.stands[s], v = DIRS[f]; return w === 0 && walkable(b, 0, x - v[0], y - v[1]) && !sameFloor(b, x, y, x - v[0], y - v[1]); };
+  function doorWords(locs) {
+    const L = doorLeads(locs);
+    if (!L) return 'Η πόρτα της θάλασσας κλείνει: κρατάς τον καθρέφτη του πύργου.';
+    if (!L.tower) return `Η πόρτα της θάλασσας τώρα βγάζει μέσα στο ${LETTER[L.into]}${L.held >= 0 ? ', που το κρατάς' : ''}.`;
+    return `Η πόρτα της θάλασσας τώρα βγάζει <b>${flIn(b.floorOf.get(key(L.tower[1], L.tower[2])))}</b>${L.into ? ' (μέσα από το ' + LETTER[L.into] + ')' : ''}.`;
+  }
+  function storyOf(r, before) {      // what just happened, said in a line; what it changed elsewhere in the tower
+    const m = r.m;
+    if (r.kind === 'enter') return m === 0 ? 'Μπήκες στον καθρέφτη του πύργου: βγήκες στην πόρτα της θάλασσας, στην αποβάθρα.' : `Μπήκες στον καθρέφτη ${LETTER[m]}: είσαι στο κατώφλι του κόσμου <b>${LETTER[m]}</b>.`;
+    if (r.kind === 'exit') {
+      const sw = b.stands[r.s][0];
+      if (r.from === 0) return sw === 0 ? `Βγήκες από την πόρτα της θάλασσας. Ο καθρέφτης του πύργου στέκεται <b>μέσα στον ίδιο τον πύργο</b>, ${placeOfStand(r.s)}: βγήκες εκεί.`
+        : `Βγήκες από την πόρτα της θάλασσας. Ο καθρέφτης του πύργου είναι μέσα στο <b>${LETTER[sw]}</b>, άρα είσαι στο ${LETTER[sw]}, μπροστά του.` + (st.held === sw ? ' <b>Είσαι μέσα στον κόσμο που κρατάς.</b>' : '');
+      return `Βγήκες από το ${LETTER[r.from]}. Ο καθρέφτης του στέκεται ${sw === 0 ? '<b>' + placeOfStand(r.s) + '</b>' : 'μέσα στο ' + LETTER[sw]}: βγήκες εκεί.`;
+    }
+    if (r.kind === 'take') {
+      let t = `Πήρες ${m === 0 ? 'τον καθρέφτη του πύργου' : 'τον καθρέφτη ' + LETTER[m]}.`;
+      if (JSON.stringify(doorLeads(before.locs)) !== JSON.stringify(doorLeads(r.st.locs))) t += ' ' + doorWords(r.st.locs);
+      return t;
+    }
+    if (r.kind === 'set') {
+      let t = `Έστησες ${m === 0 ? 'τον καθρέφτη του πύργου' : 'τον καθρέφτη ' + LETTER[m]} ${b.stands[r.s][0] === 0 ? placeOfStand(r.s) : 'μέσα στο ' + LETTER[b.stands[r.s][0]]}${isLedge(r.s) ? ', στο στηθαίο' : ''}.`;
+      if (m === 0 && b.stands[r.s][0] === 0) t += ' <b>Ο πύργος είναι μέσα στον εαυτό του.</b>';
+      if (isLedge(r.s) && oneWay(r.s)) t += ' Από πάνω, μόνο περνάς μέσα του.';
+      if (JSON.stringify(doorLeads(before.locs)) !== JSON.stringify(doorLeads(r.st.locs))) t += ' ' + doorWords(r.st.locs);
+      return t;
+    }
+    if (r.kind === 'chute') return 'Το πηγάδι σε έριξε στην αποβάθρα, δίπλα στην πόρτα της θάλασσας.';
+    return '';
+  }
+  function bumpOf(v) { const P = viewP(view.w), a = S(P, 0, 0, 0), c = S(P, v[0], v[1], 0); return [(c[0] - a[0]) * 0.12, (c[1] - a[1]) * 0.12]; }
+  async function lean(v, k = 1) {
+    const bh = bumpOf(v);
+    await tween(110, t => { view.bump = [bh[0] * t * k, bh[1] * t * k]; });
+    await tween(110, t => { view.bump = [bh[0] * (1 - t) * k, bh[1] * (1 - t) * k]; });
+  }
+  const heldDisc = () => { const P = viewP(view.w), hp = S(P, view.her[0], view.her[1], view.her[2] + SLAB), r = P.tw * 0.13, R = P.tw * 0.21; return { c: [hp[0] + r * 1.15 + R * 0.75, hp[1] - r * 1.5], R }; };
+  async function peek(text) {      // something changed on another floor: pull back to the whole tower for a moment
+    if (view.whole || reduce) { view.pulse = 1; await tween(500, t => { view.pulse = 1 - t; }); return; }
+    view.whole = true; kick();
+    await tween(650, t => { view.pulse = t; });
+    await sleep(playing ? 350 : 700);
+    view.whole = false; kick();
+    await tween(500, t => { view.pulse = 1 - t; });
+  }
+  async function move(dn) {
+    if (busy) { pending = dn; return; }
+    busy = true;
+    const r = step(b, st, dn), v = DIRS[dn];
+    if (r.kind === 'none') {
+      if (r.why === 'shut') tell('Ο καθρέφτης αυτού του κόσμου είναι στα χέρια σου: το κατώφλι δεν βγάζει πουθενά.');
+      else if (r.why === 'full') tell('Τα χέρια σου είναι γεμάτα· από μπροστά μπαίνεις, από πίσω ή από το πλάι παίρνεις.');
+      await lean(v); busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++;
+    clearTimeout(noteT); note.hidden = true;
+    const before = st;
+    if (r.kind === 'walk' || r.kind === 'win') {
+      const a = view.her.slice(), c = [r.st.x + 0.5, r.st.y + 0.5, hOf(r.st.w, r.st.x, r.st.y)];
+      kick();
+      await tween(200, t => { view.her = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, c[2]]; });
+      st = r.st; view.her = c;
+      if (r.kind === 'win') {
+        await tween(650, t => { view.flash = 0.85 * t; });
+        showStats();
+        say('Πέρασε στο φως', `Ο πύργος σε ${stats.moves} κινήσεις (η συντομότερη: ${TOWER.way.length}).</p><p style="color:var(--fg);font-size:14px;text-align:left">Ο καθρέφτης του πύργου στέκεται στην κορυφή, μέσα στον ίδιο τον πύργο· βγαίνοντας από την πόρτα της θάλασσας, βρέθηκες στο ιερό της κορυφής.`, [['Ξανά', () => reset(), true]]);
+        busy = false; pending = null; return;
+      }
+      logEl.innerHTML = '';
+    } else if (r.kind === 'take' || r.kind === 'set') {
+      await lean(v, 0.8);
+      const P = viewP(view.w), sd = discAt(P, r.s), hd = heldDisc();
+      if (r.kind === 'take') { view.hide.add(r.m); st = Object.assign({}, st, { held: -1 }); view.fly = { m: r.m, a: sd, c: hd, t: 0 }; }
+      else { view.heldHide = true; view.hide.add(r.m); view.fly = { m: r.m, a: hd, c: sd, t: 0 }; }
+      await tween(300, t => { view.fly.t = t; });
+      st = r.st; view.fly = null; view.hide = new Set(); view.heldHide = false;
+      logEl.innerHTML = storyOf(r, before);
+      const changed = JSON.stringify(doorLeads(before.locs)) !== JSON.stringify(doorLeads(r.st.locs));
+      if (changed && st.w === 0) { showStats(); await peek(); }
+      else if (changed) { view.pulse = 1; await tween(400, t => { view.pulse = 1 - t; }); }
+    } else if (r.kind === 'chute') {      // into the well, and down to the quay
+      const a = view.her.slice(), mz = hOf(0, r.mouth[0], r.mouth[1]);
+      await tween(180, t => { view.her = [a[0] + (r.mouth[0] + 0.5 - a[0]) * t, a[1] + (r.mouth[1] + 0.5 - a[1]) * t, mz - 0.4 * t]; view.herA = 1 - t; });
+      const land = [r.st.x + 0.5, r.st.y + 0.5, hOf(0, r.st.x, r.st.y)];
+      view.hideHer = true; view.fall = { a: [r.mouth[0] + 0.5, r.mouth[1] + 0.5, mz], c: land, t: 0, glow: 1 };
+      st = r.st; view.her = land.slice(); kick();
+      await tween(reduce ? 60 : 650, t => { view.fall.t = t; });
+      view.fall = null; view.hideHer = false; view.herA = 0;
+      await tween(160, t => { view.herA = t; });
+      logEl.innerHTML = storyOf(r, before);
+    } else if (r.kind === 'enter') {      // she steps into the mirror's face; its world grows out of the disc
+      const a = view.her.slice();
+      await tween(160, t => { view.her = [a[0] + v[0] * 0.35 * t, a[1] + v[1] * 0.35 * t, a[2]]; view.herA = 1 - t; });
+      const Pout = viewP(st.w), disc = discAt(Pout, r.s);
+      let Pin;
+      if (r.m === 0) { const T = b.Th[0]; Pin = towerP(camAt(T[0] + 0.5, T[1] + 0.5, hOf(0, T[0], T[1]) + 0.5)); }
+      else Pin = worldP(r.m);
+      view.trans = { outer: st.w, Pout, inner: r.m, Pin, disc, t: 0, herIn: null };
+      await tween(620, t => { view.trans.t = t; });
+      st = r.st; settle(); if (st.w === 0) cam = camTarget(); view.herA = 0;
+      await tween(160, t => { view.herA = t; });
+      logEl.innerHTML = storyOf(r, before);
+    } else if (r.kind === 'exit') {      // she steps over the threshold; her world shrinks into its mirror, wherever it stands
+      const a = view.her.slice();
+      await tween(160, t => { view.her = [a[0] + v[0] * 0.45 * t, a[1] + v[1] * 0.45 * t, a[2]]; });
+      const sw = b.stands[r.s][0], f = frontOf(b, r.s), Pin = viewP(st.w);
+      const camD = sw === 0 ? camAt(f[1] + 0.5, f[2] + 0.5, hOf(0, f[1], f[2]) + 0.5) : null;
+      const Pout = sw === 0 ? towerP(camD) : worldP(sw), disc = discAt(Pout, r.s);
+      const herIn = [a[0] + v[0] * 0.45, a[1] + v[1] * 0.45, a[2]];
+      const prev = st; st = r.st;
+      view.trans = { outer: sw, Pout, inner: r.from, Pin, disc, t: 1, herIn };
+      await tween(620, t => { view.trans.t = 1 - t; });
+      settle(); if (camD) cam = camD; view.herA = 0;
+      const fv = DIRS[b.stands[r.s][3]], fz = hOf(sw, f[1], f[2]);
+      await tween(200, t => { view.herA = t; view.her = [f[1] + 0.5 - fv[0] * 0.3 * (1 - t), f[2] + 0.5 - fv[1] * 0.3 * (1 - t), fz]; });
+      logEl.innerHTML = storyOf(r, prev);
+      if (st.held >= 0 && st.held === st.w) tell('Είσαι μέσα στον κόσμο που κρατάς.');
+    }
+    settle(); showStats(); kick();
+    if (view.lost) { logEl.innerHTML += ' <b>Δεν βγαίνει πια — Πίσω.</b>'; tell('Δεν βγαίνει πια — Πίσω'); }
+    busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of TOWER.way) { await move(d); while (busy) await sleep(30); await sleep(240); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const P = { tw: 2, ox: 0, oy: 0 }, a = S(P, 0, 0, 0), c = S(P, v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  wholeBt.onclick = () => { view.whole = !view.whole; wholeBt.setAttribute('aria-pressed', String(view.whole)); kick(); };
+  addEventListener('resize', () => { layout(); cam = camTarget(); kick(); });
+
+  b = parse(TOWER); layout(); st = startOf(b); settle(); cam = camTarget(); reset(); idleLoop();
+  window.__view = {
+    play: async s => { for (const d of s) { await move(d); while (busy) await sleep(20); } },
+    set whole(v) { view.whole = v; wholeBt.setAttribute('aria-pressed', String(v)); cam = camTarget(); draw(); },
+    busy: () => busy || playing
+  };
+})();
+</script>

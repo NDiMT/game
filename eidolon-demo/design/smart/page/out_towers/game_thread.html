@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ο πύργος του μίτου</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Ariadne's thread as one tower: a labyrinth of floors rising back and up out of the sea, one red-ochre thread from the
+   pin at its foot through every floor and every stair, drawn isometric as the game's eye sees it. */
+:root {
+  --bg: #2a2030; --panel: #362a3d; --line: #4b3d52; --fg: #f3e9e1; --muted: #b9a9b9; --accent: #d48a68;
+  --cord: #e07a55; --bronze: #d9a865; --blue: #8fc0dc;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.tier { font-family: var(--display); font-size: 21px; font-weight: 600; margin: 0; line-height: 1.2; }
+.tier .q { display: block; font-family: var(--ui); font-size: 13.5px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.92); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.dead { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(42,32,48,0.9); border: 1px solid var(--line);
+  border-radius: 10px; padding: 6px 12px; font-size: 13.5px; color: var(--fg); pointer-events: none; white-space: nowrap; }
+.dead[hidden] { display: none; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.log { color: var(--muted); font-size: 13.5px; min-height: 2.9em; margin: 0; }
+.log b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .c { color: var(--cord); font-weight: 600; }
+.rules .m { color: var(--bronze); font-weight: 600; }
+.rules .p { color: var(--blue); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+<a class="ideas-back" href="./" onclick="if(history.length>1){history.back();return false;}" style="display:inline-block;margin:0 0 6px;color:#b9a9b9;font:500 13px Inter,system-ui,sans-serif;text-decoration:none;border:1px solid #4b3d52;border-radius:999px;padding:5px 12px;">← Οι πύργοι</a>
+
+  <header>
+    <h1>Ο πύργος του μίτου</h1>
+    <p class="sub">Ο λαβύρινθος σε έναν πύργο: τέσσερις όροφοι που ανεβαίνουν πίσω και ψηλά από τη θάλασσα, και ένας μίτος από το καρφί στη βάση ως την καρδιά στην κορυφή, και πάλι πίσω.</p>
+  </header>
+  <p class="tier" id="tier"></p>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="700" aria-label="Ο πύργος: σύρε διαγώνια για να κινηθείς, προς μια σκάλα για να ανέβεις ή να κατέβεις"></canvas>
+    <div class="dead" id="dead" hidden>Δεν βγαίνει πια · Πίσω</div>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <p class="log" id="log" aria-live="polite"></p>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="whole" type="button" aria-pressed="false">Όλος ο πύργος</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα· μια σκάλα, ένα σύρσιμο πάνω ή κάτω.</p>
+    <p><span class="c">Ο μίτος:</span> είναι δεμένος στο μπρούντζινο καρφί στη βάση του πύργου και μένει απλωμένος σε κάθε πλάκα που αφήνεις, σε κάθε όροφο και στις σκάλες. Δεν πατάς πάνω του, εκτός από την πλάκα απ' όπου μόλις ήρθες: εκεί τον τυλίγεις πίσω (κι αυτό είναι μια κίνηση).</p>
+    <p><span class="p">Πλάκες και γέφυρες:</span> μια πλάκα κρατά ψηλά τις γέφυρες του γράμματός της, σε όποιον όροφο κι αν είναι, όσο κάτι είναι πάνω της: εσύ, ο Μινώταυρος ή ο μίτος. Γέφυρα που βουλιάζει παίρνει ό,τι στέκεται πάνω της· τον μίτο τον κόβει.</p>
+    <p><span class="m">Ο Μινώταυρος:</span> ζει σε έναν όροφο και σκάλες δεν παίρνει. Κινείται μόνο όσο είσαι στον όροφό του: μετά από κάθε κίνησή σου εκεί κάνει δύο βήματα προς εσένα, το καθένα πρώτα προς τη μεριά που απέχει περισσότερο (αν ίσα, πρώτα ↘↖), αλλιώς προς την άλλη, ποτέ πάνω σε μίτο, κενό ή κολόνα. Όσο λείπεις, περιμένει εκεί που τον άφησες. Αν πατήσει εκεί που στέκεσαι, σε παίρνει.</p>
+    <p><span class="k">Σκοπός:</span> η χρυσή καρδιά στην κορυφή, και μετά έξω από τον πύργο: τύλιξε όλο τον μίτο πίσω ως το καρφί.</p>
+    <p><span class="k">Το κόλπο:</span> ό,τι στρώνει ο μίτος σε έναν όροφο δουλεύει και σε άλλους· και στον γυρισμό το τύλιγμα τα παίρνει πίσω με την ανάποδη σειρά απ' ό,τι τα έστρωσες.</p>
+  </div>
+  <p class="hint">Ο πύργος έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση (και όταν σε πιάσει ο Μινώταυρος). «Όλος ο πύργος» δείχνει όλο το κτίσμα.</p>
+</div>
+
+<script>
+(() => {
+  // the tower (floors: their place, height and rows: o a slab, ~ nothing, S the pin, H the heart, M the Minotaur,
+  // a/b/c plates, A/B/C bridges; stairs: [foot, the way up, head]), proven by the solver (tower_trial.py)
+  const TOWER = {"floors": [{"title": "Το καρφί", "at": [2, 5], "h": 0, "rows": ["oo", "cS"], "teaser": "Δύο δρόμοι γύρω από το καρφί ως τη σκάλα."}, {"title": "Ο Μινώταυρος", "at": [0, -2], "h": 2, "rows": ["M~~~~~", "o~~~~~", "oAoooo", "o~o~~~", "o~o~~~", "ooo~~~", "~~o~~~"], "teaser": "Ο διάδρομός του τρέχει πλάι στη σκάλα σου, και η γέφυρά του κοιτά προς τα πάνω."}, {"title": "Το διπλό πέρασμα", "at": [2, -4], "h": 4, "rows": ["~~bo", "oa~C", "oo~o", "oo~o"], "teaser": "Ένας όροφος που τον περνάς δύο φορές, με μια σκάλα πίσω κάτω ανάμεσα."}, {"title": "Η καρδιά", "at": [4, -6], "h": 6, "rows": ["H", "B"], "teaser": "Η χρυσή καρδιά, πέρα από μια γέφυρα."}], "stairs": [[[2, 5], "U", [2, 4]], [[2, 0], "U", [2, -1]], [[3, 0], "U", [3, -1]], [[5, 0], "U", [5, -1]], [[4, -4], "U", [4, -5]]], "way": "LUUUUUUUUURDDDRRUUUULUUDDRDDDDLLUUULDDDDDDDDDR"};
+  const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+  const BACK = { U: 'D', D: 'U', L: 'R', R: 'L' };
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+  const sgn = v => (v > 0) - (v < 0);
+
+  // ---- the rules, as the solver has them ----
+  function parse(T) {
+    const b = { F: T.floors, kind: new Map(), floorOf: new Map(), plate: new Map(), bridge: new Map(), M: null, Hrt: null, stairs: new Map(), stairList: [] };
+    T.floors.forEach((F, fi) => {
+      const [ox, oy] = F.at;
+      F.rows.forEach((r, y) => [...r].forEach((c, x) => {
+        if (c === '~') return;
+        const q = [ox + x, oy + y], k = key(q); b.kind.set(k, c); b.floorOf.set(k, fi);
+        if (c === 'S') b.S = q;
+        if (c === 'H') b.Hrt = q;
+        if (c === 'M') b.M = q;
+        if ('abcd'.includes(c)) b.plate.set(k, c.toUpperCase());
+        if ('ABCD'.includes(c)) b.bridge.set(k, c);
+      }));
+    });
+    for (const [foot, d, head] of T.stairs) {
+      b.stairs.set(key(foot) + '|' + d, head); b.stairs.set(key(head) + '|' + BACK[d], foot);
+      b.stairList.push({ foot, d, head, lo: b.floorOf.get(key(foot)), hi: b.floorOf.get(key(head)) });
+    }
+    b.G = b.S;
+    return b;
+  }
+  const start = b => ({ path: [b.S], loose: new Set(), m: b.M ? b.M.slice() : null, heart: false, lines: [] });
+  const inPath = (path, q) => path.some(p => eq(p, q));
+  function ups(b, path, loose, m) {
+    const u = new Set();
+    for (const p of path) { const k = key(p); if (b.plate.has(k)) u.add(b.plate.get(k)); }
+    for (const k of loose) if (b.plate.has(k)) u.add(b.plate.get(k));
+    if (m && b.plate.has(key(m))) u.add(b.plate.get(key(m)));
+    return u;
+  }
+  function ground(b, q, up) {
+    const c = b.kind.get(key(q));
+    if (c === undefined || c === '#') return false;
+    if ('ABCD'.includes(c)) return up.has(c);
+    return true;
+  }
+  function target(b, h, d) {      // where a swipe leads: up or down a stair, or a place on the same floor
+    const s = b.stairs.get(key(h) + '|' + d); if (s) return s;
+    const q = add(h, DIRS[d]);
+    return b.floorOf.get(key(q)) === b.floorOf.get(key(h)) ? q : null;
+  }
+  function sink(b, s, ev) {
+    const up = ups(b, s.path, s.loose, s.m), down = new Set();
+    for (const [k, c] of b.bridge) if (!up.has(c)) down.add(k);
+    if (!down.size) return false;
+    if (down.has(key(s.path[s.path.length - 1]))) { ev.push(['fell', s.path[s.path.length - 1]]); return true; }
+    if (s.m && down.has(key(s.m))) { ev.push(['drown', s.m]); s.m = null; }
+    let i = -1; s.path.forEach((q, j) => { if (down.has(key(q))) i = j; });
+    if (i >= 0) {
+      ev.push(['cut', s.path[i]]);
+      const piece = s.path.slice(0, i);
+      for (const q of piece) if (!down.has(key(q))) s.loose.add(key(q));
+      s.lines.push(piece); s.path = s.path.slice(i + 1);
+    }
+    const lost = [...s.loose].filter(k => down.has(k));
+    if (lost.length) { ev.push(['lost', lost]); lost.forEach(k => s.loose.delete(k)); }
+    s.lines = s.lines.flatMap(l => { const out = [[]]; for (const q of l) { if (down.has(key(q))) out.push([]); else out[out.length - 1].push(q); } return out.filter(x => x.length); });
+    return false;
+  }
+  const copy = s => ({ path: s.path.map(p => p.slice()), loose: new Set(s.loose), m: s.m && s.m.slice(), heart: s.heart, lines: s.lines.map(l => l.map(p => p.slice())) });
+  // one swipe: { kind: none | step | wind | win | caught | fell, by, st, snaps: [after her move, after each of his steps], herEv, bullEv, fenced, bull }
+  function step(b, st, d) {
+    const s = copy(st), h0 = s.path[s.path.length - 1], q = target(b, h0, d), ev = [], snaps = [], fenced = [], bull = [];
+    if (!q) return { kind: 'none' };
+    const up0 = ups(b, s.path, s.loose, s.m);
+    let kind;
+    if (s.path.length > 1 && eq(q, s.path[s.path.length - 2]) && !eq(q, s.m)) { s.path.pop(); kind = 'wind'; }
+    else if (inPath(s.path, q) || s.loose.has(key(q)) || eq(q, s.m) || !ground(b, q, up0)) return { kind: 'none' };
+    else { s.path.push(q); kind = 'step'; }
+    if (sink(b, s, ev)) return { kind: 'fell', by: 'her', ev, herEv: ev, bullEv: [], snaps, fenced, bull, path: s.path, q };
+    const h = s.path[s.path.length - 1];
+    if (b.Hrt && eq(h, b.Hrt) && !s.heart) { s.heart = true; ev.push(['heart', h]); }
+    snaps.push(copy(s));
+    const herEv = ev.slice(), bullEv = [];
+    if (eq(h, b.G) && s.heart) return { kind: 'win', st: s, ev, herEv, bullEv, snaps, fenced, bull, q };
+    if (s.m && b.floorOf.get(key(s.m)) === b.floorOf.get(key(h))) {
+      const fm = b.floorOf.get(key(s.m));
+      for (let n = 0; n < 2; n++) {
+        const m = s.m, dx = h[0] - m[0], dy = h[1] - m[1];
+        const tries = Math.abs(dx) >= Math.abs(dy) ? [[sgn(dx), 0], [0, sgn(dy)]] : [[0, sgn(dy)], [sgn(dx), 0]];
+        const up = ups(b, s.path, s.loose, s.m); let moved = false;
+        for (const t of tries) {
+          if (!t[0] && !t[1]) continue;
+          const nx = add(m, t);
+          if (b.floorOf.get(key(nx)) !== fm) continue;
+          if (eq(nx, h)) { bull.push(nx); return { kind: 'caught', ev, herEv, bullEv, snaps, fenced, bull, q }; }
+          if (inPath(s.path, nx) || s.loose.has(key(nx))) { fenced.push({ at: nx, from: m.slice(), n: bull.length }); continue; }
+          if (!ground(b, nx, up)) continue;
+          s.m = nx; bull.push(nx); moved = true;
+          const e2 = [];
+          if (sink(b, s, e2)) { ev.push(...e2); bullEv.push(e2); return { kind: 'fell', by: 'bull', ev, herEv, bullEv, snaps, fenced, bull, q, last: copy(s) }; }
+          ev.push(...e2); bullEv.push(e2); snaps.push(copy(s));
+          break;
+        }
+        if (!moved || !s.m) break;
+      }
+    }
+    return { kind, st: s, ev, herEv, bullEv, snaps, fenced, bull, q };
+  }
+  const sig = s => s.path.map(key).join(';') + ' ' + ([...s.loose].sort().join(';') || '-') + ' ' + (s.m ? key(s.m) : '-') + ' ' + (s.heart ? '1' : '0');
+  window.__game = {
+    boards: ['tower'],
+    simulate(i, moves) {      // the state after the moves, or 'win|caught|fell n' at the move that ends it
+      const b = parse(TOWER); let st = start(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win' || r.kind === 'caught' || r.kind === 'fell') return r.kind + ' ' + n;
+        if (r.kind !== 'none') st = r.st;
+      }
+      return sig(st);
+    },
+    way: () => TOWER.way
+  };
+  function aliveSet(b) {      // every state that can still reach the way out
+    const s0 = start(b), seen = new Map([[sig(s0), s0]]), order = [sig(s0)], succ = new Map(), good = new Set();
+    for (let i = 0; i < order.length && order.length < 400000; i++) {
+      const k = order[i], st = seen.get(k), out = [];
+      for (const d of 'URDL') {
+        const r = step(b, st, d);
+        if (r.kind === 'win') { good.add(k); continue; }
+        if (r.kind !== 'step' && r.kind !== 'wind') continue;
+        const k2 = sig(r.st); out.push(k2);
+        if (!seen.has(k2)) { seen.set(k2, r.st); order.push(k2); }
+      }
+      succ.set(k, out);
+    }
+    const pred = new Map();
+    for (const [a, outs] of succ) for (const c of outs) { if (!pred.has(c)) pred.set(c, []); pred.get(c).push(a); }
+    const q = [...good];
+    while (q.length) { const c = q.pop(); for (const a of pred.get(c) || []) if (!good.has(a)) { good.add(a); q.push(a); } }
+    return good;
+  }
+
+  // ---- drawing: the game's eye, isometric from the front corner, following her ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c', side2: '#6f5f71', node: '#d9c6bf',
+    stone: '#e4d9d6', stone1: '#b3a5ae', stone2: '#958794', course: 'rgba(100,86,104,0.32)', rock: '#8f8584',
+    ring: '#fdfbf6', ringIn: '#9a7a6c', pierE: '#a99aa6', gold: '#e9c46f',
+    A: '#4f8fb3', B: '#8a6cc2', C: '#4f9a72', D: '#c0617f', cord: '#b8462b', cordD: '#5b1f14', cordL: '#ec9a72', loose: '#8f4636',
+    bronze: '#b58248', bronzeL: '#e0b574', bronzeD: '#7a5131' };
+  let b, st, TW = 40, TH = 20, ZH = 20, cam = [0, 0], dpr = 1, Wd = 400, Hd = 520, alive = null;
+  const SLAB = 0.22, CZ = SLAB + 0.015, PIN = [0.2, 0.8];
+  const view = { her: [0, 0, 0], herA: 1, herZ: 0, bump: [0, 0], bull: null, bullA: 1, bullZ: 0, bullBump: [0, 0], up: new Map(), flash: 0, dark: 0,
+    path: [], lines: [], glow: [], sparks: [], heartA: 0, gateA: 0, whole: false };
+  const scr0 = (x, y, z) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
+  const scr = (x, y, z) => { const p = scr0(x, y, z); return [p[0] - cam[0], p[1] - cam[1]]; };
+  const depth = p => p[0] + p[1];
+  const fOf = p => b.floorOf.get(key(p));
+  const hOf = p => { const f = fOf(p); return f === undefined ? 0 : b.F[f].h; };
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function boxR(x0, y0, x1, y1, z0, z1, top, s1, s2, edge) {
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke();
+  }
+  const box = (x, y, z0, z1, top, s1, s2, edge, i = 0.03) => boxR(x + i, y + i, x + 1 - i, y + 1 - i, z0, z1, top, s1, s2, edge);
+  function label(x, y, z, txt, col) {
+    const c = scr(x, y, z); ctx.font = `600 ${Math.max(10, TW * 0.26)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(42,32,48,0.75)'; ctx.strokeText(txt, c[0], c[1]); ctx.fillStyle = col; ctx.fillText(txt, c[0], c[1]);
+  }
+  function pier(p) {      // a pier of ashlar from the sea up to its floor, its courses drawn
+    const [x, y] = p, h = hOf(p);
+    box(x, y, -0.5, h, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', 0.0);
+    if (h > 0.3) {
+      ctx.strokeStyle = COL.course; ctx.lineWidth = 1;
+      for (let c = 0.15; c < h - 0.05; c += 0.5) {
+        let a = scr(x + 1, y, c), e = scr(x + 1, y + 1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+        a = scr(x, y + 1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      }
+    }
+  }
+  const heldNow = () => ups(b, st.path, st.loose, st.m);
+  function plateAt(p) {
+    const L = b.plate.get(key(p)), held = heldNow().has(L), c = COL[L], s = held ? 0.25 : 0.29, z = hOf(p) + SLAB + (held ? 0.0 : 0.025), [x, y] = p;
+    if (held) {
+      const cc = scr(x + 0.5, y + 0.5, z), g = ctx.createRadialGradient(cc[0], cc[1], 0, cc[0], cc[1], TW * 0.45);
+      g.addColorStop(0, 'rgba(170,215,240,0.55)'); g.addColorStop(1, 'rgba(170,215,240,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cc[0], cc[1], TW * 0.45, TH * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    poly([scr(x + 0.5 - s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 + s, z), scr(x + 0.5 - s, y + 0.5 + s, z)]);
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = 'rgba(30,40,60,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    label(x + 0.5, y + 0.5, z + 0.02, L.toLowerCase(), '#fff8f0');
+  }
+  function bridgeAt(p) {      // up: a slab edged in its plate's colour; down: sunk into the gap, a dashed outline
+    const L = b.bridge.get(key(p)), u = view.up.get(key(p)) ?? 0, c = COL[L], [x, y] = p, h = hOf(p);
+    if (u < 0.03) {
+      if (h > 0.3) box(x, y, -0.5, h - 0.55, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', 0.0);
+      poly([scr(x + 0.08, y + 0.08, h - 0.5), scr(x + 0.92, y + 0.08, h - 0.5), scr(x + 0.92, y + 0.92, h - 0.5), scr(x + 0.08, y + 0.92, h - 0.5)]);
+      ctx.fillStyle = 'rgba(50,40,60,0.35)'; ctx.fill();
+      ctx.strokeStyle = c; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      label(x + 0.5, y + 0.5, h - 0.5, L, c);
+      return;
+    }
+    if (h > 0.3) box(x, y, -0.5, h - 0.55, COL.stone, COL.stone1, COL.stone2, '#8c7d8a', 0.0);
+    const z1 = h + SLAB * u - (1 - u) * 0.5;
+    box(x, y, z1 - 0.3, z1, COL.top, COL.side1, COL.side2, c, 0.05);
+    poly([scr(x + 0.13, y + 0.13, z1), scr(x + 0.87, y + 0.13, z1), scr(x + 0.87, y + 0.87, z1), scr(x + 0.13, y + 0.87, z1)]);
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke();
+    label(x + 0.5, y + 0.5, z1, L, c);
+  }
+  function stairAt(s) {      // steps of ashlar from the foot's place up the higher floor's wall
+    const v = DIRS[s.d], z0 = b.F[s.lo].h, z1 = b.F[s.hi].h + SLAB, n = Math.max(4, Math.round((z1 - z0) / 0.3));
+    const cx = s.foot[0] + 0.5, cy = s.foot[1] + 0.5, pr = [-v[1], v[0]];
+    for (let k = n - 1; k >= 0; k--) {
+      const u0 = 0.1 + 0.4 * k / n, u1 = 0.1 + 0.4 * (k + 1) / n + (k === n - 1 ? 0.02 : 0), zt = z0 + SLAB + (z1 - z0 - SLAB) * (k + 1) / n;
+      const P = (uu, w) => [cx + v[0] * uu + pr[0] * w, cy + v[1] * uu + pr[1] * w];
+      const pts = [P(u0, -0.34), P(u1, -0.34), P(u1, 0.34), P(u0, 0.34)], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      boxR(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), z0, zt, COL.top, COL.stone1, COL.stone2, '#8c7d8a');
+    }
+  }
+  function ringAt(p, lit, gold) {
+    const c = scr(p[0] + 0.5, p[1] + 0.5, hOf(p) + SLAB), rr = 0.24;
+    ctx.fillStyle = gold ? '#8a5a3a' : COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.33, TH * 0.33, 0, 0, Math.PI * 2); ctx.fill();
+    if (lit) { ctx.strokeStyle = gold ? 'rgba(255,226,150,0.55)' : 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.16; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * rr, TH * rr, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.strokeStyle = gold ? (lit ? '#ffe7a6' : COL.gold) : (lit ? COL.ring : '#cfc9dc'); ctx.lineWidth = TH * 0.075;
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * rr, TH * rr, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  function gateLight(p, a) {
+    if (a <= 0) return;
+    const c = scr(p[0] + 0.5, p[1] + 0.5, hOf(p) + SLAB), hgt = ZH * 1.35, w = TW * 0.21;
+    const g = ctx.createLinearGradient(0, c[1] - hgt, 0, c[1]);
+    g.addColorStop(0, 'rgba(255,250,232,0)'); g.addColorStop(0.3, `rgba(255,250,232,${0.5 * a})`); g.addColorStop(1, `rgba(255,250,232,${0.85 * a})`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(c[0] - w, c[1]); ctx.lineTo(c[0] - w * 0.8, c[1] - hgt); ctx.lineTo(c[0] + w * 0.8, c[1] - hgt); ctx.lineTo(c[0] + w, c[1]); ctx.closePath(); ctx.fill();
+  }
+  function heartGlow(p, a) {
+    const c = scr(p[0] + 0.5, p[1] + 0.5, hOf(p) + SLAB), t = (performance.now() / 1000) % 2, r = TW * (0.32 + 0.06 * Math.sin(t * Math.PI));
+    const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r * 1.6);
+    g.addColorStop(0, `rgba(255,220,140,${0.5 * a})`); g.addColorStop(1, 'rgba(255,220,140,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(c[0], c[1], r * 1.6, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  function pinAt(p) {
+    const [x, y] = p, z = hOf(p) + SLAB, a = scr(x + PIN[0], y + PIN[1], z), c = scr(x + PIN[0], y + PIN[1], z + 0.42), r = Math.max(2.5, TW * 0.045);
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(a[0] + 2, a[1] + 1, r * 2, r, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(a[0] - r, 0, a[0] + r, 0); g.addColorStop(0, COL.bronzeL); g.addColorStop(0.5, COL.bronze); g.addColorStop(1, COL.bronzeD);
+    ctx.fillStyle = g; ctx.strokeStyle = '#4e3220'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a[0] - r, a[1]); ctx.lineTo(c[0] - r * 0.8, c[1]); ctx.lineTo(c[0] + r * 0.8, c[1]); ctx.lineTo(a[0] + r, a[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c[0], c[1] - r * 0.6, r * 1.5, r * 1.1, 0, 0, Math.PI * 2); ctx.strokeStyle = COL.bronzeL; ctx.lineWidth = Math.max(1.5, r * 0.6); ctx.stroke();
+  }
+  // the thread: a red-ochre cord over the slabs and up the stairs, each stretch drawn with the place it lies on
+  const cz = p => hOf(p) + CZ;
+  function cordSeg(a, c, loose) {      // a, c: [x, y, z] points
+    const w = Math.max(3, TW * 0.07), A = scr(a[0], a[1], a[2]), C = scr(c[0], c[1], c[2]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const line = () => { ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(C[0], C[1]); };
+    line(); ctx.strokeStyle = COL.cordD; ctx.lineWidth = w + 2.2; ctx.stroke();
+    line(); ctx.strokeStyle = loose ? COL.loose : COL.cord; ctx.lineWidth = w; ctx.stroke();
+    line(); ctx.strokeStyle = loose ? 'rgba(230,160,130,0.45)' : COL.cordL; ctx.lineWidth = Math.max(1, w * 0.28); ctx.setLineDash([w * 0.9, w * 0.8]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function cordPoint(p) { return [p[0] + 0.5, p[1] + 0.5, cz(p)]; }
+  function cordItems(cells, endAt, loose, items) {      // each stretch between two places, drawn at the nearer place's depth
+    const pts = cells.map(cordPoint);
+    if (cells.length && eq(cells[0], b.S)) pts.unshift([b.S[0] + PIN[0], b.S[1] + PIN[1], cz(b.S)]);
+    if (endAt) pts.push(endAt);
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], c = pts[i + 1], stairUp = Math.abs(a[2] - c[2]) > 0.3;
+      const d = Math.max(a[0] + a[1], c[0] + c[1]) - 1 + (stairUp ? 0.06 : 0.04);
+      items.push({ d, o: 1, f: () => cordSeg(a, c, loose) });
+    }
+  }
+  function her([cx, cy], a) {
+    if (a <= 0) return;
+    const r = TW * 0.13;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = COL.cord; ctx.strokeStyle = COL.cordD; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx + r * 1.05, cy - r * 1.1, Math.max(2.2, r * 0.36), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function minotaur([cx, cy], a, awake) {
+    if (a <= 0) return;
+    const r = TW * 0.16;
+    ctx.save(); ctx.globalAlpha = a;
+    if (awake) {      // on her floor he is awake: a faint red glow at his feet
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2); g.addColorStop(0, 'rgba(225,100,80,0.35)'); g.addColorStop(1, 'rgba(225,100,80,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, r * 2, r, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(50,35,40,0.35)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.3, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#8a6038'); g.addColorStop(0.45, '#5d3e26'); g.addColorStop(1, '#33231a');
+    ctx.fillStyle = g; ctx.strokeStyle = '#1e140e'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.85, cy); ctx.lineTo(cx - r * 0.6, cy - r * 1.2); ctx.lineTo(cx - r * 1.15, cy - r * 2.1); ctx.lineTo(cx - r * 0.5, cy - r * 2.55);
+    ctx.lineTo(cx + r * 0.5, cy - r * 2.55); ctx.lineTo(cx + r * 1.15, cy - r * 2.1); ctx.lineTo(cx + r * 0.6, cy - r * 1.2); ctx.lineTo(cx + r * 0.85, cy);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,200,170,0.35)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.5, cy - r * 2.35); ctx.lineTo(cx - r * 0.35, cy - r * 1.4); ctx.stroke();
+    const hy = cy - r * 3.05;
+    ctx.fillStyle = g; ctx.strokeStyle = '#1e140e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.55, hy - r * 0.35); ctx.quadraticCurveTo(cx, hy - r * 0.75, cx + r * 0.55, hy - r * 0.35);
+    ctx.lineTo(cx + r * 0.38, hy + r * 0.45); ctx.quadraticCurveTo(cx, hy + r * 0.75, cx - r * 0.38, hy + r * 0.45); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#d9b47a'; ctx.lineWidth = Math.max(2, r * 0.22); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.5, hy - r * 0.35); ctx.quadraticCurveTo(cx - r * 1.2, hy - r * 0.5, cx - r * 1.0, hy - r * 1.15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r * 0.5, hy - r * 0.35); ctx.quadraticCurveTo(cx + r * 1.2, hy - r * 0.5, cx + r * 1.0, hy - r * 1.15); ctx.stroke();
+    ctx.fillStyle = awake ? '#ff8a66' : '#a8705c';
+    ctx.beginPath(); ctx.arc(cx - r * 0.22, hy - r * 0.05, Math.max(1.2, r * 0.09), 0, Math.PI * 2); ctx.arc(cx + r * 0.22, hy - r * 0.05, Math.max(1.2, r * 0.09), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function glows() {
+    const now = performance.now();
+    view.glow = view.glow.filter(g => now - g.t0 < 700);
+    for (const g of view.glow) {
+      const t = (now - g.t0) / 700, c = scr(g.at[0] + 0.5, g.at[1] + 0.5, cz(g.at)), r = TW * (0.22 + 0.25 * t);
+      const gr = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r);
+      gr.addColorStop(0, `rgba(255,200,150,${0.9 * (1 - t)})`); gr.addColorStop(1, 'rgba(255,200,150,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(c[0], c[1], r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function sparks() {      // a link at work: a light travelling from a plate to the bridges of its letter on another floor
+    for (const s of view.sparks) {
+      const a = scr(s.from[0] + 0.5, s.from[1] + 0.5, hOf(s.from) + SLAB + 0.1), c = scr(s.to[0] + 0.5, s.to[1] + 0.5, hOf(s.to) + SLAB + 0.1);
+      const mid = [(a[0] + c[0]) / 2, Math.min(a[1], c[1]) - TW * 0.9], t = s.t, col = COL[s.L];
+      ctx.save(); ctx.globalAlpha = 0.35 * (1 - Math.max(0, t - 0.8) / 0.2); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, TW * 0.03); ctx.setLineDash([TW * 0.08, TW * 0.08]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(mid[0], mid[1], c[0], c[1]); ctx.stroke(); ctx.restore(); ctx.setLineDash([]);
+      const k = Math.min(1, t / 0.8), px = (1 - k) * (1 - k) * a[0] + 2 * (1 - k) * k * mid[0] + k * k * c[0], py = (1 - k) * (1 - k) * a[1] + 2 * (1 - k) * k * mid[1] + k * k * c[1];
+      const g = ctx.createRadialGradient(px, py, 0, px, py, TW * 0.3); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.35, col); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, TW * 0.3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.clip();
+    const items = [];
+    for (const [k, c] of b.kind) {
+      const p = k.split(',').map(Number), d = depth(p);
+      if ('ABCD'.includes(c)) { items.push({ d, o: 0, f: () => bridgeAt(p) }); continue; }
+      items.push({ d, o: 0, f: () => {
+        pier(p); box(p[0], p[1], hOf(p), hOf(p) + SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.04);
+        if (b.plate.has(k)) plateAt(p);
+        else if (c !== '#') { const a = scr(p[0] + 0.5, p[1] + 0.5, hOf(p) + SLAB); ctx.fillStyle = COL.node; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(2.5, TW * 0.045), Math.max(1.3, TH * 0.045), 0, 0, Math.PI * 2); ctx.fill(); }
+        if (b.Hrt && eq(p, b.Hrt)) { heartGlow(p, 1 - view.heartA); ringAt(p, view.heartA > 0.5, true); }
+        if (eq(p, b.G)) ringAt(p, view.gateA > 0.5, false);
+      } });
+    }
+    b.stairList.forEach(s => items.push({ d: depth(s.foot) + 0.01, o: 0.5, f: () => stairAt(s) }));
+    for (const l of view.lines) cordItems(l, null, true, items);
+    const live = view.path.length ? view.path : [];
+    if (live.length) cordItems(live, [view.her[0], view.her[1], view.her[2] + CZ], false, items);
+    else if (!view.lines.length && Math.hypot(view.her[0] - b.S[0] - 0.5, view.her[1] - b.S[1] - 0.5) < 0.01) {
+      const a = [b.S[0] + PIN[0], b.S[1] + PIN[1], cz(b.S)], c = [view.her[0], view.her[1], view.her[2] + CZ];
+      items.push({ d: depth(b.S) + 0.04, o: 1, f: () => cordSeg(a, c, false) });
+    }
+    items.push({ d: depth(b.S) - 0.3, o: 1.5, f: () => pinAt(b.S) });
+    items.push({ d: depth(b.G) + 0.05, o: 2, f: () => gateLight(b.G, view.gateA) });
+    items.push({ d: view.her[0] + view.her[1] - 1 + 0.08, o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], view.her[2] + SLAB + view.herZ); her([p[0] + view.bump[0], p[1] + view.bump[1]], view.herA); } });
+    if (view.bull) {
+      const bh = b.F[fOf(b.M)].h, awake = fOf([Math.floor(view.her[0]), Math.floor(view.her[1])]) === fOf(b.M);
+      items.push({ d: view.bull[0] + view.bull[1] - 1 + 0.07, o: 2.4, f: () => { const p = scr(view.bull[0], view.bull[1], bh + SLAB + view.bullZ); minotaur([p[0] + view.bullBump[0], p[1] + view.bullBump[1]], view.bullA, awake); } });
+    }
+    items.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    b.F.forEach((F, fi) => {      // each floor's number, a small plaque on its left flank, over all
+      let best = null; for (const [k, f] of b.floorOf) if (f === fi) { const p = k.split(',').map(Number); if (!best || p[0] - p[1] < best[0] - best[1] || (p[0] - p[1] === best[0] - best[1] && depth(p) > depth(best))) best = p; }
+      if (!best) return;
+      const c = scr(best[0], best[1] + 1, F.h - 0.35), r = Math.max(8, TW * 0.17);
+      ctx.fillStyle = 'rgba(42,32,48,0.78)'; ctx.beginPath(); ctx.arc(c[0] - r * 0.6, c[1], r, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `600 ${Math.max(10, r * 1.15)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f3e9e1'; ctx.fillText(String(fi + 1), c[0] - r * 0.6, c[1] + 0.5);
+    });
+    glows(); sparks();
+    ctx.restore();
+    if (view.dark > 0) { ctx.fillStyle = `rgba(60,30,40,${view.dark})`; ctx.fillRect(0, 0, Wd, Hd); }
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+  // the eye: following her, or the whole tower
+  function camTarget() {
+    if (view.whole) return wholeCam();
+    const p = scr0(view.her[0], view.her[1], view.her[2]);
+    return [p[0] - Wd / 2, p[1] - Hd * 0.56];
+  }
+  let wholeTW = 20;
+  function fitWhole() {
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const [k] of b.kind) {
+      const [x, y] = k.split(',').map(Number), h = hOf([x, y]);
+      for (const [cx, cy] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) for (const z of [h + 1.6, -0.5]) {
+        const u = cx - cy, w = (cx + cy) / 2 - z; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w);
+      }
+    }
+    wholeTW = Math.min((Wd - 24) / ((u1 - u0) / 2), 2 * (Hd - 24) / (v1 - v0)); return { u0, u1, v0, v1 };
+  }
+  function wholeCam() { const { u0, u1, v0, v1 } = fitWhole(); return [(u0 + u1) / 2 * TW / 2 - Wd / 2, (v0 + v1) / 2 * TH - Hd / 2]; }
+  function setZoom() { fitWhole(); TW = view.whole ? wholeTW : Math.max(30, Math.min(60, Wd / 7.2)); TH = TW / 2; ZH = TH; }
+  function layout() {
+    Wd = Math.min(560, cv.parentElement.clientWidth || 360); Hd = Math.round(Wd * 1.22);
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); cv.style.aspectRatio = Wd + ' / ' + Hd;
+    setZoom();
+  }
+  let loop = false;
+  function kick() {
+    if (loop) return; loop = true;
+    const f = () => {
+      const t = camTarget(), dx = t[0] - cam[0], dy = t[1] - cam[1];
+      cam = [cam[0] + dx * (reduce ? 1 : 0.16), cam[1] + dy * (reduce ? 1 : 0.16)];
+      draw();
+      const anim = busy || view.glow.length || view.sparks.length || !st.heart;
+      if (Math.hypot(dx, dy) > 0.4 || anim) requestAnimationFrame(f); else { cam = t; draw(); loop = false; }
+    };
+    requestAnimationFrame(f);
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  let speed = 1;
+  function tween(ms, fn) {
+    ms *= speed; if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); kick(); t < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms * speed));
+
+  // ---- the game ----
+  let busy = false, pending = null, playing = false, hist = [];
+  const stats = { moves: 0 };
+  const msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), wholeBt = document.getElementById('whole'), logEl = document.getElementById('log'), deadEl = document.getElementById('dead');
+  const floorName = f => `Όροφος ${f + 1} · ${b.F[f].title}`;
+  function showTier(p) {
+    const f = fOf(p || st.path[st.path.length - 1]);
+    document.getElementById('tier').innerHTML = `${floorName(f)}<span class="q">${b.F[f].teaser || ''}</span>`;
+  }
+  function showStats() {
+    document.getElementById('stats').innerHTML = `Κινήσεις <b>${stats.moves}</b> · Λύση σε <b>${TOWER.way.length}</b> κινήσεις`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  function showDead() { deadEl.hidden = !alive || alive.has(sig(st)); view.gateA = !deadEl.hidden ? 0 : (st.heart ? 1 : 0); }
+  const centre = p => [p[0] + 0.5, p[1] + 0.5, hOf(p)];
+  function settle() {
+    view.her = centre(st.path[st.path.length - 1]); view.herA = 1; view.herZ = 0; view.bump = [0, 0];
+    view.bull = st.m ? centre(st.m) : null; view.bullA = 1; view.bullZ = 0; view.bullBump = [0, 0];
+    view.path = st.path.slice(0, -1); view.lines = st.lines; view.dark = 0;
+    const u = heldNow(); view.up = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+    view.heartA = st.heart ? 1 : 0;
+    showDead(); showTier();
+  }
+  function reset() {
+    st = start(b); hist = []; view.glow = []; view.sparks = [];
+    Object.assign(view, { flash: 0 }); settle(); stats.moves = 0; msg.hidden = true;
+    logEl.innerHTML = 'Στη βάση του πύργου. Ο μίτος είναι δεμένος στο καρφί δίπλα σου.'; showStats(); kick();
+  }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; logEl.textContent = ''; settle(); showStats(); kick();
+  }
+  const LNAME = { A: 'A', B: 'B', C: 'C', D: 'D' };
+  // bridges changing because of plates: a light travels from each plate whose hold changed to its bridges, then they move
+  async function bridgesTo(s, prevHeld, why) {
+    const u = ups(b, s.path, s.loose, s.m), from = new Map(view.up), to = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+    const changed = [...to].filter(([k, v]) => from.get(k) !== v);
+    if (!changed.length) return [];
+    const plates = [...b.plate].map(([k, L]) => [k.split(',').map(Number), L]);
+    const notes = [];
+    for (const L of new Set(changed.map(([k]) => b.bridge.get(k)))) {
+      const src = plates.filter(([p, l]) => l === L).map(([p]) => p);
+      const bridges = changed.filter(([k]) => b.bridge.get(k) === L).map(([k]) => k.split(',').map(Number));
+      const rising = to.get(key(bridges[0])) === 1;
+      for (const p of src) for (const q of bridges) if (fOf(p) !== fOf(q)) view.sparks.push({ from: p, to: q, L, t: 0 });
+      const pf = src.map(p => fOf(p) + 1), bf = bridges.map(q => fOf(q) + 1);
+      notes.push(`Η πλάκα <b>${L.toLowerCase()}</b> (όροφος ${pf.join(', ')}) ${rising ? 'σήκωσε' : 'άφησε να βουλιάξει'} τη γέφυρα <b>${L}</b> στον όροφο ${bf.join(', ')}.`);
+    }
+    if (view.sparks.length) await tween(520, t => { view.sparks.forEach(sp => sp.t = t); });
+    view.sparks = [];
+    return notes;
+  }
+  async function showBridges(s, evs) {
+    const drown = (evs || []).find(e => e[0] === 'drown'), cut = (evs || []).find(e => e[0] === 'cut');
+    const notes = await bridgesTo(s);
+    const fromUp = new Map(view.up), u = ups(b, s.path, s.loose, s.m);
+    const to = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+    if ([...to].some(([k, v]) => fromUp.get(k) !== v)) {
+      if (cut) { view.path = s.path.slice(0, -1); view.lines = s.lines; }
+      await tween(drown ? 560 : 320, t => {
+        for (const [k, v] of to) view.up.set(k, fromUp.get(k) + (v - fromUp.get(k)) * t);
+        if (drown) { view.bullZ = -0.8 * t; view.bullA = 1 - t; }
+      });
+    }
+    if (drown) { view.bull = null; notes.push('<b>Η γέφυρα βούλιαξε με τον Μινώταυρο.</b>'); }
+    if (cut) notes.push('<b>Ο μίτος κόπηκε</b> πάνω στη γέφυρα που βούλιαξε: πέρα από το κόψιμο δεν τυλίγεται πια, και δρόμος για το καρφί δεν υπάρχει.');
+    if (notes.length) logEl.innerHTML = notes.join(' ');
+  }
+  function settleTo(s, herToo) {
+    view.path = s.path.slice(0, -1); view.lines = s.lines;
+    if (herToo) view.her = centre(s.path[s.path.length - 1]);
+    view.bull = s.m ? centre(s.m) : null; view.bullA = 1; view.bullZ = 0;
+    const u = ups(b, s.path, s.loose, s.m); for (const [k, c] of b.bridge) view.up.set(k, u.has(c) ? 1 : 0);
+  }
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true;
+    const r = step(b, st, d), from = st.path[st.path.length - 1];
+    if (r.kind === 'none') {
+      const a = scr(from[0] + 0.5, from[1] + 0.5, 0), c = scr(from[0] + 0.5 + DIRS[d][0], from[1] + 0.5 + DIRS[d][1], 0);
+      const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(90, t => { view.bump = [dx * t, dy * t]; });
+      await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++; showStats(); logEl.textContent = '';
+    const to = r.q, f0 = fOf(from), f1 = fOf(to), z0 = hOf(from), z1 = hOf(to);
+    view.path = r.kind === 'wind' ? st.path.slice(0, -1) : st.path.slice();
+    const notes = [];
+    if (r.kind === 'wind') notes.push('Τύλιξες πίσω ένα κομμάτι του μίτου.');
+    await tween(f0 !== f1 ? 380 : 210, t => { view.her = [from[0] + 0.5 + (to[0] - from[0]) * t, from[1] + 0.5 + (to[1] - from[1]) * t, z0 + (z1 - z0) * t]; });
+    if (f0 !== f1) notes.push(`${f1 > f0 ? 'Ανέβηκες' : 'Κατέβηκες'} στον όροφο ${f1 + 1}.` + (b.M && f1 === fOf(b.M) && st.m ? ' Εδώ ο Μινώταυρος ξυπνά και σε ακολουθεί.' : (b.M && f0 === fOf(b.M) && st.m ? ' Ο Μινώταυρος μένει από κάτω και περιμένει.' : '')));
+    logEl.innerHTML = notes.join(' ');
+    if (r.kind === 'fell' && r.by === 'her') {
+      await bridgesTo({ path: r.path, loose: st.loose, m: st.m });
+      await tween(600, t => { view.herZ = -0.6 * t; view.herA = 1 - t; });
+      say('Η γέφυρα βούλιαξε', 'Κανείς και τίποτα δεν κρατούσε πια την πλάκα της.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    let s = r.snaps[0];
+    view.path = s.path.slice(0, -1);
+    await showBridges(s, r.herEv);
+    if (notes.length && !logEl.innerHTML.includes(notes[0])) logEl.innerHTML = notes.join(' ') + ' ' + logEl.innerHTML;
+    settleTo(s, true);
+    showTier(s.path[s.path.length - 1]);
+    if (r.herEv.some(e => e[0] === 'heart')) {
+      logEl.innerHTML = '<b>Η καρδιά του λαβυρίνθου.</b> Τώρα έξω: τύλιξε τον μίτο πίσω ως το καρφί.';
+      await tween(500, t => { view.heartA = t; view.flash = 0.35 * Math.sin(t * Math.PI); });
+      view.gateA = 1;
+    }
+    if (r.kind === 'win') {
+      st = r.st; settle(); view.gateA = 1; kick();
+      await tween(650, t => { view.flash = 0.85 * t; });
+      say('Βγήκες από τον λαβύρινθο', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${TOWER.way.length}).`, [['Ξανά', () => reset(), true]]);
+      busy = false; pending = null; return;
+    }
+    // the Minotaur, if she is on his floor: two steps, one by one; where the thread holds him, it glows
+    let bm = r.snaps[0].m ? r.snaps[0].m.slice() : null, si = 1;
+    for (let n = 0; n <= r.bull.length; n++) {
+      for (const fz of r.fenced.filter(fz => fz.n === n)) {
+        view.glow.push({ at: fz.at, t0: performance.now() });
+        const a = scr(fz.from[0] + 0.5, fz.from[1] + 0.5, 0), c = scr(fz.at[0] + 0.5, fz.at[1] + 0.5, 0), dx = (c[0] - a[0]) * 0.16, dy = (c[1] - a[1]) * 0.16;
+        await tween(110, t => { view.bullBump = [dx * t, dy * t]; });
+        await tween(130, t => { view.bullBump = [dx * (1 - t), dy * (1 - t)]; });
+        if (!/κρατά/.test(logEl.innerHTML)) logEl.innerHTML += (logEl.innerHTML ? ' ' : '') + '<b>Ο μίτος τον κρατά:</b> δεν πατά πάνω του.';
+      }
+      if (n === r.bull.length || !bm) break;
+      const nx = r.bull[n], a0 = bm.slice(), lunge = r.kind === 'caught' && n === r.bull.length - 1;
+      await tween(lunge ? 200 : 170, t => { const k = lunge ? 0.6 * t : t; view.bull = [a0[0] + 0.5 + (nx[0] - a0[0]) * k, a0[1] + 0.5 + (nx[1] - a0[1]) * k, hOf(a0)]; });
+      if (lunge) break;
+      bm = nx;
+      if (r.kind === 'fell' && n === r.bull.length - 1) { await bridgesTo({ path: s.path, loose: s.loose, m: nx }); break; }
+      const sn = r.snaps[si++];
+      if (sn) { await showBridges(sn, r.bullEv[n] || []); s = sn; settleTo(s, false); if (!s.m) break; }
+    }
+    if (r.kind === 'caught') {
+      await tween(500, t => { view.dark = 0.45 * t; view.herA = 1 - t; });
+      say('Σε πήρε ο Μινώταυρος', 'Σε έφτασε από εκεί που δεν είχε μίτο να τον κρατά.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    if (r.kind === 'fell') {
+      await tween(600, t => { view.herZ = -0.6 * t; view.herA = 1 - t; });
+      say('Η γέφυρα βούλιαξε', 'Ο Μινώταυρος έφυγε από την πλάκα της.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    st = r.st; settle(); kick(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of TOWER.way) { await move(d); while (busy) await sleep(30); await sleep(260); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const ex = (v[0] - v[1]), ey = (v[0] + v[1]) / 2, n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  const setWhole = v => { view.whole = v; wholeBt.setAttribute('aria-pressed', String(v)); setZoom(); cam = camTarget(); kick(); };
+  wholeBt.onclick = () => setWhole(!view.whole);
+  addEventListener('resize', () => { layout(); cam = camTarget(); kick(); });
+  window.__view = {      // for the checks: play moves fast, show the whole tower
+    play: async (s, sp) => { speed = sp ?? 0.05; for (const d of s) { await move(d); while (busy && msg.hidden) await sleep(10); } speed = 1; },
+    state: () => sig(st), won: () => !msg.hidden && msg.textContent.includes('κινήσεις'), set whole(v) { setWhole(v); }, reset: () => { busy = false; reset(); }
+  };
+
+  b = parse(TOWER); alive = aliveSet(b); layout();
+  st = start(b); settle(); cam = camTarget(); reset();
+})();
+</script>

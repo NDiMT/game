@@ -1,0 +1,930 @@
+<title>Ο πύργος του μαντείου</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* The oracle as a tower: five floors, one age of the story each, the oldest at the sea. She climbs, reads the statues
+   beside her and names each from the pictures of its age; a floor named right locks and opens the stair above it. */
+:root {
+  --bg: #2a2030; --panel: #362a3d; --panel2: #2f2436; --line: #4b3d52; --fg: #f3e9e1; --muted: #b9a9b9;
+  --accent: #d48a68; --gold: #f1d9a4; --ok: #b9d6a6;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px; overflow-x: hidden;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 11px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 34px; line-height: 1.04; margin: 0; text-wrap: balance; }
+h2.sec { font-family: var(--display); font-weight: 600; font-size: 24px; margin: 4px 0 0; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas#cv { display: block; width: 100%; height: auto; border-radius: 14px; }
+.reads { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 20px); }
+.reads button { background: rgba(42,32,48,0.9); border-color: var(--gold); color: var(--gold); padding: 6px 11px; font-size: 13.5px; }
+.flr { position: absolute; right: 10px; top: 10px; background: rgba(42,32,48,0.85); border: 1px solid var(--line); border-radius: 9px; padding: 4px 9px;
+  font-family: var(--display); font-size: 18px; font-weight: 600; pointer-events: none; }
+.note { position: absolute; left: 10px; top: 10px; background: rgba(42,32,48,0.92); border: 1px solid var(--line); border-radius: 10px;
+  padding: 5px 10px; font-size: 13px; pointer-events: none; transition: opacity 0.3s; max-width: 62%; }
+.note[hidden] { display: block; opacity: 0; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .box { background: rgba(42, 32, 48, 0.94); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 13px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.log { color: var(--fg); font-size: 14px; min-height: 1.4em; margin: 0; }
+.log .x { color: var(--gold); }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .g { color: var(--gold); font-weight: 600; }
+.lines { display: grid; gap: 6px; }
+.lines p { margin: 0; font-family: var(--display); font-size: 20px; line-height: 1.25; color: var(--gold); }
+.lines p.wake { animation: wake 1.6s ease-out; }
+@keyframes wake { from { opacity: 0; transform: translateY(6px); text-shadow: 0 0 18px rgba(255,236,190,0.9); } to { opacity: 1; transform: none; } }
+.card { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(592px, 100%); box-sizing: border-box; max-height: 70vh;
+  background: #2b2131; border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; z-index: 10;
+  display: flex; flex-direction: column; padding: 10px max(14px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-bottom, 0px)); gap: 7px; overflow: auto;
+  box-shadow: 0 -10px 30px rgba(0,0,0,0.45); }
+.card[hidden] { display: none; }
+.card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card h3 { font-family: var(--display); font-weight: 600; font-size: 25px; margin: 0; }
+.card canvas.big { width: 100%; max-width: 280px; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12.5px; background: var(--panel2); display: inline-flex; gap: 5px; align-items: center; }
+.chip.lost { color: #9b8b9b; font-style: italic; }
+.chip.key { border-color: var(--gold); color: var(--gold); }
+.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.pick button { padding: 3px 2px 5px; display: grid; justify-items: center; gap: 1px; font-size: 11px; line-height: 1.2; border-radius: 9px; background: var(--panel2); }
+.pick button canvas { width: 64px; height: 76px; display: block; }
+.pick button.on { border-color: var(--gold); background: #463545; }
+.pick button.ok { border-color: #8aa17a; }
+.card .ask { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+.card .why { margin: 0; font-size: 13.5px; background: #2f2436; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { padding: 6px 11px; font-size: 13px; }
+.era { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
+.era h4 { margin: 0; font-size: 15px; }
+.era .pick button { cursor: default; }
+.mine { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.mine span { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--panel2); }
+.mine span.ok { border-color: #8aa17a; color: var(--ok); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+svg.sh { width: 26px; height: 12px; vertical-align: -2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ο πύργος του μαντείου</h1>
+    <p class="sub">Πέντε όροφοι, μία εποχή της ιστορίας ο καθένας, η πιο παλιά στη θάλασσα. Ονόμασε κάθε άγαλμα: ποιος, και πότε. Οι όροφοι λύνονται ο ένας με τον άλλον.</p>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="700" aria-label="Ο πύργος: σύρε διαγώνια για να περπατήσεις, άγγιξε ένα άγαλμα δίπλα σου για να το δεις από κοντά"></canvas>
+    <div class="flr" id="flr"></div>
+    <div class="reads" id="reads"></div>
+    <div class="note" id="note" hidden></div>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <p class="log" id="log" aria-live="polite"></p>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="whole" type="button" aria-pressed="false">Όλος ο πύργος</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια (βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα· η σκάλα στη γωνία πίσω.</p>
+    <p><span class="g">Ο πύργος:</span> κάθε όροφος μια εποχή, η πιο παλιά κάτω. Κάθε άγαλμα: κάποιος σε μια στιγμή της εποχής του ορόφου· κανείς δύο φορές στον ίδιο όροφο. Στέκεται, κρατά, έχει στα πόδια ό,τι και τότε· η σκιά είναι η ώρα. Ό,τι έχει σπάσει ή στέκεται στη σκιά του από πάνω ορόφου, δεν το ξέρεις.</p>
+    <p><span class="g">Το βλέμμα:</span> κοιτάζει όποιον κοίταζε τότε, στον όροφό του· αν λείπει από εκεί, στον πιο κοντινό όροφο που τον έχει (αν απέχουν το ίδιο, στον από κάτω). Βλέμμα που φεύγει από τον όροφο φαίνεται μόνο από το σημάδι μπροστά του.</p>
+    <p><span class="k">Τα ονόματα:</span> γράφεις μόνο δίπλα στο άγαλμα: διαλέγεις την εικόνα του από την εποχή του. Όταν όλος ο όροφος είναι σωστός, κλειδώνει, και ανοίγει η σκάλα του από πάνω ορόφου. Τα λάθη δεν λένε τίποτα.</p>
+    <p><span class="k">Το κόλπο:</span> <span id="trick"></span></p>
+  </div>
+  <div class="lines" id="lines" aria-live="polite"></div>
+  <h2 class="sec">Το βιβλίο</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="era" id="era"></div>
+  <div class="card" id="card" hidden role="dialog" aria-label="Το άγαλμα από κοντά"></div>
+  <p class="hint">Μία μόνο λύση, βήμα βήμα, χωρίς να μαντέψεις· και ένας μόνο δρόμος ανάμεσα στους ορόφους. «Όλος ο πύργος» δείχνει όλο το κτίσμα· «Πίσω» παίρνει πίσω ένα βήμα ή ένα όνομα.</p>
+</div>
+
+<script>
+(() => {
+  const DATA = {"rows":{"T1|1":{"pose":"bend","held":"chisel","veil":0,"gaze":"I","feet":"dust"},"I|1":{"pose":"stand","held":"none","veil":0,"gaze":"none","feet":"dust"},"T1|2":{"pose":"kneel","held":"none","veil":0,"gaze":"A","feet":"none"},"A|2":{"pose":"stand","held":"mirror","veil":0,"gaze":"T1","feet":"none"},"I|3":{"pose":"arms","held":"none","veil":0,"gaze":"T1","feet":"none"},"T1|3":{"pose":"kneel","held":"none","veil":0,"gaze":"I","feet":"none"},"T1|4":{"pose":"stand","held":"veil","veil":0,"gaze":"down","feet":"none"},"I|4":{"pose":"sit","held":"none","veil":1,"gaze":"T1","feet":"none"},"I|5":{"pose":"bend","held":"chisel","veil":1,"gaze":"down","feet":"boat"},"I|6":{"pose":"sit","held":"lamp","veil":1,"gaze":"up","feet":"none"},"I|7":{"pose":"bend","held":"veil","veil":0,"gaze":"down","feet":"water"},"A|7":{"pose":"arms","held":"none","veil":0,"gaze":"I","feet":"water"},"T2|8":{"pose":"stand","held":"chisel","veil":0,"gaze":"E","feet":"dust"},"A|8":{"pose":"arms","held":"none","veil":0,"gaze":"T2","feet":"dust"},"P|8":{"pose":"stand","held":"none","veil":1,"gaze":"T2","feet":"dust"},"E|8":{"pose":"stand","held":"none","veil":0,"gaze":"none","feet":"dust"},"O|8":{"pose":"stand","held":"none","veil":1,"gaze":"none","feet":"water"},"T2|9":{"pose":"stand","held":"mirror","veil":0,"gaze":"down","feet":"none"},"A|9":{"pose":"stand","held":"none","veil":0,"gaze":"T2","feet":"arms"},"T2|10":{"pose":"stand","held":"mirror","veil":0,"gaze":"E","feet":"none"},"E|10":{"pose":"arms","held":"none","veil":0,"gaze":"up","feet":"shard"},"F|11":{"pose":"stand","held":"mirror","veil":0,"gaze":"down","feet":"shard"},"F|12":{"pose":"stand","held":"none","veil":0,"gaze":"S","feet":"water"},"S|12":{"pose":"stand","held":"none","veil":0,"gaze":"E","feet":"comb"},"E|12":{"pose":"bend","held":"none","veil":0,"gaze":"S","feet":"water"}},"moments":{"1":["Ο γλύπτης","noon"],"2":["Ο όρος","dusk"],"3":["Το πρώτο πρωί","morning"],"4":["Το πέπλο","dusk"],"5":["Το όνομα στη βάρκα","noon"],"6":["Το τραγούδι","night"],"7":["Η μέρα χωρίς κύμα","morning"],"8":["Τα χίλια πρόσωπα","night"],"9":["Ο καθρέφτης","dusk"],"10":["Το λάθος","mist"],"11":["Ο Φύλακας","mist"],"12":["Η αρπαγή","mist"]},"persons":{"T1":"Ο Θήρων, νέος","T2":"Ο Θήρων, γέρος","F":"Ο Φύλακας","I":"Η Ιόνη","A":"Η θεά","P":"Μια Πενθούσα","O":"Ο Παρατηρητής","S":"Η ψυχή της Ιόνης","E":"Εσύ"},"floors":[{"key":"kythira","name":"Τα Κύθηρα","moments":[1,2,3],"rows":["^KU..",".....","...@."],"at":[12,12]},{"key":"veil","name":"Το πέπλο","moments":[4,5,6,7],"rows":["^.T..",".W...","...=."],"at":[9,9]},{"key":"faces","name":"Τα χίλια πρόσωπα","moments":[8,9],"rows":["^.O..","P..A.","...=."],"at":[6,6]},{"key":"mistake","name":"Το λάθος","moments":[10,11],"rows":["^....",".G.F.","...=."],"at":[3,3]},{"key":"rapture","name":"Η αρπαγή","moments":[12],"rows":[".....",".S.E.",".Q.=."],"at":[0,0]}],"statues":[{"id":"K","floor":0,"x":1,"y":0,"answer":["T1",2],"empty":false,"shade":true,"seen":{"pose":"kneel","held":"none","veil":0,"gaze":"W","feet":"none"}},{"id":"U","floor":0,"x":2,"y":0,"answer":["I",1],"empty":false,"shade":true,"seen":{"pose":"stand"}},{"id":"T","floor":1,"x":2,"y":0,"answer":["T1",4],"empty":false,"shade":true,"seen":{"pose":"stand","held":"veil","veil":0,"gaze":"down","feet":"none"}},{"id":"W","floor":1,"x":1,"y":1,"answer":["A",7],"empty":false,"shade":false,"seen":{"pose":"arms","held":"none","feet":"water","shadow":"morning"}},{"id":"O","floor":2,"x":2,"y":0,"answer":["O",8],"empty":false,"shade":true,"seen":{"pose":"stand","held":"none"}},{"id":"P","floor":2,"x":0,"y":1,"answer":["P",8],"empty":false,"shade":false,"seen":{"pose":"stand","held":"none","feet":"dust","shadow":"night"}},{"id":"A","floor":2,"x":3,"y":1,"answer":["A",9],"empty":false,"shade":false,"seen":{"pose":"stand","feet":"arms","shadow":"dusk"}},{"id":"G","floor":3,"x":1,"y":1,"answer":["T2",10],"empty":false,"shade":false,"seen":{"pose":"stand","veil":0,"gaze":"E","feet":"none","shadow":"mist"}},{"id":"F","floor":3,"x":3,"y":1,"answer":["F",11],"empty":false,"shade":false,"seen":{"pose":"stand","held":"mirror","veil":0,"gaze":"down","feet":"shard","shadow":"mist"}},{"id":"S","floor":4,"x":1,"y":1,"answer":["S",12],"empty":false,"shade":false,"seen":{"pose":"stand","held":"none","veil":0,"gaze":"E","shadow":"mist"}},{"id":"E","floor":4,"x":3,"y":1,"answer":["E",12],"empty":true,"shade":false,"seen":{"feet":"water","shadow":"mist"}},{"id":"Q","floor":4,"x":1,"y":2,"answer":["F",12],"empty":false,"shade":false,"seen":{"pose":"stand","held":"none","veil":0,"gaze":"S","feet":"water","shadow":"mist"}}],"ids":["K","U","T","W","O","P","A","G","F","S","E","Q"],"start":[0,3,2],"lookouts":{"K":[0,1,1],"G":[3,1,2]},"steps":[{"floor":1,"statue":"W","why":"Χέρια ψηλά στην αυγή, νερό στα πόδια: η θεά, τη μέρα χωρίς κύμα."},{"floor":1,"statue":"T","why":"Όρθιος, κρατά το πέπλο, κοιτάζει κάτω: ο νέος Θήρων, το πέπλο."},{"floor":0,"statue":"K","why":"Ο γονατιστός κοιτάζει ψηλά, τη θεά του 2ου ορόφου: γονάτισε μπροστά της. Ο όρος."},{"floor":0,"statue":"U","why":"Το βλέμμα του βγήκε από τον όροφο: η θεά δεν είναι εδώ, κι ο Θήρων είναι ο γονατιστός. Μένει η Ιόνη, όρθια: ο γλύπτης."},{"floor":2,"statue":"A","why":"Σπασμένα χέρια, πεσμένα στα πόδια της, στο δειλινό: η θεά, ο καθρέφτης."},{"floor":3,"statue":"G","why":"Όρθιος στην ομίχλη, κοιτάζει ψηλά το άδειο βάθρο: ο γέρος Θήρων, το λάθος. Κοίταζε το μισό άγαλμα: το βάθρο είσαι εσύ."},{"floor":3,"statue":"F","why":"Καθρέφτης, θραύσματα στα πόδια, κοιτάζει κάτω: ο Φύλακας."},{"floor":2,"statue":"P","why":"Ο Θήρων κοιτάζει πάνω, όχι κάτω: το μισό άγαλμα δεν είναι εδώ. Νύχτα, σκόνη: η Πενθούσα."},{"floor":2,"statue":"O","why":"Όρθιο, άδεια χέρια, στη σκιά: ούτε η Πενθούσα ούτε το μισό άγαλμα. Ο Παρατηρητής."},{"floor":4,"statue":"Q","why":"Κοιτάζει το 10, κι εκείνο κοιτάζει εσένα, το άδειο βάθρο: το 10 είναι η ψυχή της Ιόνης. Όποιος κοίταζε την ψυχή: ο Φύλακας, η αρπαγή."},{"floor":4,"statue":"S","why":"Κοιτάζει εσένα: η ψυχή της Ιόνης, που γύρισε το λείο πρόσωπό της προς εσένα."},{"floor":4,"statue":"E","why":"Ανέβα στο βάθρο: ομίχλη, νερό στα πόδια σου. Εσύ, η αρπαγή."}],"way":"ULLLUUULWWRDDWDRRWLLUULLLUUUWLULULULLWRUWDRDWRWLULUULLULWUWRW","trick":"Ένα βλέμμα που φεύγει από τον όροφο λέει και ποιος λείπει από αυτόν.","lines":["Η θεά της έδωσε ζωή, με έναν όρο: άφησε το πρόσωπό της λείο.","Της σκέπασε το πρόσωπο. Η θάλασσα έμεινε ακίνητη, για να το δει.","Σκάλισε χίλια πρόσωπα απ' έξω, και πήρε τον καθρέφτη της θεάς.","Ο καθρέφτης δεν δίνει ψυχές, μόνο εικόνες.","Στο μισό άγαλμα μπήκε η εικόνα της: εσύ."]};
+  const ROWS = DATA.rows, MOM = DATA.moments, PERS = DATA.persons, F = DATA.floors, ST = DATA.statues, N = F.length, FW = 5, FD = 3;
+  const SHORT = { T1: 'Θήρων νέος', T2: 'Θήρων γέρος', F: 'Φύλακας', I: 'Ιόνη', S: 'ψυχή της', A: 'θεά', P: 'Πενθούσα', O: 'Παρατηρητής', E: 'εσύ' };
+  const ACC = { T1: 'τον νέο Θήρωνα', T2: 'τον γέρο Θήρωνα', F: 'τον Φύλακα', I: 'την Ιόνη', S: 'την ψυχή της', A: 'τη θεά', P: 'την Πενθούσα', O: 'τον Παρατηρητή', E: 'εσένα' };
+  const ORD = ['1ο', '2ο', '3ο', '4ο', '5ο'], ORDG = ['1ου', '2ου', '3ου', '4ου', '5ου'];
+  const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+  const byId = new Map(ST.map((s, i) => [s.id, i]));
+  const num = id => byId.get(id) + 1;
+  const floorIds = k => ST.filter(s => s.floor === k).map(s => s.id);
+  const cellOf = (k, x, y) => (k >= 0 && k < N && x >= 0 && x < FW && y >= 0 && y < FD) ? F[k].rows[y][x] : null;
+  const statueAt = (k, x, y) => ST.find(s => s.floor === k && s.x === x && s.y === y);
+  const walkable = (k, x, y) => { const c = cellOf(k, x, y); if (c === null || c === '~') return false; const s = statueAt(k, x, y); return !s || s.empty; };
+  const stairOpen = (k, locked) => k === 0 || locked.has(k - 1);
+
+  // ---- the rules of the walk and the book, as the solver (tower_trial.py) has them ----
+  function lockedOf(ent) {      // a floor is locked when every statue on it is named right
+    const L = new Set();
+    for (let k = 0; k < N; k++) if (floorIds(k).every(id => ent[id] === 'c')) L.add(k);
+    return L;
+  }
+  function stepSim(s, a) {      // U R D L a swipe; W writes the true name of every statue beside her (and the plinth under her), X a wrong one
+    const { k, x, y } = s;
+    if (DIRS[a]) {
+      const [dx, dy] = DIRS[a];
+      if (a === 'U' && x === 0 && y === 0 && k < N - 1 && stairOpen(k, s.locked)) return { ...s, k: k + 1, x: 3, y: 2 };
+      if (a === 'D' && x === 3 && y === 2 && k > 0) return { ...s, k: k - 1, x: 0, y: 0 };
+      if (walkable(k, x + dx, y + dy)) return { ...s, x: x + dx, y: y + dy };
+      return s;
+    }
+    const ent = { ...s.ent };
+    for (const t of ST) {
+      if (t.floor !== k || s.locked.has(k)) continue;
+      const beside = Math.abs(t.x - x) + Math.abs(t.y - y) === 1 && !t.empty, on = t.x === x && t.y === y;
+      if (beside || on) ent[t.id] = a === 'W' ? 'c' : 'w';
+    }
+    return { ...s, ent, locked: lockedOf(ent) };
+  }
+  function sigOf(s) { return `${s.k},${s.x},${s.y}|${DATA.ids.map(id => s.ent[id] || '-').join('')}|${[...s.locked].sort().join('') || '-'}`; }
+  function simulate(moves) {
+    let s = { k: DATA.start[0], x: DATA.start[1], y: DATA.start[2], ent: {}, locked: new Set() };
+    for (const a of moves) { s = stepSim(s, a); if (s.locked.size === N) return 'win'; }
+    return sigOf(s);
+  }
+
+  // ---- drawing: the game's eye, isometric, following her ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c', side2: '#6f5f71', way: '#c79a84',
+    wall1: '#b3a5ae', wall2: '#958794', wallTop: '#e4d9d6', course: 'rgba(100,86,104,0.3)', bronze: '#b58248', bronzeD: '#7a5131', bronzeL: '#e0b574' };
+  const TINT = { morning: [246, 222, 204], noon: [250, 247, 242], dusk: [240, 205, 176], night: [176, 186, 218], mist: [214, 209, 226], shade: [200, 194, 204] };
+  const SLAB = 0.22, PH = 0.42, FH = 2.6;
+  let TW = 40, TH = 20, ZH = 20, cam = [0, 0], dpr = 1, Wd = 360, Hd = 460;
+  const at = k => [3 * (N - 1 - k), 3 * (N - 1 - k)];
+  const hOf = k => FH * k;
+  const G = (k, x, y) => { const a = at(k); return [a[0] + x, a[1] + y]; };      // a floor's place in the tower's own plan
+  const scr0 = (x, y, z) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
+  const scr = (x, y, z) => { const p = scr0(x, y, z); return [p[0] - cam[0], p[1] - cam[1]]; };
+  const mix = (a, c, k) => a.map((v, i) => Math.round(v + (c[i] - v) * k));
+  const rgb = a => `rgb(${a[0]},${a[1]},${a[2]})`;
+  function poly(c, pts) { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo : c.moveTo).call(c, x, y)); c.closePath(); }
+  function boxR(c, P, x0, y0, x1, y1, z0, z1, top, s1, s2, edge) {
+    poly(c, [P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0), P(x1, y0, z0)]); c.fillStyle = s1; c.fill(); c.strokeStyle = edge; c.lineWidth = 1; c.stroke();
+    poly(c, [P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0)]); c.fillStyle = s2; c.fill(); c.stroke();
+    poly(c, [P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]); c.fillStyle = top; c.fill(); c.stroke();
+  }
+  function boxAt(c, P, x, y, z0, z1, top, s1, s2, edge, i = 0.04) { boxR(c, P, x + i, y + i, x + 1 - i, y + 1 - i, z0, z1, top, s1, s2, edge); }
+  // a statue's figure, drawn about the point at its feet (fx, fy), u its size in px: what is seen of it, nothing more
+  // s: { pose, held (undefined: hands broken), veil, gaze kind ('stat' | down | up | none | undefined: head broken),
+  //      dir (-1..1, toward what it looks at), time (its light), head: false when broken }
+  function figure(c, fx, fy, u, s) {
+    const tint = TINT[s.time] || TINT.noon, marble = mix([243, 237, 233], tint, 0.55), shade = mix(marble, [120, 104, 124], 0.38), edge = rgb(mix(shade, [60, 46, 66], 0.5));
+    const d = s.dir || 0, dd = d === 0 ? 1 : Math.sign(d);
+    const g = c.createLinearGradient(fx - u, 0, fx + u, 0); g.addColorStop(0, rgb(marble)); g.addColorStop(1, rgb(shade));
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.fillStyle = g; c.strokeStyle = edge; c.lineWidth = Math.max(1.2, u * 0.16);
+    let head, hands, sh;      // where the head and the hands are, and the shoulders
+    const pose = s.pose || 'stand';
+    if (pose === 'stand' || pose === 'arms') {
+      c.beginPath(); c.moveTo(fx - u, fy); c.quadraticCurveTo(fx - u * 0.95, fy - u * 1.8, fx - u * 0.68, fy - u * 3.4);
+      c.lineTo(fx + u * 0.68, fy - u * 3.4); c.quadraticCurveTo(fx + u * 0.95, fy - u * 1.8, fx + u, fy); c.closePath(); c.fill(); c.stroke();
+      head = [fx + d * u * 0.12, fy - u * 4.15]; sh = [fx, fy - u * 3.35];
+      hands = pose === 'arms' ? null : [fx + dd * u * 0.25, fy - u * 2.0];
+    } else if (pose === 'kneel') {
+      c.beginPath(); c.moveTo(fx - u * 1.2, fy); c.quadraticCurveTo(fx - u * 1.3, fy - u * 1.0, fx - u * 0.6, fy - u * 1.1);
+      c.lineTo(fx + dd * u * 1.3, fy - u * 0.7); c.lineTo(fx + dd * u * 1.4, fy); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(fx - u * 0.75, fy - u * 0.8); c.lineTo(fx - u * 0.55, fy - u * 2.65); c.lineTo(fx + u * 0.65, fy - u * 2.65); c.lineTo(fx + u * 0.75, fy - u * 0.8); c.closePath(); c.fill(); c.stroke();
+      head = [fx + d * u * 0.15, fy - u * 3.4]; sh = [fx, fy - u * 2.6]; hands = [fx + dd * u * 0.35, fy - u * 1.6];
+    } else if (pose === 'bend') {
+      c.beginPath(); c.moveTo(fx - u * 0.95, fy); c.quadraticCurveTo(fx - u * 0.9, fy - u * 1.6, fx - u * 0.3 * dd, fy - u * 2.2);
+      c.lineTo(fx + dd * u * 1.25, fy - u * 2.75); c.quadraticCurveTo(fx + dd * u * 1.35, fy - u * 1.7, fx + u * 0.95 * dd, fy); c.closePath(); c.fill(); c.stroke();
+      head = [fx + dd * u * 1.55, fy - u * 2.95]; sh = [fx + dd * u * 0.9, fy - u * 2.55]; hands = [fx + dd * u * 1.45, fy - u * 1.35];
+    } else if (pose === 'sit') {
+      const sg = c.createLinearGradient(fx - u, 0, fx + u, 0); sg.addColorStop(0, '#cfc3c9'); sg.addColorStop(1, '#9f919b');
+      c.fillStyle = sg; c.fillRect(fx - u * 1.0, fy - u * 1.05, u * 1.7, u * 1.05); c.strokeRect(fx - u * 1.0, fy - u * 1.05, u * 1.7, u * 1.05);
+      c.fillStyle = g;
+      c.beginPath(); c.moveTo(fx - u * 0.75, fy - u * 1.0); c.lineTo(fx - u * 0.6, fy - u * 3.0); c.lineTo(fx + u * 0.6, fy - u * 3.0); c.lineTo(fx + u * 0.7, fy - u * 1.0);
+      c.lineTo(fx + dd * u * 1.35, fy - u * 0.95); c.lineTo(fx + dd * u * 1.35, fy); c.lineTo(fx + dd * u * 0.95, fy); c.lineTo(fx + dd * u * 0.9, fy - u * 0.6); c.lineTo(fx - u * 0.75, fy - u * 0.6); c.closePath(); c.fill(); c.stroke();
+      head = [fx + d * u * 0.12, fy - u * 3.75]; sh = [fx, fy - u * 2.95]; hands = [fx + dd * u * 0.45, fy - u * 1.55];
+    }
+    // the arms: to the hands in front, or raised high; broken, short stumps
+    c.strokeStyle = edge; c.lineWidth = Math.max(1.5, u * 0.36);
+    const armTo = (a, p, broken) => {
+      const e = broken ? [a[0] + (p[0] - a[0]) * 0.45, a[1] + (p[1] - a[1]) * 0.45] : p;
+      c.strokeStyle = edge; c.lineWidth = Math.max(2, u * 0.42); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke();
+      c.strokeStyle = rgb(marble); c.lineWidth = Math.max(1, u * 0.24); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke();
+      if (broken) { c.fillStyle = '#7d6d7b'; c.beginPath(); c.arc(e[0], e[1], Math.max(1.2, u * 0.16), 0, Math.PI * 2); c.fill(); }
+      return e;
+    };
+    const broken = s.held === undefined;
+    if (pose === 'arms') {
+      armTo([sh[0] - u * 0.55, sh[1] + u * 0.1], [sh[0] - u * 1.35, sh[1] - u * 1.6], broken);
+      armTo([sh[0] + u * 0.55, sh[1] + u * 0.1], [sh[0] + u * 1.35, sh[1] - u * 1.6], broken);
+    } else {
+      armTo([sh[0] - u * 0.55 * (pose === 'bend' ? 0.2 : 1), sh[1] + u * 0.15], hands, broken);
+      armTo([sh[0] + u * 0.55 * (pose === 'bend' ? 1.2 : 1), sh[1] + u * 0.15], [hands[0] + u * 0.2, hands[1] + u * 0.1], broken);
+      if (!broken) held(c, hands[0] + u * 0.1, hands[1], u, s.held, dd);
+    }
+    // the head: a smooth oval, no face; veiled, a drape; broken, a jagged neck
+    if (s.head === false) {
+      c.fillStyle = '#8c7c8a'; const nx = sh[0] + (head[0] - sh[0]) * 0.3, ny = sh[1] - u * 0.25;
+      poly(c, [[nx - u * 0.38, ny + u * 0.2], [nx - u * 0.3, ny - u * 0.18], [nx - u * 0.08, ny + u * 0.02], [nx + u * 0.1, ny - u * 0.25], [nx + u * 0.38, ny + u * 0.2]]); c.fill();
+      c.strokeStyle = '#5f4f5d'; c.lineWidth = 1; c.stroke();
+    } else {
+      let hx = head[0], hy = head[1];
+      if (s.gaze === 'down') hy += u * 0.18; if (s.gaze === 'up') hy -= u * 0.12;
+      c.fillStyle = rgb(mix(marble, [255, 255, 255], 0.3)); c.strokeStyle = edge; c.lineWidth = Math.max(1.2, u * 0.16);
+      c.beginPath(); c.ellipse(hx, hy, u * 0.58, u * 0.7, (s.gaze === 'down' ? 0.35 : s.gaze === 'up' ? -0.35 : 0) * (dd || 1), 0, Math.PI * 2); c.fill(); c.stroke();
+      // the smooth face: a soft sheen toward where it looks
+      const fxo = hx + (s.gaze === 'stat' ? d : 0) * u * 0.22;
+      c.fillStyle = 'rgba(255,255,255,0.65)'; c.beginPath(); c.ellipse(fxo, hy - u * 0.05, u * 0.24, u * 0.36, 0, 0, Math.PI * 2); c.fill();
+      if (s.veil) {
+        c.fillStyle = 'rgba(200,190,226,0.95)'; c.strokeStyle = '#6d6080'; c.lineWidth = Math.max(1, u * 0.12);
+        c.beginPath(); c.moveTo(hx - u * 0.75, hy + u * 0.15); c.quadraticCurveTo(hx - u * 0.8, hy - u * 0.95, hx, hy - u * 0.98);
+        c.quadraticCurveTo(hx + u * 0.8, hy - u * 0.95, hx + u * 0.75, hy + u * 0.15); c.quadraticCurveTo(hx + u * 1.0, hy + u * 1.1, hx + u * 0.85, hy + u * 1.5);
+        c.lineTo(hx - u * 0.85, hy + u * 1.5); c.quadraticCurveTo(hx - u * 1.0, hy + u * 1.1, hx - u * 0.75, hy + u * 0.15); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(109,96,128,0.55)'; c.lineWidth = 1;
+        for (const o of [-0.4, 0, 0.4]) { c.beginPath(); c.moveTo(hx + o * u, hy - u * 0.6); c.quadraticCurveTo(hx + o * u * 1.4, hy + u * 0.4, hx + o * u * 1.8, hy + u * 1.45); c.stroke(); }
+      }
+      s._head = [hx, hy];
+    }
+    c.restore();
+    return s._head || [sh[0], sh[1] - u * 0.4];
+  }
+  function held(c, x, y, u, what, dd) {      // what it holds, in its hands
+    c.save(); c.lineCap = 'round';
+    if (what === 'chisel') {
+      c.strokeStyle = '#5a4436'; c.lineWidth = Math.max(2, u * 0.3); c.beginPath(); c.moveTo(x - dd * u * 0.25, y + u * 0.35); c.lineTo(x + dd * u * 0.35, y - u * 0.3); c.stroke();
+      c.strokeStyle = '#c9ccd6'; c.lineWidth = Math.max(1.5, u * 0.2); c.beginPath(); c.moveTo(x + dd * u * 0.35, y - u * 0.3); c.lineTo(x + dd * u * 0.95, y - u * 0.95); c.stroke();
+    } else if (what === 'mirror') {
+      c.strokeStyle = '#7a5131'; c.lineWidth = Math.max(1.5, u * 0.2); c.beginPath(); c.moveTo(x, y + u * 0.3); c.lineTo(x + dd * u * 0.2, y - u * 0.35); c.stroke();
+      const g = c.createLinearGradient(x - u * 0.5, y - u * 1.3, x + u * 0.5, y - u * 0.3); g.addColorStop(0, '#f6e2b8'); g.addColorStop(0.5, '#e0b574'); g.addColorStop(1, '#b58248');
+      c.fillStyle = g; c.strokeStyle = '#7a5131'; c.lineWidth = Math.max(1, u * 0.12);
+      c.beginPath(); c.ellipse(x + dd * u * 0.3, y - u * 0.85, u * 0.5, u * 0.58, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (what === 'veil') {
+      c.fillStyle = 'rgba(206,196,230,0.95)'; c.strokeStyle = '#6d6080'; c.lineWidth = Math.max(1, u * 0.1);
+      c.beginPath(); c.moveTo(x - u * 0.35, y - u * 0.1); c.quadraticCurveTo(x + dd * u * 0.9, y - u * 0.4, x + dd * u * 1.0, y + u * 0.5);
+      c.quadraticCurveTo(x + dd * u * 0.7, y + u * 1.6, x + dd * u * 0.95, y + u * 2.0); c.lineTo(x - u * 0.1, y + u * 1.9); c.quadraticCurveTo(x - u * 0.45, y + u * 0.9, x - u * 0.35, y - u * 0.1); c.closePath(); c.fill(); c.stroke();
+    } else if (what === 'lamp') {
+      c.fillStyle = '#b58248'; c.strokeStyle = '#7a5131'; c.lineWidth = 1; c.beginPath(); c.ellipse(x + dd * u * 0.2, y - u * 0.1, u * 0.55, u * 0.25, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      const f = [x + dd * u * 0.65, y - u * 0.45], gl = c.createRadialGradient(f[0], f[1], 0, f[0], f[1], u * 1.4);
+      gl.addColorStop(0, 'rgba(255,236,170,0.95)'); gl.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = gl; c.beginPath(); c.arc(f[0], f[1], u * 1.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff3c4'; c.beginPath(); c.ellipse(f[0], f[1], u * 0.14, u * 0.28, 0, 0, Math.PI * 2); c.fill();
+    } else {      // empty hands
+      c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(x, y, Math.max(1.2, u * 0.18), 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  // what lies at its feet, on the plinth's top before it; worn away: rubble
+  function feetThing(c, x, y, u, what) {
+    c.save();
+    if (what === undefined) {
+      c.fillStyle = 'rgba(110,96,110,0.85)'; poly(c, [[x - u * 1.0, y + u * 0.1], [x - u * 0.6, y - u * 0.3], [x + u * 0.2, y - u * 0.35], [x + u * 0.95, y - u * 0.05], [x + u * 0.6, y + u * 0.35], [x - u * 0.3, y + u * 0.4]]); c.fill();
+      c.fillStyle = '#a59aa6'; for (const [a, bb] of [[-0.5, 0], [0.1, -0.1], [0.5, 0.1], [-0.1, 0.2]]) { c.beginPath(); c.arc(x + a * u, y + bb * u, u * 0.16, 0, Math.PI * 2); c.fill(); }
+    } else if (what === 'dust') {
+      c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(120,100,110,0.6)'; c.lineWidth = 0.8;
+      for (const [a, bb, r] of [[-0.8, 0.1, 0.16], [-0.3, -0.15, 0.12], [0.2, 0.15, 0.18], [0.7, -0.05, 0.13], [0.05, -0.3, 0.1], [-0.55, 0.32, 0.1]]) { c.beginPath(); c.arc(x + a * u, y + bb * u, Math.max(1, r * u), 0, Math.PI * 2); c.fill(); c.stroke(); }
+    } else if (what === 'boat') {
+      c.fillStyle = '#8a5a3a'; c.strokeStyle = '#4e3020'; c.lineWidth = 1;
+      poly(c, [[x - u * 1.0, y - u * 0.1], [x + u * 0.6, y - u * 0.3], [x + u * 1.1, y - u * 0.75], [x + u * 0.8, y + u * 0.2], [x - u * 0.9, y + u * 0.3]]); c.fill(); c.stroke();
+      c.strokeStyle = '#d7b48c'; c.beginPath(); c.moveTo(x - u * 0.6, y + u * 0.05); c.lineTo(x + u * 0.5, y - u * 0.1); c.stroke();
+    } else if (what === 'water') {
+      c.fillStyle = 'rgba(120,150,205,0.8)'; c.beginPath(); c.ellipse(x, y, u * 1.15, u * 0.42, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(235,245,255,0.9)'; c.lineWidth = 1; c.beginPath(); c.ellipse(x - u * 0.15, y - u * 0.05, u * 0.6, u * 0.18, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    } else if (what === 'arms') {
+      c.fillStyle = '#efe8e4'; c.strokeStyle = '#7d6d7b'; c.lineWidth = 1;
+      for (const [a, bb, r] of [[-0.45, 0.05, 0.3], [0.45, -0.1, -0.5]]) { c.save(); c.translate(x + a * u, y + bb * u); c.rotate(r); c.beginPath(); c.ellipse(0, 0, u * 0.6, u * 0.17, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore(); }
+    } else if (what === 'shard') {
+      c.fillStyle = 'rgba(220,236,255,0.95)'; c.strokeStyle = '#7d8cb0'; c.lineWidth = 1;
+      poly(c, [[x - u * 0.5, y + u * 0.2], [x + u * 0.1, y - u * 0.75], [x + u * 0.55, y + u * 0.15]]); c.fill(); c.stroke();
+      c.strokeStyle = '#ffffff'; c.beginPath(); c.moveTo(x - u * 0.1, y + u * 0.05); c.lineTo(x + u * 0.12, y - u * 0.4); c.stroke();
+    } else if (what === 'comb') {
+      c.fillStyle = '#f3dccd'; c.strokeStyle = '#9c7563'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x - u * 0.6, y + u * 0.2); c.quadraticCurveTo(x, y - u * 0.75, x + u * 0.6, y + u * 0.2); c.closePath(); c.fill(); c.stroke();
+      for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(x + k * u * 0.22, y + u * 0.2); c.lineTo(x + k * u * 0.12, y - u * 0.35); c.stroke(); }
+    }
+    c.restore();
+  }
+
+  function shadowAt(c, x, y, u, time) {      // the light of its moment
+    c.save();
+    if (time === 'morning' || time === 'dusk') {
+      const s = time === 'morning' ? -1 : 1;
+      c.fillStyle = 'rgba(46,32,58,0.42)'; poly(c, [[x - u * 0.85, y + u * 0.1], [x + u * 0.85, y - u * 0.2], [x + s * u * 4.8 + u * 0.55, y + u * 1.0], [x + s * u * 5.0 - u * 0.45, y + u * 1.5]]); c.fill();
+    } else if (time === 'noon') {
+      c.fillStyle = 'rgba(46,32,58,0.48)'; c.beginPath(); c.ellipse(x, y + u * 0.05, u * 1.25, u * 0.5, 0, 0, Math.PI * 2); c.fill();
+    } else if (time === 'mist') {
+      const g = c.createRadialGradient(x, y, u * 0.6, x, y, u * 2.6); g.addColorStop(0, 'rgba(60,46,72,0)'); g.addColorStop(0.55, 'rgba(60,46,72,0.32)'); g.addColorStop(1, 'rgba(60,46,72,0)');
+      c.fillStyle = g; c.beginPath(); c.ellipse(x, y, u * 2.6, u * 1.1, 0, 0, Math.PI * 2); c.fill();
+      const h = c.createRadialGradient(x, y - u * 2.2, 0, x, y - u * 2.2, u * 2.6); h.addColorStop(0, 'rgba(236,232,244,0.22)'); h.addColorStop(1, 'rgba(236,232,244,0)');
+      c.fillStyle = h; c.beginPath(); c.arc(x, y - u * 2.2, u * 2.6, 0, Math.PI * 2); c.fill();
+    } else if (time === 'night') {
+      const g = c.createRadialGradient(x, y - u * 2.5, 0, x, y - u * 2.5, u * 3); g.addColorStop(0, 'rgba(150,170,230,0.35)'); g.addColorStop(1, 'rgba(150,170,230,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y - u * 2.5, u * 3, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  // a plinth: its age (moss, cracks, fresh), its number on the front face
+  function plinth(c, P, x, y, z0, age, num, u) {
+    const C = age === 2 ? ['#d8d5c6', '#9e9b8a', '#868371', '#77735f'] : age === 1 ? ['#e8e2de', '#aca3a9', '#90868c', '#776d74'] : ['#fdfbf8', '#dcd5d9', '#c7bec5', '#a99ea7'];
+    boxAt(c, P, x, y, z0, z0 + PH, C[0], C[1], C[2], C[3], 0.12);
+    const fr = (a, bb, z) => P(x + 0.88, y + 0.12 + a * 0.76, z0 + PH * z), fl = (a, z) => P(x + 0.12 + a * 0.76, y + 0.88, z0 + PH * z);
+    c.save();
+    if (age === 2) {      // moss on its faces and its top's edge
+      c.fillStyle = 'rgba(104,138,84,0.85)';
+      for (const [a, z, r] of [[0.15, 0.25, 0.09], [0.4, 0.7, 0.07], [0.78, 0.3, 0.1], [0.62, 0.85, 0.06]]) { const p = fr(a, 0, z); c.beginPath(); c.ellipse(p[0], p[1], u * r * 3, u * r * 2, 0, 0, Math.PI * 2); c.fill(); }
+      for (const [a, z, r] of [[0.2, 0.5, 0.08], [0.7, 0.2, 0.1]]) { const p = fl(a, z); c.beginPath(); c.ellipse(p[0], p[1], u * r * 3, u * r * 2, 0, 0, Math.PI * 2); c.fill(); }
+      const t1 = P(x + 0.2, y + 0.85, z0 + PH), t2 = P(x + 0.85, y + 0.3, z0 + PH);
+      for (const p of [t1, t2]) { c.beginPath(); c.ellipse(p[0], p[1], u * 0.35, u * 0.14, 0, 0, Math.PI * 2); c.fill(); }
+    } else if (age === 1) {      // cracks
+      c.strokeStyle = 'rgba(52,40,50,0.85)'; c.lineWidth = Math.max(1, u * 0.12);
+      const a = fr(0.25, 0, 1), b1 = fr(0.35, 0, 0.6), b2 = fr(0.22, 0, 0.35), b3 = fr(0.4, 0, 0);
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b1[0], b1[1]); c.lineTo(b2[0], b2[1]); c.lineTo(b3[0], b3[1]); c.stroke();
+      const e = fl(0.7, 1), e1 = fl(0.6, 0.55), e2 = fl(0.75, 0.2);
+      c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(e1[0], e1[1]); c.lineTo(e2[0], e2[1]); c.stroke();
+    } else {      // fresh: a little white dust, a sheen
+      c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 1.2; const a = fr(0.1, 0, 0.9), e = fr(0.9, 0, 0.9);
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke();
+    }
+    if (num) {
+      const p = fr(0.62, 0, 0.5);
+      c.font = `700 ${Math.max(10, u * 1.25)}px Inter, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = age === 0 ? '#5a4a58' : '#2e2430'; c.fillText(num, p[0], p[1] + 1);
+    }
+    c.restore();
+  }
+
+  function heroFig(c, x, y, u, a = 1, arms = false) {      // her: white, in terracotta bands
+    if (a <= 0) return;
+    const r = u * 0.88;
+    c.save(); c.globalAlpha = a;
+    c.fillStyle = 'rgba(70,60,90,0.3)'; c.beginPath(); c.ellipse(x + 2, y + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fcfaf8'; c.strokeStyle = '#463a4a'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x - r, y); c.lineTo(x - r * 0.7, y - r * 2.2); c.lineTo(x + r * 0.7, y - r * 2.2); c.lineTo(x + r, y); c.closePath(); c.fill(); c.stroke();
+    c.save(); c.clip(); c.strokeStyle = '#bb6243'; c.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { c.beginPath(); c.moveTo(x - r, y - o * r + r * 0.25); c.lineTo(x + r, y - o * r - r * 0.25); c.stroke(); }
+    c.restore();
+    if (arms) { c.strokeStyle = '#463a4a'; c.lineWidth = Math.max(2, r * 0.3); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * r * 0.55, y - r * 2.0); c.lineTo(x + s * r * 1.2, y - r * 3.2); c.stroke(); } }
+    c.fillStyle = '#fcfaf8'; c.strokeStyle = '#463a4a'; c.beginPath(); c.arc(x, y - r * 2.65, r * 0.62, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.restore();
+  }
+
+
+
+  // ---- the state ----
+  const st = { k: 0, x: 0, y: 0, ent: {}, locked: new Set(), moves: 0, won: false, looked: new Set(), lines: 0 };
+  const view = { her: [0, 0, 0], k: 0, bump: [0, 0], flash: 0, whole: false, glow: new Map(), gate: new Map(), travel: null, herA: 1, hi: [], lookNow: null };
+  const answer = id => ST[byId.get(id)].answer;
+  const isRight = id => { const e = st.ent[id]; return !!e && e[0] === answer(id)[0] && e[1] === answer(id)[1]; };
+  const entC = () => { const o = {}; for (const s of ST) if (st.ent[s.id]) o[s.id] = isRight(s.id) ? 'c' : 'w'; return o; };
+  function seen(s) {      // what is seen of a statue now; of the empty plinth, its light and its feet only while she stands on it
+    const v = s.seen;
+    if (!s.empty) return v;
+    return st.k === s.floor && st.x === s.x && st.y === s.y ? v : {};
+  }
+  const lookout = id => DATA.lookouts[id];
+  const crossLook = s => typeof s.seen.gaze === 'string' && byId.has(s.seen.gaze) && ST[byId.get(s.seen.gaze)].floor !== s.floor;
+  const lookSeen = s => !crossLook(s) || st.looked.has(s.id);
+  const herOn = (k, x, y) => st.k === k && st.x === x && st.y === y;
+
+  // ---- a statue's place on the screen ----
+  const uB = () => TW * 0.185;
+  function footOf(s) { const [gx, gy] = G(s.floor, s.x, s.y); return scr(gx + 0.5, gy + 0.5, hOf(s.floor) + SLAB + PH); }
+  function dirOf(s) {
+    const g = s.seen.gaze; if (!(typeof g === 'string' && byId.has(g))) return 0;
+    const t = ST[byId.get(g)], a = footOf(s), c = footOf(t);
+    return Math.max(-1, Math.min(1, (c[0] - a[0]) / (TW * 0.6)));
+  }
+  const gazeKind = v => v.gaze === undefined ? undefined : byId.has(v.gaze) ? 'stat' : v.gaze;
+  const headZ = { stand: 4.15, arms: 4.15, kneel: 3.4, bend: 2.95, sit: 3.75 };
+  function headOf(s) {
+    const f = footOf(s), u = uB();
+    if (s.empty) return [f[0], f[1] - u * 3.6];
+    const pose = s.seen.pose || 'stand', d = dirOf(s), dd = d === 0 ? 1 : Math.sign(d);
+    if (pose === 'bend') return [f[0] + dd * u * 1.55, f[1] - u * 2.95];
+    return [f[0] + d * u * 0.12, f[1] - u * headZ[pose]];
+  }
+
+  // ---- the floors ----
+  function floorBlock(k) {      // an ashlar terrace from the sea to the floor's top, its courses and cornice
+    const [x0, y0] = at(k), x1 = x0 + FW, y1 = y0 + FD, z = hOf(k);
+    boxR(ctx, scr, x0, y0, x1, y1, -0.7, z, COL.wallTop, COL.wall1, COL.wall2, '#7c6d7a');
+    ctx.strokeStyle = COL.course; ctx.lineWidth = 1;
+    for (let c = -0.3; c < z - 0.2; c += 0.52) {
+      let a = scr(x1, y0, c), e = scr(x1, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      a = scr(x0, y1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+    }
+    if (z > 0.5) {      // a meander band under the cornice
+      ctx.strokeStyle = 'rgba(150,108,74,0.55)'; ctx.lineWidth = Math.max(1, TW * 0.025);
+      for (const [a0, a1] of [[[x1, y0], [x1, y1]], [[x0, y1], [x1, y1]]]) {
+        const n = Math.round(Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) * 3);
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, px = a0[0] + (a1[0] - a0[0]) * t, py = a0[1] + (a1[1] - a0[1]) * t, zz = z - 0.32 + (i % 2 ? 0.14 : 0);
+          const p = scr(px, py, zz); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+        }
+        ctx.stroke();
+      }
+    }
+    if (st.locked.has(k)) {      // a locked floor: its cornice lit
+      ctx.strokeStyle = 'rgba(241,217,164,0.9)'; ctx.lineWidth = Math.max(2, TW * 0.05);
+      const a = scr(x1, y0, z), c = scr(x1, y1, z), e = scr(x0, y1, z);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+    }
+  }
+  function slabAt(k, x, y) {
+    const [gx, gy] = G(k, x, y), z = hOf(k);
+    boxAt(ctx, scr, gx, gy, z, z + SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.03);
+    if (y === 0 && k < N - 1) {      // the back row lies in the shade of the floor above
+      const P = (u, v) => scr(gx + u, gy + v, z + SLAB + 0.005);
+      ctx.fillStyle = 'rgba(70,56,84,0.28)'; poly(ctx, [P(0, 0), P(1, 0), P(1, 1), P(0, 1)]); ctx.fill();
+    }
+    const L = Object.entries(DATA.lookouts).find(([id, q]) => q[0] === k && q[1] === x && q[2] === y);
+    if (L) {      // a lookout: a bronze eye set in the slab
+      const c = scr(gx + 0.5, gy + 0.5, z + SLAB + 0.01), r = TW * 0.16;
+      ctx.strokeStyle = COL.bronze; ctx.lineWidth = Math.max(1.5, TW * 0.04);
+      ctx.beginPath(); ctx.ellipse(c[0], c[1], r * 1.3, r * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = COL.bronzeD; ctx.beginPath(); ctx.ellipse(c[0], c[1], r * 0.45, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function wayAt(k, x, y) {
+    const [gx, gy] = G(k, x, y), z = hOf(k) + SLAB, a = scr(gx + 0.5, gy + 0.5, z);
+    ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(2, TW * 0.03); ctx.lineCap = 'round';
+    for (const [d, v] of Object.entries(DIRS)) {
+      const nx = x + v[0], ny = y + v[1], stair = (d === 'U' && x === 0 && y === 0 && k < N - 1) || (d === 'D' && x === 3 && y === 2 && k > 0);
+      if (!stair && !walkable(k, nx, ny)) continue;
+      if (stair) continue;
+      const c = scr(gx + 0.5 + v[0] * 0.5, gy + 0.5 + v[1] * 0.5, z); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    ctx.fillStyle = COL.way; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(2.4, TW * 0.045), Math.max(1.3, TH * 0.045), 0, 0, Math.PI * 2); ctx.fill();
+  }
+  function stairOf(k) {      // steps from the floor's back corner up the next floor's front wall; a bronze grille while shut
+    const [gx, gy] = G(k, 0, 0), z0 = hOf(k), z1 = hOf(k + 1) + SLAB, n = 8;
+    for (let j = n - 1; j >= 0; j--) {
+      const ya = gy + 0.96 - 0.9 * (j + 1) / n, yb = gy + 0.96 - 0.9 * j / n, zt = z0 + SLAB + (z1 - z0 - SLAB) * (j + 1) / n;
+      boxR(ctx, scr, gx + 0.14, ya, gx + 0.86, yb, z0, zt, COL.top, COL.wall1, COL.wall2, '#8c7d8a');
+    }
+    const open = view.gate.has(k) ? view.gate.get(k) : (stairOpen(k, st.locked) ? 1 : 0);
+    if (open < 1) {
+      const h = (1 - open) * 1.1, c0 = scr(gx + 0.14, gy + 0.98, z0 + SLAB), c1 = scr(gx + 0.86, gy + 0.98, z0 + SLAB);
+      ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(1.5, TW * 0.04);
+      for (let i = 0; i <= 4; i++) { const t = i / 4, bx = c0[0] + (c1[0] - c0[0]) * t, by = c0[1] + (c1[1] - c0[1]) * t; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - h * ZH); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(c0[0], c0[1] - h * ZH); ctx.lineTo(c1[0], c1[1] - h * ZH); ctx.stroke();
+    }
+    if (view.herOn === 's' + k) { const p = scr(view.her[0], view.her[1], view.her[2]); heroFig(ctx, p[0], p[1], uB(), view.herA); }
+  }
+  function statueGround(s) {
+    const [gx, gy] = G(s.floor, s.x, s.y), z = hOf(s.floor), u = uB(), i = byId.get(s.id);
+    const glow = view.glow.get(s.id) || 0, near = view.hi.includes(s.id), lk = st.locked.has(s.floor);
+    if (near || glow || lk) {
+      const q = scr(gx + 0.5, gy + 0.5, z + SLAB + 0.01);
+      ctx.save(); ctx.strokeStyle = glow ? `rgba(200,240,190,${0.4 + 0.6 * glow})` : lk ? 'rgba(170,215,150,0.9)' : 'rgba(241,217,164,0.95)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(q[0], q[1], TW * 0.47, TH * 0.47, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    plinth(ctx, scr, gx, gy, z + SLAB, [2, 2, 1, 0, 0][s.floor], String(i + 1), u);
+    const v = seen(s), f = footOf(s);
+    if (s.empty) {
+      if (v.shadow) shadowAt(ctx, f[0], f[1] + u * 0.2, u, v.shadow);
+      if ('feet' in v) feetThing(ctx, f[0] + u * 0.3, f[1] + u * 0.9, u * 0.9, v.feet);
+      return;
+    }
+    if (v.shadow) shadowAt(ctx, f[0], f[1], u, v.shadow);
+    feetThing(ctx, f[0] + u * 0.35, f[1] + u * 1.05, u * 0.85, v.feet);
+  }
+  function statueFig(s) {
+    if (s.empty) return;
+    const v = s.seen, f = footOf(s), u = uB();
+    ctx.save(); if (view.fade && view.fade.has(s.id)) ctx.globalAlpha = 0.42;
+    figure(ctx, f[0], f[1], u, { pose: v.pose, held: v.held, veil: v.veil, gaze: gazeKind(v), dir: dirOf(s), time: s.shade ? 'shade' : v.shadow, head: v.gaze !== undefined || v.veil !== undefined });
+    ctx.restore();
+  }
+  function floorLayer(k) {
+    floorBlock(k);
+    const ground = [], stand = [];
+    for (let y = 0; y < FD; y++) for (let x = 0; x < FW; x++) {
+      const d = x + y, s = statueAt(k, x, y);
+      ground.push({ d, o: 0, f: () => slabAt(k, x, y) });
+      if (s) { ground.push({ d, o: 1, f: () => statueGround(s) }); stand.push({ d, o: 1, f: () => statueFig(s) }); }
+      else if (!(x === 0 && y === 0 && k < N - 1)) ground.push({ d: d + 0.02, o: 0.5, f: () => wayAt(k, x, y) });
+    }
+    if (k < N - 1) stand.push({ d: -0.5, o: 0, f: () => stairOf(k) });
+    if (view.k === k && view.herOn !== 's' + k) stand.push({ d: view.her[0] - at(k)[0] + view.her[1] - at(k)[1] - 1 + 0.06, o: 2, f: () => {
+      const p = scr(view.her[0], view.her[1], view.her[2]); heroFig(ctx, p[0] + view.bump[0], p[1] + view.bump[1], uB(), view.herA); } });
+    ground.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    stand.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+  }
+  function gazeLines() {      // the looks: on a floor, faint and always; between floors, only once seen from the lookout
+    const done = new Set();
+    for (const s of ST) {
+      const g = s.seen.gaze;
+      if (s.empty || !(typeof g === 'string' && byId.has(g))) continue;
+      const cross = crossLook(s), now = view.lookNow === s.id;
+      if (cross && !st.looked.has(s.id) && !now) continue;
+      const t = ST[byId.get(g)], pr = [s.id, t.id].sort().join('-');
+      if (done.has(pr)) continue; done.add(pr);
+      const a = headOf(s), c = headOf(t), lit = view.hi.includes(s.id) || now;
+      let e = c;
+      if (now && view.lookT !== undefined) e = [a[0] + (c[0] - a[0]) * view.lookT, a[1] + (c[1] - a[1]) * view.lookT];
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = cross ? 'rgba(255,214,150,0.35)' : lit ? 'rgba(255,226,160,0.35)' : 'rgba(255,236,190,0.18)'; ctx.lineWidth = cross ? 8 : lit ? 7 : 5;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = cross ? 'rgba(255,226,170,1)' : lit ? 'rgba(255,238,196,1)' : 'rgba(255,244,214,0.85)'; ctx.lineWidth = cross ? 2.4 : lit ? 2.4 : 1.8;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.setLineDash([]);
+      if (!now || view.lookT >= 1) {
+        const ang = Math.atan2(c[1] - a[1], c[0] - a[0]), L = Math.hypot(c[0] - a[0], c[1] - a[1]), ee = [a[0] + Math.cos(ang) * (L - 6), a[1] + Math.sin(ang) * (L - 6)];
+        ctx.fillStyle = 'rgba(255,236,190,0.95)'; ctx.beginPath(); ctx.moveTo(ee[0] + Math.cos(ang) * 5, ee[1] + Math.sin(ang) * 5);
+        ctx.lineTo(ee[0] + Math.cos(ang + 2.5) * 5, ee[1] + Math.sin(ang + 2.5) * 5); ctx.lineTo(ee[0] + Math.cos(ang - 2.5) * 5, ee[1] + Math.sin(ang - 2.5) * 5); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  function travelLight() {      // a lock's light climbing to the stair it opens
+    const tr = view.travel; if (!tr) return;
+    const p = [tr.a[0] + (tr.b[0] - tr.a[0]) * tr.t, tr.a[1] + (tr.b[1] - tr.a[1]) * tr.t, tr.a[2] + (tr.b[2] - tr.a[2]) * tr.t + Math.sin(Math.PI * tr.t) * 1.2];
+    const q = scr(...p), r = TW * 0.5, g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r);
+    g.addColorStop(0, 'rgba(255,248,220,0.95)'); g.addColorStop(1, 'rgba(255,236,180,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, Math.PI * 2); ctx.fill();
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) { const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke(); }
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.clip();
+    // what stands before her on her floor and could hide her: faded
+    const hs = scr(view.her[0], view.her[1], view.her[2]); view.fade = new Set();
+    for (const s of ST) if (s.floor === view.k && !s.empty) { const f = footOf(s), [gx, gy] = G(s.floor, s.x, s.y); if (gx + gy + 1 > view.her[0] + view.her[1] + 0.2 && Math.abs(f[0] - hs[0]) < TW * 0.45 && f[1] - hs[1] < TH * 2.2 && f[1] > hs[1] - TH * 0.5) view.fade.add(s.id); }
+    for (let k = N - 1; k >= 0; k--) floorLayer(k);
+    gazeLines(); travelLight();
+    ctx.restore();
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+  // the eye: following her, or the whole tower
+  let wholeTW = 20;
+  function fitWhole() {
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    const take = (x, y, z) => { const u = x - y, w = (x + y) / 2 - z; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); };
+    for (let k = 0; k < N; k++) { const [x0, y0] = at(k); for (const [x, y] of [[x0, y0], [x0 + FW, y0], [x0, y0 + FD], [x0 + FW, y0 + FD]]) { take(x, y, hOf(k) + 2.4); take(x, y, -0.7); } }
+    wholeTW = Math.min((Wd - 20) / ((u1 - u0) / 2), 2 * (Hd - 20) / (v1 - v0)); return { u0, u1, v0, v1 };
+  }
+  function camTarget() {
+    if (view.whole) { const { u0, u1, v0, v1 } = fitWhole(); return [(u0 + u1) / 2 * TW / 2 - Wd / 2, (v0 + v1) / 2 * TH - Hd / 2]; }
+    const p = scr0(view.her[0], view.her[1], view.her[2] + 0.8);
+    return [p[0] - Wd / 2, p[1] - Hd * 0.55];
+  }
+  function setZoom() { fitWhole(); TW = view.whole ? wholeTW : Math.max(34, Math.min(78, Wd / 6.2)); TH = TW / 2; ZH = TH; }
+  function layout() {
+    Wd = Math.min(560, cv.parentElement.clientWidth || 360); Hd = Math.round(Wd * 1.18);
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); cv.style.aspectRatio = Wd + ' / ' + Hd;
+    setZoom();
+  }
+  let loop = false;
+  function kick() {
+    if (loop) return; loop = true;
+    const f = () => {
+      const t = camTarget(), dx = t[0] - cam[0], dy = t[1] - cam[1];
+      cam = [cam[0] + dx * (reduce ? 1 : 0.16), cam[1] + dy * (reduce ? 1 : 0.16)];
+      draw();
+      if (Math.hypot(dx, dy) > 0.4 || busy) requestAnimationFrame(f); else { cam = t; draw(); loop = false; }
+    };
+    requestAnimationFrame(f);
+  }
+
+  // ---- the close-up card: the statue large, a few signs, and the pictures of its age to name it by ----
+  const card = document.getElementById('card');
+  function shadowSvg(t) {
+    const p = { morning: '<path d="M14 9 L2 12 L2 10 L12 7Z"/>', noon: '<ellipse cx="13" cy="10" rx="5" ry="2"/>', dusk: '<path d="M12 9 L24 12 L24 10 L14 7Z"/>', night: '<circle cx="13" cy="6" r="3.5" fill="#b8c4ec"/>', mist: '<ellipse cx="13" cy="8.5" rx="9" ry="3.5" fill="none" stroke="#b9a9b9" stroke-width="2"/>' }[t] || '';
+    return `<svg class="sh" viewBox="0 0 26 12" aria-hidden="true"><rect x="11" y="0" width="4" height="8" rx="2" fill="#efe6e2"/><g fill="#9a879c">${p}</g></svg>`;
+  }
+  function chipsOf(s) {
+    const v = seen(s), out = [];
+    if (s.empty) {
+      if (!('shadow' in v)) out.push('<span class="chip key">άδειο· ανέβα πάνω του</span>');
+      else { out.push(`<span class="chip">${shadowSvg(v.shadow)} φως</span>`); out.push(`<span class="chip">στα πόδια</span>`); }
+    } else {
+      if (s.shade) out.push('<span class="chip lost">στη σκιά: η ώρα δεν φαίνεται</span>'); else out.push(`<span class="chip">${shadowSvg(v.shadow)} σκιά</span>`);
+      if (v.held === undefined) out.push('<span class="chip lost">χέρια σπασμένα</span>');
+      if (v.gaze === undefined) out.push('<span class="chip lost">κεφάλι σπασμένο</span>');
+      else if (byId.has(v.gaze)) {
+        const t = ST[byId.get(v.gaze)];
+        if (crossLook(s) && !lookSeen(s)) out.push(`<span class="chip key">κοιτάζει ${t.floor > s.floor ? 'ψηλά' : 'κάτω'}, έξω από τον όροφο· δες από το σημάδι</span>`);
+        else out.push(`<span class="chip key">κοιτάζει → ${t.empty ? 'το άδειο βάθρο ' : ''}${num(t.id)}${t.floor !== s.floor ? ' (' + ORD[t.floor] + ' όροφος)' : ''}</span>`);
+      } else out.push(`<span class="chip">κοιτάζει ${{ down: 'κάτω', up: 'ψηλά', none: 'κανέναν' }[v.gaze]}</span>`);
+      if (v.feet === undefined) out.push('<span class="chip lost">βάση φθαρμένη</span>');
+    }
+    const lk = ST.filter(t => !t.empty && t.seen.gaze === s.id && lookSeen(t)).map(t => num(t.id));
+    if (lk.length) out.push(`<span class="chip">το κοιτάζ${lk.length > 1 ? 'ουν' : 'ει'} ${lk.join(', ')}</span>`);
+    return out.join('');
+  }
+  function eraRows(k) { return Object.keys(ROWS).map(kk => kk.split('|')).filter(([p, m]) => F[k].moments.includes(+m)).map(([p, m]) => [p, +m]); }
+  function miniCanvas(p, m) {      // a row of the book, drawn as its statue would stand
+    const c = document.createElement('canvas'), W = 64, H = 76, k = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    c.width = W * k; c.height = H * k; const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+    const r = ROWS[p + '|' + m], time = MOM[m][1];
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, rgb(mix([58, 46, 65], TINT[time], 0.28))); bg.addColorStop(1, '#3a2e41'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const fx = W / 2, fy = H - 14, u = 8.2;
+    shadowAt(g, fx, fy, u * 0.8, time);
+    feetThing(g, fx + u * 1.6, fy + u * 0.6, u * 0.6, r.feet === 'none' ? null : r.feet);
+    const gz = r.gaze in { down: 1, up: 1, none: 1 } ? r.gaze : 'stat';
+    figure(g, fx - 2, fy, u, { pose: r.pose, held: r.held, veil: r.veil, gaze: gz, dir: gz === 'stat' ? 1 : 0, time, head: true });
+    return c;
+  }
+  function pickHtml(k) { return eraRows(k).map(([p, m]) => `<button type="button" data-p="${p}" data-m="${m}" aria-label="${PERS[p]}, ${MOM[m][0]}"><span class="mini"></span><b>${SHORT[p]}</b><span>${MOM[m][0]}</span><span style="color:#d8c08e">${rowGaze(p, m)}</span></button>`).join(''); }
+  function rowGaze(p, m) { const g = ROWS[p + '|' + m].gaze; return g in ACC ? '→ ' + SHORT[g] : g === 'down' ? '↓ κάτω' : g === 'up' ? '↑ ψηλά' : '· κανέναν'; }
+  function fillMinis(el) { el.querySelectorAll('button[data-p]').forEach(bt => { const sp = bt.querySelector('.mini'); sp.replaceWith(miniCanvas(bt.dataset.p, +bt.dataset.m)); }); }
+  let cardI = null;
+  function openCard(id, why) {
+    const s = ST[byId.get(id)], n = num(id), mayName = view.hi.includes(id) && !playing;
+    cardI = id;
+    card.innerHTML = `<div class="top"><h3>${s.empty ? 'Βάθρο' : 'Άγαλμα'} ${n} <span style="font-size:16px;color:var(--muted)">· ${ORD[s.floor]} όροφος</span></h3><button type="button" id="cardx">Κλείσε</button></div>
+      <canvas class="big" id="cardcv" width="300" height="190" aria-label="Το άγαλμα ${n} από κοντά"></canvas>
+      <div class="chips">${chipsOf(s)}</div>
+      ${why ? `<p class="why">${why}</p>` : ''}
+      <p class="ask">${st.locked.has(s.floor) ? 'Ο όροφος είναι κλειδωμένος.' : mayName ? 'Ποιο από αυτά είναι;' : 'Για να το ονομάσεις, στάσου δίπλα του.'}</p>
+      <div class="pick" id="cardpick">${pickHtml(s.floor)}</div>`;
+    card.hidden = false;
+    document.getElementById('cardx').onclick = closeCard;
+    fillMinis(card);
+    markPick(card, id);
+    card.querySelectorAll('#cardpick button').forEach(bt => bt.onclick = () => {
+      if (!view.hi.includes(id) || st.locked.has(s.floor) || playing) return;
+      name(id, [bt.dataset.p, +bt.dataset.m]);
+    });
+    drawCard(s, document.getElementById('cardcv'));
+  }
+  function markPick(root, id) {
+    const e = st.ent[id];
+    root.querySelectorAll('#cardpick button').forEach(bt => {
+      const on = !!e && bt.dataset.p === e[0] && +bt.dataset.m === e[1];
+      bt.classList.toggle('on', on); bt.classList.toggle('ok', on && st.locked.has(ST[byId.get(id)].floor));
+    });
+  }
+  function closeCard() { card.hidden = true; cardI = null; }
+  function drawCard(s, el) {
+    const v = seen(s), c = el.getContext('2d'), W = 300, H = 190, k = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    el.width = W * k; el.height = H * k; c.setTransform(k, 0, 0, k, 0, 0);
+    const tint = TINT[s.shade ? 'shade' : v.shadow] || [200, 196, 214], bg = c.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, rgb(mix([58, 46, 65], tint, 0.3))); bg.addColorStop(1, '#3a2e41'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    const tw = 140, th = 70, zh = 70, o = [W / 2, 150], P = (x, y, z) => [o[0] + (x - y) * tw / 2, o[1] + (x + y) * th / 2 - z * zh];
+    plinth(c, P, -0.5, -0.5, 0, [2, 2, 1, 0, 0][s.floor], String(num(s.id)), 14);
+    const f = P(0, 0, PH), u = 19.5;
+    if (s.empty) {
+      if (v.shadow) { shadowAt(c, f[0], f[1], u, v.shadow); feetThing(c, f[0] + u * 1.0, f[1] + u * 1.0, u, v.feet); heroFig(c, f[0], f[1], u * 0.9, 1); }
+      else { c.fillStyle = 'rgba(255,240,205,0.75)'; c.font = '600 14px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('άδειο', f[0], f[1] - 40); }
+      return;
+    }
+    if (s.shade) { c.fillStyle = 'rgba(40,30,50,0.35)'; c.fillRect(0, 0, W, H * 0.55); }
+    if (v.shadow) shadowAt(c, f[0], f[1], u, v.shadow);
+    feetThing(c, f[0] + u * 1.05, f[1] + u * 1.05, u * 0.9, v.feet);
+    const d = byId.has(v.gaze) ? (Math.sign(dirOf(s)) || 1) : 0;
+    const hp = figure(c, f[0], f[1], u, { pose: v.pose, held: v.held, veil: v.veil, gaze: gazeKind(v), dir: d, time: s.shade ? 'shade' : v.shadow, head: v.gaze !== undefined || v.veil !== undefined });
+    if (byId.has(v.gaze)) {
+      const t = ST[byId.get(v.gaze)], up = t.floor > s.floor, down = t.floor < s.floor;
+      c.save(); c.setLineDash([4, 4]); c.strokeStyle = 'rgba(255,236,190,0.95)'; c.lineWidth = 2; c.beginPath();
+      const ex = Math.max(20, Math.min(W - 20, hp[0] + d * 95)), ey = hp[1] + (up ? -60 : down ? 40 : -8);
+      c.moveTo(hp[0] + d * 12, hp[1]); c.lineTo(ex, Math.max(10, ey)); c.stroke(); c.setLineDash([]);
+      c.fillStyle = 'rgba(255,236,190,1)'; c.font = '700 15px Inter, system-ui, sans-serif'; c.textAlign = d < 0 ? 'left' : 'right';
+      const label = crossLook(s) && !lookSeen(s) ? '?' : (t.empty ? 'βάθρο ' : '') + num(t.id);
+      c.fillText(label, d < 0 ? 6 : W - 6, Math.max(18, Math.min(H - 8, ey - 6)));
+      c.restore();
+    } else if (v.gaze === 'down') { c.save(); c.setLineDash([4, 4]); c.strokeStyle = 'rgba(255,236,190,0.95)'; c.lineWidth = 2; c.beginPath(); c.moveTo(hp[0] + 8, hp[1] + 8); c.lineTo(hp[0] + 20, f[1] - 2); c.stroke(); c.restore(); }
+  }
+
+  // ---- the book below: the pictures of each age, and what she has named ----
+  let tab = 0;
+  function renderBook() {
+    document.getElementById('tabs').innerHTML = F.map((f, k) => `<button type="button" data-k="${k}" aria-pressed="${k === tab}">${ORD[k]} · ${f.name}${st.locked.has(k) ? ' ✓' : ''}</button>`).join('');
+    document.querySelectorAll('#tabs button').forEach(bt => bt.onclick = () => { tab = +bt.dataset.k; renderBook(); });
+    const k = tab, ids = floorIds(k);
+    const era = document.getElementById('era');
+    era.innerHTML = `<h4>${ORD[k]} όροφος · ${F[k].name} · ${F[k].moments.map(m => `${MOM[m][0]} ${shadowSvg(MOM[m][1])}`).join(' · ')}</h4>
+      <div class="mine">${ids.map(id => { const e = st.ent[id], s = ST[byId.get(id)]; return `<span class="${st.locked.has(k) ? 'ok' : ''}">${s.empty ? 'βάθρο ' : ''}${num(id)}: ${e ? SHORT[e[0]] + ', ' + MOM[e[1]][0] : '—'}</span>`; }).join('')}</div>
+      <div class="pick" id="erapick">${pickHtml(k)}</div>`;
+    fillMinis(era);
+  }
+  function renderLines(woke) {
+    document.getElementById('lines').innerHTML = DATA.lines.slice(0, st.lines).map((l, k) => `<p class="${k >= st.lines - woke ? 'wake' : ''}">«${l}»</p>`).join('');
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  let speed = 1;
+  function tween(ms, fn) {
+    ms *= speed; if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      if (ms <= 1) { fn(1); draw(); return res(); }
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); kick(); draw(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms * speed));
+
+  // ---- the game ----
+  let busy = false, playing = false, hist = [];
+  const msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), wholeBt = document.getElementById('whole');
+  const logEl = document.getElementById('log'), note = document.getElementById('note'), readsEl = document.getElementById('reads');
+  let noteT = 0;
+  function tell(text) { note.textContent = text; note.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { note.hidden = true; }, 2600); }
+  function showStats() {
+    document.getElementById('stats').innerHTML = `${ORD[st.k]} όροφος · κλειδωμένοι <b>${st.locked.size}/${N}</b> · κινήσεις <b>${st.moves}</b> · λύση σε <b>${[...DATA.way].filter(a => DIRS[a]).length}</b> κινήσεις και 12 ονόματα`;
+    document.getElementById('flr').textContent = `${ORD[st.k]} · ${F[st.k].name}`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  const herPos = () => { const [gx, gy] = G(st.k, st.x, st.y), s = statueAt(st.k, st.x, st.y); return [gx + 0.5, gy + 0.5, hOf(st.k) + SLAB + (s && s.empty ? PH : 0)]; };
+  function settle() {
+    view.her = herPos(); view.k = st.k; view.herOn = null; view.herA = 1;
+    const near = ST.filter(s => s.floor === st.k && !s.empty && Math.abs(s.x - st.x) + Math.abs(s.y - st.y) === 1).map(s => s.id);
+    const on = ST.filter(s => s.floor === st.k && s.x === st.x && s.y === st.y).map(s => s.id);
+    view.hi = [...on, ...near];
+    readsEl.innerHTML = view.hi.map(id => `<button type="button" data-id="${id}">Διάβασε ${ST[byId.get(id)].empty ? 'το βάθρο ' : ''}${num(id)}</button>`).join('');
+    readsEl.querySelectorAll('button').forEach(bt => bt.onclick = e => { e.stopPropagation(); openCard(bt.dataset.id); });
+  }
+  function snapshot() { return { k: st.k, x: st.x, y: st.y, ent: { ...st.ent }, locked: new Set(st.locked), moves: st.moves, won: st.won, looked: new Set(st.looked), lines: st.lines }; }
+  function reset() {
+    Object.assign(st, { k: DATA.start[0], x: DATA.start[1], y: DATA.start[2], ent: {}, locked: new Set(), moves: 0, won: false, looked: new Set(), lines: 0 });
+    hist = []; view.flash = 0; view.glow = new Map(); view.gate = new Map(); view.travel = null; view.lookNow = null;
+    msg.hidden = true; note.hidden = true; closeCard(); logEl.textContent = '';
+    settle(); renderBook(); renderLines(0); showStats(); cam = camTarget(); kick();
+  }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="box"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary'; bt.onclick = fn; row.appendChild(bt); }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || busy || !hist.length) return;
+    const h = hist.pop(); Object.assign(st, h); view.gate = new Map();
+    msg.hidden = true; closeCard(); settle(); renderBook(); renderLines(0); showStats(); kick();
+  }
+  async function name(id, e) {      // write a name beside its statue; a floor named right locks and opens the stair above it
+    hist.push(snapshot());
+    st.ent[id] = e;
+    const before = new Set(st.locked), now = lockedOf(entC());
+    st.locked = now;
+    if (cardI === id) markPick(card, id);
+    renderBook(); showStats();
+    const newly = [...now].filter(k => !before.has(k));
+    for (const k of newly) await lockFloor(k);
+    if (now.size === N && !st.won) await win();
+  }
+  async function lockFloor(k) {
+    st.lines = Math.min(DATA.lines.length, st.lines + 1); renderLines(1);
+    const ids = floorIds(k);
+    await tween(700, t => ids.forEach(id => view.glow.set(id, 1 - t))); ids.forEach(id => view.glow.delete(id));
+    if (k + 1 < N - 1) {      // the light climbs to the stair of the floor above, and its grille lifts
+      const [ax, ay] = at(k), [bx, by] = G(k + 1, 0, 0);
+      logEl.innerHTML = `<span class="x">Ο ${ORD[k]} όροφος κλείδωσε: ανοίγει η σκάλα του ${ORDG[k + 1]}.</span>`;
+      tell(`Ο ${ORD[k]} όροφος κλείδωσε· η σκάλα του ${ORDG[k + 1]} ανοίγει.`);
+      const a = [ax + 2.5, ay + 1.5, hOf(k) + 0.6], b = [bx + 0.5, by + 0.8, hOf(k + 1) + 0.4];
+      view.gate.set(k + 1, 0);
+      await tween(900, t => { view.travel = { a, b, t }; });
+      view.travel = null;
+      await tween(500, t => { view.gate.set(k + 1, t); });
+      view.gate.delete(k + 1);
+    } else logEl.innerHTML = `<span class="x">Ο ${ORD[k]} όροφος κλείδωσε.</span>`;
+    draw();
+  }
+  async function win() {
+    st.won = true; closeCard();
+    await tween(900, t => { view.flash = 0.8 * t; });
+    say('Ο πύργος ξύπνησε', DATA.lines[DATA.lines.length - 1], [['Ξανά', () => { busy = false; reset(); }, true]]);
+  }
+  async function seeLook(id) {      // standing on a lookout: the look that leaves its floor is drawn, climbing or falling to its statue
+    const s = ST[byId.get(id)], t = ST[byId.get(s.seen.gaze)];
+    const first = !st.looked.has(id);
+    st.looked.add(id);
+    if (!first) return;
+    view.lookNow = id;
+    logEl.innerHTML = `<span class="x">Το βλέμμα του ${num(id)} ${t.floor > s.floor ? 'ανεβαίνει' : 'κατεβαίνει'} στον ${ORD[t.floor]} όροφο: στο ${t.empty ? 'άδειο βάθρο ' : ''}${num(t.id)}.</span>`;
+    await tween(1100, x => { view.lookT = x; });
+    view.lookNow = null; view.lookT = undefined; draw();
+    if (cardI === id) openCard(id);
+  }
+  async function move(d) {
+    if (busy || st.won) return;
+    const nxt = stepSim({ k: st.k, x: st.x, y: st.y, ent: entC(), locked: st.locked }, d);
+    if (nxt.k === st.k && nxt.x === st.x && nxt.y === st.y) {
+      busy = true;
+      const a = scr(0, 0, 0), c = scr(DIRS[d][0], DIRS[d][1], 0), dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(80, t => { view.bump = [dx * t, dy * t]; }); await tween(80, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      if (d === 'U' && st.x === 0 && st.y === 0 && st.k < N - 1) tell(`Η σκάλα ανοίγει όταν κλειδώσει ο ${ORD[st.k - 1]} όροφος.`);
+      else if (statueAt(st.k, st.x + DIRS[d][0], st.y + DIRS[d][1])) tell('Ένα άγαλμα. Άγγιξέ το για να το δεις από κοντά.');
+      busy = false; return;
+    }
+    busy = true; closeCard();
+    hist.push(snapshot()); st.moves++;
+    const from = herPos(), fk = st.k;
+    st.k = nxt.k; st.x = nxt.x; st.y = nxt.y;
+    const to = herPos();
+    if (nxt.k !== fk) {      // up or down the stair
+      const lo = Math.min(fk, nxt.k);
+      view.herOn = 's' + lo;
+      await tween(520, t => { view.her = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]; });
+      view.herOn = null;
+      tell(`${ORD[st.k]} όροφος · ${F[st.k].name}`);
+      if (tab !== st.k) { tab = st.k; renderBook(); }
+    } else {
+      await tween(170, t => { view.her = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]; });
+    }
+    settle(); showStats(); draw();
+    const L = Object.entries(DATA.lookouts).find(([id, q]) => q[0] === st.k && q[1] === st.x && q[2] === st.y);
+    if (L) await seeLook(L[0]);
+    const s = statueAt(st.k, st.x, st.y);
+    if (s && s.empty) { tell('Στέκεσαι στο άδειο βάθρο: πέφτει πάνω σου το φως της στιγμής του.'); await tween(500, t => { view.flash = 0.35 * (1 - t); }); }
+    busy = false; kick();
+  }
+  async function playSolution(limit) {      // limit: stop after that many actions of the way (for a picture)
+    if (playing) return;
+    playing = true; busy = false; reset();
+    ['solve', 'restart'].forEach(id => document.getElementById(id).disabled = true); showStats();
+    let wi = 0, n = 0;
+    for (const a of DATA.way) {
+      if (limit !== undefined && n++ >= limit) break;
+      if (DIRS[a]) { await move(a); await sleep(60); continue; }
+      const stp = DATA.steps[wi++], id = stp.statue;
+      const why = `<b>${wi}. ${ST[byId.get(id)].empty ? 'Βάθρο' : 'Άγαλμα'} ${num(id)}:</b> ${stp.why}`;
+      openCard(id, why); logEl.innerHTML = why;
+      await sleep(1700);
+      if (!(wi === DATA.steps.length) || limit !== undefined) closeCard();
+      await name(id, answer(id).slice());
+      await sleep(300);
+      if (st.won) break;
+    }
+    playing = false;
+    ['solve', 'restart'].forEach(id => document.getElementById(id).disabled = false); showStats();
+  }
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr0(0, 0, 0), c = scr0(v[0], v[1], 0), ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  function tapAt(px, py) {
+    let hit = null, best = 1e9;
+    for (const s of ST) {
+      if (s.floor !== st.k && !view.whole) continue;
+      const f = footOf(s), h = headOf(s), cx = f[0], cy = (f[1] + h[1]) / 2, dd = Math.hypot((px - cx) / (TW * 0.4), (py - cy) / Math.max(TH, f[1] - h[1]));
+      if (dd < 1 && dd < best) { best = dd; hit = s.id; }
+    }
+    if (hit === null) return;
+    if (view.hi.includes(hit)) openCard(hit); else tell(`Πλησίασε το ${num(hit)} για να το διαβάσεις.`);
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { if (!msg.hidden || e.target.closest('.reads')) { t0 = null; return; } t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 14) { const r = cv.getBoundingClientRect(); return tapAt((e.clientX - r.left) * Wd / r.width, (e.clientY - r.top) * Hd / r.height); }
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') return closeCard();
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    if ((e.key === 'Enter' || e.key === ' ') && view.hi.length && !playing) { e.preventDefault(); return card.hidden ? openCard(view.hi[0]) : closeCard(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = () => playSolution();
+  undoBt.onclick = undo;
+  wholeBt.onclick = () => { view.whole = !view.whole; wholeBt.setAttribute('aria-pressed', String(view.whole)); setZoom(); kick(); };
+  addEventListener('resize', () => { layout(); settle(); cam = camTarget(); kick(); });
+
+  document.getElementById('trick').textContent = DATA.trick;
+  layout(); reset();
+  window.__game = {
+    simulate, way: DATA.way,
+    set speed(v) { speed = v; },
+    set whole(v) { view.whole = v; wholeBt.setAttribute('aria-pressed', String(v)); setZoom(); cam = camTarget(); kick(); },
+    playSolution, reset: () => reset(),
+    play: async moves => { for (const a of moves) { if (DIRS[a]) await move(a); } },
+    read: id => openCard(id), closeCard: () => closeCard(),
+    state: () => ({ k: st.k, x: st.x, y: st.y, locked: [...st.locked].sort(), won: st.won, looked: [...st.looked], ent: entC() }),
+  };
+})();
+</script>

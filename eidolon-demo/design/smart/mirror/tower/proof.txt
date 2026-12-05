@@ -1,0 +1,49 @@
+== Ο πύργος του καθρέφτη
+  shortest 39 swipes, 1 shortest way(s), 545 states, 302 dead
+  way ULLLULLDRUULLLLURLRRLURDURLLDRULULLRLLL
+     1 U walk  -> tower F1 (2,8) holding -
+     2 L walk  -> tower F1 (1,8) holding -
+     3 L exit  -> α (1,1) holding -
+     4 L walk  -> α (0,1) holding -
+     5 U walk  -> α (0,0) holding -
+     6 L exit  -> tower F2 (3,6) holding -
+     7 L walk  -> tower F2 (2,6) holding -
+     8 D walk  -> tower F2 (2,7) holding -
+     9 R take  -> tower F2 (2,7) holding α
+    10 U walk  -> tower F2 (2,6) holding α
+    11 U set   -> tower F2 (2,6) holding -
+    12 L chute -> tower F1 (2,8) holding -
+    13 L walk  -> tower F1 (1,8) holding -
+    14 L exit  -> α (1,1) holding -
+    15 L walk  -> α (0,1) holding -
+    16 U walk  -> α (0,0) holding -
+    17 R take  -> α (0,0) holding Ν
+    18 L exit  -> tower F3 (2,4) holding Ν
+    19 R enter -> β (0,0) holding Ν
+    20 R set   -> β (0,0) holding -
+    21 L exit  -> tower F3 (2,4) holding -
+    22 U walk  -> tower F3 (2,3) holding -
+    23 R walk  -> tower F3 (3,3) holding -
+    24 D take  -> tower F3 (3,3) holding β
+    25 U set   -> tower F3 (3,3) holding -
+    26 R chute -> tower F1 (2,8) holding -
+    27 L walk  -> tower F1 (1,8) holding -
+    28 L exit  -> β (0,0) holding -
+    29 D walk  -> β (0,1) holding -
+    30 R walk  -> β (1,1) holding -
+    31 U take  -> β (1,1) holding Ν
+    32 L walk  -> β (0,1) holding Ν
+    33 U walk  -> β (0,0) holding Ν
+    34 L exit  -> tower F4 (3,1) holding Ν
+    35 L set   -> tower F4 (3,1) holding -
+    36 R chute -> tower F1 (2,8) holding -
+    37 L walk  -> tower F1 (1,8) holding -
+    38 L exit  -> tower F4 (1,1) holding -
+    39 L win   -> tower F4 (0,1) holding -
+  cut door   (the sea-door: stepping out of the tower (the only way up)): NO WAY
+  cut ledge  (the ledges: reaching a mirror on the terrace above from the terrace below): NO WAY
+  cut chute  (the chutes: back down to the sea-door): NO WAY
+  cut carry  (carrying: going through a mirror with a mirror in your hands): NO WAY
+  cut nest   (the tower inside a small world (the tower's mirror set in α or β)): NO WAY
+  cut self   (the tower inside itself (the tower's mirror set on the tower)): NO WAY
+  random player (200 swipes): 0/400, 0/4000
