@@ -1468,6 +1468,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   from the start, else the solver found a 90-swipe plan (disarm the Faithful asleep on the plate). Mirror 39 (the tower
   inside its own mirror, its sea-door opening where that mirror stands, boxes α β set on ledges, wells back down).
   Oracle 49 walk + 12 names (five ages, looks across floors, stairs opening as floors lock, the empty plinth on top).
+- **Five more put to him in words only (5/12)** (the owner: "without making an artifact, so as not to spend tokens,
+  can you think of clever big puzzles in big buildings? just think"): the colossus (a giant statue whose limbs are the
+  floors; a swipe into a joint's bronze pin turns that limb a quarter with all beyond it and whoever stands on it, a
+  parent carrying its children, so the order of joints matters; the gate is the face: make it kneel; recommended), the
+  casting (lost wax: wax set in molds floor by floor, bronze poured from the summit's crucible runs down, melts the wax,
+  takes its shape and cools into a lasting stair or bridge), the tower that remembers (each slab she treads raises the
+  one above it, a slab holds her once: her walk on one floor is the next floor's way), the hourglass (the whole tower
+  turned over; what is loose falls to the new bottom, the floors change order), the theatre (periaktoi, three-faced
+  prisms of stair, bridge and wall, each turn changing all three sides; the mechane crane lifting what stands on the
+  stage to the top tier).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
