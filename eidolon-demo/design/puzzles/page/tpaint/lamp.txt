@@ -1,0 +1,11 @@
+The first image is a diagram of a whole puzzle tower of our game, seen from above at an angle (isometric). The second image is a concept painting of another level of the same game: paint in exactly its style, light and atmosphere (soft painterly 3D, thick carved white marble slabs with chamfered broken edges on dark faceted rock, a hazy glowing golden-morning sky, a soft sun, a still sea mirroring it, mist). The third image is the heroine: a young woman of white marble wrapped in spiral terracotta bands; paint only one figure of her, small, as in the diagram.
+
+Repaint the first image as one finished concept painting in the second image's style, keeping its layout exactly (the same places, the same shapes, the same angle, the heroine where she stands). The flat lilac background of the diagram is the still sea in mist. Do not paint any user interface, thin guide lines, arrows, Roman numerals or text labels.
+
+This level is Hero's Tower: a lighthouse sanctuary rising out of a strait in four tiers, each tier further back and higher, joined by marble stairs; on top a colonnade of Doric columns, a temple doorway full of soft white light.
+- The blue patterned squares are the sea held on each tier: choppy with small dark waves, except where a beam of light lies on it: there the water is perfectly still and glassy, a path of liquid light.
+- Two kinds of light: a warm golden beam from an ancient bronze oil lamp held high on the summit, falling down the tower, and a cool silver-white beam from a beacon on a bronze tripod on a lower tier, climbing up through narrow light-shafts cut into the front walls of the tiers.
+- The small bronze plates on stands are ancient polished bronze mirrors turning the beams at right angles.
+- A veiled marble statue of a mourning woman stands in the light on one tier.
+- The heroine stands small on one tier, in the light.
+- Post and lintel only, not one arch.

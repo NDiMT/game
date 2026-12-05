@@ -1425,6 +1425,21 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   (she glides on glass sea; the water she breaks stops her), the House at Four Ages (a ring swings its gate in its age
   and every age above), the Chisel (strike a stack two higher, its top block falls), the Grey Sisters' Eye (take the
   eye as it is passed). Proposed first: the Bronze, the Lamp, the Quarry.
+- **Ten whole towers (4-5/12)** (the owner: "I'd like them as whole towers and great structures, the floors played in
+  combination", then "can you find more complex, more compound, smarter ones? on your own, five, and gather them with the
+  previous five in one artifact"): one page, painted and playable, https://claude.ai/artifact/JvMHN3mhGjbyKSwxNitq2C
+  (`eidolon-demo/design/puzzles/towers10/`, built by `page/tbuild2.py` from `page/tcards.json` and `page/mcards.json`).
+  The first five, one mechanism each over a tower, built by the five agents (`design/puzzles/<angle>/tower/`, each with
+  its solver, check and README): the Bronze Voices (41 swipes, one way; 3 of its 4 links needed, the 3-4 one can be
+  bypassed), the Hill of Ione (40), Hero's Tower (38), Leucothea's sanctuary (47), the Mourners' road (49). The five of
+  cunning (Metis), laid by hand without agents on one engine (`tools/go/metis_trial.py`; pages, paintings, README in
+  `design/puzzles/metis/`), each binding the game's own mechanisms (level 6's statues behind her back, level 3's light
+  and mirrors, the Gorgon's gaze that turns statues to stone, wells, shafts carrying lines between floors, plates holding
+  bridges on other floors): the Lighthouse (37: the one beam up the tower; the plug drowned from the floor below), the
+  Gorgon (46: the shield-stone on the plate; the gaze sent up; turned back on its own head), the Well (42: statues as
+  weights sent down wells), Perseus' shield (35, proposed: a mirror between light and gaze sends one down and one up;
+  light, stone and shadow each needed), the One who Falls (34: one statue on three floors, the gate at the foot). Each
+  one plan, a random player 0 in 400, every page checked against its solver on 6,000 move strings.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

@@ -1,0 +1,54 @@
+Hero's Tower: 4 tiers, 96 places
+  IV   Hero's lamp
+       # . . . v #
+       # ~ ~ ~ ~ ~
+       # ~ ~ ~ ~ G
+       # ~ ~ . ~ ~
+  III  the gallery
+       . ~ ~ ~ ~ ~
+       ~ ~ / M ~ \
+       ~ ~ ~ ~ ~ ~
+       ~ \ ~ . / ~
+  II   the keeper's beacon
+       . ~ \ ~ ~ <
+       . ~ ~ . ~ ~
+       . . ~ . ~ ~
+       ~ ~ ~ . ~ ~
+  I    the quay
+       . v ~ ~ ~ ~
+       . ~ ~ ~ ~ ~
+       ~ ~ ~ ~ ~ ~
+       ~ ~ . . . S
+
+shortest way: 38 swipes, 1 way(s) of that length; 117 states, 16 dead (no way to the gate from them)
+the way, tier by tier (U up the board, R right, D down, L left; the last swipe of a leg is the stair):
+  I    LLLLUULUU       9
+  II   UUULDDLLLUUU   12
+  III  RD              2
+  II   RRLU            4
+  III  LULURULU        8
+  IV   RUR             3
+what crosses between tiers on the way (a swipe on one tier that changes the light on another):
+  12 U move   on II : the beacon leaves III; the Mourner on III sinks to a stone
+  23 D stair  on III: Hero's light changes on III
+  25 R turn   on II : the beacon reaches III
+  27 U stair  on II : Hero's light leaves II
+  29 U move   on III: Hero's light reaches II
+  30 L move   on III: Hero's light leaves II
+  32 R turn   on III: the beacon reaches IV
+  34 L move   on III: Hero's light reaches II
+  36 R move   on IV : Hero's light leaves II; Hero's light leaves III
+  she goes down once (III -> II). Of the four turns, three change the light on another tier (the one at III's landing only once she steps out of Hero's beam, going down); the first, on II, lays the beacon across II, which her body had already taken from III when she stepped into its beam to reach the mirror
+
+each link cut (the stairs aside), is there still a way?
+  cut II-III left shaft (Hero's light down to II)    -> NO WAY (62 states)
+  cut II-III right shaft (the beacon up to III)      -> NO WAY (73 states)
+  cut III-IV left shaft (Hero's light down to III)   -> NO WAY (60 states)
+  cut III-IV right shaft (the beacon up to the ring) -> NO WAY (113 states)
+
+the trap: III solved locally (her at its stair foot) in 4 states; 2 of them are dead, and in every dead one III's mirror still lays the beacon across III instead of sending it up to the ring: True
+  on the way, swipe 13 on II at (3, 0): R move -> dead
+  on the way, swipe 14 on II at (3, 0): R move -> dead
+  on the way, swipe 32 on III at (1, 1): U move -> dead
+a random player, 150 swipes a try: reaches the gate in 0.00% of 4000 tries
+a random player, 400 swipes a try: reaches the gate in 0.00% of 2000 tries

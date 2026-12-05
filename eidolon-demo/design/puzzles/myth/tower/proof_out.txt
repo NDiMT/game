@@ -1,0 +1,26 @@
+the sanctuary of the White Goddess: 47 swipes, shortest swipe sequences 8, 551 states (207 dead)
+plans (the land she can walk + where the veil rests): 27 nodes, 12 dead; fewest landings 6, plans of that length 1
+   land (17, 5) from (17, 6) going U -> the veil spring at (17, 8) -> rests (16, 3) (tier 2)
+   land (13, 1) from (13, 2) going U -> the veil spout at (13, 4) -> rests (13, 5) (tier 1)
+   land (12, 5) from (13, 5) going L -> the veil spring at (14, 5) -> rests (10, 3) (tier 3)
+   land (8, 4) from (8, 3) going D -> the veil spring at (8, 1) -> rests (4, 3) (tier 4)
+   land (5, 2) from (4, 2) going R -> rests (2, 2) (tier 4)
+   land (1, 2) from (1, 1) going D -> the ring
+the way: LURRURUULUUULLLULDDDDRLUUULDLLLDLLLULURUULLDDLL
+  tier 1: L U+ R R U R U U*^ L U/
+  tier 2: U+ U L L L U*v L D D D D/
+  tier 1: R+ L*^ U/
+  tier 2: U U L/
+  tier 3: D L+ L L D*^ L L L/
+  summit: U L+ U R* U U L L D D L+ L*
+a random player: 0.0% of 1000 tries of 200 swipes
+cut P: the harbour and the fall: NO WAY
+cut the fall into the spring-house: NO WAY
+cut Q: the spring-house and the arch: NO WAY
+cut R: behind the arch and the summit: NO WAY
+the obvious move on each tier (the fewest swipes from coming onto it to the stair the way leaves it by):
+   tier 1: LURRUUU (7 swipes) -> can never win (a dead state)
+   tier 2: ULLLLD (6 swipes) -> can never win (a dead state)
+   tier 1: RL (2 swipes) -> still wins
+   tier 2: UU (2 swipes) -> still wins
+   tier 3: DDLLLLL (7 swipes) -> still wins

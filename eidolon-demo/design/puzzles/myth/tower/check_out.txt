@@ -1,0 +1,5 @@
+move strings: 6000, mismatches: 0 []
+dead-end call: 6000 strings (1056 end dead by the solver), disagreements: 0; strings that win: 132
+simulate(the way, 47 swipes) = win 46
+played with the Λύση button -> "Η πύλη" (Η κορυφή · η γέφυρα · Λύση σε 47 κινήσεις · Κινήσεις: 47)
+page errors: 0 []

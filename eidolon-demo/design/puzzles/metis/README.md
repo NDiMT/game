@@ -93,4 +93,4 @@ The trap: sending the light up first, which is the natural move.
   0 mismatches in all five.
 - **Paintings.** `paint/` holds each whole-tower view (`frame_*`), its prompt, and the image model's painting in the second
   level's style. The Gorgon's first take had two heroines and was painted again with "only ONE figure".
-- **Published.** All ten towers are gathered in `../towers10/` (see `../README.md`).
+- **Published.** All ten towers are gathered in `../towers10/`: https://claude.ai/artifact/JvMHN3mhGjbyKSwxNitq2C.

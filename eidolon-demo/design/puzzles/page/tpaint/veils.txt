@@ -1,0 +1,9 @@
+The first image is a diagram of a whole puzzle tower of our game, seen from above at an angle (isometric). The second image is a concept painting of another level of the same game: paint in exactly its style, light and atmosphere (soft painterly 3D, thick carved white marble slabs with chamfered broken edges on dark faceted rock, a hazy glowing golden-morning sky, a soft sun, a still sea mirroring it, mist). The third image is the heroine: a young woman of white marble wrapped in spiral terracotta bands; paint only one figure of her, small, as in the diagram.
+
+Repaint the first image as one finished concept painting in the second image's style, keeping its layout exactly (the same places, the same shapes, the same angle, the heroine where she stands). The flat lilac background of the diagram is the still sea in mist. Do not paint any user interface, thin guide lines, arrows, Roman numerals or text labels.
+
+This level is the Mourners' Way: a hillside sanctuary of four broad terraces climbing out of the sea (like the sanctuary of Lindos), each terrace a long pool of still water between two marble quays, crossed by square marble stepping stones, joined by wide marble stairs at both ends; at the top a temple porch of two Doric columns with a doorway full of soft white light.
+- On round plinths along the terraces stand marble statues of mourning women: some veiled from head to foot in pale lilac cloth, others bare, white marble with serene faces.
+- Some stepping stones she has left have sunk just under the water as pale shapes; one stone is falling from an upper terrace down into the pool of the terrace below with a streak of water.
+- The heroine stands small on a stepping stone carrying a folded pale lilac veil over her forearm.
+- Post and lintel only, not one arch. The small text box in the diagram is not to be painted.
