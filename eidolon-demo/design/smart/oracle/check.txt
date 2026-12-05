@@ -1,0 +1,9 @@
+cases 6288 (3003 book, 3000 walk, 285 wrong1): 0 mismatches; wrong-in-one-place all rejected: true
+board 1: book named one by one (one wrong first), locked/lines after each: [[0,0],[0,0],[0,0],[3,1]] as the rule says
+board 2: book named one by one (one wrong first), locked/lines after each: [[0,0],[0,0],[0,0],[3,1],[3,1],[3,1],[6,2]] as the rule says
+board 3: book named one by one (one wrong first), locked/lines after each: [[0,0],[0,0],[0,0],[3,1],[3,1],[3,1],[6,2],[6,2],[6,2],[9,3]] as the rule says
+board 1: solution played: locked 3, gate 1, through the gate: true
+board 2: solution played: locked 6, gate 1, through the gate: true
+board 3: solution played: locked 9, gate 1, through the gate: true
+by hand: a swipe ↗ took her to 3,3, the key ↑ to 3,3; Enter opened: Άγαλμα 2
+no page errors

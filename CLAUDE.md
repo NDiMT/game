@@ -1440,6 +1440,21 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   weights sent down wells), Perseus' shield (35, proposed: a mirror between light and gaze sends one down and one up;
   light, stone and shadow each needed), the One who Falls (34: one statue on three floors, the gate at the foot). Each
   one plan, a random player 0 in 400, every page checked against its solver on 6,000 move strings.
+- **Four families of smart (5/12)** (the owner: "completely other ideas, the size of the change doesn't matter, I want
+  the smartest puzzle game"): one game for each way the best puzzle games are clever, each on our story, playable,
+  isometric, its boards proven one way and its page checked against its solver; one page, painted:
+  https://claude.ai/artifact/H7QpRfuULwmCiEkEvYpc8K (`eidolon-demo/design/smart/`, `page/sbuild.py` from
+  `page/cards.json`). **Faces** (rules you change, the recommendation; by me, `tools/go/faces_trial.py`, `smart/faces/`):
+  a swipe into a statue swaps faces; Ione's face passes the gate and draws the Faithful, the Faithful's walks its wearer
+  toward it, the Gorgon's turns whatever has a face to stone along its look; the rules act on her too, and taking a face
+  she looks at whoever takes hers; 5 boards (5, 13, 9, 13, 11). Random search gave dances between two statues: design by
+  hand. **The thread** (one line laid as you go; agent): Ariadne's thread is her wall, the Minotaur's fence and the
+  plates' weight at once, and winding it back takes all three; 6 boards (8 to 22). **The mirror in the mirror** (worlds
+  inside worlds; agent): every world in a bronze hand mirror, the island too (Ν), carried and set anywhere, even inside
+  itself; the threshold leads to where its mirror stands now; 5 boards (5 to 21). **The oracle of the statues**
+  (deduction; agent): name each statue (who, when) in a book from pose, gaze, shadow and base age, locked in threes;
+  3 boards; a layer, not a core. Put to the owner: Faces as the core, the thread as the Glass Labyrinth's chapter, the
+  mirror for the goddess's mirror, the oracle as the book of the thousand statues between levels.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

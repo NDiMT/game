@@ -1,0 +1,720 @@
+<title>Ο μίτος της Αριάδνης</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* One column, the board first: the game's plum and cream round the islands drawn as the game's eye sees them
+   (isometric, from one corner). Her thread, a red-ochre cord, lies over every slab she has left. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --cord: #e07a55;
+  --bronze: #d9a865;
+  --blue: #8fc0dc;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.boards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.boards::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px;
+  padding: 7px 13px; font: 500 13px var(--ui); cursor: pointer; display: flex; gap: 7px; align-items: center;
+}
+.chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+.chip .done { color: var(--accent); }
+.chip:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.idea { font-family: var(--display); font-size: 20px; font-weight: 600; margin: 0; line-height: 1.2; }
+.idea .q { display: block; font-family: var(--ui); font-size: 13.5px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.92); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.dead { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(42,32,48,0.9); border: 1px solid var(--line);
+  border-radius: 10px; padding: 6px 12px; font-size: 13.5px; color: var(--fg); pointer-events: none; white-space: nowrap; }
+.dead[hidden] { display: none; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.log { color: var(--muted); font-size: 13.5px; min-height: 1.45em; margin: 0; }
+.log b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button:disabled { opacity: 0.45; cursor: default; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .c { color: var(--cord); font-weight: 600; }
+.rules .m { color: var(--bronze); font-weight: 600; }
+.rules .p { color: var(--blue); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ο μίτος της Αριάδνης</h1>
+    <p class="sub">Πρωτότυπο γρίφου: μία γραμμή που απλώνεις καθώς περπατάς. Ο μίτος σου είναι τοίχος, φράχτης και βάρος, και το τύλιγμα τα παίρνει πίσω.</p>
+  </header>
+  <div class="boards" id="boards" role="group" aria-label="Πίνακες"></div>
+  <p class="idea" id="idea"></p>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Ο λαβύρινθος: σύρε διαγώνια για να κινηθείς"></canvas>
+    <div class="dead" id="dead" hidden>Δεν βγαίνει πια · Πίσω</div>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <p class="log" id="log" aria-live="polite"></p>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα.</p>
+    <p><span class="c">Ο μίτος:</span> είναι δεμένος στο μπρούντζινο καρφί της αρχής σου και μένει απλωμένος σε κάθε πλάκα που αφήνεις. Δεν πατάς πάνω του, εκτός από την πλάκα απ' όπου μόλις ήρθες: εκεί τον τυλίγεις πίσω (κι αυτό είναι μια κίνηση).</p>
+    <p><span class="m">Ο Μινώταυρος:</span> μετά από κάθε κίνησή σου κάνει δύο βήματα προς εσένα, το καθένα πρώτα προς τη μεριά που απέχει περισσότερο (αν απέχει ίσα, πρώτα ↘↖), αλλιώς προς την άλλη. Ποτέ πάνω σε μίτο, νερό ή κολόνα. Αν πατήσει εκεί που στέκεσαι, σε παίρνει.</p>
+    <p><span class="p">Πλάκες και γέφυρες:</span> μια πλάκα κρατά ψηλά τις γέφυρες του χρώματός της όσο κάτι είναι πάνω της: εσύ, ο Μινώταυρος ή ο μίτος. Γέφυρα που βουλιάζει παίρνει ό,τι στέκεται πάνω της· τον μίτο τον κόβει, και πέρα από το κόψιμο δεν τυλίγεται πια.</p>
+    <p><span class="k">Σκοπός:</span> ο λευκός κύκλος. Όπου υπάρχει η χρυσή καρδιά του λαβυρίνθου, πρώτα στην καρδιά και μετά πίσω στο καρφί.</p>
+    <p><span class="k">Το κόλπο:</span> ο ίδιος μίτος είναι ταυτόχρονα ο τοίχος σου, ο φράχτης του Μινώταυρου και το βάρος στις πλάκες· όταν τον τυλίγεις, τα παίρνεις πίσω και τα τρία μαζί.</p>
+  </div>
+  <p class="hint">Ο κάθε πίνακας έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση (και όταν σε πιάσει ο Μινώταυρος).</p>
+</div>
+
+<script>
+(() => {
+  // the boards (rows: o a slab, ~ sea, # a column, S her start and the bronze pin, G the gate's ring, H the heart (then
+  // the gate is at the pin), M the Minotaur on a slab, a/b plates, A/B bridges up while a plate of their letter is held),
+  // each proven by the solver (thread_trial.py)
+  const BOARDS = [{"name": "Ο μίτος", "title": "1 · Ο μίτος", "teaser": "Η πλάκα κρατά τη γέφυρα όσο κάτι μένει πάνω της.", "rows": ["~~G~~", "~~A~~", "oooo~", "o~~a~", "Sooo~"], "way": "RRRUULUU"}, {"name": "Ο κύκλος", "title": "2 · Ο κύκλος", "teaser": "Ο Μινώταυρος φυλά την πύλη, και τρέχει διπλά από σένα.", "rows": ["oooo", "o~~o", "S~~o", "o~~o", "oooo", "~M~G"], "way": "UURRRDDDDD"}, {"name": "Τρία σε ένα", "title": "3 · Τρία σε ένα", "teaser": "Μία πλάκα, μία γέφυρα, και ο Μινώταυρος ένα βήμα πάνω από την πλάκα.", "rows": ["Moo~", "ooSo", "~aoo", "~o~~", "~oA~", "~~G~"], "way": "RDLLDDRD"}, {"name": "Το τύλιγμα", "title": "4 · Το τύλιγμα", "teaser": "Ο Μινώταυρος στέκεται ανάμεσα σε σένα και στην πύλη.", "rows": ["GoM~", "~~A~", "~~oo", "~~aS"], "way": "ULDURDLUUULL"}, {"name": "Ο ταύρος στην πλάκα", "title": "5 · Ο ταύρος στην πλάκα", "teaser": "Ως τη χρυσή καρδιά και πίσω στο καρφί. Η γέφυρα θέλει ένα βάρος που εσύ δεν έχεις.", "rows": ["ooHoM", "A~o~o", "obSaB"], "way": "RLLLUURRLLDDRR"}, {"name": "Ο λαβύρινθος", "title": "6 · Ο λαβύρινθος", "teaser": "Μπες ως τη χρυσή καρδιά και βγες ακολουθώντας τον μίτο ως το καρφί.", "rows": ["ooH~~", "o~o~~", "o#aoo", "o~o~o", "MAo~o", "o~o~~", "oSo~~"], "way": "RUUUURRDDUULLUUDDDDDDL"}];
+  const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+  const sgn = v => (v > 0) - (v < 0);
+
+  // ---- the rules, as the solver has them ----
+  function parse(bd) {
+    const b = { W: bd.rows[0].length, H: bd.rows.length, kind: new Map(), plate: new Map(), bridge: new Map(), M: null, Hrt: null, G: null };
+    bd.rows.forEach((r, y) => [...r].forEach((c, x) => {
+      const k = key([x, y]); b.kind.set(k, c);
+      if (c === 'S') b.S = [x, y];
+      if (c === 'G') b.G = [x, y];
+      if (c === 'H') b.Hrt = [x, y];
+      if (c === 'M') b.M = [x, y];
+      if (c === 'a' || c === 'b') b.plate.set(k, c.toUpperCase());
+      if (c === 'A' || c === 'B') b.bridge.set(k, c);
+    }));
+    b.pinGate = !b.G; if (!b.G) b.G = b.S;
+    return b;
+  }
+  const start = b => ({ path: [b.S], loose: new Set(), m: b.M ? b.M.slice() : null, heart: !b.Hrt, lines: [] });
+  const inPath = (path, q) => path.some(p => eq(p, q));
+  function ups(b, path, loose, m) {
+    const u = new Set();
+    for (const p of path) { const k = key(p); if (b.plate.has(k)) u.add(b.plate.get(k)); }
+    for (const k of loose) if (b.plate.has(k)) u.add(b.plate.get(k));
+    if (m && b.plate.has(key(m))) u.add(b.plate.get(key(m)));
+    return u;
+  }
+  function ground(b, q, up) {
+    const c = b.kind.get(key(q));
+    if (c === undefined || c === '~' || c === '#') return false;
+    if (c === 'A' || c === 'B') return up.has(c);
+    return true;
+  }
+  // bridges whose plates are no longer held: what stands on them goes down, thread on them is cut
+  function sink(b, s, ev) {
+    const up = ups(b, s.path, s.loose, s.m), down = new Set();
+    for (const [k, c] of b.bridge) if (!up.has(c)) down.add(k);
+    if (!down.size) return false;
+    if (down.has(key(s.path[s.path.length - 1]))) { ev.push(['fell', s.path[s.path.length - 1]]); return true; }
+    if (s.m && down.has(key(s.m))) { ev.push(['drown', s.m]); s.m = null; }
+    let i = -1; s.path.forEach((q, j) => { if (down.has(key(q))) i = j; });
+    if (i >= 0) {
+      ev.push(['cut', s.path[i]]);
+      const piece = s.path.slice(0, i);
+      for (const q of piece) if (!down.has(key(q))) s.loose.add(key(q));
+      s.lines.push(piece);
+      s.path = s.path.slice(i + 1);
+    }
+    const lost = [...s.loose].filter(k => down.has(k));
+    if (lost.length) { ev.push(['lost', lost]); lost.forEach(k => s.loose.delete(k)); }
+    // the lines drawn: split at every place now under water
+    s.lines = s.lines.flatMap(l => { const out = [[]]; for (const q of l) { if (down.has(key(q))) out.push([]); else out[out.length - 1].push(q); } return out.filter(x => x.length); });
+    return false;
+  }
+  const copy = s => ({ path: s.path.map(p => p.slice()), loose: new Set(s.loose), m: s.m && s.m.slice(), heart: s.heart, lines: s.lines.map(l => l.map(p => p.slice())) });
+  // one swipe: { kind: none | step | wind | win | caught | fell, st, snaps: [the state after her move, after each of his steps],
+  //   ev: [...], fenced: [cells he could not step onto for the thread], bull: [cells he stepped to] }
+  function step(b, st, d) {
+    const s = copy(st), h0 = s.path[s.path.length - 1], q = add(h0, DIRS[d]), ev = [], snaps = [], fenced = [], bull = [];
+    const up0 = ups(b, s.path, s.loose, s.m);
+    let kind;
+    if (s.path.length > 1 && eq(q, s.path[s.path.length - 2]) && !eq(q, s.m)) { s.path.pop(); kind = 'wind'; }
+    else if (inPath(s.path, q) || s.loose.has(key(q)) || eq(q, s.m) || !ground(b, q, up0)) return { kind: 'none' };
+    else { s.path.push(q); kind = 'step'; }
+    if (sink(b, s, ev)) return { kind: 'fell', by: 'her', ev, herEv: ev, bullEv: [], snaps, fenced, bull, at: q, path: s.path };
+    const h = s.path[s.path.length - 1];
+    if (b.Hrt && eq(h, b.Hrt) && !s.heart) { s.heart = true; ev.push(['heart', h]); }
+    snaps.push(copy(s));
+    const herEv = ev.slice(), bullEv = [];
+    if (eq(h, b.G) && s.heart) return { kind: 'win', st: s, ev, herEv, bullEv, snaps, fenced, bull };
+    if (s.m) {
+      for (let n = 0; n < 2; n++) {
+        const m = s.m, dx = h[0] - m[0], dy = h[1] - m[1];
+        const tries = Math.abs(dx) >= Math.abs(dy) ? [[sgn(dx), 0], [0, sgn(dy)]] : [[0, sgn(dy)], [sgn(dx), 0]];
+        const up = ups(b, s.path, s.loose, s.m); let moved = false;
+        for (const t of tries) {
+          if (!t[0] && !t[1]) continue;
+          const nx = add(m, t);
+          if (eq(nx, h)) { bull.push(nx); return { kind: 'caught', ev, herEv, bullEv, snaps, fenced, bull, at: h }; }
+          if (inPath(s.path, nx) || s.loose.has(key(nx))) { fenced.push({ at: nx, from: m.slice(), n: bull.length }); continue; }
+          if (!ground(b, nx, up)) continue;
+          s.m = nx; bull.push(nx); moved = true;
+          const e2 = [];
+          if (sink(b, s, e2)) { ev.push(...e2); bullEv.push(e2); return { kind: 'fell', by: 'bull', ev, herEv, bullEv, snaps, fenced, bull, at: h, last: copy(s) }; }
+          ev.push(...e2); bullEv.push(e2); snaps.push(copy(s));
+          break;
+        }
+        if (!moved || !s.m) break;
+      }
+    }
+    return { kind, st: s, ev, herEv, bullEv, snaps, fenced, bull };
+  }
+  const sig = s => s.path.map(key).join(';') + ' ' + ([...s.loose].sort().join(';') || '-') + ' ' + (s.m ? key(s.m) : '-') + ' ' + (s.heart ? '1' : '0');
+  window.__game = {
+    boards: BOARDS.map(bd => bd.name),
+    simulate(i, moves) {      // the state after the moves, or 'win|caught|fell n' at the move that ends it
+      const b = parse(BOARDS[i]); let st = start(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win' || r.kind === 'caught' || r.kind === 'fell') return r.kind + ' ' + n;
+        if (r.kind !== 'none') st = r.st;
+      }
+      return sig(st);
+    },
+    way: i => BOARDS[i].way,
+    simulateRows(rows, moves) {
+      const b = parse({ rows }); let st = start(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win' || r.kind === 'caught' || r.kind === 'fell') return r.kind + ' ' + n;
+        if (r.kind !== 'none') st = r.st;
+      }
+      return sig(st);
+    }
+  };
+  // every state that can still reach the gate (to say when a board can no longer be won)
+  function aliveSet(b) {
+    const s0 = start(b), seen = new Map([[sig(s0), s0]]), order = [sig(s0)], succ = new Map(), good = new Set();
+    for (let i = 0; i < order.length && order.length < 300000; i++) {
+      const k = order[i], st = seen.get(k), out = [];
+      for (const d of 'URDL') {
+        const r = step(b, st, d);
+        if (r.kind === 'win') { good.add(k); continue; }
+        if (r.kind !== 'step' && r.kind !== 'wind') continue;
+        const k2 = sig(r.st); out.push(k2);
+        if (!seen.has(k2)) { seen.set(k2, r.st); order.push(k2); }
+      }
+      succ.set(k, out);
+    }
+    const pred = new Map();
+    for (const [a, outs] of succ) for (const c of outs) { if (!pred.has(c)) pred.set(c, []); pred.get(c).push(a); }
+    const q = [...good];
+    while (q.length) { const c = q.pop(); for (const a of pred.get(c) || []) if (!good.has(a)) { good.add(a); q.push(a); } }
+    return good;
+  }
+
+  // ---- drawing: the game's eye, isometric from the front corner ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', seaE: 'rgba(150,158,196,0.5)', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c',
+    side2: '#6f5f71', node: '#d9c6bf', ring: '#fdfbf6', ringIn: '#9a7a6c', pierE: '#a99aa6',
+    A: '#4f8fb3', B: '#8a6cc2', cord: '#b8462b', cordD: '#5b1f14', cordL: '#ec9a72', loose: '#8f4636',
+    bronze: '#b58248', bronzeL: '#e0b574', bronzeD: '#7a5131', gold: '#e9c46f' };
+  let b, st, TW, TH, ZH, ox, oy, dpr = 1, alive = null;
+  const SLAB = 0.22, COLH = 1.15, CZ = SLAB + 0.015;
+  const view = { her: [0, 0], herA: 1, herZ: 0, bump: [0, 0], bull: null, bullA: 1, bullZ: 0, bullBump: [0, 0], up: new Map(), flash: 0, dark: 0,
+    path: [], lines: [], cutA: new Map(), glow: [], heartA: 0, gateA: 0, lunge: 0 };
+  function layout() {      // fit the islands (not the whole sea) to the width, centred
+    const w = Math.min(560, cv.parentElement.clientWidth || 360), pad = 14;
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      if (b.kind.get(key([x, y])) === '~') continue;
+      for (const [cx, cy] of [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]) {
+        u0 = Math.min(u0, cx - cy); u1 = Math.max(u1, cx - cy); v0 = Math.min(v0, cx + cy); v1 = Math.max(v1, cx + cy);
+      }
+    }
+    u0 -= 0.45; u1 += 0.45; v0 -= 0.2; v1 += 0.5;
+    TW = Math.floor(Math.min((w - 2 * pad) / ((u1 - u0) / 2), 118)); TH = TW / 2; ZH = TH;
+    const h = (v1 - v0) * TH / 2 + 1.9 * ZH + 2 * pad;
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = w + ' / ' + h;
+    ox = w / 2 - (u0 + u1) / 2 * TW / 2; oy = pad + 1.7 * ZH - v0 * TH / 2;
+  }
+  function scr(x, y, z) { return [ox + (x - y) * TW / 2, oy + (x + y) * TH / 2 - z * ZH]; }
+  const depth = p => p[0] + p[1];
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function box(x, y, z0, z1, top, s1, s2, edge, inset) {      // a block on a place: its two faces toward the eye and its top
+    const i = inset ?? 0.03, x0 = x + i, x1 = x + 1 - i, y0 = y + i, y1 = y + 1 - i;
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke();
+  }
+  function rock(x, y) {      // the dark rock under a slab, a little wider, down into the sea
+    box(x, y, -0.55, 0.02, '#8f8584', '#7a6f70', '#625859', '#5b5152', -0.02);
+  }
+  const heldNow = () => ups(b, st.path, st.loose, st.m);
+  function plateAt(p) {      // a plate: a square of its colour set in the slab, pressed and glowing while held
+    const L = b.plate.get(key(p)), held = heldNow().has(L), c = COL[L], s = held ? 0.25 : 0.29, z = SLAB + (held ? 0.0 : 0.025), [x, y] = p;
+    if (held) {
+      const cc = scr(x + 0.5, y + 0.5, z), g = ctx.createRadialGradient(cc[0], cc[1], 0, cc[0], cc[1], TW * 0.45);
+      g.addColorStop(0, 'rgba(160,210,240,0.55)'); g.addColorStop(1, 'rgba(160,210,240,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cc[0], cc[1], TW * 0.45, TH * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    poly([scr(x + 0.5 - s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 + s, z), scr(x + 0.5 - s, y + 0.5 + s, z)]);
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = 'rgba(30,40,60,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    const t = s * 0.55;
+    poly([scr(x + 0.5 - t, y + 0.5 - t, z), scr(x + 0.5 + t, y + 0.5 - t, z), scr(x + 0.5 + t, y + 0.5 + t, z), scr(x + 0.5 - t, y + 0.5 + t, z)]);
+    ctx.strokeStyle = 'rgba(240,250,255,0.6)'; ctx.stroke();
+  }
+  function bridgeAt(p) {      // a bridge: up, a slab edged in its plate's colour; sunk, its outline under the water
+    const u = view.up.get(key(p)) ?? 0, c = COL[b.bridge.get(key(p))], [x, y] = p;
+    if (u < 0.02) {
+      poly([scr(x + 0.06, y + 0.06, 0), scr(x + 0.94, y + 0.06, 0), scr(x + 0.94, y + 0.94, 0), scr(x + 0.06, y + 0.94, 0)]);
+      ctx.strokeStyle = c; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      return;
+    }
+    const z1 = SLAB * u - (1 - u) * 0.15;
+    box(x, y, Math.min(0, z1 - 0.1), z1, COL.top, COL.side1, COL.side2, c, 0.05);
+    poly([scr(x + 0.13, y + 0.13, z1), scr(x + 0.87, y + 0.13, z1), scr(x + 0.87, y + 0.87, z1), scr(x + 0.13, y + 0.87, z1)]);
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke();
+  }
+  function columnAt(p) {      // a column: a fluted marble drum on its place; faded when someone stands behind it
+    const [x, y] = p, c0 = scr(x + 0.5, y + 0.5, SLAB), c1 = scr(x + 0.5, y + 0.5, SLAB + COLH), r = TW * 0.2;
+    const behind = [view.her, view.bull].some(f => f && f[0] + f[1] < x + y + 1 - 0.05 && Math.abs((f[0] - f[1]) - (x - y)) < 1.2);
+    ctx.save(); if (behind) ctx.globalAlpha = 0.4;
+    const g = ctx.createLinearGradient(c0[0] - r, 0, c0[0] + r, 0);
+    g.addColorStop(0, '#f3eef0'); g.addColorStop(0.55, '#ddd3d8'); g.addColorStop(1, '#b9abb5');
+    ctx.fillStyle = g; ctx.strokeStyle = COL.pierE; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(c0[0] - r, c0[1]); ctx.lineTo(c1[0] - r, c1[1]); ctx.ellipse(c1[0], c1[1], r, r * 0.5, 0, Math.PI, 0); ctx.lineTo(c0[0] + r, c0[1]);
+    ctx.ellipse(c0[0], c0[1], r, r * 0.5, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,135,150,0.45)';
+    for (const f of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(c0[0] + f * r, c0[1] + r * 0.4); ctx.lineTo(c1[0] + f * r, c1[1] + r * 0.4); ctx.stroke(); }
+    ctx.fillStyle = '#f7f2f0'; ctx.strokeStyle = COL.pierE; ctx.beginPath(); ctx.ellipse(c1[0], c1[1], r * 1.2, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function ringAt(p, lit, gold) {      // the gate's white ring (unlit, lilac grey) or the heart's gold one
+    const c = scr(p[0] + 0.5, p[1] + 0.5, SLAB), rr = 0.24;
+    ctx.fillStyle = gold ? '#8a5a3a' : COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.33, TH * 0.33, 0, 0, Math.PI * 2); ctx.fill();
+    if (lit) { ctx.strokeStyle = gold ? 'rgba(255,226,150,0.55)' : 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.16; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * rr, TH * rr, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.strokeStyle = gold ? (lit ? '#ffe7a6' : COL.gold) : (lit ? COL.ring : '#cfc9dc'); ctx.lineWidth = TH * 0.075;
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * rr, TH * rr, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  function gateLight(p, a) {      // the gate's light rising out of its ring
+    if (a <= 0) return;
+    const c = scr(p[0] + 0.5, p[1] + 0.5, SLAB), hgt = ZH * 1.35, w = TW * 0.21;
+    const g = ctx.createLinearGradient(0, c[1] - hgt, 0, c[1]);
+    g.addColorStop(0, 'rgba(255,250,232,0)'); g.addColorStop(0.3, `rgba(255,250,232,${0.5 * a})`); g.addColorStop(1, `rgba(255,250,232,${0.85 * a})`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(c[0] - w, c[1]); ctx.lineTo(c[0] - w * 0.8, c[1] - hgt); ctx.lineTo(c[0] + w * 0.8, c[1] - hgt); ctx.lineTo(c[0] + w, c[1]); ctx.closePath(); ctx.fill();
+  }
+  function heartGlow(p, a) {      // the heart: a slow gold pulse until she has stood in it
+    const c = scr(p[0] + 0.5, p[1] + 0.5, SLAB), t = (performance.now() / 1000) % 2, r = TW * (0.32 + 0.06 * Math.sin(t * Math.PI));
+    const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r * 1.6);
+    g.addColorStop(0, `rgba(255,220,140,${0.5 * a})`); g.addColorStop(1, 'rgba(255,220,140,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(c[0], c[1], r * 1.6, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  const PIN = [0.2, 0.8];      // the pin stands at the left corner of her start, beside her
+  function pinAt(p) {      // the bronze pin her thread is tied to
+    const [x, y] = p, a = scr(x + PIN[0], y + PIN[1], SLAB), c = scr(x + PIN[0], y + PIN[1], SLAB + 0.42), r = Math.max(2.5, TW * 0.045);
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(a[0] + 2, a[1] + 1, r * 2, r, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(a[0] - r, 0, a[0] + r, 0); g.addColorStop(0, COL.bronzeL); g.addColorStop(0.5, COL.bronze); g.addColorStop(1, COL.bronzeD);
+    ctx.fillStyle = g; ctx.strokeStyle = '#4e3220'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a[0] - r, a[1]); ctx.lineTo(c[0] - r * 0.8, c[1]); ctx.lineTo(c[0] + r * 0.8, c[1]); ctx.lineTo(a[0] + r, a[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c[0], c[1] - r * 0.6, r * 1.5, r * 1.1, 0, 0, Math.PI * 2); ctx.strokeStyle = COL.bronzeL; ctx.lineWidth = Math.max(1.5, r * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(a[0], a[1], r * 1.7, r * 0.8, 0, 0, Math.PI * 2); ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  // the thread: a red-ochre cord lying over the slabs, through the middles of the places, rounded where it turns
+  function cordPts(cells, endAt) {
+    const pts = cells.map(p => [p[0] + 0.5, p[1] + 0.5]);
+    if (cells.length && eq(cells[0], b.S)) pts.unshift([b.S[0] + PIN[0], b.S[1] + PIN[1]]);
+    if (endAt) pts.push(endAt);
+    return pts;
+  }
+  function cordPath(pts, z) {
+    ctx.beginPath();
+    const P = pts.map(p => scr(p[0], p[1], z));
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < P.length - 1; i++) {      // a soft corner: straight to near the middle, a curve through it
+      const a = P[i - 1], c = P[i], e = P[i + 1], k = 0.34;
+      const p1 = [c[0] + (a[0] - c[0]) * k, c[1] + (a[1] - c[1]) * k], p2 = [c[0] + (e[0] - c[0]) * k, c[1] + (e[1] - c[1]) * k];
+      ctx.lineTo(p1[0], p1[1]); ctx.quadraticCurveTo(c[0], c[1], p2[0], p2[1]);
+    }
+    ctx.lineTo(P[P.length - 1][0], P[P.length - 1][1]);
+  }
+  function cord(pts, loose) {
+    if (pts.length < 2) return;
+    const w = Math.max(3, TW * 0.07);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(1.5, 2); cordPath(pts, CZ); ctx.strokeStyle = 'rgba(60,40,60,0.25)'; ctx.lineWidth = w * 1.4; ctx.stroke(); ctx.restore();
+    cordPath(pts, CZ); ctx.strokeStyle = COL.cordD; ctx.lineWidth = w + 2.2; ctx.stroke();
+    cordPath(pts, CZ); ctx.strokeStyle = loose ? COL.loose : COL.cord; ctx.lineWidth = w; ctx.stroke();
+    cordPath(pts, CZ); ctx.strokeStyle = loose ? 'rgba(230,160,130,0.45)' : COL.cordL; ctx.lineWidth = Math.max(1, w * 0.28);
+    ctx.setLineDash([w * 0.9, w * 0.8]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function frayed(p, toward) {      // a cut end: the cord's fibres splayed at the edge of the sunk bridge
+    const a = [p[0] + 0.5, p[1] + 0.5], e = [a[0] + toward[0] * 0.42, a[1] + toward[1] * 0.42], w = Math.max(3, TW * 0.07);
+    ctx.strokeStyle = COL.loose; ctx.lineWidth = Math.max(1, w * 0.35); ctx.lineCap = 'round';
+    for (const s of [-0.12, 0, 0.12]) {
+      const q1 = scr(e[0], e[1], CZ), q2 = scr(e[0] + toward[0] * 0.12 + toward[1] * s, e[1] + toward[1] * 0.12 + toward[0] * s, CZ);
+      ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.stroke();
+    }
+  }
+  function her([cx, cy], a) {      // her: white marble, terracotta bands, a small clew of thread in her hand
+    if (a <= 0) return;
+    const r = TW * 0.13;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(2, r * 0.28);
+    for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = COL.cord; ctx.strokeStyle = COL.cordD; ctx.lineWidth = 1.2;      // the clew
+    ctx.beginPath(); ctx.arc(cx + r * 1.05, cy - r * 1.1, Math.max(2.2, r * 0.36), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function minotaur([cx, cy], a) {      // the Minotaur: a dark bronze statue, a man's body under a bull's head
+    if (a <= 0) return;
+    const r = TW * 0.16;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(50,35,40,0.35)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.3, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#8a6038'); g.addColorStop(0.45, '#5d3e26'); g.addColorStop(1, '#33231a');
+    ctx.fillStyle = g; ctx.strokeStyle = '#1e140e'; ctx.lineWidth = 2;
+    ctx.beginPath();      // legs, a broad chest
+    ctx.moveTo(cx - r * 0.85, cy); ctx.lineTo(cx - r * 0.6, cy - r * 1.2); ctx.lineTo(cx - r * 1.15, cy - r * 2.1); ctx.lineTo(cx - r * 0.5, cy - r * 2.55);
+    ctx.lineTo(cx + r * 0.5, cy - r * 2.55); ctx.lineTo(cx + r * 1.15, cy - r * 2.1); ctx.lineTo(cx + r * 0.6, cy - r * 1.2); ctx.lineTo(cx + r * 0.85, cy);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,200,170,0.35)'; ctx.lineWidth = 1.2;      // a little verdigris
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.5, cy - r * 2.35); ctx.lineTo(cx - r * 0.35, cy - r * 1.4); ctx.stroke();
+    // the bull's head: a heavy muzzle, two horns
+    const hy = cy - r * 3.05;
+    ctx.fillStyle = g; ctx.strokeStyle = '#1e140e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.55, hy - r * 0.35); ctx.quadraticCurveTo(cx, hy - r * 0.75, cx + r * 0.55, hy - r * 0.35);
+    ctx.lineTo(cx + r * 0.38, hy + r * 0.45); ctx.quadraticCurveTo(cx, hy + r * 0.75, cx - r * 0.38, hy + r * 0.45); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#d9b47a'; ctx.lineWidth = Math.max(2, r * 0.22); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.5, hy - r * 0.35); ctx.quadraticCurveTo(cx - r * 1.2, hy - r * 0.5, cx - r * 1.0, hy - r * 1.15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r * 0.5, hy - r * 0.35); ctx.quadraticCurveTo(cx + r * 1.2, hy - r * 0.5, cx + r * 1.0, hy - r * 1.15); ctx.stroke();
+    ctx.fillStyle = '#e8805e';
+    ctx.beginPath(); ctx.arc(cx - r * 0.22, hy - r * 0.05, Math.max(1.2, r * 0.09), 0, Math.PI * 2); ctx.arc(cx + r * 0.22, hy - r * 0.05, Math.max(1.2, r * 0.09), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function glows() {      // where the thread held him: a brief light on the cord
+    const now = performance.now();
+    view.glow = view.glow.filter(g => now - g.t0 < 700);
+    for (const g of view.glow) {
+      const t = (now - g.t0) / 700, c = scr(g.at[0] + 0.5, g.at[1] + 0.5, CZ), r = TW * (0.22 + 0.25 * t);
+      const gr = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r);
+      gr.addColorStop(0, `rgba(255,200,150,${0.9 * (1 - t)})`); gr.addColorStop(1, 'rgba(255,200,150,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(c[0], c[1], r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function draw() {
+    const Wd = cv.width / dpr, Hd = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    const land = [], bridges = [];
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      const c = b.kind.get(key([x, y]));
+      if (c === 'A' || c === 'B') bridges.push([x, y]); else if (c !== '~') land.push([x, y]);
+    }
+    // the ground: rock and slabs, bridges, plates and rings, by depth
+    const things = [];
+    for (const p of land) things.push({ d: depth(p), o: 0, f: () => {
+      const [x, y] = p, c = b.kind.get(key(p));
+      rock(x, y); box(x, y, 0, SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.04);
+      if (b.plate.has(key(p))) plateAt(p);
+      else if (c !== '#') { const a = scr(x + 0.5, y + 0.5, SLAB); ctx.fillStyle = COL.node; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(2.5, TW * 0.045), Math.max(1.3, TH * 0.045), 0, 0, Math.PI * 2); ctx.fill(); }
+      if (b.Hrt && eq(p, b.Hrt)) { heartGlow(p, 1 - view.heartA); ringAt(p, view.heartA > 0.5, true); }
+      if (eq(p, b.G)) ringAt(p, view.gateA > 0.5, false);
+    } });
+    for (const p of bridges) things.push({ d: depth(p), o: 0.5, f: () => bridgeAt(p) });
+    things.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    // the thread: the stretch cut loose, then hers, from the pin to her feet
+    for (const l of view.lines) cord(cordPts(l), true);
+    for (const l of view.lines) {      // frayed ends where the cut was
+      if (l.length) { const e = l[l.length - 1], n = view.cutAt; if (n) frayed(e, [Math.sign(n[0] - e[0]), Math.sign(n[1] - e[1])]); }
+    }
+    const pts = view.path.length ? cordPts(view.path, view.her) : (!view.lines.length && Math.hypot(view.her[0] - b.S[0] - 0.5, view.her[1] - b.S[1] - 0.5) < 0.01 ? [[b.S[0] + PIN[0], b.S[1] + PIN[1]], view.her] : []);
+    cord(pts, false);
+    glows();
+    // what stands: columns, the pin, her, the Minotaur, the gate's light, by depth
+    const stand = [];
+    for (const p of land) if (b.kind.get(key(p)) === '#') stand.push({ d: depth(p), o: 3, f: () => columnAt(p) });
+    stand.push({ d: depth(b.S) - 0.3, o: 1, f: () => pinAt(b.S) });
+    stand.push({ d: depth(b.G) + 0.05, o: 2, f: () => gateLight(b.G, view.gateA) });
+    stand.push({ d: view.her[0] + view.her[1] - 1 + 0.08, o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], SLAB + view.herZ); her([p[0] + view.bump[0], p[1] + view.bump[1]], view.herA); } });
+    if (view.bull) stand.push({ d: view.bull[0] + view.bull[1] - 1 + 0.07, o: 2.4, f: () => { const p = scr(view.bull[0], view.bull[1], SLAB + view.bullZ); minotaur([p[0] + view.bullBump[0], p[1] + view.bullBump[1]], view.bullA); } });
+    stand.sort((a, c) => a.d - c.d || a.o - c.o).forEach(t => t.f());
+    if (view.dark > 0) { ctx.fillStyle = `rgba(60,30,40,${view.dark})`; ctx.fillRect(0, 0, Wd, Hd); }
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  let speed = 1;
+  function tween(ms, fn) {
+    ms *= speed; if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); draw(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms * speed));
+  let pulse = false;
+  function pulseLoop() {      // keep the heart breathing and the glows fading while nothing else draws
+    if (pulse) return; pulse = true;
+    const f = () => { if (!busy) draw(); if ((b.Hrt && !st.heart) || view.glow.length) requestAnimationFrame(f); else pulse = false; };
+    requestAnimationFrame(f);
+  }
+
+  // ---- the game ----
+  let idx = 0, busy = false, pending = null, playing = false, hist = [];
+  const solved = new Set(), stats = { moves: 0 };
+  const boardsEl = document.getElementById('boards'), msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), logEl = document.getElementById('log'), deadEl = document.getElementById('dead');
+  function chips() {
+    boardsEl.innerHTML = '';
+    BOARDS.forEach((bd, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'board-' + (i + 1);
+      c.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+      c.innerHTML = `<span>${i + 1} · ${bd.name}</span><span class="n">${bd.way.length}</span>` + (solved.has(i) ? '<span class="done">✓</span>' : '');
+      c.onclick = () => { if (playing || busy) return; idx = i; load(); };
+      boardsEl.appendChild(c);
+    });
+  }
+  function showStats() {
+    document.getElementById('stats').innerHTML = `${BOARDS[idx].name} · Κινήσεις <b>${stats.moves}</b> · Λύση σε <b>${BOARDS[idx].way.length}</b> κινήσεις`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  function showDead() { deadEl.hidden = !alive || alive.has(sig(st)); view.gateA = !deadEl.hidden ? 0 : (st.heart ? 1 : 0); }
+  const centre = p => [p[0] + 0.5, p[1] + 0.5];
+  function settle() {
+    view.her = centre(st.path[st.path.length - 1]); view.herA = 1; view.herZ = 0; view.bump = [0, 0];
+    view.bull = st.m ? centre(st.m) : null; view.bullA = 1; view.bullZ = 0; view.bullBump = [0, 0];
+    view.path = st.path.slice(0, -1); view.lines = st.lines; view.dark = 0;
+    const u = heldNow(); view.up = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+    view.heartA = st.heart && b.Hrt ? 1 : 0;
+    showDead();
+  }
+  function reset() {
+    st = start(b); hist = []; view.cutAt = null; view.glow = [];
+    Object.assign(view, { flash: 0 }); settle(); stats.moves = 0; msg.hidden = true; logEl.textContent = ''; showStats(); draw(); pulseLoop();
+  }
+  function load() {
+    b = parse(BOARDS[idx]); alive = aliveSet(b); layout(); chips();
+    document.getElementById('idea').innerHTML = `${BOARDS[idx].title}<span class="q">${BOARDS[idx].teaser}</span>`;
+    reset();
+  }
+  function say(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; logEl.textContent = ''; settle(); showStats(); draw(); pulseLoop();
+  }
+  async function bridgesTo(s, ms) {
+    const u = ups(b, s.path, s.loose, s.m), from = new Map(view.up), to = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+    if ([...to].every(([k, v]) => from.get(k) === v)) return;
+    await tween(ms, t => { for (const [k, v] of to) view.up.set(k, from.get(k) + (v - from.get(k)) * t); });
+  }
+  // what a sinking did, shown: the bridge goes down with whatever stood on it; a cut cord falls apart
+  async function showSink(s, evs, who) {
+    const drown = evs.find(e => e[0] === 'drown'), cut = evs.find(e => e[0] === 'cut');
+    if (cut) view.cutAt = cut[1];
+    const fromUp = new Map(view.up), u = ups(b, s.path, s.loose, s.m);
+    const to = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+    if ([...to].some(([k, v]) => fromUp.get(k) !== v)) {
+      if (cut) { view.path = s.path.slice(0, -1); view.lines = s.lines; }
+      await tween(drown ? 520 : 300, t => {
+        for (const [k, v] of to) view.up.set(k, fromUp.get(k) + (v - fromUp.get(k)) * t);
+        if (drown) { view.bullZ = -0.7 * t; view.bullA = 1 - t; }
+      });
+    }
+    if (drown) { view.bull = null; logEl.innerHTML = '<b>Η γέφυρα βούλιαξε</b> και πήρε μαζί της τον Μινώταυρο.'; }
+    else if (cut) logEl.innerHTML = '<b>Ο μίτος κόπηκε</b> πάνω στη γέφυρα που βούλιαξε· ό,τι μένει πίσω από το κόψιμο δεν τυλίγεται πια.';
+  }
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true;
+    const r = step(b, st, d), from = st.path[st.path.length - 1];
+    if (r.kind === 'none') {
+      const a = scr(from[0] + 0.5, from[1] + 0.5, 0), c = scr(from[0] + 0.5 + DIRS[d][0], from[1] + 0.5 + DIRS[d][1], 0);
+      const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+      await tween(90, t => { view.bump = [dx * t, dy * t]; });
+      await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      busy = false; return next();
+    }
+    hist.push({ st, moves: stats.moves }); stats.moves++; showStats(); logEl.textContent = '';
+    const to = add(from, DIRS[d]);
+    // she steps (laying the cord) or steps back (winding it up)
+    view.path = r.kind === 'wind' ? st.path.slice(0, -1) : st.path.slice();
+    if (r.kind === 'wind') logEl.innerHTML = 'Τύλιξες πίσω ένα κομμάτι του μίτου.';
+    await tween(210, t => { view.her = [from[0] + 0.5 + DIRS[d][0] * t, from[1] + 0.5 + DIRS[d][1] * t]; });
+    if (r.kind === 'fell' && r.by === 'her') {
+      await bridgesTo({ path: r.path, loose: st.loose, m: st.m }, 300);
+      await tween(600, t => { view.herZ = -0.6 * t; view.herA = 1 - t; });
+      say('Η γέφυρα βούλιαξε', 'Κανείς και τίποτα δεν κρατούσε πια την πλάκα της, και σε πήρε το νερό.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    let s = r.snaps[0];
+    view.path = s.path.slice(0, -1);
+    await showSink(s, r.herEv, 'her');
+    settleTo(s, true);
+    if (r.ev.some(e => e[0] === 'heart')) {
+      logEl.innerHTML = '<b>Η καρδιά του λαβυρίνθου.</b> Τώρα πίσω, στο καρφί.';
+      await tween(500, t => { view.heartA = t; view.flash = 0.35 * Math.sin(t * Math.PI); });
+      view.gateA = 1;
+    }
+    if (r.kind === 'win') {
+      st = r.st; settle(); view.gateA = 1; draw();
+      await tween(650, t => { view.flash = 0.85 * t; });
+      solved.add(idx); chips();
+      const nextIdx = idx + 1 < BOARDS.length ? idx + 1 : null;
+      say(b.pinGate ? 'Βγήκες από τον λαβύρινθο' : 'Πέρασε στο φως', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${BOARDS[idx].way.length}).`,
+        [['Ξανά', () => reset()], ...(nextIdx !== null ? [['Επόμενος πίνακας', () => { idx = nextIdx; load(); }, true]] : [])]);
+      busy = false; pending = null; return;
+    }
+    // the Minotaur: two steps, one by one; where the thread holds him, it glows
+    let bm = st.m ? st.m.slice() : null, si = 1;
+    for (let n = 0; n <= r.bull.length; n++) {
+      for (const f of r.fenced.filter(f => f.n === n)) {
+        view.glow.push({ at: f.at, t0: performance.now() });
+        const a = scr(f.from[0] + 0.5, f.from[1] + 0.5, 0), c = scr(f.at[0] + 0.5, f.at[1] + 0.5, 0), dx = (c[0] - a[0]) * 0.16, dy = (c[1] - a[1]) * 0.16;
+        await tween(110, t => { view.bullBump = [dx * t, dy * t]; });
+        await tween(130, t => { view.bullBump = [dx * (1 - t), dy * (1 - t)]; });
+        if (!logEl.textContent) logEl.innerHTML = '<b>Ο μίτος τον κρατά:</b> δεν πατά πάνω του.';
+      }
+      if (n === r.bull.length || !bm) break;
+      const nx = r.bull[n], a0 = bm.slice();
+      const lunge = r.kind === 'caught' && n === r.bull.length - 1;
+      await tween(lunge ? 200 : 170, t => { const k = lunge ? 0.6 * t : t; view.bull = [a0[0] + 0.5 + (nx[0] - a0[0]) * k, a0[1] + 0.5 + (nx[1] - a0[1]) * k]; });
+      if (lunge) break;
+      bm = nx;
+      if (r.kind === 'fell' && n === r.bull.length - 1) {      // he stepped off a plate, and the bridge under her went down
+        await bridgesTo({ path: s.path, loose: s.loose, m: nx }, 300);
+        break;
+      }
+      const sn = r.snaps[si++];
+      if (sn) {
+        await showSink(sn, r.bullEv[n] || [], 'bull');
+        s = sn; settleTo(s, false);
+        if (!s.m) break;
+      }
+    }
+    if (r.kind === 'caught') {
+      await tween(500, t => { view.dark = 0.45 * t; view.herA = 1 - t; });
+      say('Σε πήρε ο Μινώταυρος', 'Σε έφτασε από εκεί που δεν είχες απλώσει μίτο.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    if (r.kind === 'fell') {
+      await tween(600, t => { view.herZ = -0.6 * t; view.herA = 1 - t; });
+      say('Η γέφυρα βούλιαξε', 'Ο Μινώταυρος έφυγε από την πλάκα της, και σε πήρε το νερό.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    st = r.st; settle(); draw(); pulseLoop(); busy = false; next();
+  }
+  function settleTo(s, herToo) {      // the view of a state reached in the middle of a move
+    view.path = s.path.slice(0, -1); view.lines = s.lines;
+    if (herToo) view.her = centre(s.path[s.path.length - 1]);
+    view.bull = s.m ? centre(s.m) : null; view.bullA = 1; view.bullZ = 0;
+    const u = ups(b, s.path, s.loose, s.m); for (const [k, c] of b.bridge) view.up.set(k, u.has(c) ? 1 : 0);
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of BOARDS[idx].way) { await move(d); while (busy) await sleep(30); await sleep(180); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  // a swipe along a screen diagonal: the board's way that runs that way on the screen
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr(0, 0, 0), c = scr(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  addEventListener('resize', () => { layout(); draw(); });
+  window.__view = {      // for the checks: play moves fast, pick a board
+    pick: i => { idx = i; load(); },
+    play: async (s, sp) => { speed = sp ?? 0.05; for (const d of s) { await move(d); while (busy && msg.hidden) await sleep(10); } speed = 1; },
+    state: () => sig(st), won: () => !msg.hidden && msg.textContent.includes('κινήσεις')
+  };
+
+  function begin(data) {
+    if (data && Number.isInteger(data.idx) && data.idx < BOARDS.length) idx = data.idx;
+    (data && data.solved || []).forEach(i => solved.add(i));
+    load();
+  }
+  window.claude?.hot?.snapshot?.(() => ({ idx, solved: [...solved] }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(begin) : begin(window.claude?.hot?.data ?? {});
+})();
+</script>

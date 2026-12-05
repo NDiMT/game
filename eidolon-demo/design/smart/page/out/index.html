@@ -1,0 +1,163 @@
+<title>Τέσσερα έξυπνα παιχνίδια</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* The previews' own plum and cream: one dark look, chosen to match the playable pages. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --panel2: #3e3046;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --gold: #e3c38a;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 40px;
+}
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0; font-weight: 600; }
+h1 { font-family: var(--display); font-weight: 600; font-size: clamp(38px, 9vw, 56px); line-height: 1.0; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; max-width: 62ch; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.toc a { display: inline-flex; gap: 6px; align-items: baseline; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 6px 12px; font-size: 13px; text-decoration: none; }
+.toc a b { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.toc a.p { border-color: var(--accent); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; scroll-margin-top: 12px; }
+.pic { display: block; background: #1f1824; }
+.pic img { display: block; width: 100%; height: auto; }
+.body { padding: 16px 18px 18px; display: grid; gap: 10px; }
+.top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.num { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1; color: var(--gold); }
+.src { letter-spacing: 0.06em; text-transform: uppercase; }
+.pick { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 2px 9px; font-weight: 600; letter-spacing: 0.04em; }
+.card h2 { font-family: var(--display); font-weight: 600; font-size: 32px; line-height: 1.05; margin: 0; text-wrap: balance; }
+.hook { margin: 0; font-size: 16.5px; color: var(--fg); }
+dl { margin: 0; display: grid; gap: 8px; }
+.kv { display: grid; grid-template-columns: 104px 1fr; gap: 10px; }
+.kv dt { color: var(--accent); font-weight: 600; font-size: 13.5px; padding-top: 1px; }
+.kv dd { margin: 0; font-size: 14.5px; color: #e6dbd4; min-width: 0; }
+.kv:nth-child(2) dt { color: var(--gold); }
+.kv:nth-child(2) dd { color: var(--fg); }
+.nums { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.nums li { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.play { justify-self: start; margin-top: 4px; background: var(--accent); color: #2a1a1a; text-decoration: none; font-weight: 600; border-radius: 10px; padding: 10px 18px; font-size: 15px; }
+.play:focus-visible, .toc a:focus-visible, .pic:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; font-size: 14.5px; }
+.note p { margin: 0; }
+.note b { color: var(--gold); font-weight: 600; }
+h2.sec { font-family: var(--display); font-weight: 600; font-size: 34px; margin: 12px 0 0; }
+.secsub { color: var(--muted); margin: 4px 0 0; max-width: 62ch; }
+.sec { display: grid; gap: 2px; scroll-margin-top: 12px; }
+.grp h3 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 8px 0 8px; }
+.grp ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.grp li { font-size: 14.5px; color: #e6dbd4; border-left: 2px solid var(--line); padding-left: 10px; }
+.grp li b { color: var(--fg); font-weight: 600; }
+footer { color: var(--muted); font-size: 13px; }
+@media (max-width: 420px) {
+  .kv { grid-template-columns: 1fr; gap: 2px; }
+  .card h2 { font-size: 29px; }
+}
+.rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.rules li { font-size: 14.5px; color: #e6dbd4; border-left: 2px solid var(--accent); padding-left: 10px; }
+.boards { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; counter-reset: b; }
+.boards li { font-size: 14.5px; color: #e6dbd4; display: grid; grid-template-columns: 22px 1fr; gap: 6px; }
+.boards li::before { counter-increment: b; content: counter(b); font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--gold); line-height: 1.2; }
+.boards li b { color: var(--fg); font-weight: 600; }
+.lbl { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 6px 0 0; font-weight: 600; }
+.grow { margin: 0; font-size: 14.5px; color: #e6dbd4; }
+.weak { margin: 0; font-size: 13.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">EIDOLON · τέσσερις οικογένειες έξυπνου</p>
+    <h1>Τέσσερα έξυπνα παιχνίδια</h1>
+    <p class="sub">Τελείως άλλες ιδέες, όσο μεγάλη κι αν είναι η αλλαγή. Τα πιο έξυπνα παζλ παιχνίδια είναι έξυπνα με τέσσερις τρόπους: αλλάζεις τους κανόνες (Baba Is You), κόσμοι μέσα σε κόσμους (Patrick's Parabox, Cocoon), μία γραμμή που αφήνεις καθώς πας (Stephen's Sausage Roll, The Witness), συμπέρασμα από στοιχεία (Return of the Obra Dinn, Golden Idol). Ένα παιχνίδι για τον καθένα, πάνω στην ιστορία μας, με λίγους κανόνες και πίνακες σχεδιασμένους με το χέρι. Παίζονται όλα.</p>
+    <ul class="toc"><li><a href="#faces" class="p"><b>1</b>Πρόσωπα</a></li><li><a href="#thread"><b>2</b>Ο μίτος της Αριάδνης</a></li><li><a href="#mirror"><b>3</b>Ο καθρέφτης στον καθρέφτη</a></li><li><a href="#oracle"><b>4</b>Το μαντείο των αγαλμάτων</a></li></ul>
+  </header>
+  <section class="note">
+    <p><b>Η πρόταση: τα Πρόσωπα ως καρδιά του παιχνιδιού.</b> Είναι η ιστορία μας γινωμένη κανόνας: ο Θέρων ψάχνει ένα πρόσωπο, η ηρωίδα δεν έχει δικό της, και το πρόσωπο είναι η ψυχή. Όπως στο Baba Is You, κάθε νέο πρόσωπο συνδυάζεται με όλα τα παλιά, οπότε οι γρίφοι πληθαίνουν χωρίς νέους μηχανισμούς. Και χτίζεται στη μηχανή που ήδη έχουμε: πλέγμα, swipes, αγάλματα, βλέμμα, πλάκες.</p>
+    <p><b>Οι άλλοι τρεις ως κεφάλαια.</b> Ο Μίτος είναι ο πιο καθαρός και ο πιο εύκολος να χτιστεί: ο Γυάλινος Λαβύρινθος. Ο Καθρέφτης είναι ο πιο εντυπωσιακός, αλλά και ο πιο ριψοκίνδυνος στο κινητό, γιατί κάθε καθρέφτης θέλει ζωντανή εικόνα του κόσμου του: ταιριάζει στο κεφάλαιο του καθρέφτη της θεάς. Το Μαντείο γίνεται το βιβλίο με τα χίλια αγάλματα, ανάμεσα στα επίπεδα.</p>
+    <p><b>Πώς ελέγχθηκαν.</b> Κάθε πίνακας λύθηκε από λύτη: έχει έναν μόνο συντομότερο δρόμο, και μετρήθηκε πόσο συχνά κερδίζει κάποιος που σέρνει στην τύχη. Κάθε σελίδα συμφωνεί με τον λύτη της σε πάνω από 6.000 τυχαίες σειρές κινήσεων. Πάτα μια ζωγραφιά ή το «Παίξε»: κάθε παιχνίδι έχει κουμπί «Λύση».</p>
+</section>
+
+<article class="card" id="faces">
+  <a class="pic" href="game_faces.html" aria-label="Παίξε: Πρόσωπα"><img src="img/faces.jpg" alt="Μικρό μαρμάρινο νησί στην ομίχλη: τρία σκεπασμένα αγάλματα με μάσκες, ρόδινη, λιλά και της Γοργούς, η ηρωίδα χωρίς πρόσωπο και η πύλη." loading="eager" width="1100" height="1473"></a>
+  <div class="body">
+    <div class="top"><span class="num">1</span><span class="src">αλλάζεις τους κανόνες · σαν το Baba Is You</span><span class="pick">Πρόταση</span></div>
+    <h2>Πρόσωπα</h2>
+    <p class="hook">Ο Θέρων σκάλισε χίλια σώματα· την ψυχή τους την έχει το πρόσωπο. Εκείνη δεν έχει δικό της: φορά ένα τη φορά, και το πρόσωπο οδηγεί όποιον το φορά, τα αγάλματα κι εκείνη. Οι κανόνες είναι πρόσωπα που ανταλλάσσεις.</p>
+    <p class="lbl">Οι κανόνες</p>
+    <ul class="rules"><li>Ένα swipe, ένα τετράγωνο.</li><li>Το ένα ρήμα: σύρε προς ένα άγαλμα και αλλάζετε πρόσωπα. Δεν κινείσαι, και το κοιτάς.</li><li>Της Ιόνης: μόνο όποια το φορά περνά την πύλη. Οι Πιστοί πάνε σε αυτό.</li><li>Του Πιστού: ένα βήμα προς το πρόσωπο της Ιόνης. Αν το φοράς εσύ, σε σέρνει· αν πατήσει πάνω σου ενώ φοράς της Ιόνης, σε παίρνει.</li><li>Της Γοργούς: το βλέμμα ίσια μπροστά πετρώνει ό,τι έχει πρόσωπο, κι εσένα. Χωρίς πρόσωπο είσαι μόνο μάρμαρο.</li><li>Το κόλπο: οι κανόνες σε αφορούν κι εσένα, και όταν παίρνεις ένα πρόσωπο κοιτάς αυτόν που παίρνει το δικό σου.</li></ul>
+    <p class="lbl">Οι πίνακες</p>
+    <ol class="boards"><li><span><b>Το πρόσωπό της.</b> Η πύλη αφήνει μόνο το πρόσωπο της Ιόνης· πάρ&#x27; το από το άγαλμά της.</span></li><li><span><b>Η Γοργώ.</b> Με το πρόσωπο της Ιόνης δεν περνάς το βλέμμα. Πάρε της Γοργούς και δώσ&#x27; το σε κάποιον που κοιτά αλλού· αν κοιτάξεις την Ιόνη, την πετρώνεις.</span></li><li><span><b>Ο Πιστός.</b> Φέρε τον Πιστό μέσα στο βλέμμα εκεί που η πέτρα του θα σε σκεπάσει: ένα βήμα πίσω πρώτα. Ίσια μπροστά, πέφτει στη δική σου στήλη.</span></li><li><span><b>Η πέτρα στην πλάκα.</b> Η γέφυρα θέλει βάρος στην πλάκα για πάντα. Χωρίς πρόσωπο, στάσου στον δρόμο του Πιστού και οδήγησέ τον πάνω στην πλάκα, μέσα στο βλέμμα: η πέτρα του κρατά τη γέφυρα και σε σκεπάζει. Αν πάρεις πρώτα το πρόσωπο της Ιόνης, έρχεται για σένα.</span></li><li><span><b>Η ανταλλαγή.</b> Πάρε του Πιστού και σε σέρνει. Δώσ&#x27; το για της Γοργούς: όποιος πήρε το παλιό σου πρόσωπο πέφτει στο βλέμμα σου. Μετά η Γοργώ σε όποιον κοιτά τη θάλασσα.</span></li></ol>
+    <ul class="nums"><li>5 πίνακες: 5, 13, 9, 13, 11 κινήσεις</li><li>ένας δρόμος ο καθένας</li><li>τυχαίος παίκτης στους δύο τελευταίους: 1,8% και 0,2%</li><li>7.500 έλεγχοι, 0 διαφορές</li></ul>
+    <p class="lbl">Πώς γίνεται ολόκληρο παιχνίδι</p>
+    <p class="grow">Κάθε κεφάλαιο φέρνει ένα νέο πρόσωπο από την ιστορία (ο Φύλακας που δεν κοιτά, ο Θρηνωδός που βυθίζεται, ο ίδιος ο Θέρων), και οι πίνακες τα συνδυάζουν. Τα πρόσωπα που ήδη ξέρεις αλλάζουν νόημα όταν τα φοράς εσύ.</p>
+    <p class="weak">Αδύναμο: οι πίνακες 1 και 3 είναι εύκολοι. Ο Πιστός κινείται σε κάθε γύρο και θέλει προσεκτικό σχέδιο, γιατί αλλιώς η λύση γίνεται χορός πέρα-δώθε.</p>
+    <a class="play" href="game_faces.html">Παίξε →</a>
+  </div>
+</article>
+<article class="card" id="thread">
+  <a class="pic" href="game_thread.html" aria-label="Παίξε: Ο μίτος της Αριάδνης"><img src="img/thread.jpg" alt="Λαβύρινθος από στενά μαρμάρινα περάσματα στη θάλασσα: ένα κόκκινο νήμα από ένα χάλκινο καρφί ως την ηρωίδα, ο Μινώταυρος σε χάλκινη πλάκα, ένας χρυσός κύκλος." loading="lazy" width="1100" height="821"></a>
+  <div class="body">
+    <div class="top"><span class="num">2</span><span class="src">μία γραμμή που αφήνεις καθώς πας · σαν το Stephen&#x27;s Sausage Roll</span></div>
+    <h2>Ο μίτος της Αριάδνης</h2>
+    <p class="hook">Ένα νήμα δεμένο σε ένα καρφί μένει σε κάθε πλάκα που αφήνεις. Είναι ταυτόχρονα ο τοίχος σου, ο φράχτης του Μινώταυρου και το βάρος στις πλάκες· όταν το τυλίγεις πίσω, τα παίρνεις και τα τρία μαζί.</p>
+    <p class="lbl">Οι κανόνες</p>
+    <ul class="rules"><li>Ένα swipe, ένα βήμα.</li><li>Ο μίτος μένει σε κάθε πλάκα που αφήνεις. Δεν τον πατάς, εκτός από την πλάκα που μόλις άφησες: αυτό τον τυλίγει, και είναι κίνηση.</li><li>Ο Μινώταυρος: μετά από κάθε κίνησή σου, δύο βήματα προς εσένα. Δεν πατά μίτο, νερό ή κολόνα. Αν φτάσει εκεί που στέκεσαι, σε παίρνει.</li><li>Μια πλάκα κρατά τις γέφυρες του χρώματός της όσο κάτι είναι πάνω της: εσύ, εκείνος ή ο μίτος. Γέφυρα που βουλιάζει παίρνει ό,τι είναι πάνω της, και κόβει τον μίτο.</li><li>Σκοπός: ο λευκός κύκλος. Όπου υπάρχει χρυσή καρδιά, φτάσε την και τύλιξε όλο τον μίτο πίσω ως το καρφί.</li></ul>
+    <p class="lbl">Οι πίνακες</p>
+    <ol class="boards"><li><span><b>Ο μίτος.</b> Πέρνα μέσα από την πλάκα, μην πας σε αυτήν σαν αδιέξοδο: ο μίτος σου την κρατά.</span></li><li><span><b>Ο κύκλος.</b> Δεν τον προλαβαίνεις, αλλά δεν περνά τον μίτο σου: πάρε τον μακρύ δρόμο γύρω από τον κύκλο.</span></li><li><span><b>Τρία σε ένα.</b> Πάτα την πλάκα τη στιγμή που φτάνει από πάνω και φύγε προς τα κάτω: ο ίδιος μίτος κρατά τη γέφυρα, του κλείνει τον δρόμο και σου αφήνει τον δικό σου.</span></li><li><span><b>Το τύλιγμα.</b> Άφησέ τον να πατήσει στη γέφυρα ενώ ο μίτος τον κρατά εκεί, και τύλιξε ένα βήμα πίσω από την πλάκα: η γέφυρα βουλιάζει μαζί του. Το «πίσω» είναι όπλο.</span></li><li><span><b>Ο ταύρος στην πλάκα.</b> Φέρ&#x27; τον στην πλάκα δίπλα στο καρφί, όπου ο μίτος τον κλείνει: γίνεται το βάρος που κρατά τη γέφυρα για να μπεις και να βγεις.</span></li><li><span><b>Ο λαβύρινθος.</b> Σε ακολουθεί σειρά-σειρά και φτάνει την καρδιά από άλλο πέρασμα. Τράβα τον στη γέφυρα, κλείσ&#x27; τον εκεί με τον μίτο, πήγαινε στην καρδιά, και στον γυρισμό το τύλιγμα της πλάκας τον βουλιάζει.</span></li></ol>
+    <ul class="nums"><li>6 πίνακες: 8, 10, 8, 12, 14, 22 κινήσεις</li><li>ένας δρόμος ο καθένας</li><li>τυχαίος παίκτης στον τελευταίο: 0 στα 400</li><li>12.006 έλεγχοι, 0 διαφορές</li></ul>
+    <p class="lbl">Πώς γίνεται ολόκληρο παιχνίδι</p>
+    <p class="grow">Ένας λαβύρινθος σε κάθε χάρτη, ένας μίτος σε όλα του τα δωμάτια: ό,τι έστρωσες νωρίς είναι ακόμα τοίχος και βάρος αργότερα, και για να διορθώσεις ένα δωμάτιο ξετυλίγεις τα προηγούμενα. Η έξοδος, με τον Μινώταυρο λυτό πίσω από τον μίτο που μικραίνει, είναι ο τελευταίος γρίφος κάθε χάρτη. Ένα νέο κομμάτι τη φορά: δεύτερο καρφί, λεπίδα που κόβει, μίτος με σταθερό μήκος, μίτος τεντωμένος σαν σχοινί πάνω από νερό. Ταιριάζει στο κεφάλαιο «Ο Γυάλινος Λαβύρινθος».</p>
+    <p class="weak">Αδύναμο: οι 4 πρώτοι είναι μικρά μαθήματα. Ο γυρισμός στους δύο τελευταίους είναι σκέτο τύλιγμα, και το κόψιμο του μίτου υπάρχει αλλά δεν το χρησιμοποιεί ακόμα καμία λύση.</p>
+    <a class="play" href="game_thread.html">Παίξε →</a>
+  </div>
+</article>
+<article class="card" id="mirror">
+  <a class="pic" href="game_mirror.html" aria-label="Παίξε: Ο καθρέφτης στον καθρέφτη"><img src="img/mirror.jpg" alt="Η ηρωίδα σε μαρμάρινο νησί κρατά χάλκινο καθρέφτη χειρός· ένας μεγάλος καθρέφτης στο κατώφλι δείχνει μέσα του το ίδιο το νησί." loading="lazy" width="1100" height="1100"></a>
+  <div class="body">
+    <div class="top"><span class="num">3</span><span class="src">κόσμοι μέσα σε κόσμους · σαν το Patrick&#x27;s Parabox</span></div>
+    <h2>Ο καθρέφτης στον καθρέφτη</h2>
+    <p class="hook">Κάθε κόσμος είναι μέσα σε έναν χάλκινο καθρέφτη της θεάς, και το νησί σου επίσης. Τους κουβαλάς, τους στήνεις όπου θες, ακόμα και μέσα στον εαυτό τους.</p>
+    <p class="lbl">Οι κανόνες</p>
+    <ul class="rules"><li>Ένα swipe, ένα βήμα.</li><li>Σύρε σε έναν καθρέφτη από μπροστά: μπαίνεις στον κόσμο του, στο κατώφλι του, με ό,τι κρατάς.</li><li>Βγες από το κατώφλι: βγαίνεις μπροστά από τον καθρέφτη αυτού του κόσμου, όπου κι αν στέκεται τώρα. Αν τον κρατάς εσύ, δεν βγάζει πουθενά.</li><li>Από πίσω ή από το πλάι τον παίρνεις στα χέρια (έναν τη φορά). Με καθρέφτη στα χέρια, σύρε σε άδεια βάση και τον στήνεις.</li><li>Σκοπός: ο λευκός κύκλος.</li><li>Το κόλπο: το κατώφλι δεν σε γυρίζει από εκεί που ήρθες, αλλά εκεί που στέκεται τώρα ο καθρέφτης, ακόμα και μέσα στον δικό του κόσμο.</li></ul>
+    <p class="lbl">Οι πίνακες</p>
+    <ol class="boards"><li><span><b>Το νησί μέσα στον καθρέφτη.</b> Μέσα στο α στέκεται ο καθρέφτης του νησιού σου: μπαίνεις και βγαίνεις στο κατώφλι του νησιού, απέναντι από το νερό.</span></li><li><span><b>Βγες από το νησί.</b> Βγαίνοντας από το νησί πέφτεις στο α· βγαίνοντας από το α, βγαίνεις όπου στέκεται τώρα. Στήσ&#x27; το από πίσω στη βάση του πορθμού.</span></li><li><span><b>Το νησί στα χέρια σου.</b> Κρατάς το ίδιο σου το νησί. Στήσ&#x27; το μέσα στο α, και βγαίνοντας από το νησί μπαίνεις στην κλειστή μεριά του α.</span></li><li><span><b>Το νησί μέσα στο νησί.</b> Στήσε τον καθρέφτη του νησιού πάνω στο ίδιο το νησί: βγαίνεις από το νησί και βγαίνεις πάνω του, απέναντι.</span></li><li><span><b>Μέσα σε ό,τι κρατάς.</b> Το νησί μέσα στο α, το α στα χέρια σου: βγαίνοντας από το νησί είσαι μέσα στον κόσμο που κρατάς. Στήσε το α μέσα στον εαυτό του. Οι δύο προφανείς κινήσεις είναι οι ιδέες του 3 και του 4, και αποτυγχάνουν.</span></li></ol>
+    <ul class="nums"><li>5 πίνακες: 5, 11, 14, 11, 21 κινήσεις</li><li>ένας δρόμος ο καθένας</li><li>τυχαίος παίκτης στον τελευταίο: 2 στα 400</li><li>6.067 έλεγχοι, 0 διαφορές</li></ul>
+    <p class="lbl">Πώς γίνεται ολόκληρο παιχνίδι</p>
+    <p class="grow">Ένα ιερό με παρεκκλήσια-καθρέφτες, που τους κουβαλάς από γρίφο σε γρίφο. Ένας τρίτος κόσμος για αλυσίδες (νησί → α → β → νησί), δύο κόσμοι ο ένας μέσα στον άλλο με τον δρόμο για το σπίτι χαμένο, και βάσεις μόνο από μπροστά, που κλειδώνουν έναν καθρέφτη για πάντα. Ο Φύλακας παγώνει όταν κοιτάξει έναν καθρέφτη που κρατά τον δικό του κόσμο.</p>
+    <p class="weak">Αδύναμο: στο κινητό κάθε καθρέφτης είναι μικρός, και ο κόσμος μέσα του διαβάζεται από τα γράμματα και τη γραμμή κάτω από τον πίνακα. Μόνο δύο κόσμοι ανά πίνακα, και καμία νεκρή κατάσταση. Στο 3D κάθε καθρέφτης θέλει ζωντανή εικόνα του κόσμου του.</p>
+    <a class="play" href="game_mirror.html">Παίξε →</a>
+  </div>
+</article>
+<article class="card" id="oracle">
+  <a class="pic" href="game_oracle.html" aria-label="Παίξε: Το μαντείο των αγαλμάτων"><img src="img/oracle.jpg" alt="Μαρμάρινη αυλή στη θάλασσα με οκτώ αγάλματα χωρίς πρόσωπο σε βάθρα με βρύα και ραγίσματα, ένα άδειο βάθρο, ένα ανοιχτό βιβλίο και η ηρωίδα." loading="lazy" width="1100" height="821"></a>
+  <div class="body">
+    <div class="top"><span class="num">4</span><span class="src">συμπέρασμα από στοιχεία · σαν το Return of the Obra Dinn</span></div>
+    <h2>Το μαντείο των αγαλμάτων</h2>
+    <p class="hook">Ο καθρέφτης της θεάς κρατά ό,τι κοιτάζει: κάθε άγαλμα του νησιού είναι κάποιος σε μια στιγμή της ιστορίας. Περπατάς ανάμεσά τους, τα διαβάζεις, και γράφεις στο βιβλίο ποιος είναι και πότε.</p>
+    <p class="lbl">Οι κανόνες</p>
+    <ul class="rules"><li>Ένα swipe, ένα βήμα. Δίπλα σε άγαλμα το βλέπεις από κοντά.</li><li>Κάθε άγαλμα είναι ένα πρόσωπο σε μια στιγμή, και κάθε πρόσωπο στέκεται εδώ μία φορά. Κρατά, φορά και έχει στα πόδια ό,τι και τότε· ό,τι έχει σπάσει, δεν το ξέρεις.</li><li>Το βλέμμα: κοιτάζει όποιον κοίταζε τότε, το άγαλμά του αν είναι εδώ.</li><li>Το φως: η σκιά λέει την ώρα. Βάση με βρύα, ραγισμένη, καινούργια: πιο παλιά βάση, πιο νωρίς στιγμή.</li><li>Το βιβλίο: ποιος και πότε. Τρία σωστά κλειδώνουν και ξυπνά ένας στίχος· τα λάθη δεν λένε τίποτα. Όλα σωστά: ανοίγει η πύλη.</li></ul>
+    <p class="lbl">Οι πίνακες</p>
+    <ol class="boards"><li><span><b>Η σμίλη.</b> 3 αγάλματα, το μάθημα: ο Θέρων γονατίζει μπροστά στη θεά, άρα αυτή που κρατά τη σμίλη είναι η Ιόνη, που χαράζει το όνομά της στη βάρκα.</span></li><li><span><b>Η θάλασσα χωρίς κύμα.</b> 6 αγάλματα. Ένα δελεαστικό ζευγάρι ταιριάζει μόνο του («η Ιόνη ξυπνά την αυγή και κοιτά τον Θέρωνα να σκαλίζει»). Μόνο οι βάσεις το διαψεύδουν: τα σηκωμένα χέρια την αυγή είναι η θεά που κρατά τη θάλασσα ακίνητη.</span></li><li><span><b>Το άδειο βάθρο.</b> 8 αγάλματα και ένα άδειο βάθρο, 9 ονόματα. Ο γέρος Θέρων πρέπει να στέκεται κάπου: κρατά τον καθρέφτη στην ομίχλη και κοιτά το άδειο βάθρο. Το βάθρο είσαι εσύ.</span></li></ol>
+    <ul class="nums"><li>3 πίνακες: 3, 6, 9 συλλογισμοί</li><li>ένα μόνο σωστό βιβλίο ο καθένας</li><li>τυχαίο βιβλίο: 0 στα 400 (1 στα 2·10¹⁸ στο τελευταίο)</li><li>6.288 έλεγχοι, 0 διαφορές</li></ul>
+    <p class="lbl">Πώς γίνεται ολόκληρο παιχνίδι</p>
+    <p class="grow">Ένα βιβλίο για όλο το παιχνίδι: τα «χίλια αγάλματα», 40 με 60 μαζεμένα από επίπεδο σε επίπεδο, που κλειδώνουν τρία-τρία. Κάθε κεφάλαιο φέρνει νέο είδος στοιχείου από την ιστορία: επιγραφές γραμμένες ανάποδα, ακίνητο νερό που δείχνει τι κρατούσε ένα σπασμένο άγαλμα, ψεύτικα αγάλματα του Θέρωνα. Καλύτερα ως στρώμα ανάμεσα στα χωρικά επίπεδα παρά ως η καρδιά του παιχνιδιού.</p>
+    <p class="weak">Αδύναμο: το περισσότερο είναι προσεκτικό διάβασμα, με πολύ κείμενο για κινητό, και το περπάτημα είναι πλαίσιο, όχι λογική. Δυνατό ως στρώμα, όχι ως πυρήνας.</p>
+    <a class="play" href="game_oracle.html">Παίξε →</a>
+  </div>
+</article>
+  <footer>Οι ζωγραφιές είναι ιδέες για την ατμόσφαιρα, ζωγραφισμένες από την ίδια την όψη ενός πίνακα. Η διάταξη είναι αυτή της σελίδας που παίζεται.</footer>
+</div>

@@ -29,7 +29,8 @@ of her own. She wears one face at a time, and the face drives whoever wears it, 
 | 1. Her face | 5 | 1 | 17 (0) | 78% | She has no face. The gate lets only Ione's face through. Swipe into Ione's statue and the faces trade places. |
 | 2. The Gorgon | 13 | 1 | 236 (94) | 1.2% | Faceless she crosses the gaze; with Ione's face she cannot. Take the Gorgon's face and give it to a statue that looks away. Looking at Ione's statue while she wears it turns Ione's face to stone. |
 | 3. The Faithful | 9 | 1 | 73 (14) | 23% | The Faithful comes for Ione's face, farther way first. Step left first so it walks along the top and down into the gaze, where its stone shields her way up. Going straight right, it comes down in her column and she is caught or blocked. |
-| 4. The trade | 11 | 1 | 235 (110) | 0.2% | Take the Faithful's face to disarm it, and it drags her. Trade it for the Gorgon's: the statue that takes her old face walks into her own gaze and turns to stone. Then give the Gorgon's face to Ione's statue, which looks out to sea, and take Ione's. |
+| 4. The stone on the plate | 13 | 1 | 4,437 (2,921) | 1.8% | The bridge needs a weight on the plate for good. Faceless, she stands in the Faithful's way and steers it onto the plate inside the gaze: its stone holds the bridge and shields her crossing. Take Ione's face first and it comes for her. |
+| 5. The trade | 11 | 1 | 235 (110) | 0.2% | Take the Faithful's face to disarm it, and it drags her. Trade it for the Gorgon's: the statue that takes her old face walks into her own gaze and turns to stone. Then give the Gorgon's face to Ione's statue, which looks out to sea, and take Ione's. |
 
 ## The page
 
@@ -39,14 +40,14 @@ of her own. She wears one face at a time, and the face drives whoever wears it, 
 - A small wedge shows the way each body looks, and the gaze is a red line.
 - Masks fly across when faces are swapped.
 
-**Check.** `mkcheck.py` + `check.js` ran 6,000 random move strings against the solver, with 0 mismatches. Each solution
+**Check.** `mkcheck.py` + `check.js` ran 7,500 random move strings against the solver, with 0 mismatches. Each solution
 was played through the page's own controls to the gate (`shot.js`).
 
 ## What is weak
 
-- **Easy boards.** Boards 1 and 3 are easy (78% and 23% for a random player).
+- **Easy boards.** Boards 1 and 3 are easy (78% and 23% for a random player). The hardest, board 5, is 0.2%: close to 0, not 0.
 - **Designed by hand.** Random search gave boards that solve by dancing back and forth between two statues. They were
-  dropped; the four kept were designed by hand.
+  dropped; the five kept were designed by hand, except board 4, which a search found on a hand-laid layout (plate, bridge, Gorgon) and which reads clean: one swap, no step back.
 - **The Faithful.** The Faithful is the hardest face to design for, because it moves every turn while Ione's face is
   anywhere. A decoy board (give Ione's face to a statue by a plate, so the Faithful stands on it) only came out as long
   walks round a ring.

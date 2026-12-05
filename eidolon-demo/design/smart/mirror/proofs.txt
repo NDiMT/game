@@ -1,0 +1,49 @@
+== Το νησί μέσα στον καθρέφτη
+  world 0 Νησί (threshold (5, 0) out R)
+     S . < ~ G T
+  world 1 α (threshold (0, 0) out L)
+     T . <
+  shortest 5 swipes, 1 shortest way(s), 5 states, 0 dead, random player 390/400
+  every winning way needs ('enter', 0, 1) : True
+  way RRRRL | given RRRRL OK
+== Βγες από το νησί
+  world 0 Νησί (threshold (0, 1) out L)
+     ~ . v ~ ~ ~
+     T S . > . G
+     ~ . ~ ~ ~ ~
+  world 1 α (threshold (0, 0) out L)
+     T . <
+  shortest 11 swipes, 1 shortest way(s), 22 states, 0 dead, random player 28/400
+  every winning way needs ('exit', 1, 0) : True
+  way URDRRLLLLLR | given URDRRLLLLLR OK
+== Το νησί στα χέρια σου
+  world 0 Νησί (threshold (0, 1) out L)
+     ~ ~ ~ v
+     T S . .
+  world 1 α (threshold (0, 0) out L)
+     T . ~ ~ ~
+     ~ . > . G
+  shortest 14 swipes, 1 shortest way(s), 15 states, 0 dead, random player 96/400
+  every winning way needs ('exit', 0, 1) : True
+  way RRURDRULLLLLLR | given RRURDRULLLLLLR OK
+== Το νησί μέσα στο νησί
+  world 0 Νησί (threshold (0, 1) out L)
+     ~ ~ ~ v ~ ~ ~
+     T . . S > . G
+  world 1 α (threshold (0, 0) out L)
+     T . v
+     ~ . .
+  shortest 11 swipes, 1 shortest way(s), 25 states, 0 dead, random player 55/400
+  every winning way needs ('exit', 0, 0) : True
+  way URRLLRLLLLR | given URRLLRLLLLR OK
+== Μέσα σε ό,τι κρατάς
+  world 0 Νησί (threshold (5, 0) out R)
+     . . < . . T
+     S . ~ ~ ~ ~
+     ^ . ~ ~ ~ ~
+  world 1 α (threshold (0, 0) out L)
+     T . < ~ ~
+     ~ . > . G
+  shortest 21 swipes, 1 shortest way(s), 59 states, 0 dead, random player 2/400
+  every winning way needs ('exit', 1, 1) : True
+  way RDLUURRRRLLLRRRDRULLR | given RDLUURRRRLLLRRRDRULLR OK

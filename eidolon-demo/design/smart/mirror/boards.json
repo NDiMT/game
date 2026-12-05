@@ -1,0 +1,177 @@
+[
+ {
+  "name": "Το νησί μέσα στον καθρέφτη",
+  "idea": "Inside the small mirror stands the mirror of your own island: go into it and you come out at the island's threshold, across the water.",
+  "idea_el": "Μέσα στον μικρό καθρέφτη στέκεται ο καθρέφτης του δικού σου νησιού: μπαίνοντας σε αυτόν, ξαναβγαίνεις στο νησί, στο κατώφλι του, απέναντι.",
+  "worlds": [
+   {
+    "name": "Νησί",
+    "rows": [
+     "S.<~GT"
+    ],
+    "out": "R"
+   },
+   {
+    "name": "α",
+    "rows": [
+     "T.<"
+    ],
+    "out": "L"
+   }
+  ],
+  "mirrors": [
+   [
+    1,
+    2,
+    0
+   ],
+   [
+    0,
+    2,
+    0
+   ]
+  ],
+  "way": "RRRRL"
+ },
+ {
+  "name": "Βγες από το νησί",
+  "idea": "The island's threshold leads into the world that holds its mirror; that world's threshold leads to wherever you set its mirror: set it from behind, across the strait.",
+  "idea_el": "Βγαίνοντας από το νησί βρίσκεσαι στον κόσμο που κρατά τον καθρέφτη του· βγαίνοντας κι από εκεί, βρίσκεσαι όπου έστησες εκείνον τον καθρέφτη. Από πίσω τον στήνεις, από μπροστά βγαίνεις.",
+  "worlds": [
+   {
+    "name": "Νησί",
+    "rows": [
+     "~.v~~~",
+     "TS.>.G",
+     "~.~~~~"
+    ],
+    "out": "L"
+   },
+   {
+    "name": "α",
+    "rows": [
+     "T.<"
+    ],
+    "out": "L"
+   }
+  ],
+  "mirrors": [
+   [
+    1,
+    2,
+    0
+   ],
+   [
+    0,
+    2,
+    0
+   ]
+  ],
+  "way": "URDRRLLLLLR"
+ },
+ {
+  "name": "Το νησί στα χέρια σου",
+  "idea": "You hold your own island: set it inside α, and stepping out of the island brings you into α, in front of where you set it.",
+  "idea_el": "Κρατάς το νησί σου. Στήσε το μέσα σε άλλον κόσμο, και το κατώφλι του νησιού βγάζει εκεί, μπροστά του.",
+  "worlds": [
+   {
+    "name": "Νησί",
+    "rows": [
+     "~~~v",
+     "TS.."
+    ],
+    "out": "L"
+   },
+   {
+    "name": "α",
+    "rows": [
+     "T.~~~",
+     "~.>.G"
+    ],
+    "out": "L"
+   }
+  ],
+  "mirrors": [
+   null,
+   [
+    0,
+    3,
+    0
+   ]
+  ],
+  "way": "RRURDRULLLLLLR"
+ },
+ {
+  "name": "Το νησί μέσα στο νησί",
+  "idea": "Set the island's mirror on the island itself: stepping out of the island, you come out on the island, in front of its mirror, across the strait.",
+  "idea_el": "Ο καθρέφτης του νησιού μπορεί να σταθεί πάνω στο ίδιο το νησί: βγαίνεις από το νησί και βρίσκεσαι πάλι πάνω του, απέναντι.",
+  "worlds": [
+   {
+    "name": "Νησί",
+    "rows": [
+     "~~~v~~~",
+     "T..S>.G"
+    ],
+    "out": "L"
+   },
+   {
+    "name": "α",
+    "rows": [
+     "T.v",
+     "~.."
+    ],
+    "out": "L"
+   }
+  ],
+  "mirrors": [
+   [
+    1,
+    2,
+    0
+   ],
+   [
+    0,
+    3,
+    0
+   ]
+  ],
+  "way": "URRLLRLLLLR"
+ },
+ {
+  "name": "Μέσα σε ό,τι κρατάς",
+  "idea": "Put the island inside α, take α, and step out of the island: you are inside the world you hold. Set α inside itself, and its threshold leads to its own stand, on the ring's side.",
+  "idea_el": "Με το νησί μέσα στο α και το α στα χέρια σου, βγαίνοντας από το νησί βρίσκεσαι μέσα στον κόσμο που κρατάς. Στημένο μέσα στον εαυτό του, το κατώφλι του α βγάζει μπροστά στη βάση του.",
+  "worlds": [
+   {
+    "name": "Νησί",
+    "rows": [
+     "..<..T",
+     "S.~~~~",
+     "^.~~~~"
+    ],
+    "out": "R"
+   },
+   {
+    "name": "α",
+    "rows": [
+     "T.<~~",
+     "~.>.G"
+    ],
+    "out": "L"
+   }
+  ],
+  "mirrors": [
+   [
+    0,
+    0,
+    2
+   ],
+   [
+    0,
+    2,
+    0
+   ]
+  ],
+  "way": "RDLUURRRRLLLRRRDRULLR"
+ }
+]

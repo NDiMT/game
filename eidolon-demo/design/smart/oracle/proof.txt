@@ -1,0 +1,73 @@
+== Η σμίλη (chisel): 3 statues, 3 names, 5 moments in the book
+  namings that fit everything seen: 1 (the answer)
+  what each statue could be from its own look alone: 1:1, 2:1, 3:2
+  namings that fit each statue alone, names all different: 1
+  without the gaze   : 1 namings fit
+  without the age    : 1 namings fit
+  without the shadow : 1 namings fit
+  without the objects: 1 namings fit
+  read alone (an entry): [1, 2]
+  the order of reasoning (each step forced, checked):
+   1. Άγαλμα 1 = Ο Θήρων, νέος, «Ο όρος»  [seen + known]
+      Γονατιστό, με τη σκιά μακριά προς τα δεξιά: δειλινό. Στο βιβλίο γονατίζει μόνο ο νέος Θήρων, και στο δειλινό μόνο στον όρο.
+   2. Άγαλμα 2 = Η θεά, «Ο όρος»  [seen + known]
+      Το 1 το κοιτάζει, κι ο Θήρων στον όρο κοίταζε τη θεά. Όρθιο, με καθρέφτη, στο δειλινό: η θεά στον όρο.
+   3. Άγαλμα 3 = Η Ιόνη, «Το όνομα στη βάρκα»  [seen + known]
+      Κρατά σμίλη, μα ο Θήρων είναι ήδη το 1, κι η θεά το 2. Μένει η Ιόνη: σκυφτή με τη σμίλη, το μεσημέρι, χαράζει το όνομά της στη βάρκα.
+  a book filled at random: 1 in 3.38e+03; 400 tries won 0. Filled from each statue's own look: 400 tries won 196.
+
+== Η θάλασσα χωρίς κύμα (sea): 6 statues, 6 names, 12 moments in the book
+  namings that fit everything seen: 1 (the answer)
+  what each statue could be from its own look alone: 1:2, 2:2, 3:2, 4:2, 5:2, 6:1
+  namings that fit each statue alone, names all different: 2
+  without the gaze   : 2 namings fit; e.g. 1 T1@1, 2 I@3, 3 A@2
+  without the age    : 2 namings fit; e.g. 1 T1@1, 2 I@3, 3 T2@9, 4 A@2
+  without the shadow : 2 namings fit; e.g. 4 T2@10
+  without the objects: 1 namings fit
+  read alone (an entry): [6]
+  the order of reasoning (each step forced, checked):
+   1. Άγαλμα 6 = Ο Φύλακας, «Ο Φύλακας»  [seen + known]
+      Κρατά καθρέφτη, έχει θραύσματα γυαλιού στα πόδια, κοιτάζει κάτω, και η σκιά του είναι μαλακός κύκλος: ομίχλη. Μόνο ο Φύλακας.
+   2. Άγαλμα 5 = Μια Πενθούσα, «Τα χίλια πρόσωπα»  [a name that must stand somewhere]
+      Δεν έχει σκιά: νύχτα. Η Πενθούσα υπάρχει μόνο στα χίλια πρόσωπα, νύχτα, και πρέπει να στέκεται κάπου στο νησί. Το 5 είναι το μόνο άγαλμα της νύχτας.
+   3. Άγαλμα 3 = Ο Θήρων, νέος, «Το πέπλο»  [seen + known]
+      Όρθιο στο δειλινό, κοιτάζει κάτω, με σπασμένα χέρια: ο νέος Θήρων με το πέπλο ή ο γέρος με τον καθρέφτη. Η βάση του έχει βρύα, πιο παλιά από τη ραγισμένη του 5 (τα χίλια πρόσωπα): άρα πιο νωρίς. Ο νέος, το πέπλο.
+   4. Άγαλμα 1 = Η Ιόνη, «Το όνομα στη βάρκα»  [seen + known]
+      Σκυφτό με σμίλη, το μεσημέρι: ο νέος Θήρων που σκαλίζει ή η Ιόνη που χαράζει το όνομά της. Ο νέος Θήρων είναι το 3: η Ιόνη.
+   5. Άγαλμα 2 = Η θεά, «Η μέρα χωρίς κύμα»  [seen + known]
+      Χέρια ψηλά στην αυγή, και κοιτάζει το 1, την Ιόνη. Η Ιόνη όταν ζωντάνεψε κοίταζε τον Θήρωνα· την Ιόνη την κοίταζε η θεά, τη μέρα χωρίς κύμα.
+   6. Άγαλμα 4 = Ο Θήρων, γέρος, «Ο καθρέφτης»  [seen + known]
+      Όρθιο με καθρέφτη στο δειλινό: η θεά στον όρο ή ο γέρος Θήρων που τον παίρνει. Η θεά είναι το 2.
+  a book filled at random: 1 in 1.39e+11; 400 tries won 0. Filled from each statue's own look: 400 tries won 10.
+
+== Το άδειο βάθρο (plinth): 9 statues, 9 names, 12 moments in the book
+  namings that fit everything seen: 1 (the answer)
+  what each statue could be from its own look alone: 1:3, 2:4, 3:2, 4:3, 5:2, 6:2, 7:2, 8:1, 9:2
+  namings that fit each statue alone, names all different: 4
+  without the gaze   : 2 namings fit; e.g. 5 F@12, 6 S@12
+  without the age    : 2 namings fit; e.g. 2 A@2
+  without the shadow : 2 namings fit; e.g. 2 O@8, 4 A@9
+  without the objects: 4 namings fit; e.g. 9 E@10
+  read alone (an entry): [8]
+  the order of reasoning (each step forced, checked):
+   1. Άγαλμα 8 = Ο Θήρων, νέος, «Ο γλύπτης»  [seen + known]
+      Σκυφτό με σμίλη, το μεσημέρι, σκόνη στα πόδια, και κοιτάζει το 7: ο νέος Θήρων που σκαλίζει (η Ιόνη με τη σμίλη κοίταζε κάτω).
+   2. Άγαλμα 7 = Η Ιόνη, «Το πρώτο πρωί»  [seen + known]
+      Χέρια ψηλά στην αυγή, και κοιτάζει το 8, τον Θήρωνα: η Ιόνη που ζωντανεύει. (Η θεά τη μέρα χωρίς κύμα κοίταζε την Ιόνη, όχι τον Θήρωνα.)
+   3. Άγαλμα 2 = Η θεά, «Ο καθρέφτης»  [a name that must stand somewhere]
+      Η θεά πρέπει να στέκεται κάπου, και μόνο το 2 μπορεί: όρθια στο δειλινό, στον όρο ή στον καθρέφτη. Η βάση του είναι ραγισμένη, νεότερη από τα βρύα του 7 (το πρώτο πρωί): άρα μετά. Ο καθρέφτης.
+   4. Άγαλμα 1 = Ο Θήρων, γέρος, «Το λάθος»  [a name that must stand somewhere]
+      Κι ο γέρος Θήρων πρέπει να στέκεται κάπου. Τη νύχτα κρατούσε σμίλη (το 3 και το 4 έχουν άδεια χέρια), στο δειλινό είναι η θεά: μένει το 1, στην ομίχλη, το λάθος. Και κοιτάζει το άδειο βάθρο: στο λάθος κοίταζε το μισό άγαλμα. Το βάθρο είσαι εσύ.
+   5. Άγαλμα 3 = Μια Πενθούσα, «Τα χίλια πρόσωπα»  [seen + known]
+      Όρθιο στη νύχτα, άδεια χέρια, σκόνη στα πόδια: η Πενθούσα ή το μισό άγαλμα. Το μισό άγαλμα είναι το βάθρο 9: η Πενθούσα.
+   6. Άγαλμα 4 = Ο Παρατηρητής, «Τα χίλια πρόσωπα»  [seen + known]
+      Όρθιο στη νύχτα, άδεια χέρια: η Πενθούσα, το μισό άγαλμα ή ο Παρατηρητής. Η Πενθούσα είναι το 3, το μισό άγαλμα το 9: ο Παρατηρητής.
+   7. Βάθρο 9 = Εσύ, «Η αρπαγή»  [seen + known]
+      Είσαι εσύ. Ανέβα στο βάθρο: πέφτει πάνω σου η ομίχλη, και στα πόδια σου νερό. Η αρπαγή.
+   8. Άγαλμα 5 = Η ψυχή της Ιόνης, «Η αρπαγή»  [seen + known]
+      Στην ομίχλη, με άδεια χέρια, κοιτάζει το βάθρο 9, εσένα: η ψυχή της Ιόνης, που γύρισε το λείο πρόσωπό της προς εσένα (ο Φύλακας κοίταζε την ψυχή).
+   9. Άγαλμα 6 = Ο Φύλακας, «Η αρπαγή»  [seen + known]
+      Κοιτάζει το 5, την ψυχή της Ιόνης: ο Φύλακας, στην αρπαγή.
+  a book filled at random: 1 in 2e+18; 400 tries won 0. Filled from each statue's own look: 400 tries won 1.
+
+cases: 6288 of which wrong in one place: 285

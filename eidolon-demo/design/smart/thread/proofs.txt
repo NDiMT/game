@@ -1,0 +1,23 @@
+thread | Ο μίτος | 8 swipes, 1 shortest way | 20 states, 0 dead | random 0-200 swipes: 149/400 wins
+    way RRRUULUU
+    if the thread were no wall for him: 8; no weight on plates: none; the bull no weight: 8
+ring | Ο κύκλος | 10 swipes, 1 shortest way | 13 states, 2 dead | random 0-200 swipes: 7/400 wins
+    way UURRRDDDDD
+    without the bull: 6 (DDRRRD); that way with the bull: 0,2;0,3 - 0,4 1
+    if the thread were no wall for him: none; no weight on plates: 10; the bull no weight: 10
+three | Τρία σε ένα | 8 swipes, 1 shortest way | 11 states, 3 dead | random 0-200 swipes: 3/400 wins
+    way RDLLDDRD
+    without the bull: 6 (DLDDRD); that way with the bull: caught 1
+    if the thread were no wall for him: none; no weight on plates: none; the bull no weight: 8
+wind | Το τύλιγμα | 12 swipes, 1 shortest way | 15 states, 1 dead | random 0-200 swipes: 63/400 wins
+    way ULDURDLUUULL
+    without the bull: 6 (LUUULL); that way with the bull: 3,3;2,3 - 2,2 1
+    if the thread were no wall for him: none; no weight on plates: none; the bull no weight: 12
+bull | Ο ταύρος στην πλάκα | 14 swipes, 1 shortest way | 29 states, 12 dead | random 0-200 swipes: 5/400 wins
+    way RLLLUURRLLDDRR
+    without the bull: 4 (UUDD); that way with the bull: caught 2
+    if the thread were no wall for him: none; no weight on plates: 14; the bull no weight: none
+maze | Ο λαβύρινθος | 22 swipes, 1 shortest way | 86 states, 3 dead | random 0-200 swipes: 0/400 wins
+    way RUUUURRDDUULLUUDDDDDDL
+    without the bull: 14 (RUUUUUUDDDDDDL); that way with the bull: caught 7
+    if the thread were no wall for him: none; no weight on plates: none; the bull no weight: 22

@@ -1,0 +1,7 @@
+cases 6067 per board {"0":1206,"1":1212,"2":1215,"3":1212,"4":1222} mismatches 0
+board 1 5 swipes: simulate -> win 4 | played with Λύση -> Πέρασε στο φως | Το νησί μέσα στον καθρέφτη · Λύση σε 5 κινήσεις · Κινήσεις 5
+board 2 11 swipes: simulate -> win 10 | played with Λύση -> Πέρασε στο φως | Βγες από το νησί · Λύση σε 11 κινήσεις · Κινήσεις 11
+board 3 14 swipes: simulate -> win 13 | played with Λύση -> Πέρασε στο φως | Το νησί στα χέρια σου · Λύση σε 14 κινήσεις · Κινήσεις 14
+board 4 11 swipes: simulate -> win 10 | played with Λύση -> Πέρασε στο φως | Το νησί μέσα στο νησί · Λύση σε 11 κινήσεις · Κινήσεις 11
+board 5 21 swipes: simulate -> win 20 | played with Λύση -> Πέρασε στο φως | Μέσα σε ό,τι κρατάς · Λύση σε 21 κινήσεις · Κινήσεις 21
+no page errors
