@@ -1478,6 +1478,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   turned over; what is loose falls to the new bottom, the floors change order), the theatre (periaktoi, three-faced
   prisms of stair, bridge and wall, each turn changing all three sides; the mechane crane lifting what stands on the
   stage to the top tier).
+- **The scope question (15/12)** (the owner: "should we change the game's scope completely? how could we make it more
+  interesting?"). My answer, in words: keep the scope, change the core. The game has no verb of its own: each level a
+  new mechanism, none returning or deepening, so since 24/11 every new idea starts from nothing and reads as arbitrary;
+  and each level a unique painted scene does not scale. Proposed: one system, the gaze (what she sees holds still, a
+  gaze turns to stone or sends back, mirrors turn it, veils hide, faces change who is who), pieces already in levels 3,
+  5, 6 and the faces; chapters as great structures of 6-8 puzzles each on it; about 5 chapters, 35 puzzles, 3-4 hours,
+  premium mobile; puzzles from a kit, painting per chapter; first a vertical slice of one chapter played by 5 people who
+  do not know it. Bolder alternative: the tries (each failure carved into a statue that walks her way again).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
