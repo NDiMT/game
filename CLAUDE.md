@@ -1492,6 +1492,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   but roles carried as faces); none is proven clever, which only 30 puzzles show. From now on every idea is checked
   against known games before it reaches him, its nearest named; the test of a core: a rule no known game has, born of
   the story, deep enough for 30 puzzles. Offered: ten boards of the faces alone, growing harder, as the test of depth.
+  Then "can you think of unique puzzles and gameplay that are ours?": three rules drawn from the script's truths, each
+  searched for on the web first (none found as such): **the mirror that keeps** (Aphrodite's mirror "keeps what it looks
+  at": an empty mirror keeps the first thing in its look at the end of a move, statue, cube or her; it holds one; turned,
+  it gives it back at the first place in its new look; kept, her swipes turn the mirror she is in; two facing mirrors
+  pass a thing between them; the finale frees Theron by turning the great mirror away; nearest Viewfinder; recommended as
+  the core), **the face life carves** (marks that never leave, a fall a scar, the sea salt; Theron's statues let a smooth
+  face pass, a marked one is a stranger; each gate opens for one face, its marks exactly; the order of living is the
+  puzzle; recommended as the game's spine, the ending "Πρόσωπο"), **the sea without a wave** (still sea is glass, each step
+  a ripple growing a place a turn for three turns, liquid where it runs; nearest Ripple, Calm Waters; one chapter).
+  Dropped after the search: turning to stone when seen (itch.io's "Stoned", clickmazes' "Turn to stone").
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
