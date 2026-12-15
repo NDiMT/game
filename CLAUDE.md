@@ -1486,6 +1486,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   5, 6 and the faces; chapters as great structures of 6-8 puzzles each on it; about 5 chapters, 35 puzzles, 3-4 hours,
   premium mobile; puzzles from a kit, painting per chapter; first a vertical slice of one chapter played by 5 people who
   do not know it. Bolder alternative: the tries (each failure carved into a statue that walks her way again).
+  He: "but is it clever and original?" Answered honestly: the gaze's rules are known (Boos that move when unseen, the
+  Weeping Angels and SCP-173, light and mirrors everywhere); the tries are The Company of Myself (2009) and Chronotron;
+  "from statue to statue" is The Swapper (2013); the faces the nearest to original (kin to Baba Is You's "X is you",
+  but roles carried as faces); none is proven clever, which only 30 puzzles show. From now on every idea is checked
+  against known games before it reaches him, its nearest named; the test of a core: a rule no known game has, born of
+  the story, deep enough for 30 puzzles. Offered: ten boards of the faces alone, growing harder, as the test of depth.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
