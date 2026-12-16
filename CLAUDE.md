@@ -1553,6 +1553,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   screen (a desktop strip she lives in while you work; nearest Rusty's Retirement, Bongo Cat), the figurine (a small
   statue of her with a chip that opens the game; nearest Amiibo, Skylanders), in the dark (sound only; nearest A Blind
   Legend), the statue in your room (AR: she moves only when the phone does not see her; nearest The Lonely Assassins).
+  He: "I want something in adventure". Five adventures put to him: the sea and the seabed (an archipelago without
+  markers, by boat and on foot; marble needs no breath, so she sinks and walks the seabed, a second world under the
+  first; nearest Sable, Wind Waker, Abzu; recommended), the carved body (she begins an uncut block and each region
+  carves her a part that is an ability: hands, feet, eyes, mouth; nearest Hollow Knight, Ori, Rime), the wordless
+  journey (side on, painted, each chapter a stage of grief; nearest Gris, Inside, Journey), the isometric island (a
+  small statue on a great island, the story's pieces as a manual of fragments found, the GO levels its rooms; nearest
+  Tunic, Death's Door; quickest from what is built), the day that returns (one archipelago, the day without a wave in a
+  loop, knowledge the only progress; nearest Outer Wilds).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
