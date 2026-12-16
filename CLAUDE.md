@@ -1533,6 +1533,13 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   device; recommended), the vase (2D on the surface of turning amphorae, the painted myths the levels), the boat (the
   Aegean as a roguelite, statues' pieces dredged up), the workshop (cozy: islanders bring what is left of the ones they
   lost, she carves them with the finger).
+  He: "hmm, others". Six more, in words: the puzzle-box (she is the box: her spiral bands are dials, panels slide in
+  the marble, each chapter another object, an amphora, the Antikythera; nearest The Room; recommended), the sun (you
+  are the light, she moves only where it falls; indirect control), the day that returns (the day without a wave in a
+  loop, the islanders' hours learnt; nearest Outer Wilds, 12 Minutes), the restoration (clean salt off statues, join
+  fragments, find her face; nearest PowerWash Simulator, Unpacking), her body as the deck (roguelike cards, each card a
+  part of her, chipped as she loses; nearest Slay the Spire, Inscryption), the real places (location and AR at real
+  Greek sites; nearest Pokémon GO; tourism partners).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
