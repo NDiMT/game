@@ -1,0 +1,639 @@
+<title>Ο καθρέφτης που κρατά</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* One column, the board first: the game's plum and cream round the islands drawn as the game's eye sees them
+   (isometric, from one corner); bronze mirrors that keep what comes into their look. */
+:root {
+  --bg: #2a2030;
+  --panel: #362a3d;
+  --line: #4b3d52;
+  --fg: #f3e9e1;
+  --muted: #b9a9b9;
+  --accent: #d48a68;
+  --new: #e8c98a;
+  --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.04; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.boards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.boards::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px;
+  padding: 7px 13px; font: 500 13px var(--ui); cursor: pointer; display: flex; gap: 7px; align-items: center;
+}
+.chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: #4a3040; }
+.chip .done { color: var(--accent); }
+.chip:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.msg[hidden] { display: none; }
+.msg .card { background: rgba(42, 32, 48, 0.9); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; pointer-events: auto; max-width: 92%; }
+.msg h2 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+.msg p { margin: 0 0 12px; color: var(--muted); }
+.say { min-height: 1.45em; color: var(--new); font-size: 14px; margin: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 10px; padding: 9px 14px; font: 500 14px var(--ui); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #2a1a1a; }
+button:disabled { opacity: 0.45; cursor: default; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; font-size: 14px; }
+.rules p { margin: 0; }
+.rules .k { color: var(--accent); font-weight: 600; }
+.rules .new { color: var(--new); font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ο καθρέφτης που κρατά</h1>
+    <p class="sub">Πρωτότυπο γρίφου. Ο καθρέφτης της θεάς «κρατά ό,τι κοιτάζει». Τίποτα δεν σπρώχνεται· οι καθρέφτες μετακινούν τα πράγματα.</p>
+  </header>
+  <div class="boards" id="boards" role="group" aria-label="Πίνακες"></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Τα νησιά: σύρε διαγώνια για να κινηθεί"></canvas>
+    <div class="msg" id="msg" hidden></div>
+  </div>
+  <p class="say" id="say" aria-live="polite"></p>
+  <div class="row">
+    <div class="stats" id="stats"></div>
+    <div class="btns">
+      <button id="undo" type="button">Πίσω</button>
+      <button id="restart" type="button">Από την αρχή</button>
+      <button id="solve" type="button">Λύση</button>
+    </div>
+  </div>
+  <div class="rules">
+    <p><span class="k">Κίνηση:</span> σύρε διαγώνια, όπως τρέχουν οι δρόμοι (ή πάτα τα βελάκια: πάνω ↗, δεξιά ↘, κάτω ↙, αριστερά ↖). Ένα σύρσιμο, ένα βήμα.</p>
+    <p><span class="new">Ο καθρέφτης:</span> σύρε πάνω του για να τον γυρίσεις· κοιτάζει προς τα εκεί που τον έσπρωξες. Η ματιά του (η φωτεινή λωρίδα) περνά πάνω από πλάκες και θάλασσα και σταματά στο πρώτο πράγμα που βρει.</p>
+    <p><span class="new">Κρατά:</span> ένας άδειος καθρέφτης κρατά ό,τι φανεί στη ματιά του, ένα άγαλμα ή εσένα, και το βλέπεις μέσα στον δίσκο του. Ό,τι ήταν ήδη εκεί πριν από την κίνηση δεν «φαίνεται» ξανά.</p>
+    <p><span class="new">Αφήνει:</span> ένας γεμάτος καθρέφτης, όταν τον γυρίσεις, αφήνει ό,τι κρατά όσο πιο μακριά βλέπει: στην τελευταία ελεύθερη πλάκα πριν από αυτό που σταματά τη ματιά του. Αν η ματιά του σταματά σε άδειο καθρέφτη, του το δίνει.</p>
+    <p><span class="new">Μέσα στον καθρέφτη:</span> αν σε κρατήσει, είσαι η εικόνα του· σύρε προς τα εκεί που θες να βγεις.</p>
+    <p><span class="k">Πλάκες και γέφυρες:</span> μια πλάκα κρατά τη γέφυρα του χρώματός της ψηλά όσο κάτι στέκεται πάνω της. Αν βουλιάξει η γέφυρα που πατάς, πέφτεις.</p>
+    <p><span class="k">Σκοπός:</span> ο λευκός κύκλος μπροστά στην πύλη.</p>
+  </div>
+  <p class="hint">Ο κάθε πίνακας έχει μία μόνο συντομότερη λύση. Το «Πίσω» παίρνει πίσω την τελευταία κίνηση.</p>
+</div>
+
+<script>
+(() => {
+  // the boards (rows: . a slab, ~ sea, # a column, S her start, G the ring, T a statue on a slab, a/b plates, A/B
+  // bridges up while a plate of their letter is held, ^ > v < an empty mirror looking up/right/down/left), each
+  // proven by the solver (keep_trial.py)
+  const BOARDS = __BOARDS__;
+  const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+  const MCH = { '^': 'U', '>': 'R', 'v': 'D', '<': 'L' };
+  const key = p => p[0] + ',' + p[1];
+  const eq = (a, c) => !!a && !!c && a[0] === c[0] && a[1] === c[1];
+  const add = (p, v) => [p[0] + v[0], p[1] + v[1]];
+
+  // ---- the rules, as the solver has them ----
+  function parse(bd) {
+    const b = { W: bd.rows[0].length, H: bd.rows.length, slab: new Set(), col: new Set(), plate: new Map(), bridge: new Map(),
+      T: [], mir: [], f0: [], mix: new Map() };
+    bd.rows.forEach((r, y) => [...r].forEach((ch, x) => {
+      const k = key([x, y]);
+      if ('.SGT'.includes(ch)) b.slab.add(k);
+      if (ch === '#') b.col.add(k);
+      if (ch === 'a' || ch === 'b') b.plate.set(k, ch.toUpperCase());
+      if (ch === 'A' || ch === 'B') b.bridge.set(k, ch);
+      if (ch === 'S') b.S = [x, y];
+      if (ch === 'G') b.G = [x, y];
+      if (ch === 'T') b.T.push([x, y]);
+      if (MCH[ch]) { b.mix.set(k, b.mir.length); b.mir.push([x, y]); b.f0.push(MCH[ch]); }
+    }));
+    return b;
+  }
+  const inside = (b, q) => q[0] >= 0 && q[0] < b.W && q[1] >= 0 && q[1] < b.H;
+  // a world being worked on: h her place or null while kept (then k is her mirror); ts statues; mf, mc each mirror's
+  // look and what it keeps ('' nothing, 'T' a statue, 'H' her)
+  const copy = st => ({ h: st.h && st.h.slice(), k: st.k, ts: st.ts.map(t => t.slice()), mf: st.mf.slice(), mc: st.mc.slice() });
+  function ups(b, w) {
+    const held = w.ts.slice(); if (w.h) held.push(w.h);
+    return new Set(held.filter(q => b.plate.has(key(q))).map(q => b.plate.get(key(q))));
+  }
+  const standable = (b, q, up) => inside(b, q) && (b.slab.has(key(q)) || b.plate.has(key(q)) || (b.bridge.has(key(q)) && up.has(b.bridge.get(key(q)))));
+  const hasT = (w, q) => w.ts.some(t => eq(t, q));
+  const occupied = (b, w, q) => hasT(w, q) || eq(q, w.h) || b.mix.has(key(q)) || b.col.has(key(q));
+  function look(b, w, i, f) {      // { over: places, stop: null | {c: 'C'|'M'|'T'|'H', q, j} }
+    const d = DIRS[f || w.mf[i]]; let q = b.mir[i]; const over = [];
+    for (;;) {
+      q = add(q, d);
+      if (!inside(b, q)) return { over, stop: null };
+      if (b.col.has(key(q))) return { over, stop: { c: 'C', q } };
+      if (b.mix.has(key(q))) return { over, stop: { c: 'M', q, j: b.mix.get(key(q)) } };
+      if (hasT(w, q)) return { over, stop: { c: 'T', q } };
+      if (eq(q, w.h)) return { over, stop: { c: 'H', q } };
+      over.push(q);
+    }
+  }
+  function first(b, w, i) { const s = look(b, w, i).stop; return s && s.c !== 'C' ? s : null; }
+  const same = (a, c) => (!a && !c) || (!!a && !!c && a.c === c.c && eq(a.q, c.q));
+  function setdown(b, w, i) {      // returns {j} (given to mirror j), a place, or null
+    const what = w.mc[i], { over, stop } = look(b, w, i);
+    if (stop && stop.c === 'M' && !w.mc[stop.j]) {
+      w.mc[stop.j] = what; w.mc[i] = '';
+      if (what === 'H') w.k = stop.j;
+      return { j: stop.j };
+    }
+    const up = ups(b, w), free = over.filter(q => standable(b, q, up) && !occupied(b, w, q));
+    if (!free.length) return null;
+    const q = free[free.length - 1];
+    w.mc[i] = '';
+    if (what === 'H') { w.h = q; w.k = -1; } else w.ts.push(q);
+    return { q };
+  }
+  function keeps(b, w, eligible, before) {
+    const kept = [];
+    for (;;) {
+      const cand = new Map();
+      for (const i of eligible) {
+        if (w.mc[i]) continue;
+        const k = first(b, w, i);
+        if (!k || k.c === 'M' || same(k, before[i])) continue;
+        const dist = Math.abs(k.q[0] - b.mir[i][0]) + Math.abs(k.q[1] - b.mir[i][1]), id = k.c + key(k.q);
+        const o = cand.get(id);
+        if (!o || dist < o.dist || (dist === o.dist && i < o.i)) cand.set(id, { dist, i, k });
+      }
+      if (!cand.size) return kept;
+      for (const { i, k } of cand.values()) {
+        w.mc[i] = k.c;
+        if (k.c === 'H') { w.h = null; w.k = i; } else w.ts = w.ts.filter(t => !eq(t, k.q));
+        kept.push({ i, c: k.c, q: k.q });
+      }
+    }
+  }
+  function sink(b, w) {
+    const up = ups(b, w), gone = [];
+    w.ts = w.ts.filter(t => { const k = key(t); if (b.bridge.has(k) && !up.has(b.bridge.get(k))) { gone.push(t); return false; } return true; });
+    const lost = !!w.h && b.bridge.has(key(w.h)) && !up.has(b.bridge.get(key(w.h)));
+    return { gone, lost };
+  }
+  // one swipe: { kind: blocked | move | win | lost, w (the new world), ev: [events in order] }
+  function step(b, st, d) {
+    const w = copy(st), v = DIRS[d], ev = [];
+    const empty0 = w.mf.map((f, i) => i).filter(i => !w.mc[i]);
+    const before = {}; for (const i of empty0) before[i] = first(b, w, i);
+    if (!w.h) {
+      const i = w.k, turned = w.mf[i] !== d;
+      w.mf[i] = d;
+      const to = setdown(b, w, i);
+      if (to) ev.push({ e: 'out', i, to });
+      else if (!turned) return { kind: 'blocked' };
+      else ev.push({ e: 'turn', i });
+    } else {
+      const q = add(w.h, v);
+      if (b.mix.has(key(q))) {
+        const i = b.mix.get(key(q));
+        if (w.mf[i] === d) return { kind: 'blocked' };
+        w.mf[i] = d; ev.push({ e: 'turn', i });
+        if (w.mc[i]) { const what = w.mc[i], to = setdown(b, w, i); if (to) ev.push({ e: 'set', i, to, what }); }
+      } else if (standable(b, q, ups(b, w)) && !occupied(b, w, q)) {
+        const from = w.h; w.h = q; ev.push({ e: 'step', from, q });
+      } else return { kind: 'blocked' };
+    }
+    for (let n = 0; n < 8; n++) {
+      const eligible = empty0.filter(i => !w.mc[i]);
+      const kept = keeps(b, w, eligible, before);
+      kept.forEach(k => ev.push({ e: 'kept', ...k }));
+      const { gone, lost } = sink(b, w);
+      gone.forEach(q => ev.push({ e: 'sunk', q }));
+      if (lost) return { kind: 'lost', w, ev };
+      if (!kept.length && !gone.length) break;
+    }
+    if (w.h && eq(w.h, b.G)) return { kind: 'win', w, ev };
+    return { kind: 'move', w, ev };
+  }
+  function startWorld(b) { return { h: b.S.slice(), k: -1, ts: b.T.map(t => t.slice()), mf: b.f0.slice(), mc: b.f0.map(() => '') }; }
+  const stateKey = w => (w.h ? key(w.h) : 'in ' + w.k) + ' ' +
+    (w.ts.slice().sort((a, c) => a[0] - c[0] || a[1] - c[1]).map(key).join('|') || '-') + ' ' +
+    w.mf.map((f, i) => f + (w.mc[i] || '_')).join(',');
+  window.__keep = {
+    boards: BOARDS,
+    simulate(i, moves) {      // the final state after the moves, or 'win|lost n' at the move that ends it
+      const b = parse(BOARDS[i]); let st = startWorld(b);
+      for (let n = 0; n < moves.length; n++) {
+        const r = step(b, st, moves[n]);
+        if (r.kind === 'win' || r.kind === 'lost') return r.kind + ' ' + n;
+        if (r.kind === 'move') st = r.w;
+      }
+      return stateKey(st);
+    }
+  };
+
+  // ---- drawing: the game's eye, isometric from the front corner ----
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const COL = { sea: '#b4bad8', seaE: 'rgba(150,158,196,0.5)', shim: '#c9cde3', top: '#faf6f4', topE: '#d9cfd5', side1: '#8a7a8c',
+    side2: '#6f5f71', way: '#c79a84', ring: '#fdfbf6', ringIn: '#9a7a6c', pier: '#f7f2f0', pierE: '#a99aa6',
+    A: '#c9775a', B: '#7f74b3', stone: '#ded8e4', stoneD: '#b9b0c6', stoneE: '#6d6080',
+    rock: '#7d6c80', rockD: '#5e4f63', rockE: '#4a3d4f', bronze: '#b8864e', bronzeD: '#7d5530', bronzeL: '#f0d4a0' };
+  let b, st, TW, TH, ZH, ox, oy, dpr = 1;
+  const SLAB = 0.22, COLH = 1.5, DISC = 0.62;
+  const view = { her: [0, 0, 0, 0], herA: 1, herK: 1, bump: [0, 0], flash: 0, dark: 0, stat: [], up: new Map(),
+    mang: [], mglow: [], fly: [], lookA: [] };
+  function layout() {      // fit the islands and the mirrors to the width, centred
+    const w = Math.min(560, cv.parentElement.clientWidth || 360), pad = 14;
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      const k = key([x, y]);
+      if (!(b.slab.has(k) || b.plate.has(k) || b.bridge.has(k) || b.col.has(k) || b.mix.has(k))) continue;
+      for (const [cx, cy] of [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]) {
+        u0 = Math.min(u0, cx - cy); u1 = Math.max(u1, cx - cy); v0 = Math.min(v0, cx + cy); v1 = Math.max(v1, cx + cy);
+      }
+    }
+    TW = Math.floor(Math.min((w - 2 * pad) / ((u1 - u0) / 2 + 0.5), 110)); TH = TW / 2; ZH = TH;
+    const h = (v1 - v0) * TH / 2 + 2.4 * ZH + 2 * pad;
+    dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = w + ' / ' + h;
+    ox = w / 2 - (u0 + u1) / 2 * TW / 2; oy = pad + 2.1 * ZH - v0 * TH / 2;
+  }
+  function scr(x, y, z) { return [ox + (x - y) * TW / 2, oy + (x + y) * TH / 2 - z * ZH]; }
+  const depth = p => p[0] + p[1];
+  function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x, y)); ctx.closePath(); }
+  function box(x, y, z0, z1, top, s1, s2, edge, inset) {      // a block on a place: its two faces toward the eye and its top
+    const i = inset ?? 0.03, x0 = x + i, x1 = x + 1 - i, y0 = y + i, y1 = y + 1 - i;
+    poly([scr(x1, y0, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x1, y0, z0)]); ctx.fillStyle = s1; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+    poly([scr(x0, y1, z1), scr(x1, y1, z1), scr(x1, y1, z0), scr(x0, y1, z0)]); ctx.fillStyle = s2; ctx.fill(); ctx.stroke();
+    poly([scr(x0, y0, z1), scr(x1, y0, z1), scr(x1, y1, z1), scr(x0, y1, z1)]); ctx.fillStyle = top; ctx.fill(); ctx.stroke();
+  }
+  function plateAt(p, held) {      // a plate: a square of its colour set in the slab, pressed when weighed
+    const c = COL[b.plate.get(key(p))], s = held ? 0.24 : 0.28, z = SLAB + (held ? 0.0 : 0.03);
+    const [x, y] = p;
+    poly([scr(x + 0.5 - s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 - s, z), scr(x + 0.5 + s, y + 0.5 + s, z), scr(x + 0.5 - s, y + 0.5 + s, z)]);
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = 'rgba(90,50,40,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  function bridgeAt(p) {      // a bridge: up, a slab edged in its colour; sunk, its shape under the water
+    const u = view.up.get(key(p)) ?? 0, c = COL[b.bridge.get(key(p))], [x, y] = p;
+    if (u < 0.02) {
+      poly([scr(x + 0.06, y + 0.06, 0), scr(x + 0.94, y + 0.06, 0), scr(x + 0.94, y + 0.94, 0), scr(x + 0.06, y + 0.94, 0)]);
+      ctx.strokeStyle = c; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      return;
+    }
+    const z1 = SLAB * u - (1 - u) * 0.15;
+    box(x, y, Math.min(0, z1 - 0.1), z1, COL.top, COL.side1, COL.side2, c, 0.05);
+  }
+  function columnAt(p) {      // a column: a fluted marble drum standing on its place, tall enough to stop a look
+    const [x, y] = p, c0 = scr(x + 0.5, y + 0.5, 0), c1 = scr(x + 0.5, y + 0.5, COLH), r = TW * 0.2;
+    box(x, y, 0, 0.18, COL.pier, '#ddd2d6', '#c3b5bd', COL.pierE, 0.12);
+    const g = ctx.createLinearGradient(c0[0] - r, 0, c0[0] + r, 0);
+    g.addColorStop(0, '#f3eef0'); g.addColorStop(0.55, '#ddd3d8'); g.addColorStop(1, '#b9abb5');
+    ctx.fillStyle = g; ctx.strokeStyle = COL.pierE; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(c0[0] - r, c0[1] - 0.18 * ZH); ctx.lineTo(c1[0] - r, c1[1]); ctx.ellipse(c1[0], c1[1], r, r * 0.5, 0, Math.PI, 0); ctx.lineTo(c0[0] + r, c0[1] - 0.18 * ZH);
+    ctx.ellipse(c0[0], c0[1] - 0.18 * ZH, r, r * 0.5, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f7f2f0'; ctx.beginPath(); ctx.ellipse(c1[0], c1[1], r * 1.15, r * 0.58, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  function figure([cx, cy], kind, a, k, glow) {      // her (white, terracotta bands) or a statue (lilac stone, veiled)
+    if (a <= 0) return;
+    const r = TW * 0.13 * (k ?? 1);
+    ctx.save(); ctx.globalAlpha = a;
+    if (glow) {
+      const g = ctx.createRadialGradient(cx, cy - r * 1.6, 0, cx, cy - r * 1.6, r * 2.6);
+      g.addColorStop(0, 'rgba(255,236,190,0.6)'); g.addColorStop(1, 'rgba(255,236,190,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy - r * 1.6, r * 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    if ((k ?? 1) > 0.8) { ctx.fillStyle = 'rgba(70,60,90,0.3)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, r * 1.2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (kind === 'her') {
+      ctx.fillStyle = '#fcfaf8'; ctx.strokeStyle = '#463a4a'; ctx.lineWidth = Math.max(1, 2 * (k ?? 1));
+      ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r * 0.7, cy - r * 2.2); ctx.lineTo(cx + r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = '#bb6243'; ctx.lineWidth = Math.max(1.2, r * 0.28);
+      for (const o of [0.4, 1.0, 1.6]) { ctx.beginPath(); ctx.moveTo(cx - r, cy - o * r + r * 0.25); ctx.lineTo(cx + r, cy - o * r - r * 0.25); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = '#fcfaf8'; ctx.beginPath(); ctx.arc(cx, cy - r * 2.65, r * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else {
+      const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, COL.stone); g.addColorStop(1, COL.stoneD);
+      ctx.fillStyle = g; ctx.strokeStyle = COL.stoneE; ctx.lineWidth = Math.max(1, 2 * (k ?? 1));
+      ctx.beginPath(); ctx.moveTo(cx - r * 1.05, cy); ctx.quadraticCurveTo(cx - r * 0.95, cy - r * 1.6, cx - r * 0.5, cy - r * 2.5);
+      ctx.quadraticCurveTo(cx, cy - r * 3.5, cx + r * 0.5, cy - r * 2.5); ctx.quadraticCurveTo(cx + r * 0.95, cy - r * 1.6, cx + r * 1.05, cy);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(109,96,128,0.5)'; ctx.lineWidth = 1.2;
+      for (const o of [-0.35, 0.05, 0.42]) { ctx.beginPath(); ctx.moveTo(cx + o * r, cy - r * 2.3); ctx.quadraticCurveTo(cx + o * r * 1.6, cy - r * 1.2, cx + o * r * 1.9, cy); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  function ring() {
+    const c = scr(b.G[0] + 0.5, b.G[1] + 0.5, SLAB);
+    ctx.fillStyle = COL.ringIn; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.3, TH * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,248,230,0.55)'; ctx.lineWidth = TH * 0.12; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.ring; ctx.lineWidth = TH * 0.06; ctx.beginPath(); ctx.ellipse(c[0], c[1], TW * 0.22, TH * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  function gate() {
+    const c = scr(b.G[0] + 0.5, b.G[1] + 0.5, SLAB), hgt = ZH * 1.3, w = TW * 0.2;
+    const g = ctx.createLinearGradient(0, c[1] - hgt, 0, c[1]);
+    g.addColorStop(0, 'rgba(255,250,232,0)'); g.addColorStop(0.3, 'rgba(255,250,232,0.55)'); g.addColorStop(1, 'rgba(255,250,232,0.85)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(c[0] - w, c[1]); ctx.lineTo(c[0] - w * 0.8, c[1] - hgt); ctx.lineTo(c[0] + w * 0.8, c[1] - hgt); ctx.lineTo(c[0] + w, c[1]); ctx.closePath(); ctx.fill();
+  }
+  const liveUp = () => ups(b, st);
+  const standNow = q => inside(b, q) && standable(b, q, liveUp());
+  function wayAt(p) {
+    const a = scr(p[0] + 0.5, p[1] + 0.5, SLAB);
+    ctx.strokeStyle = COL.way; ctx.lineWidth = Math.max(2.5, TW * 0.035); ctx.lineCap = 'round';
+    for (const d of Object.values(DIRS)) {
+      const q = add(p, d); if (!standNow(q)) continue;
+      const c = scr(p[0] + 0.5 + d[0] * 0.5, p[1] + 0.5 + d[1] * 0.5, SLAB);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    if (!eq(p, b.G) && !b.plate.has(key(p))) { ctx.fillStyle = COL.way; ctx.beginPath(); ctx.ellipse(a[0], a[1], Math.max(3, TW * 0.05), Math.max(1.6, TH * 0.05), 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // a mirror's look: a band of light along the places it looks over, to what stops it; bright while it is empty
+  function lookBand(i) {
+    const a = view.lookA[i] ?? 1; if (a <= 0.01) return;
+    const ang = view.mang[i], d = [Math.round(Math.cos(ang)), Math.round(Math.sin(ang))];
+    const lk = look(b, st, i, Object.keys(DIRS).find(k => DIRS[k][0] === d[0] && DIRS[k][1] === d[1]));
+    let n = lk.over.length + (lk.stop ? 0.5 : 0.35);
+    const m = b.mir[i], full = !!st.mc[i];
+    const p0 = [m[0] + 0.5 + d[0] * 0.35, m[1] + 0.5 + d[1] * 0.35], p1 = [m[0] + 0.5 + d[0] * (n + 0.5), m[1] + 0.5 + d[1] * (n + 0.5)];
+    const s = 0.18, nx = -d[1] * s, ny = d[0] * s, z = 0.13;
+    const pts = [scr(p0[0] + nx, p0[1] + ny, z), scr(p1[0] + nx, p1[1] + ny, z), scr(p1[0] - nx, p1[1] - ny, z), scr(p0[0] - nx, p0[1] - ny, z)];
+    const A = scr(p0[0], p0[1], z), C = scr(p1[0], p1[1], z), g = ctx.createLinearGradient(A[0], A[1], C[0], C[1]);
+    const al = a * (full ? 0.22 : 0.62) * (1 + 0.6 * (view.mglow[i] || 0));
+    g.addColorStop(0, `rgba(255,234,176,${al})`); g.addColorStop(1, `rgba(255,234,176,${al * 0.35})`);
+    poly(pts); ctx.fillStyle = g; ctx.fill();
+    if (!full) { ctx.strokeStyle = `rgba(255,244,214,${0.5 * a})`; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+  // a mirror: a rock or plinth, a bronze stand, its disc turned the way it looks; what it keeps seen in the disc
+  function mirrorAt(i) {
+    const p = b.mir[i], [x, y] = p, onLand = false;
+    box(x, y, -0.05, 0.3, COL.rock, COL.rockD, COL.rockE, COL.rockE, 0.18);
+    const base = scr(x + 0.5, y + 0.5, 0.3), top = scr(x + 0.5, y + 0.5, 0.3 + DISC);
+    ctx.strokeStyle = COL.bronzeD; ctx.lineWidth = Math.max(2, TW * 0.04); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.lineTo(top[0], top[1] + TW * 0.1); ctx.stroke();
+    const ang = view.mang[i], dx = Math.cos(ang), dy = Math.sin(ang);
+    // the disc faces (dx, dy) on the board: its rim on the screen is an ellipse across that way
+    const fx = (dx - dy) * TW / 2, fy = (dx + dy) * TH / 2, fl = Math.hypot(fx, fy) || 1;
+    const R = TW * 0.2, rot = Math.atan2(fy, fx) + Math.PI / 2, squash = 0.35 + 0.45 * Math.abs(fy / fl);
+    const c = [top[0], top[1]], facing = (dx + dy) > 0;      // toward the eye: its face shows
+    ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(rot); ctx.scale(1, squash);
+    const g = ctx.createRadialGradient(-R * 0.3, -R * 0.3, 0, 0, 0, R);
+    if (facing) { g.addColorStop(0, '#fff4dc'); g.addColorStop(0.55, '#e7c58e'); g.addColorStop(1, COL.bronze); }
+    else { g.addColorStop(0, '#a77a48'); g.addColorStop(1, COL.bronzeD); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = Math.max(1.5, R * 0.16) / Math.max(squash, 0.4); ctx.strokeStyle = COL.bronzeD; ctx.stroke();
+    ctx.restore();
+    const gl = view.mglow[i] || 0;
+    if (gl > 0.01) {
+      const h = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], R * 2.4);
+      h.addColorStop(0, `rgba(255,240,200,${0.7 * gl})`); h.addColorStop(1, 'rgba(255,240,200,0)');
+      ctx.fillStyle = h; ctx.beginPath(); ctx.arc(c[0], c[1], R * 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    const kept = view.inm && view.inm[i];
+    if (kept) figure([c[0], c[1] + R * 0.55], kept === 'H' ? 'her' : 'statue', 1, 0.5, kept === 'H');
+  }
+  function draw() {
+    const Wd = cv.width / dpr, Hd = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COL.sea; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, Wd, Hd, 14) : ctx.rect(0, 0, Wd, Hd); ctx.fill();
+    ctx.strokeStyle = COL.shim; ctx.lineWidth = 1.5;
+    for (let i = 0; i < Hd / 14; i++) {
+      const y = 8 + i * 14, len = Wd * (0.15 + 0.4 * ((i * 37) % 11) / 11), x = 10 + ((i * 53) % 7) / 7 * (Wd - len - 20);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {      // the sea's places, faintly
+      const k = key([x, y]); if (b.slab.has(k) || b.plate.has(k) || b.col.has(k)) continue;
+      poly([scr(x, y, 0), scr(x + 1, y, 0), scr(x + 1, y + 1, 0), scr(x, y + 1, 0)]);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill(); ctx.strokeStyle = COL.seaE; ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    const things = [];
+    for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) {
+      const p = [x, y], k = key(p), d = depth(p);
+      if (b.slab.has(k) || b.plate.has(k)) things.push({ d, o: 0, f: () => {
+        box(x, y, 0, SLAB, COL.top, COL.side1, COL.side2, COL.topE, 0.04);
+        if (b.plate.has(k)) plateAt(p, eq(p, st.h) || hasT(st, p));
+      } });
+      if (b.bridge.has(k)) things.push({ d, o: 0, f: () => bridgeAt(p) });
+      if (b.col.has(k)) things.push({ d, o: 3, f: () => columnAt(p) });
+      if (standNow(p)) things.push({ d: d + 0.05, o: 1, f: () => wayAt(p) });
+    }
+    things.push({ d: depth(b.G) + 0.06, o: 1, f: ring });
+    things.push({ d: depth(b.G) + 0.07, o: 2, f: gate });
+    b.mir.forEach((m, i) => things.push({ d: depth(m) + 0.1, o: 2, f: () => mirrorAt(i) }));
+    view.stat.forEach(s => { if (s) things.push({ d: s.d, o: 2, f: () => figure(scr(s.x, s.y, s.z), 'statue', s.a, s.k) }); });
+    things.push({ d: view.her[3] ?? 0, o: 2.5, f: () => { const p = scr(view.her[0], view.her[1], view.her[2]); figure([p[0] + view.bump[0], p[1] + view.bump[1]], 'her', view.herA, view.herK); } });
+    things.sort((a, c) => a.d - c.d || a.o - c.o);
+    // the looks lie on the board and water, under every standing thing
+    const flat = things.filter(t => t.o < 2), tall = things.filter(t => t.o >= 2);
+    flat.forEach(t => t.f());
+    b.mir.forEach((m, i) => lookBand(i));
+    tall.forEach(t => t.f());
+    for (const f of view.fly) {      // a thing flying into or out of a mirror
+      const p = scr(f.x, f.y, f.z);
+      figure(p, f.kind, f.a, f.k, true);
+    }
+    if (view.dark > 0) { ctx.fillStyle = `rgba(60,30,40,${view.dark})`; ctx.fillRect(0, 0, Wd, Hd); }
+    if (view.flash > 0) { ctx.fillStyle = `rgba(255,252,244,${view.flash})`; ctx.fillRect(0, 0, Wd, Hd); }
+  }
+
+  // ---- motion ----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t * t * (3 - 2 * t);
+  function tween(ms, fn) {
+    if (reduce) ms = Math.min(ms, 60);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t)); draw(); t < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  const ANG = { R: 0, D: Math.PI / 2, L: Math.PI, U: -Math.PI / 2 };
+
+  // ---- the game ----
+  let idx = 0, busy = false, pending = null, playing = false, hist = [];
+  const solved = new Set(), stats = { moves: 0 };
+  const boardsEl = document.getElementById('boards'), msg = document.getElementById('msg'), undoBt = document.getElementById('undo'), sayEl = document.getElementById('say');
+  function chips() {
+    boardsEl.innerHTML = '';
+    BOARDS.forEach((bd, i) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'board-' + (i + 1);
+      c.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+      c.innerHTML = `<span>${i + 1} · ${bd.name}</span><span class="n">${bd.way.length}</span>` + (solved.has(i) ? '<span class="done">✓</span>' : '');
+      c.onclick = () => { if (playing || busy) return; idx = i; load(); };
+      boardsEl.appendChild(c);
+    });
+  }
+  function showStats() {
+    document.getElementById('stats').innerHTML = `Κινήσεις <b>${stats.moves}</b> · Λύση σε <b>${BOARDS[idx].way.length}</b>`;
+    undoBt.disabled = !hist.length || playing;
+  }
+  const say = t => { sayEl.textContent = t || ''; };
+  const herAt = p => [p[0] + 0.5, p[1] + 0.5, SLAB, depth(p) + 0.08];
+  function settle() {
+    if (st.h) { view.her = herAt(st.h); view.herA = 1; } else view.herA = 0;
+    view.herK = 1; view.dark = 0; view.fly = [];
+    view.stat = st.ts.map(m => ({ x: m[0] + 0.5, y: m[1] + 0.5, z: SLAB, d: depth(m) + 0.07, a: 1, k: 1 }));
+    view.mang = st.mf.map(f => ANG[f]); view.mglow = st.mf.map((f, i) => (!st.h && st.k === i) ? 0.6 : 0); view.lookA = st.mf.map(() => 1);
+    view.inm = st.mc.slice();
+    const u = liveUp(); view.up = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+  }
+  function reset() {
+    st = startWorld(b); hist = [];
+    Object.assign(view, { bump: [0, 0], flash: 0 }); settle(); stats.moves = 0; msg.hidden = true; showStats();
+    say(BOARDS[idx].note || ''); draw();
+  }
+  function load() { b = parse(BOARDS[idx]); layout(); chips(); reset(); }
+  function card(title, text, buttons) {
+    msg.innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><div class="btns" style="justify-content:center"></div></div>`;
+    const row = msg.querySelector('.btns');
+    for (const [label, fn, primary] of buttons || []) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = label; if (primary) bt.className = 'primary';
+      bt.onclick = fn; row.appendChild(bt);
+    }
+    msg.hidden = false;
+  }
+  function undo() {
+    if (playing || !hist.length) return;
+    const h = hist.pop(); st = h.st; stats.moves = h.moves;
+    busy = false; msg.hidden = true; view.flash = 0; settle(); showStats(); say(''); draw();
+  }
+  async function bridgesTo(u, ms) {
+    const from = new Map(view.up), to = new Map([...b.bridge].map(([k, c]) => [k, u.has(c) ? 1 : 0]));
+    if ([...to].every(([k, v]) => from.get(k) === v)) return;
+    await tween(ms, t => { for (const [k, v] of to) view.up.set(k, from.get(k) + (v - from.get(k)) * t); });
+  }
+  const discAt = i => { const m = b.mir[i]; return [m[0] + 0.5, m[1] + 0.5, 0.3 + DISC]; };
+  async function flyTo(kind, a, c, k0, k1, ms) {      // a thing flies between a place and a mirror's disc
+    const f = { kind, x: a[0], y: a[1], z: a[2], a: 1, k: k0 }; view.fly.push(f);
+    await tween(ms, t => { f.x = a[0] + (c[0] - a[0]) * t; f.y = a[1] + (c[1] - a[1]) * t; f.z = a[2] + (c[2] - a[2]) * t + Math.sin(Math.PI * t) * 0.35; f.k = k0 + (k1 - k0) * t; });
+    view.fly = view.fly.filter(x => x !== f);
+  }
+  const placeZ = q => [q[0] + 0.5, q[1] + 0.5, SLAB];
+  async function move(d) {
+    if (busy) { pending = d; return; }
+    busy = true;
+    const r = step(b, st, d);
+    if (r.kind === 'blocked') {
+      if (st.h) {
+        const a = scr(st.h[0] + 0.5, st.h[1] + 0.5, 0), c = scr(st.h[0] + 0.5 + DIRS[d][0], st.h[1] + 0.5 + DIRS[d][1], 0);
+        const dx = (c[0] - a[0]) * 0.1, dy = (c[1] - a[1]) * 0.1;
+        await tween(90, t => { view.bump = [dx * t, dy * t]; });
+        await tween(90, t => { view.bump = [dx * (1 - t), dy * (1 - t)]; });
+      } else say('Από εκεί ο καθρέφτης δεν βλέπει πουθενά να σε αφήσει.');
+      busy = false; return next();
+    }
+    hist.push({ st: copy(st), moves: stats.moves }); stats.moves++; showStats();
+    const old = copy(st); let line = '';
+    // the visible world while the events play: statues on the board, what each mirror shows
+    const shown = old.ts.map(t => t.slice());
+    const statById = q => view.stat.findIndex(s => s && s.a > 0 && Math.abs(s.x - 0.5 - q[0]) < 0.01 && Math.abs(s.y - 0.5 - q[1]) < 0.01);
+    for (const e of r.ev) {
+      if (e.e === 'step') {
+        const from = e.from, to = e.q;
+        await tween(190, t => { view.her = [from[0] + (to[0] - from[0]) * t + 0.5, from[1] + (to[1] - from[1]) * t + 0.5, SLAB, Math.max(depth(from), depth(to)) + 0.08]; });
+      } else if (e.e === 'turn') {
+        const i = e.i, a0 = view.mang[i]; let a1 = ANG[r.w.mf[i]]; while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI; while (a1 - a0 < -Math.PI) a1 += 2 * Math.PI;
+        await tween(260, t => { view.mang[i] = a0 + (a1 - a0) * t; view.lookA[i] = Math.abs(1 - 2 * t); });
+        view.lookA[i] = 1;
+      } else if (e.e === 'set' || e.e === 'out') {
+        const i = e.i, kind = e.e === 'out' ? 'her' : 'statue';
+        if (e.e === 'out') {
+          const a0 = view.mang[i]; let a1 = ANG[r.w.mf[i]]; while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI; while (a1 - a0 < -Math.PI) a1 += 2 * Math.PI;
+          if (Math.abs(a1 - a0) > 0.01) await tween(220, t => { view.mang[i] = a0 + (a1 - a0) * t; });
+          view.mang[i] = a1;
+        }
+        view.inm[i] = ''; view.mglow[i] = 0.8;
+        if (e.to.j !== undefined) {
+          await flyTo(kind, discAt(i), discAt(e.to.j), 0.5, 0.5, 380);
+          view.inm[e.to.j] = kind === 'her' ? 'H' : 'T'; view.mglow[e.to.j] = 0.8;
+          line = kind === 'her' ? 'Πέρασες από καθρέφτη σε καθρέφτη.' : 'Ο καθρέφτης έδωσε το άγαλμα στον άλλο καθρέφτη.';
+        } else {
+          await flyTo(kind, discAt(i), placeZ(e.to.q), 0.5, 1, 420);
+          if (kind === 'her') { view.her = herAt(e.to.q); view.herA = 1; line = 'Βγήκες όσο πιο μακριά βλέπει ο καθρέφτης.'; }
+          else { view.stat.push({ x: e.to.q[0] + 0.5, y: e.to.q[1] + 0.5, z: SLAB, d: depth(e.to.q) + 0.07, a: 1, k: 1 }); line = 'Ο καθρέφτης άφησε το άγαλμα όσο πιο μακριά βλέπει.'; }
+        }
+        await tween(200, t => { view.mglow[i] = 0.8 * (1 - t); if (e.to.j !== undefined) view.mglow[e.to.j] = 0.8 * (1 - t); });
+      } else if (e.e === 'kept') {
+        const i = e.i, kind = e.c === 'H' ? 'her' : 'statue', from = placeZ(e.q);
+        if (kind === 'her') view.herA = 0;
+        else { const s = statById(e.q); if (s >= 0) view.stat[s].a = 0; }
+        await tween(160, t => { view.mglow[i] = t; });
+        await flyTo(kind, from, discAt(i), 1, 0.5, 360);
+        view.inm[i] = e.c;
+        await tween(180, t => { view.mglow[i] = 1 - 0.4 * t; });
+        line = kind === 'her' ? 'Ο καθρέφτης σε κράτησε. Σύρε προς τα εκεί που θες να βγεις.' : 'Ο καθρέφτης κράτησε το άγαλμα.';
+      } else if (e.e === 'sunk') {
+        const s = statById(e.q);
+        if (s >= 0) await tween(450, t => { view.stat[s].a = 1 - t; view.stat[s].z = SLAB - 0.5 * t; });
+      }
+    }
+    st = r.w;
+    await bridgesTo(ups(b, st), 260);
+    if (r.kind === 'win') {
+      settle(); draw();
+      await tween(650, t => { view.flash = 0.85 * t; });
+      solved.add(idx); chips(); showStats();
+      const nextIdx = idx + 1 < BOARDS.length ? idx + 1 : null;
+      card('Πέρασε στο φως', `Σε ${stats.moves} κινήσεις (η συντομότερη: ${BOARDS[idx].way.length}).`,
+        [['Ξανά', () => reset()], ...(nextIdx !== null ? [['Επόμενος πίνακας', () => { idx = nextIdx; load(); }, true]] : [])]);
+      busy = false; pending = null; return;
+    }
+    if (r.kind === 'lost') {
+      await tween(600, t => { view.her[2] = SLAB - 0.6 * t; view.herA = 1 - t; });
+      card('Η γέφυρα βούλιαξε', 'Κανείς δεν πατούσε πια την πλάκα της, και σε πήρε το νερό.', [['Πίσω', () => undo(), true], ['Από την αρχή', () => { busy = false; reset(); }]]);
+      pending = null; return;
+    }
+    settle(); say(line); draw(); busy = false; next();
+  }
+  function next() { if (pending) { const d = pending; pending = null; move(d); } }
+  async function playSolution() {
+    if (playing) return;
+    playing = true; pending = null;
+    while (busy && msg.hidden) await sleep(50);
+    busy = false; reset();
+    document.getElementById('solve').disabled = true; document.getElementById('restart').disabled = true; showStats();
+    for (const d of BOARDS[idx].way) { await move(d); while (busy) await sleep(30); await sleep(220); }
+    playing = false;
+    document.getElementById('solve').disabled = false; document.getElementById('restart').disabled = false; showStats();
+  }
+  // a swipe along a screen diagonal: the board's way that runs that way on the screen
+  function fromScreen(sx, sy) {
+    let best = null, bd = -2;
+    for (const [k, v] of Object.entries(DIRS)) {
+      const a = scr(0, 0, 0), c = scr(v[0], v[1], 0);
+      const ex = c[0] - a[0], ey = c[1] - a[1], n = Math.hypot(ex, ey) * Math.hypot(sx, sy) || 1, dot = (ex * sx + ey * sy) / n;
+      if (dot > bd) { bd = dot; best = k; }
+    }
+    return best;
+  }
+  const stage = document.getElementById('stage'); let t0 = null;
+  stage.addEventListener('pointerdown', e => { t0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!t0 || playing || !msg.hidden) { t0 = null; return; }
+    const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    move(fromScreen(dx, dy));
+  });
+  const SCREEN = { ArrowRight: [1, 0.5], ArrowDown: [-1, 0.5], ArrowLeft: [-1, -0.5], ArrowUp: [1, -0.5], d: [1, 0.5], s: [-1, 0.5], a: [-1, -0.5], w: [1, -0.5] };
+  addEventListener('keydown', e => {
+    if ((e.key === 'z' || e.key === 'Backspace') && !playing) { e.preventDefault(); return undo(); }
+    const v = SCREEN[e.key]; if (!v || playing || !msg.hidden) return; e.preventDefault(); move(fromScreen(v[0], v[1]));
+  });
+  document.getElementById('restart').onclick = () => { if (!playing) { busy = false; reset(); } };
+  document.getElementById('solve').onclick = playSolution;
+  undoBt.onclick = undo;
+  addEventListener('resize', () => { layout(); settle(); draw(); });
+  window.__view = { load(i) { idx = i; load(); }, play: playSolution };
+
+  function start(data) {
+    if (data && Number.isInteger(data.idx) && data.idx < BOARDS.length) idx = data.idx;
+    (data && data.solved || []).forEach(i => solved.add(i));
+    load();
+  }
+  window.claude?.hot?.snapshot?.(() => ({ idx, solved: [...solved] }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>

@@ -1502,6 +1502,24 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   puzzle; recommended as the game's spine, the ending "Πρόσωπο"), **the sea without a wave** (still sea is glass, each step
   a ripple growing a place a turn for three turns, liquid where it runs; nearest Ripple, Calm Waters; one chapter).
   Dropped after the search: turning to stone when seen (itch.io's "Stoned", clickmazes' "Turn to stone").
+- **The mirror that keeps, playable (16/12)** (the owner: "yes, make it", to eight boards of it growing harder as the
+  test of its depth): `tools/go/keep_trial.py` (the rules exactly; nothing is pushed, the mirrors move things): a swipe
+  into a mirror turns it to look the way she pushed it, so she is never in its new look and a mirror on a rock is turned
+  only from inside; its look runs over slabs and sea to the first column, mirror, statue or her; an empty mirror keeps
+  whatever comes into its look (she walks in, it is turned onto a statue, a thing is set down in it, or what stood
+  behind is uncovered; what was already first in its look when the move began does not come in, so it never takes back
+  what it has just set down); a full mirror, turned, sets what it keeps down on the farthest free slab before what stops
+  its look, or gives it to the empty mirror its look stops at; kept, her swipe turns her mirror and sets her down so;
+  the nearer of two mirrors keeps a thing; plates and bridges as the sixth level's. Eight boards, each one way, on one
+  page, isometric, at https://claude.ai/artifact/J9ztota4FG959oXEKJtFdN (`design/keep/`: `play.html` built by
+  `build.py` from `page_tpl.html`, its rules checked against the solver on 6,500 move strings by `mkcheck.py` and
+  `check.js`, every way played to its win card on the page; `boards.jpg`; README): the look 5, the statue 12, fill it 13,
+  mirror to mirror 8, what you leave behind 9 (uncovered, the statue in the way is kept), as far as it sees 14 (a statue
+  set as the stop of her flight), the guard 17 (turn the rock guard away from inside, then a statue onto the plate under
+  its old look), the gate that watches 27 (a rock mirror beside the gate keeps whatever lands on it, her too: fill it
+  with the statue first, by every lesson before it; found by annealing, `anneal_k.py` and `prune.py` in the scratchpad's
+  way, rewarding the kinds of mechanism on the one way, then pruned; a random player wins boards 1 to 7 13 to 173 times
+  in 400, board 8 none). Boards 1 to 7 laid by hand; a ninth, "from inside" (`aim`, 10), kept in the solver only.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
