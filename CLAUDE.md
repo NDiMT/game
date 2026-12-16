@@ -1588,6 +1588,15 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   He: "I did not understand the mechanism": shown as six frames of the page with captions (`design/keep/mechanism.jpg`,
   shot by `design/keep/story.js`): the look is the band of light; walk into it and it keeps you; swipe and it sets you
   down as far as it sees; the same with a statue, set on the plate that raises the bridge.
+  He: "I did not like it"; asked what most, **he chose: not moving, not beautiful, not fun** (rules to learn was not
+  among them); asked whose puzzles ours should recall (The Gardens Between, Old Man's Journey, Gorogoa, Lara Croft GO),
+  "not sure". So puzzles are to be judged as moments that move, not as boards: four moments painted in the game's own
+  view and style (`eidolon-demo/design/moments/`, `sheet.jpg`, each with its prompt), each the act a puzzle would be
+  built on, for him to choose by feeling: 1 the drowned statues rise (she touches the water, veiled statues rise
+  streaming and kneel into a bridge, others still under), 2 life comes back where she passes (a grey petrified island,
+  colour, grass, flowers and running water following her steps; nearest Flower, Gris), 3 the sea turns to glass (it
+  stills under her feet and melts back behind her, shoals and a turtle under it; ABZU), 4 the stone birds wake (they
+  crack into feathers and a flock carries a fallen beam across as her bridge).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
