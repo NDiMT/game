@@ -1585,6 +1585,9 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   music and light); one mechanism deepening through the whole journey (the mirror that keeps) in place of a new one a
   level; no fail screens, the eye going on from place to place; kept: the engine, the isometric eye, the sea, the
   marble, the music, Ione.
+  He: "I did not understand the mechanism": shown as six frames of the page with captions (`design/keep/mechanism.jpg`,
+  shot by `design/keep/story.js`): the look is the band of light; walk into it and it keeps you; swipe and it sets you
+  down as far as it sees; the same with a statue, set on the plate that raises the bridge.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
