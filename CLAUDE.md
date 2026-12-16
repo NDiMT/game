@@ -1613,7 +1613,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   without its crank), 2 the sculptor's workshop as a cut-away of three floors, 3 the seabed (sunken temple, wreck,
   bronze gear), 4 the tower of machines (water clocks, singing birds, gears), 5 the fallen giant with a village on
   it, 6 the oracle's sea cave at night: `eidolon-demo/design/adventure/` (each with its prompt, the shared
-  `style_prompt.txt`, `sheet.jpg`). The style is described, never named after a game.
+  `style_prompt.txt`, `sheet.jpg`; now in `adventure/cartoon/`). The style is described, never named after a game.
+  **He: "bro, not cartoon, in the style we already had"**: the same six painted again in the game's own look (its
+  concepts given as style references: `level2/concept.jpg`, `level4/concept.jpg`, `level6/back/concept/c5.jpg`, and
+  her front view first; "paint it in exactly that look, do not copy their layouts"): soft painted forms, marble with
+  chamfered edges, faceted rock, pastel haze, mist, still water mirroring; no ink outlines, no cute animals; but wide
+  side-on three-quarter screens, not isometric: `eidolon-demo/design/adventure/` (each with its prompt, `sheet.jpg`).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
