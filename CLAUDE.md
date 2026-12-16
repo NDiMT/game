@@ -1569,6 +1569,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   time; the sanctuary becomes a Roman villa, a chapel with her built into its wall, a pirates' cove, a wreck, the
   sponge divers' find, a museum; nearest Day of the Tentacle (puzzles across time), the graphic novel and film Here
   (one place across ages), The Forgotten City; one place in many eras costs less than many places).
+  He: "don't you have something better?" A world of artworks to walk into was thought of and dropped after the search
+  (Nubla, The Forever Labyrinth, The Master's Pupil, Four Last Things exist). Put to him instead, with one painting
+  (`eidolon-demo/design/frozen/concept.jpg`, its prompt beside it): **the only one who moves** (a Greek harbour town
+  turned to stone in one instant mid-festival; only Ione, stone already, can move; she climbs the frozen motion (a wave
+  frozen mid-crash a stair, arrows and doves footholds), reads the moment (a touch on a stone person shows its last
+  seconds) and follows the gazes (everyone looked one way at the instant); at the end, undoing it makes her a statue
+  again; nearest the Devpost concept Stillwater (a town frozen at a tsunami's instant), The Forgotten City's gold
+  statues, Return of the Obra Dinn's last moments).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
