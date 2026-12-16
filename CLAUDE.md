@@ -1597,6 +1597,15 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   colour, grass, flowers and running water following her steps; nearest Flower, Gris), 3 the sea turns to glass (it
   stills under her feet and melts back behind her, shoals and a turtle under it; ABZU), 4 the stone birds wake (they
   crack into feathers and a flock carries a fallen beam across as her bridge).
+  **Then the owner's direction (16/12): "how can we make it all one continuous great adventure? like an old classic
+  adventure? no levels, puzzles you solve with items etc."** Put to him how: one continuous world (areas joined, the
+  way back always open, a hub that opens as things are found; the current levels become its places and their machines
+  its devices); puzzles with items (carry, use on the world, combine, give to someone); characters without words
+  (statues that answer with pictures in a bubble, as Machinarium does); tap where to walk and on what to touch, the
+  things carried in a strip at the foot of the screen, dragged onto the world; the old script's items fit (the lamp,
+  the shard, the plaster, the amphora, the cymbal, the chisel, the hand mirror). Nearest: Machinarium, Botanicula,
+  Broken Age (classic item adventures), with Journey's feeling. Next steps offered: the first chapter's map and its
+  puzzle dependency chart, a painted screen with the things carried, then a playable slice of 20-30 minutes.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
