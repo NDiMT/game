@@ -1561,6 +1561,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   small statue on a great island, the story's pieces as a manual of fragments found, the GO levels its rooms; nearest
   Tunic, Death's Door; quickest from what is built), the day that returns (one archipelago, the day without a wave in a
   loop, knowledge the only progress; nearest Outer Wilds).
+  He: "no". Menus of short ideas had not worked (he said yes only to one concrete thing, the mirror that keeps), so one
+  adventure was put to him in depth instead: **Ione stays, the world passes** (one cove of an Aegean island, Ione a
+  votive statue in its sanctuary, eight eras from 520 BC to today, one night each in which she can move while none
+  sees her; what she leaves stays through the ages (a seed becomes the olive tree she climbs centuries later, the
+  mirror hidden in a wall the monks find, her name carved on a stone the divers read), so the puzzles run across
+  time; the sanctuary becomes a Roman villa, a chapel with her built into its wall, a pirates' cove, a wreck, the
+  sponge divers' find, a museum; nearest Day of the Tentacle (puzzles across time), the graphic novel and film Here
+  (one place across ages), The Forgotten City; one place in many eras costs less than many places).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
