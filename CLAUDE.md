@@ -1547,6 +1547,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   Character.AI; costs per player), a thousand faces (a narrative incremental: carve, faster, by machines, a thousand,
   none is her; nearest Universal Paperclips, A Dark Room), the statues of others (each player's Ione, left, stands in
   the others' worlds as a statue with a pose; nearest Journey, Sky).
+  He: "no" (to these and to the question of the feeling). Then ways that break the frame of a game: lend her your face
+  (the front camera reads your face on the device and she learns her face from yours; nearest Before Your Eyes), she
+  writes to you (a story in messages in real time from the bottom of the sea; nearest Lifeline), at the foot of your
+  screen (a desktop strip she lives in while you work; nearest Rusty's Retirement, Bongo Cat), the figurine (a small
+  statue of her with a chip that opens the game; nearest Amiibo, Skylanders), in the dark (sound only; nearest A Blind
+  Legend), the statue in your room (AR: she moves only when the phone does not see her; nearest The Lonely Assassins).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
