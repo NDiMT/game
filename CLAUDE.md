@@ -1540,6 +1540,13 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   fragments, find her face; nearest PowerWash Simulator, Unpacking), her body as the deck (roguelike cards, each card a
   part of her, chipped as she loses; nearest Slay the Spire, Inscryption), the real places (location and AR at real
   Greek sites; nearest Pokémon GO; tourism partners).
+  He: "others". Six more: the chisel to the beat (rhythm: each tap a chisel's stroke on the music's beat, she carved
+  as the piece goes; nearest Thumper, Rhythm Doctor), the glide (she slides over the sea stilling under her at dawn, a
+  calm endless run; nearest Alto's Odyssey), the toy island (tap to raise an island and its temple, she lives in it, no
+  goal; nearest Townscaper), talk to her (an AI conversation: she remembers in pieces what you ask; nearest Facade,
+  Character.AI; costs per player), a thousand faces (a narrative incremental: carve, faster, by machines, a thousand,
+  none is her; nearest Universal Paperclips, A Dark Room), the statues of others (each player's Ione, left, stands in
+  the others' worlds as a statue with a pose; nearest Journey, Sky).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
