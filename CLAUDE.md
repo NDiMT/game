@@ -1520,6 +1520,19 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   with the statue first, by every lesson before it; found by annealing, `anneal_k.py` and `prune.py` in the scratchpad's
   way, rewarding the kinds of mechanism on the one way, then pruned; a random player wins boards 1 to 7 13 to 173 times
   in 400, board 8 none). Boards 1 to 7 laid by hand; a ninth, "from inside" (`aim`, 10), kept in the solver only.
+- **A third-person eye, an experiment (16/12)** (the owner: "can we try a 3rd person view in one of the levels, as an
+  experiment?"): `_ivt3_cam` in `ch1.gd`, `IV_TPS=1` on a desktop, `#tps` after the page's address (not yet in a web
+  build): a perspective eye 4.6 m behind her and 2.7 m over her, looking 2.2 m ahead of her, its height of view 50
+  degrees, coming round behind her as she turns (0.35 s); the painting and the sea's far rim moved to its horizon
+  (`bg_off`, `hz_v`); the painting stays on the screen as she turns. Swipes go by the screen already
+  (`_ivg_dir_nbr`), so up is ahead of her. First frames of level 1 shown: the sea's own plane ends in a hard line well
+  short of the horizon (it was made for the corner eye), to mend if he wants it; `IV_TPS_CAM="back,up,ahead,fov"`.
+- **"Out of the box: what kind of game, keeping only Ione" (16/12)**, put to him in words: the return (a statue in a
+  foreign museum today, moving only unseen, night after night home to the Aegean; stealth; recommended), your face (a
+  companion on the phone whose smooth face your own life carves day by day: walks, the sea shown to her; kept on the
+  device; recommended), the vase (2D on the surface of turning amphorae, the painted myths the levels), the boat (the
+  Aegean as a roguelite, statues' pieces dredged up), the workshop (cozy: islanders bring what is left of the ones they
+  lost, she carves them with the finger).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

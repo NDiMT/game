@@ -4179,6 +4179,45 @@ func _ivr_cam(dt := -1.0) -> void:
 		if OS.get_environment("IV_FACE") != "": yaw = atan2(b.z.x, b.z.z)
 	cam.global_transform = Transform3D(b, c + b.z * 40.0)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH; cam.size = w * maxf(1.0, (vp.x / vp.y) / 0.5625)
+	if _ivt3_active(): _ivt3_cam(dt)
+	elif ivt3 == 1: cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+
+## A third-person eye, an experiment (the owner, 16/12: "can we try a 3rd person view in one of the levels, as an
+## experiment?"): in place of the level's own eye (orthographic, from one corner, never turning), a perspective eye
+## behind her and a little above, turning after her as she turns (`IVT3_TURN_T`); the painted backdrop and the sea's far
+## rim moved to its horizon, so the painting's sea goes on from the level's (the painting stays on the screen as she
+## turns: the sky does not turn with the world). A swipe already goes to the neighbour whose way lies nearest it on the
+## screen, so the controls follow the eye: up is ahead of her. IV_TPS=1 on a desktop, #tps after the page's address;
+## IV_TPS_CAM="back,up,ahead,fov" tries another eye.
+var ivt3 := -1      # (-1 not yet asked, 0 off, 1 on)
+var ivt3_yaw := INF
+var ivt3_eye := Vector4(4.6, 2.7, 2.2, 50.0)      # (metres behind her, above the stone, the point looked at ahead of her; the eye's height of view in degrees)
+const IVT3_TURN_T := 0.35      # (how slowly the eye comes round behind her as she turns, s)
+func _ivt3_active() -> bool:
+	if ivt3 < 0:
+		ivt3 = 1 if _ivw_web_hash("tps") else 0
+		if ivt3 == 1 and OS.get_environment("IV_TPS_CAM") != "":
+			var v := OS.get_environment("IV_TPS_CAM").split(",")
+			for i in mini(4, v.size()): ivt3_eye[i] = float(v[i])
+		if ivt3 == 1: print("IV third-person eye ", ivt3_eye)
+	return ivt3 == 1 and not ivw_menu_on and OS.get_environment("IV_ZOOM") == ""
+
+func _ivt3_cam(dt: float) -> void:
+	if ivt3_yaw == INF or dt < 0.0: ivt3_yaw = yaw
+	else: ivt3_yaw = lerp_angle(ivt3_yaw, yaw, 1.0 - exp(-dt / IVT3_TURN_T))
+	var f := Vector3(sin(ivt3_yaw), 0.0, cos(ivt3_yaw))
+	var tgt := pos + Vector3(0, 0.9, 0) + f * ivt3_eye.z
+	var eye := pos - f * ivt3_eye.x + Vector3(0, ivt3_eye.y + 0.9, 0)
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov = ivt3_eye.w
+	cam.near = 0.1; cam.far = 600.0
+	cam.global_transform = Transform3D(Basis.looking_at(tgt - eye, Vector3.UP), eye)
+	# where the level's horizon lies on the screen (0 at the top): the painting's own is moved there
+	var dn := asin(clampf((eye.y - tgt.y) / maxf((tgt - eye).length(), 0.001), -1.0, 1.0))
+	var hv := 0.5 - 0.5 * tan(dn) / tan(deg_to_rad(ivt3_eye.w) * 0.5)
+	var off := Vector2(0.0, ivr_hz - hv)
+	if ivr_bgm != null: ivr_bgm.set_shader_parameter("bg_off", off)
+	for sm in ivs_sea_mats:
+		(sm as ShaderMaterial).set_shader_parameter("hz_v", hv); (sm as ShaderMaterial).set_shader_parameter("bg_off", off)
 
 func _ivr_mat(kind: String, ao := 1.0, local := false) -> ShaderMaterial: return _iv_mat(kind, 0.0, _ivr_ex(kind, ao, local))
 func _ivr_ex(kind: String, ao := 1.0, local := false) -> Dictionary: return {"lfog": 1.0 if (local and not iv_at_sea) else 0.0, "fog_hi": (ivr_sea_y + (0.04 if go_wake else 1.5)) if iv_at_sea else (-1.4 if go_moon else (-1.6 if go_quarry else -3.6)), "fog_lo": (ivr_sea_y - (0.7 if go_wake else 0.15)) if iv_at_sea else (-5.4 if go_moon else (-6.0 if go_quarry else -7.5)), "ao_k": ao * ({"marble2": 0.4, "olive2": 0.2, "bark": 0.3, "rock2": 0.0, "quarry": 0.55} as Dictionary).get(kind, 1.0), "veins": (0.35 if go_moon else (0.25 if go_quarry else (0.25 if go_wake else 0.6))) if (kind == "marble2" or kind == "quarry") else 0.0, "dk": 0.17 if kind == "quarry" else 0.0, "bounce": 0.0, "haze": 1.0, "shadow_k": (0.8 if go_wake else 0.0) if kind == "rock2" else 1.0, "lf_hi": 1.0 if iv_at_sea else (1.0 if go_moon else (1.4 if go_quarry else 0.5)), "lf_len": 2.6 if iv_at_sea else (2.8 if go_moon else (3.2 if go_quarry else 1.9))}
