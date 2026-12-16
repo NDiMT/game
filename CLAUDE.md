@@ -1606,6 +1606,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   the shard, the plaster, the amphora, the cymbal, the chisel, the hand mirror). Nearest: Machinarium, Botanicula,
   Broken Age (classic item adventures), with Journey's feeling. Next steps offered: the first chapter's map and its
   puzzle dependency chart, a painted screen with the things carried, then a playable slice of 20-30 minutes.
+  **Then (16/12) "don't stick to the old style and what we did before; impressive scenes like Machinarium, not
+  necessarily isometric, make some images"**: six adventure screens, landscape 16:9, seen from the side as a stage,
+  hand-drawn in pencil and ink, painted in gouache and watercolour on grainy paper, rich in detail and small stories,
+  Ione small in each (her front view given as reference): 1 the harbour (a colossal marble hand as the pier, a crane
+  without its crank), 2 the sculptor's workshop as a cut-away of three floors, 3 the seabed (sunken temple, wreck,
+  bronze gear), 4 the tower of machines (water clocks, singing birds, gears), 5 the fallen giant with a village on
+  it, 6 the oracle's sea cave at night: `eidolon-demo/design/adventure/` (each with its prompt, the shared
+  `style_prompt.txt`, `sheet.jpg`). The style is described, never named after a game.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
