@@ -1577,6 +1577,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   seconds) and follows the gazes (everyone looked one way at the instant); at the end, undoing it makes her a statue
   again; nearest the Devpost concept Stillwater (a town frozen at a tsunami's instant), The Forgotten City's gold
   statues, Return of the Obra Dinn's last moments).
+  He: "no" to it too. Then asked four questions, **his answers (16/12): like Journey / ABZU; the player mostly solves
+  puzzles; the eye isometric; on the phone.** Put to him from them: one continuous pilgrimage instead of separate
+  levels (the goal seen far off from the first screen, a light on a summit in the sea; chapters as Journey's, dawn on the
+  sea, the islands at noon, dusk at the mountain's foot, the seabed (ABZU: marble needs no breath, she sinks and walks
+  it among shoals and drowned temples), night and storm, the climb, the light); no words at all (the story in pictures,
+  music and light); one mechanism deepening through the whole journey (the mirror that keeps) in place of a new one a
+  level; no fail screens, the eye going on from place to place; kept: the engine, the isometric eye, the sea, the
+  marble, the music, Ione.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
