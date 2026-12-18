@@ -1619,6 +1619,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   her front view first; "paint it in exactly that look, do not copy their layouts"): soft painted forms, marble with
   chamfered edges, faceted rock, pastel haze, mist, still water mirroring; no ink outlines, no cute animals; but wide
   side-on three-quarter screens, not isometric: `eidolon-demo/design/adventure/` (each with its prompt, `sheet.jpg`).
+  He asked whether I like it as an idea (18/12): yes, with reasons (it answers his "not moving, not beautiful";
+  items need no rules learnt; the story becomes places and things) and risks (puzzles that are fair, not moon logic;
+  many screens to paint and keep consistent; most of the GO code does not carry over). Proposed 2.5D: painted screens
+  with her rigged 3D model walking in them, and first a small chapter (harbour, workshop, cave) as a test.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
