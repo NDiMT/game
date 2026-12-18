@@ -1641,6 +1641,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   (a shoal circling her, the glass Guardian's red eyes in the gloom), 4 the climb (a storm, the stair up the peak to
   the shrine of the mirror; first take gave her a bare head with a bun, edited to her wrapped head):
   `eidolon-demo/design/journey/` (prompts, `sheet.jpg`).
+  He: "but tell me, what interest will it have?" (18/12). Answered honestly: Journey alone has feeling, not challenge,
+  too little for a player who mostly solves puzzles; the interest is a mystery, a wonder every few minutes, movement
+  that feels good and above all one puzzle mechanic that deepens. Proposed: **the pose is the power** (her call wakes a
+  statue for a while and it does what its pose shows: the kneeling one a step, the one with the amphora pours, the
+  one with the mirror turns the light, the one with open arms catches and holds, the veiled one hides her from the
+  Guardian; each pose a memory of Ione that Theron carved, seen for a moment as it wakes, so the story is told by the
+  puzzles). Searched: no game found with exactly this; nearest Lemmings and Pikmin (an ability per creature), The
+  Sojourn (statues swapped), small itch.io games with statues giving abilities. Offered: a playable preview, 6-8 puzzles.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
