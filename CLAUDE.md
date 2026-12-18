@@ -1662,6 +1662,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   way found, hiding from the Guardian), not puzzles. Kept: Godot, her rigged model, the sea, the marble, the music,
   the third-person eye tried on 16/12. New: free movement instead of swipes, large open places, the eye behind her.
   First step offered: a five-minute prototype of the first chapter (the waking) in the browser and on the phone.
+  **He: "bro, only the feeling and the camera, not the same gameplay: something completely new"** (18/12). Three put
+  to him, each searched first: **the road of light** (recommended; marble sinks, the sea holds her only where light
+  lies on it: the sun's glitter road, always from the sun toward the eye, the moon's fainter one at night, roads thrown
+  by bronze mirrors, lighthouses and lamps; a cloud over the sun and she sinks gently to the seabed until the light
+  returns, never a game over; at dawn the road runs straight to the mirror on the peak; nothing found as such, nearest
+  Puddle Moon and jam games with reflections as platforms), **her pieces** (she gives parts of herself that stay in
+  the world as tools, a hand holding a chain, an eye keeping a light; others' gifts seen in your world; nearest Pulled
+  a Part, Limbpunk, Unravel), **the chisel** (each strike carves a stair, a bridge, a hold, and is a note of the music;
+  nearest sandbox carving: Hedra, Stonescape). Dropped after the search: stillness making centuries pass (400 Years, a
+  stone statue that waits seasons; Arise: A Simple Story, time in a third-person journey).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
