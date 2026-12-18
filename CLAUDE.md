@@ -1627,6 +1627,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   Put to him: Tunic is the nearest to what we have (an isometric 3D eye, a small figure in a large joined world, ways
   hidden behind walls, a manual of found pages in an unknown script whose pictures teach and hide secrets); ours
   without fighting: our levels as places of one island, puzzles and items, and Theron's notebook as the manual.
+  Then "in Journey's style, what could we do?" (18/12), put to him in words: one pilgrimage to a light seen from the
+  first screen (the mirror on the summit that keeps Theron); her terracotta bands as Journey's scarf (longer with what
+  she finds, a short glide over the water; the Guardian's gaze tears them); one call (a tap, a note) that wakes stone
+  (statues rise into a bridge, stone birds, colour returning); chapters as feelings (waking at dawn, gliding on the
+  glass sea, Theron's quarry and reliefs, the seabed, the storm and the climb, the light); the story in his reliefs,
+  no words; another of the thousand statues as a companion (another player, or traces of others, cheaper); light
+  puzzles as Omno or ABZU, more than Journey's. Risks: Journey lives by feel (movement, camera, music), a real-time
+  companion costs servers, RIME is near.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
