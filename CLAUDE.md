@@ -1635,6 +1635,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   no words; another of the thousand statues as a companion (another player, or traces of others, cheaper); light
   puzzles as Omno or ABZU, more than Journey's. Risks: Journey lives by feel (movement, camera, music), a real-time
   companion costs servers, RIME is near.
+  He: "go, paint": four chapters in the game's look (the same style references as the adventure screens), wide
+  cinematic third-person views, she small, the peak with its light always far off: 1 the waking (she kneels among
+  hundreds of veiled statues in the shallow sea at dawn), 2 the glass sea (gliding, her bands streaming), 3 the seabed
+  (a shoal circling her, the glass Guardian's red eyes in the gloom), 4 the climb (a storm, the stair up the peak to
+  the shrine of the mirror; first take gave her a bare head with a bun, edited to her wrapped head):
+  `eidolon-demo/design/journey/` (prompts, `sheet.jpg`).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
