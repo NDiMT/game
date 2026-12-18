@@ -1672,6 +1672,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   a Part, Limbpunk, Unravel), **the chisel** (each strike carves a stair, a bridge, a hold, and is a note of the music;
   nearest sandbox carving: Hedra, Stonescape). Dropped after the search: stillness making centuries pass (400 Years, a
   stone statue that waits seasons; Arise: A Simple Story, time in a third-person journey).
+  He: "make images": six in the game's look, the eye low behind her (`eidolon-demo/design/newplay/`, prompts,
+  `sheet.jpg`): the road of light at dawn (a faceted road of light-glass on the sun's glitter path), by the moon (a
+  silver road, statues with lamps in the water), sinking (half under the water: a cloud over the sun, the road broken
+  above, she down among drowned columns), the bronze mirror throwing a road sideways to an island; her pieces (her
+  hand on the chain holding a gate open, a foot on a scale, an eye on a pedestal); the chisel (a stair carved up a
+  white cliff, a fallen column carved into a bridge).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
