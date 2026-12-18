@@ -1678,6 +1678,13 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   above, she down among drowned columns), the bronze mirror throwing a road sideways to an island; her pieces (her
   hand on the chain holding a gate open, a foot on a scale, an eye on a pedestal); the chisel (a stair carved up a
   white cliff, a fallen column carved into a bridge).
+  He: "is it boring?" (18/12). Answered honestly: as pictures no, as play it can be: a road that only leads to the
+  sun is holding forward, a cloud and the seabed are waiting; her pieces read as a scene more than a play, the chisel
+  at marked places as a button. It lives only if the light moves and she moves with it: clouds' sunlit patches
+  racing over the sea (run and leap from patch to patch), a lighthouse's sweeping beam (run with it), lightning in
+  the storm (glass for a moment, leap flash to flash), glowing creatures carrying their light under the sea, her own
+  lamp; a new kind of light every 10-15 minutes, 2-3 hours in all. Offered: a five-minute playable test of the road
+  with moving light, since boredom shows only in play.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
