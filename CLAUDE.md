@@ -1649,6 +1649,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   Guardian; each pose a memory of Ione that Theron carved, seen for a moment as it wakes, so the story is told by the
   puzzles). Searched: no game found with exactly this; nearest Lemmings and Pikmin (an ability per creature), The
   Sojourn (statues swapped), small itch.io games with statues giving abilities. Offered: a playable preview, 6-8 puzzles.
+  **He (18/12): "the feeling doesn't bother me, but it should have a little challenge too."** Put to him: the feeling
+  as the frame, the puzzles as the substance, medium in difficulty, never blocking: each place 3-5 puzzles that grow
+  (the first teaches, the last combines); danger without a game-over screen (seen by the Guardian, a few steps back);
+  harder optional secrets for who wants more (as Tunic's); help without words when stuck long (Theron's sketch on a
+  wall). An example of order mattering: the kneeling one must kneel into the gap first, out of the amphora's line, or
+  its water is spilt on it. Asked whether to make the playable preview.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
