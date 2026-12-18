@@ -1655,6 +1655,13 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   harder optional secrets for who wants more (as Tunic's); help without words when stuck long (Theron's sketch on a
   wall). An example of order mattering: the kneeling one must kneel into the gap first, out of the amphora's line, or
   its water is spilt on it. Asked whether to make the playable preview.
+  **The owner's direction (18/12): "I want it as the Journey kind; forget the puzzle game for now."** Put to him:
+  a 2-3 hour journey to the light on the peak, no words, no game over; on the phone, drag to walk, glide on the still
+  water, tap to call (a note that wakes stone), hold to float a little on her bands, terracotta shards that lengthen
+  them, Theron's reliefs for the story; the six chapters as before; obstacles light (statues woken into a bridge, the
+  way found, hiding from the Guardian), not puzzles. Kept: Godot, her rigged model, the sea, the marble, the music,
+  the third-person eye tried on 16/12. New: free movement instead of swipes, large open places, the eye behind her.
+  First step offered: a five-minute prototype of the first chapter (the waking) in the browser and on the phone.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
