@@ -1623,6 +1623,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   items need no rules learnt; the story becomes places and things) and risks (puzzles that are fair, not moon logic;
   many screens to paint and keep consistent; most of the GO code does not carry over). Proposed 2.5D: painted screens
   with her rigged 3D model walking in them, and first a small chapter (harbour, workshop, cave) as a test.
+  Asked for games of the kind ("how exactly is Journey?"), then for one he could not name: **it was Tunic** (18/12).
+  Put to him: Tunic is the nearest to what we have (an isometric 3D eye, a small figure in a large joined world, ways
+  hidden behind walls, a manual of found pages in an unknown script whose pictures teach and hide secrets); ours
+  without fighting: our levels as places of one island, puzzles and items, and Theron's notebook as the manual.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
