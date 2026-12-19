@@ -1704,6 +1704,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   survival)), **stone and feather** (heavy at will she dives and sinks fast, light she shoots out of the sea and
   glides, the swell her slope; nearest Tiny Wings, Ballance), **she grows** (a figurine at the start, a colossus at
   the end, the same world another place at each size; nearest Shrinko, SizeShift, size at will).
+  He: "something else?" (19/12). Three more, one statue, with four paintings (`design/onestatue/4a`-`6`, `sheet2.jpg`):
+  **the sea parts round her** (the sea that took Ione gives way before her statue: wherever she walks it opens in a
+  wide circle and she walks the dry sea floor between walls of water, fish in them as in glass, things the sea hid
+  lying open; what floated settles on the floor inside the circle and the returning sea lifts it again, so she moves
+  boats and wrecks by walking under them; searched: not found as a mechanic), **the ruins remember** (her touch makes
+  a ruin remember its whole form in pale light for a few seconds, and she crosses on the memory before it fades;
+  people of the past seen in it, Theron among them; not found as such, nearest a torch puzzle with paths shown
+  briefly), **she shatters and re-forms** (into a flock of marble shards through a crack, whole again beyond; nearest
+  small prototypes: Fracture, a glass person whose shards become platforms, From Fossil to Fame). Dropped after the
+  search: walking on her own long shadow (Overshadowed, SCHiM, Shadow Shift).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
