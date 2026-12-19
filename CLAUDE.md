@@ -1685,6 +1685,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   the storm (glass for a moment, leap flash to flash), glowing creatures carrying their light under the sea, her own
   lamp; a new kind of light every 10-15 minutes, 2-3 hours in all. Offered: a five-minute playable test of the road
   with moving light, since boredom shows only in play.
+  He: "another" (19/12). Put to him, with four paintings: **the thousand bodies** ("he carved a thousand statues,
+  but none was her": her soul is the ribbon of terracotta bands, and it passes from statue to statue, wrapping the one
+  it enters as her design is wrapped; each of Theron's attempts moves its own way: the winged Victory glides, the
+  colossus wades through the sea and lays columns as bridges, the archaic wooden xoanon floats as a boat with a band
+  for a sail, the kneeling one slides, the small figurine is carried by the wind; out of a body the ribbon fades, so
+  she must reach the next; at the end the body that is hers). Not boring: a new way to move every few minutes.
+  Searched: nearest Super Mario Odyssey's capture and Transient (itch.io, top-down, a spirit swapping statue bodies);
+  a Journey-like third-person journey of it not found. The bodies by the image model: `eidolon-demo/design/bodies/`.
+  Before it, dropped after the search: stillness making centuries pass, the blind statue led by sound (Beyond Eyes),
+  heavy and light bound by a rope (Pode, Brothers, Unravel Two).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
