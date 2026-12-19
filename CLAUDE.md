@@ -1714,6 +1714,21 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   briefly), **she shatters and re-forms** (into a flock of marble shards through a crack, whole again beyond; nearest
   small prototypes: Fracture, a glass person whose shards become platforms, From Fossil to Fame). Dropped after the
   search: walking on her own long shadow (Overshadowed, SCHiM, Shadow Shift).
+  He: "bro no, I want something else". Asked what spoils the one-statue ideas, **he answered (19/12): "small
+  tricks" (one movement gimmick, not a big idea for a whole game) and "not fun"; and none of them drew him even a
+  little.** So a whole-game idea with a fun loop was put to him, with five paintings (`eidolon-demo/design/thousand/`,
+  prompts, `sheet.jpg`): **the Thousand** (the script's "he carved a thousand statues": they lie asleep across the
+  Aegean; she wakes them one by one with a touch and they follow her, a procession growing from one to a thousand; she
+  spends them: they kneel in the deep water as a bridge of bodies, climb one onto another, haul a gate's ropes, weigh a
+  raft; each obstacle needs a number, and those left as a bridge stay there for good, so spend now or keep for later is
+  the decision, the road behind her paved with them; a storm scatters the line, the Guardian's gaze puts back to sleep
+  what it sees; never a game over, she loses statues, not the game; at the summit the thousand stand together and make
+  her face, "none alone was her; together they are"). Searched: no procession of statues growing to a thousand found;
+  nearest Herdling (2025, Okomotive: a wordless Journey-like crossing leading a herd, but the herd is protected, not
+  spent), Pikmin (a crowd with tasks), Lemmings and Follow Me (Ludum Dare 43: followers sacrificed as platforms),
+  Crowd City (the growing crowd). The model painted the finale first as a carved face ringed by statues; asked that the
+  face exist only in how they stand, it drew it in dots of statues (`5_face`). In 4 she came with hair and a bun: edited
+  to her wrapped head (`4_together_fix_prompt.txt`).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
