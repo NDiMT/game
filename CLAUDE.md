@@ -1695,6 +1695,15 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   a Journey-like third-person journey of it not found. The bodies by the image model: `eidolon-demo/design/bodies/`.
   Before it, dropped after the search: stillness making centuries pass, the blind statue led by sound (Beyond Eyes),
   heavy and light bound by a rope (Pode, Brothers, Unravel Two).
+  He: "have you more such ideas? an idea with one statue only?" (19/12). Three put to him with four paintings
+  (`eidolon-demo/design/onestatue/`, prompts, `sheet.jpg`): **warm she lives, cold she is stone** (recommended; as
+  Pygmalion's statue warmed to life: in sunlight she is alive, light and quick, leaps, swims, climbs; in shade or cold
+  she turns to heavy stone, sinks, cannot be moved by a storm wave, holds a door, breaks glass; clouds' shadows race
+  over the sea, so it is a race with the light and a use of both states; searched: not found, nearest Chiaroscuro
+  (a jam platformer with statues and shadow), a jam game whose monsters turn to stone by day, Hello Sunshine (UV
+  survival)), **stone and feather** (heavy at will she dives and sinks fast, light she shoots out of the sea and
+  glides, the swell her slope; nearest Tiny Wings, Ballance), **she grows** (a figurine at the start, a colossus at
+  the end, the same world another place at each size; nearest Shrinko, SizeShift, size at will).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
