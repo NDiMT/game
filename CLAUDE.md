@@ -1788,6 +1788,18 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   mountain, the sculptor's story carved in colossal reliefs), 7 the Last Mirror (above the clouds, palm to palm). Fixed
   by edits: in 2 Ione stood above the water beside her, in 5 a second figure, in 6 hair, in 7 a white dress
   (`prompt_*_fix.txt`).
+  He: "yes, but how will someone play, what will they do?" (20/12). Put to him in words: three things at every moment,
+  walk, look in the water, solve with her, on one rule (the water shows the real world and Ione, and what is there
+  counts); on the phone a thumb drags her, let go and stand still and the water settles to show her world, a tap on the
+  water knocks on the glass and calls her, a hold on still water passes a thing through; the loop: the light far off, a
+  thing stops you, the water shows the answer in her world, make the two worlds agree, the way opens; no death (the
+  Guardian sends you a few steps back). A power a chapter on the one rule: 1 the waking (the plate only in the water),
+  2 the islands (Hands: the lamp passed up, keys passed down, doors only in her world), 3 the avenue (glide on the road of
+  light, the sinking sun moving it, light gathered lengthens her bands), 4 the seabed (Weight: she walks upside down on
+  the surface's underside, a map from above), 5 the storm (hide from the Guardian walking in the mirrors; turn mirrors;
+  she knocks a warning), 6 the ascent (Hours: reliefs show Theron's story; stairs that exist while she stands still),
+  7 the Last Mirror (Threshold; letting go). Three to five small puzzles a chapter, secrets for who wants more, two to
+  three hours. Offered next: one chapter shown as captioned frames, or chapter 3 built playable.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
