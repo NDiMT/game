@@ -1748,6 +1748,33 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   person and helps you, not found as such (A MIRROR PUZZLE, 2024, a water elf and a mirror elf; Dark Inside and
   Reflection, a reflection that copies you); nearest in kind Journey (the pilgrimage, the companion), Ico and Brothers
   (the bond), The Medium (two worlds at once), A Link Between Worlds.
+  **The prototype of it, being built (20/12)** (the owner: "yes, make the prototype"; "an enchanting Journey, with beautiful
+  music, with things that play a lot with the reflection"): its own Godot project, `eidolon-reflection/` (the game's
+  hero model, music, fonts and statues linked from `eidolon-demo/`, not copied). Free movement (a thumb dragged anywhere is
+  a ring that walks her; WASD on a desktop), the eye low behind her, the Theme as she wakes, the still sea's piece after,
+  the Lament from the gate. The sea is a mirror of the other world: a second eye under the water (`rcam` in a SubViewport,
+  the main eye turned over about y = 0, its picture read by the sea at the screen's x turned over) draws layer 2 (the
+  other world: Ione, the bridge and its piers, the colonnade whole where above the water only stumps stand, the plate, the
+  motes) and not her (layer 3), so in every still water Ione walks where she is, half a second behind (`LAG`); nothing
+  under the water is drawn for it (the shaders drop what lies below y = 0 when the eye is below it). Beats: she kneels at
+  the edge, Ione kneels in the water under her; she rises (Ione half a second after); the shallows; at the strait the wind
+  ruffles the deep water until she stands still, then the bridge shows in the reflection and Ione walks out on it and
+  waits for her; she walks on the open water along its line, rings of light under her steps; at the far landing a plate
+  lies only in the water: when her image stands on it the veil in the gate lifts; through it, down to an islet in a
+  lagoon, she kneels and Ione kneels facing her in the water; white, EIDOLON. The world built by the levels' builder from
+  `tools/world_plan.py` (`real_plan`, `other_plan`, `greek_plan`, `walk.json`; `tools/sea_mask.py`; `tools/decimate.py`
+  thins a glb for the phone). Run: `godot --path eidolon-reflection`; stills `-- auto` with `SHOTS`, `SHOT_DIR`,
+  `QUIT_AT`, `CHECKPOINT=strait|cove|gate`, `NO_MUSIC=1` (about a second a frame here: use `--fixed-fps 10` at 960x540).
+  The whole way plays through under the autoplay. **Its look, not yet right**: the first stills (pale, brown boulders,
+  then marble ones as blocks) the owner called "the scenery is crap and does not fade softly into the water", "I want
+  bigger, more impressive structures and scenery", "it's crap, it has no magic", and then "design them first in Gemini".
+  So five frames of the prototype's own eye were repainted by the image model as concepts, the layout kept, the scenery
+  made grand and magical (colossal Ionic colonnades and temples with pediments, veiled colossi, their feet lost in
+  luminous mist and still water, golden dawn, light shafts, motes): `eidolon-demo/design/reflection/concepts/` (each
+  frame beside its concept, the prompts, `sheet.jpg`), sent to the owner; the build follows them once he says. Learnt:
+  the builder's Ionic columns decimated to 30% look shattered (build `lod` columns whole, fewer of them); a fade into the
+  water must end in exactly the colour the water shows there (the stone shader's `water_fade`: the sky's colour mirrored
+  and the sea's own mix), or it reads as a band.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

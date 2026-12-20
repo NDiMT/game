@@ -1,0 +1,33 @@
+{
+ "heights": {
+  "F": 0.3
+ },
+ "nodes": {},
+ "edges": [],
+ "volute": null,
+ "head": null,
+ "ring": null,
+ "eye": null,
+ "flights": [],
+ "floors": {},
+ "relief": null,
+ "faces": null,
+ "stone": null,
+ "scene": "reflection_other",
+ "sea_y": 0.0,
+ "arches": null,
+ "braziers": null,
+ "dial": null,
+ "mirrors": null,
+ "door": null,
+ "walls": null,
+ "trench": null,
+ "observer": null,
+ "observer_haze": null,
+ "observer_model": null,
+ "horizon": null,
+ "sun": null,
+ "statues": null,
+ "holes": null,
+ "stair_groove": 0.03
+}
