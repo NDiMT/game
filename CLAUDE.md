@@ -1775,6 +1775,19 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   the builder's Ionic columns decimated to 30% look shattered (build `lod` columns whole, fewer of them); a fade into the
   water must end in exactly the colour the water shows there (the stone shader's `water_fade`: the sky's colour mirrored
   and the sea's own mix), or it reads as a band.
+  He asked what scenery Journey has (its chapters: the desert, the broken bridge, the pink desert, the sunken city's
+  golden slide, the dark underground, the tower, the snow, the summit; what makes it magic: few things but colossal and
+  simple, light the protagonist, a palette of its own a chapter, the goal's light always seen, something moving), then
+  **"yes, paint the chapters in Gemini" (20/12)**: seven chapters of our journey on that logic, each with its own light,
+  the pillar of light always far off, Ione only in reflections (`eidolon-demo/design/reflection/chapters/`, prompts,
+  `sheet.jpg` with Greek captions): 1 the waking (rose dawn, a lone slab, three veiled colossi in the mist), 2 the islands
+  (golden noon, stepped marble platforms, a temple, fallen drums, turquoise shallows), 3 the avenue of columns (sunset,
+  a colossal half-sunk colonnade, a glittering road of light she glides along), 4 the seabed (deep blue, a drowned
+  temple, a reclining veiled statue, Ione walking upside down on the surface above, the Guardian's cold glow), 5 the
+  storm of mirrors (violet night, the Guardian striding in the glass), 6 the ascent (silver cold, a stair up a temple
+  mountain, the sculptor's story carved in colossal reliefs), 7 the Last Mirror (above the clouds, palm to palm). Fixed
+  by edits: in 2 Ione stood above the water beside her, in 5 a second figure, in 6 hair, in 7 a white dress
+  (`prompt_*_fix.txt`).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
