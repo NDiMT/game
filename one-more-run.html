@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One more run</title>
+<meta name="claude:search" content="One more run is a 1-bit black and white push-your-luck roguelite for phones. Death keeps your bones in a bag and goads you to draw one more; you can see exactly what is left in the bag, so stopping or drawing again is a real probability call, not a guess. Three curses in one pull and he takes a tooth. Between floors he offers deals that change the bag. He counts how many runs you have played and says so. Dithered pixel art, Silkscreen type, in the vein of Dicey Dungeons or Cultist Simulator told by a skull.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 1-bit. Two values only; every tone is dithered. Portrait, one screen, two big thumbs buttons. */
+  --ink:#000;
+  --paper:#fff;
+  --f:"Silkscreen","Courier New",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--ink);color:var(--paper);font-family:var(--f);
+  overflow:hidden;display:flex;justify-content:center;
+  image-rendering:pixelated;letter-spacing:.02em;
+}
+#app{width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);position:relative;background:var(--ink)}
+
+/* ---- the skull and what he says ---- */
+#top{flex:0 0 auto;display:flex;gap:10px;padding:10px 12px 8px;align-items:flex-start;border-bottom:2px solid var(--paper)}
+#skull{width:112px;height:129px;flex:0 0 auto;image-rendering:pixelated}
+#say{flex:1 1 auto;min-width:0;font-size:11px;line-height:1.75;padding:2px 32px 0 0;min-height:112px;
+  text-transform:uppercase;word-break:break-word}
+#say .cur{opacity:.55}
+
+/* ---- status ---- */
+#status{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;
+  padding:7px 12px;border-bottom:2px solid var(--paper);font-size:10px;text-transform:uppercase}
+#status b{font-weight:700}
+.teeth{letter-spacing:.14em}
+
+/* ---- the bag ---- */
+#mid{flex:1 1 auto;min-height:0;overflow-y:auto;padding:11px 12px;display:flex;flex-direction:column;gap:11px;justify-content:safe center}
+.lab{font-size:9px;letter-spacing:.22em;opacity:.65;text-transform:uppercase}
+.tiles{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.t{width:30px;height:34px;border:2px solid var(--paper);display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;background:var(--ink);flex:0 0 auto}
+.t.curse{background:var(--paper);color:var(--ink)}
+.t.new{animation:pop .22s steps(3)}
+@keyframes pop{0%{transform:scale(.3)}100%{transform:none}}
+.t.ghost{opacity:.28}
+#pullBox{border:2px solid var(--paper);padding:9px 10px;min-height:92px}
+#pullSum{float:right;font-size:11px;font-weight:700}
+#bagBox{padding-bottom:4px}
+#progWrap{display:flex;align-items:center;gap:8px;font-size:10px}
+#prog{flex:1 1 auto;height:14px;border:2px solid var(--paper);position:relative;overflow:hidden}
+#progFill{height:100%;background:var(--paper);width:0%;transition:width .2s steps(6)}
+#progMark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--paper)}
+
+/* ---- buttons ---- */
+#acts{flex:0 0 auto;display:flex;gap:0;border-top:2px solid var(--paper)}
+button{font-family:var(--f);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+  background:var(--ink);color:var(--paper);border:0;padding:18px 8px;flex:1 1 0;cursor:pointer;min-height:58px}
+button+button{border-left:2px solid var(--paper)}
+button:active:not(:disabled){background:var(--paper);color:var(--ink)}
+button:disabled{opacity:.3;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--paper);outline-offset:-5px}
+button small{display:block;font-size:9px;font-weight:400;letter-spacing:.08em;opacity:.7;margin-top:3px}
+
+/* ---- overlays ---- */
+.ov{position:absolute;inset:0;z-index:20;background:var(--ink);display:flex;flex-direction:column;
+  padding:22px 18px calc(18px + env(safe-area-inset-bottom));gap:14px;overflow-y:auto}
+.ov[hidden]{display:none}
+.ov h1{font-size:19px;font-weight:700;letter-spacing:.1em;line-height:1.5;text-transform:uppercase;text-wrap:balance}
+.ov p{font-size:11px;line-height:1.8;text-transform:uppercase;opacity:.8}
+.ov .spacer{flex:1 1 auto;min-height:6px}
+.deal{border:2px solid var(--paper);background:var(--ink);color:var(--paper);padding:12px;text-align:left;
+  font-size:11px;line-height:1.7;letter-spacing:.04em;width:100%;flex:0 0 auto;min-height:0}
+.deal b{display:block;font-size:12px;font-weight:700;margin-bottom:5px}
+.deal .cost{display:block;margin-top:6px;opacity:.65;font-size:10px}
+.deal:active{background:var(--paper);color:var(--ink)}
+#startSkull{align-self:center;width:150px;height:174px;image-rendering:pixelated}
+#startTitle{text-align:center;font-size:13px;letter-spacing:.2em;line-height:2}
+#runCount{text-align:center;font-size:9px;letter-spacing:.2em;opacity:.5}
+#muteBtn{position:absolute;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:30;background:none;border:0;
+  padding:6px 8px;font-size:9px;opacity:.5;flex:0;min-height:0;width:auto;letter-spacing:.1em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <button id="muteBtn" type="button">SND</button>
+
+  <div id="top">
+    <canvas id="skull" width="46" height="53"></canvas>
+    <div id="say"></div>
+  </div>
+
+  <div id="status">
+    <div>FLOOR <b id="stFloor">1</b>/5</div>
+    <div>BANKED <b id="stBank">0</b>/<b id="stTarget">10</b></div>
+    <div class="teeth">TEETH <b id="stTeeth">III</b></div>
+  </div>
+
+  <div id="mid">
+    <div id="progWrap"><div id="prog"><div id="progFill"></div></div></div>
+    <div id="pullBox">
+      <div class="lab">THIS PULL <span id="pullSum">0</span></div>
+      <div class="tiles" id="pull"></div>
+    </div>
+    <div id="bagBox">
+      <div class="lab">STILL IN THE BAG &mdash; <span id="bagCount">14</span> BONES, <span id="bagCurse">3</span> CURSED</div>
+      <div class="tiles" id="bag"></div>
+    </div>
+  </div>
+
+  <div id="acts">
+    <button id="drawBtn" type="button">Draw<small id="drawSub">one more</small></button>
+    <button id="bankBtn" type="button">Bank<small id="bankSub">keep 0</small></button>
+  </div>
+
+  <div class="ov" id="ovStart">
+    <div class="spacer"></div>
+    <canvas id="startSkull" width="46" height="53"></canvas>
+    <div id="startTitle">I KEPT THE DICE<br>READY FOR YOU.</div>
+    <div class="spacer"></div>
+    <p>Your bones are in my bag. Draw them and they add up. Stop when you like.</p>
+    <p>Three cursed bones in one pull and I take a tooth. You can see everything that is left. So you cannot blame the bag.</p>
+    <div class="spacer"></div>
+    <button class="deal" id="startBtn" type="button"><b>ONE MORE RUN</b>That is what you said last time.</button>
+    <div id="runCount"></div>
+  </div>
+
+  <div class="ov" id="ovDeal" hidden>
+    <h1 id="dealHead">FLOOR CLEARED.</h1>
+    <p id="dealSay">Take something. I can afford it.</p>
+    <div class="spacer"></div>
+    <div id="dealBtns" style="display:flex;flex-direction:column;gap:9px"></div>
+    <div class="spacer"></div>
+  </div>
+
+  <div class="ov" id="ovEnd" hidden>
+    <div class="spacer"></div>
+    <canvas id="endSkull" width="46" height="53" style="align-self:center;width:120px;height:139px"></canvas>
+    <h1 id="endHead"></h1>
+    <p id="endBody"></p>
+    <div class="spacer"></div>
+    <button class="deal" id="againBtn" type="button"><b id="againLabel">ONE MORE RUN</b><span id="againSub"></span></button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i);};
+
+/* ================= 1-bit skull, drawn then dithered ================= */
+var BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+function drawSkull(cv,mood){
+  var W=cv.width,H=cv.height;
+  var off=document.createElement("canvas"); off.width=W; off.height=H;
+  var g=off.getContext("2d");
+  g.fillStyle="#000"; g.fillRect(0,0,W,H);
+
+  /* hood: a dark shoulder mass with a soft inner edge */
+  var hg=g.createRadialGradient(W/2,H*0.95,2,W/2,H*0.95,W*0.95);
+  hg.addColorStop(0,"#555"); hg.addColorStop(.55,"#2a2a2a"); hg.addColorStop(1,"#000");
+  g.fillStyle=hg;
+  g.beginPath(); g.moveTo(W*0.02,H); g.quadraticCurveTo(W*0.08,H*0.62,W*0.30,H*0.52);
+  g.lineTo(W*0.70,H*0.52); g.quadraticCurveTo(W*0.92,H*0.62,W*0.98,H); g.closePath(); g.fill();
+  g.beginPath(); g.ellipse(W/2,H*0.40,W*0.44,H*0.40,0,Math.PI,0); g.fill();
+
+  /* cranium */
+  var cg=g.createRadialGradient(W*0.38,H*0.22,1,W*0.5,H*0.33,W*0.52);
+  cg.addColorStop(0,"#fff"); cg.addColorStop(.45,"#cfcfcf"); cg.addColorStop(.8,"#8a8a8a"); cg.addColorStop(1,"#4a4a4a");
+  g.fillStyle=cg;
+  g.beginPath(); g.ellipse(W/2,H*0.335,W*0.31,H*0.28,0,0,Math.PI*2); g.fill();
+  /* cheeks + jaw */
+  g.beginPath(); g.moveTo(W*0.22,H*0.40); g.quadraticCurveTo(W*0.26,H*0.60,W*0.38,H*0.63);
+  g.lineTo(W*0.62,H*0.63); g.quadraticCurveTo(W*0.74,H*0.60,W*0.78,H*0.40); g.closePath(); g.fill();
+
+  /* eye sockets */
+  g.fillStyle="#000";
+  g.beginPath(); g.ellipse(W*0.355,H*0.345,W*0.115,H*0.088,0,0,Math.PI*2); g.fill();
+  g.beginPath(); g.ellipse(W*0.645,H*0.345,W*0.115,H*0.088,0,0,Math.PI*2); g.fill();
+  /* the lights in them */
+  var eye=mood==="dark"?0.0:(mood==="hot"?0.055:0.042);
+  if(eye>0){
+    g.fillStyle="#fff";
+    g.beginPath(); g.ellipse(W*0.355,H*0.345,W*eye,H*eye*0.92,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(W*0.645,H*0.345,W*eye,H*eye*0.92,0,0,Math.PI*2); g.fill();
+  }
+  /* nose */
+  g.fillStyle="#000";
+  g.beginPath(); g.moveTo(W*0.5,H*0.40); g.lineTo(W*0.455,H*0.49); g.lineTo(W*0.545,H*0.49); g.closePath(); g.fill();
+  /* teeth */
+  for(var t=0;t<7;t++){
+    var x=W*0.335+t*(W*0.047);
+    g.fillStyle="#e6e6e6"; g.fillRect(x,H*0.545,W*0.034,H*0.072);
+    g.fillStyle="#000";    g.fillRect(x+W*0.034,H*0.545,W*0.013,H*0.072);
+  }
+  g.fillStyle="#000"; g.fillRect(W*0.30,H*0.612,W*0.40,H*0.016);
+
+  /* --- dither to pure 1-bit --- */
+  var im=g.getImageData(0,0,W,H), d=im.data;
+  for(var y=0;y<H;y++) for(var x=0;x<W;x++){
+    var i=(y*W+x)*4;
+    var lum=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)/255;
+    var th=(BAYER[y&3][x&3]+0.5)/16;
+    var v=lum>th?255:0;
+    d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+  }
+  g.putImageData(im,0,0);
+  var c=cv.getContext("2d"); c.imageSmoothingEnabled=false;
+  c.clearRect(0,0,cv.width,cv.height); c.drawImage(off,0,0);
+}
+
+/* ================= sound: square blips ================= */
+var AC=null,muted=false;
+function ac(){ if(AC===null){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=false;} } return AC||null; }
+function blip(hz,dur,vol){
+  var c=ac(); if(!c||muted) return;
+  try{
+    var t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+    o.type="square"; o.frequency.setValueAtTime(hz,t);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||0.05,t+0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+(dur||0.07));
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+(dur||0.07)+0.02);
+  }catch(e){}
+}
+function sDraw(v){ blip(300+v*55,0.06,0.045); }
+function sCurse(){ blip(110,0.16,0.07); setTimeout(function(){blip(82,0.2,0.07);},70); }
+function sBank(){ blip(420,0.07,0.05); setTimeout(function(){blip(630,0.1,0.05);},70); }
+function sBust(){ blip(90,0.5,0.09); setTimeout(function(){blip(60,0.7,0.09);},160); }
+function buzz(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+
+/* ================= the run ================= */
+var TARGETS=[10,13,16,20,24];
+var BASE_BONES=[1,1,1,2,2,2,3,3,4,4,5];
+var BASE_CURSES=3;
+var S=null, busy=false, typing=null;
+
+function lsGet(k,d){ try{var v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;} }
+function lsSet(k,v){ try{localStorage.setItem(k,v);}catch(e){} }
+
+function freshRun(){
+  var bones=BASE_BONES.slice().map(function(v){return {v:v};});
+  for(var i=0;i<BASE_CURSES;i++) bones.push({v:0});
+  return { floor:0, teeth:3, banked:0, bag:bones, pull:[], curses:0, over:false, deaths:0 };
+}
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function target(){ return TARGETS[Math.min(S.floor,TARGETS.length-1)]; }
+function pullSum(){ var s=0; for(var i=0;i<S.pull.length;i++) s+=S.pull[i].v; return s; }
+function bagCurses(){ var n=0; for(var i=0;i<S.bag.length;i++) if(S.bag[i].v===0) n++; return n; }
+function ownedCurses(){ var n=0; for(var i=0;i<S.owned.length;i++) if(S.owned[i].v===0) n++; return n; }
+function bagSum(){ var s=0; for(var i=0;i<S.bag.length;i++) s+=S.bag[i].v; return s; }
+
+/* ================= Death talks ================= */
+function say(txt){
+  var el=$("say");
+  if(typing) clearInterval(typing);
+  var i=0; el.textContent="";
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if(reduce){ el.textContent=txt; return; }
+  typing=setInterval(function(){
+    i+=2;
+    el.innerHTML=txt.slice(0,i)+'<span class="cur">_</span>';
+    if(i>=txt.length){ clearInterval(typing); typing=null; el.textContent=txt; }
+  },16);
+}
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+var L={
+  floorStart:["Floor %F. You need %T. The bag is the bag.",
+              "%T to get past this one. I have counted. You should too.",
+              "Floor %F. Nothing personal.",
+              "Same bag. Higher wall. %T."],
+  drawGood:["%V. Keep going, then.","%V. That is a real bone.","%V. Lucky is not the word.","%V. Go on."],
+  drawSmall:["%V. Hardly worth the reach.","%V. That is what is left of you.","%V. Mm.","%V. I have seen better."],
+  curse1:["One curse. Two left in you.","That one is cursed. You have two more in you.","One. Still standing."],
+  curse2:["Two. I would stop. You will not.","Two curses. One more and I take a tooth.","Two. Your hands are shaking."],
+  bankEarly:["Banked %S. Careful is a kind of cowardice.","%S. You stopped early. I noticed.","%S banked. Safe. Dull."],
+  bankLate:["%S. You pushed that one.","%S banked. I thought I had you.","%S. Close."],
+  bust:["Three. Open your mouth.","Three curses. That is a tooth.","Three. I warned you at two.","Three. You heard me counting."],
+  tight:["%N left in the bag. %C of them cursed. Your call.","%C curses in %N bones. I am not going to say it again.",
+         "The bag is getting honest. %C of %N."],
+  cleared:["Floor cleared. Take something. I can afford it.","You passed. Here. Do not thank me.","Cleared. I have things you want."],
+  empty:["The bag is empty. So are you.","Nothing left to draw. That is the whole story."],
+  dead:["No teeth. No bones. Come here.","You ran out of mouth."],
+  won:["Five floors. Nobody does five. Sit down.","You got out. Nobody gets out. Sit down anyway."]
+};
+function fill(t,o){
+  return t.replace("%F",S.floor+1).replace("%T",target()).replace("%V",o&&o.v)
+          .replace("%S",o&&o.s).replace("%N",S.bag.length).replace("%C",bagCurses());
+}
+
+/* ================= render ================= */
+function tile(b,isNew){
+  return '<div class="t'+(b.v===0?" curse":"")+(isNew?" new":"")+'">'+(b.v===0?"\u2020":b.v)+'</div>';
+}
+function render(){
+  $("stFloor").textContent=S.floor+1;
+  $("stBank").textContent=S.banked;
+  $("stTarget").textContent=target();
+  $("stTeeth").textContent=["\u2014","I","II","III"][Math.max(0,Math.min(3,S.teeth))];
+
+  var p=Math.min(100,S.banked/target()*100);
+  $("progFill").style.width=p+"%";
+
+  var ps=pullSum();
+  $("pullSum").textContent=(S.curses>0?"\u2020".repeat(S.curses)+"  ":"")+ps;
+  var ph="";
+  for(var i=0;i<S.pull.length;i++) ph+=tile(S.pull[i],i===S.pull.length-1);
+  $("pull").innerHTML=ph||'<div style="font-size:10px;opacity:.4;padding:8px 2px">NOTHING YET</div>';
+
+  var sorted=S.bag.slice().sort(function(a,b){return a.v-b.v;});
+  var bh="";
+  for(var j=0;j<sorted.length;j++) bh+=tile(sorted[j],false);
+  $("bag").innerHTML=bh||'<div style="font-size:10px;opacity:.4;padding:8px 2px">EMPTY</div>';
+  $("bagCount").textContent=S.bag.length;
+  $("bagCurse").textContent=bagCurses();
+
+  $("drawBtn").disabled=busy||S.bag.length===0;
+  $("bankBtn").disabled=busy||S.pull.length===0;
+  $("bankSub").textContent="keep "+ps;
+  $("drawSub").textContent=S.bag.length?"one more":"bag empty";
+}
+
+/* ================= actions ================= */
+function doDraw(){
+  if(busy||S.bag.length===0) return;
+  ac();
+  var i=Math.floor(Math.random()*S.bag.length);
+  var b=S.bag.splice(i,1)[0];
+  S.pull.push(b);
+  if(b.v===0){
+    S.curses++;
+    sCurse(); buzz(30);
+    drawSkull($("skull"),"hot");
+    if(S.curses>=3){ render(); return bust(); }
+    say(fill(pick(S.curses===1?L.curse1:L.curse2)));
+  } else {
+    sDraw(b.v); buzz(8);
+    drawSkull($("skull"),"idle");
+    say(fill(pick(b.v>=3?L.drawGood:L.drawSmall),{v:b.v}));
+  }
+  render(); save();
+  if(S.bag.length>0&&S.bag.length<=5&&S.curses<2&&Math.random()<0.5) setTimeout(function(){ say(fill(pick(L.tight))); },1400);
+}
+function bust(){
+  busy=true;
+  S.teeth--; S.pull=[]; S.curses=0;
+  sBust(); buzz([40,60,80]);
+  drawSkull($("skull"),"dark");
+  say(fill(pick(L.bust)));
+  render();
+  setTimeout(function(){
+    busy=false;
+    drawSkull($("skull"),"idle");
+    if(S.teeth<=0) return end(false,pick(L.dead));
+    if(S.bag.length===0) return floorFailed();
+    render(); save();
+  },1200);
+}
+function doBank(){
+  if(busy||S.pull.length===0) return;
+  var s=pullSum();
+  S.banked+=s; S.pull=[]; S.curses=0;
+  sBank(); buzz(14);
+  say(fill(pick(s>=7?L.bankLate:L.bankEarly),{s:s}));
+  render(); save();
+  if(S.banked>=target()) return setTimeout(cleared,700);
+  if(S.bag.length===0) return setTimeout(floorFailed,700);
+}
+function floorFailed(){ end(false,pick(L.empty)); }
+
+/* ================= deals ================= */
+var DEALS=[
+ {b:"A BIGGER BONE",t:"I put a 5 in your bag.",c:"Costs you nothing. This time.",
+  go:function(){S.owned.push({v:5});}},
+ {b:"TWO MORE",t:"Two 3s into the bag.",c:"Still nothing. I am in a mood.",
+  go:function(){S.owned.push({v:3});S.owned.push({v:3});}},
+ {b:"TAKE A CURSE OUT",t:"One cursed bone, gone for good.",c:"Costs a tooth.",
+  need:function(){return S.teeth>1&&ownedCurses()>0;},
+  go:function(){S.teeth--;for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===0){S.owned.splice(i,1);break;}}},
+ {b:"BURN THE SMALL ONES",t:"Both your 1s leave the bag.",c:"Fewer bones. Better bones.",
+  need:function(){var n=0;for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===1)n++;return n>=2;},
+  go:function(){var k=0;for(var i=S.owned.length-1;i>=0&&k<2;i--)if(S.owned[i].v===1){S.owned.splice(i,1);k++;}}},
+ {b:"A TOOTH BACK",t:"I give you one back.",c:"I put two curses in.",
+  need:function(){return S.teeth<3;},
+  go:function(){S.teeth++;S.owned.push({v:0});S.owned.push({v:0});}},
+ {b:"A SIX AND A CURSE",t:"A 6 goes in. So does a curse.",c:"That is the shape of every deal.",
+  go:function(){S.owned.push({v:6});S.owned.push({v:0});}},
+ {b:"SHARPEN",t:"Every 2 in your bag becomes a 4.",c:"I like watching you plan.",
+  need:function(){for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===2)return true;return false;},
+  go:function(){for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===2)S.owned[i].v=4;}}
+];
+function cleared(){
+  S.floor++;
+  if(S.floor>=TARGETS.length) return end(true,pick(L.won));
+  $("dealHead").textContent="FLOOR "+S.floor+" CLEARED.";
+  $("dealSay").textContent=pick(L.cleared);
+  var avail=DEALS.filter(function(d){return !d.need||d.need();});
+  shuffle(avail);
+  var three=avail.slice(0,3);
+  var box=$("dealBtns"); box.innerHTML="";
+  three.forEach(function(d){
+    var el=document.createElement("button");
+    el.type="button"; el.className="deal";
+    el.innerHTML="<b>"+d.b+"</b>"+d.t+'<span class="cost">'+d.c+"</span>";
+    el.onclick=function(){ blip(500,0.08,0.05); d.go(); afterDeal(); };
+    box.appendChild(el);
+  });
+  $("ovDeal").hidden=false;
+}
+function afterDeal(){
+  $("ovDeal").hidden=true;
+  S.banked=0; S.pull=[]; S.curses=0;
+  refillBag();
+  drawSkull($("skull"),"idle");
+  say(fill(pick(L.floorStart)));
+  render(); save();
+}
+/* each floor draws from a fresh copy of everything you own */
+function refillBag(){ S.bag=S.owned.map(function(b){return {v:b.v};}); }
+
+function end(won,line){
+  busy=true;
+  S.over=true;
+  var n=parseInt(lsGet("omr_runs","0"),10)+1; lsSet("omr_runs",String(n));
+  var reached=won?5:S.floor+1;
+  if(reached>parseInt(lsGet("omr_best","0"),10)) lsSet("omr_best",String(reached));
+  drawSkull($("endSkull"),won?"idle":"hot");
+  $("endHead").textContent=won?"YOU GOT OUT.":"FLOOR "+(S.floor+1)+". THAT IS WHERE YOU STOP.";
+  $("endBody").textContent=line;
+  $("againSub").textContent="That is what you said "+(n===1?"once":n+" times")+".";
+  $("ovEnd").hidden=false;
+  save();
+}
+
+/* ================= boot ================= */
+function startRun(){
+  S=freshRun();
+  S.owned=S.bag.slice();
+  refillBag();
+  $("ovStart").hidden=true; $("ovEnd").hidden=true; $("ovDeal").hidden=true;
+  busy=false;
+  drawSkull($("skull"),"idle");
+  say(fill(pick(L.floorStart)));
+  render(); save();
+}
+$("drawBtn").onclick=doDraw;
+$("bankBtn").onclick=doBank;
+$("startBtn").onclick=function(){ ac(); startRun(); };
+$("againBtn").onclick=function(){ ac(); startRun(); };
+$("muteBtn").onclick=function(){ muted=!muted; $("muteBtn").textContent=muted?"OFF":"SND"; $("muteBtn").style.opacity=muted?.25:.5; };
+
+function save(){}
+function snap(){ return S?{s:JSON.parse(JSON.stringify(S))}:{}; }
+if(window.claude&&window.claude.hot&&window.claude.hot.snapshot) window.claude.hot.snapshot(snap);
+
+function boot(data){
+  drawSkull($("startSkull"),"idle");
+  drawSkull($("skull"),"idle");
+  var n=parseInt(lsGet("omr_runs","0"),10);
+  $("runCount").textContent = n>0 ? ("YOU HAVE SAID THAT "+n+(n===1?" TIME.":" TIMES.")) : "";
+  if(n>0) $("startTitle").innerHTML="I KEPT THE DICE<br>READY FOR YOU.";
+  if(data&&data.s&&!data.s.over){ S=data.s; $("ovStart").hidden=true; drawSkull($("skull"),"idle"); say(fill(pick(L.floorStart))); render(); }
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.ready(boot);
+else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+})();
+</script>
+</body>
+</html>
