@@ -1800,6 +1800,17 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   she knocks a warning), 6 the ascent (Hours: reliefs show Theron's story; stairs that exist while she stands still),
   7 the Last Mirror (Threshold; letting go). Three to five small puzzles a chapter, secrets for who wants more, two to
   three hours. Offered next: one chapter shown as captioned frames, or chapter 3 built playable.
+  He: "does it need water everywhere? can't it be just small puddles?" (20/12). Answered: no need, and likely better:
+  a mostly dry world (marble city, temples, quarry, olive grove, the mountain) with still water only in small places
+  (rain puddles, a fountain's basin, water in a statue's palms, an upturned shield, wet marble), each a window onto
+  Ione's world, so finding her is a moment; puzzles from it (pour water from an amphora to open a window where it is
+  needed, rain makes puddles and the sun dries them, move round a puddle to see another part, a small window shows only
+  a piece); cheaper on a phone (the reflection drawn only while a puddle is on the screen). Risks: less of the mirror
+  sea's spectacle and of Ione's company (keep two or three great still waters as climaxes, the first lake, the last
+  sea); from a high eye a small puddle truly mirrors mostly sky, so it is a window rather than a true reflection, or
+  the eye stays low. Nearest: The Reflection (Steam: the water's surface a portal to an inverted world), jam games with
+  a reflection in a puddle (Reflexio); windows poured from an amphora not found. Offered: four frames painted, or the
+  prototype's first chapter changed to puddles.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
