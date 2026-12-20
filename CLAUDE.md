@@ -1811,6 +1811,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   the eye stays low. Nearest: The Reflection (Steam: the water's surface a portal to an inverted world), jam games with
   a reflection in a puddle (Reflexio); windows poured from an amphora not found. Offered: four frames painted, or the
   prototype's first chapter changed to puddles.
+  He: "paint the frames with the puddles, but as actual gameplay" (20/12): four gameplay screenshots, 16:9, the game's
+  third-person eye behind her, a thumb ring at the lower left, a dry marble city after rain (`eidolon-demo/design/
+  puddles/`: `base.txt` and each moment's prompt, `full*.txt` as sent, the fix prompts, `sheet.jpg` with Greek captions):
+  1 the first puddle (Ione walks in it where her own reflection should be), 2 the bridge only in the water (the bridge
+  whole in a puddle at the gorge's lip, she walks on air along its line, rings of light under her feet), 3 the amphora
+  (she pours water before a blank wall; the puddle shows the doorway open with Ione in it, the real wall begins to
+  trace it in light; an amphora slot at the top right), 4 the lamp through the water (kneeling at a fountain, she has
+  let the lamp go; it glows in Ione's world). The model put Ione above the ground in every first take: each fixed by
+  an edit naming her removal and keeping her image in the water; in the fountain it put her back above the rim twice
+  until told "nobody stands above; the water shows her though nobody stands above".
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
