@@ -4,289 +4,399 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>One more run</title>
-<meta name="claude:search" content="One more run is a 1-bit black and white push-your-luck roguelite for phones. You pick one of four characters who each rewrite the rules, then climb a branching map of nodes toward Death himself. Draw bones from a bag you can fully see, stop whenever you like, and bust if the curses pile up. Between fights Death offers deals that always give and take at once. Dithered pixel art and Silkscreen type, in the vein of Dicey Dungeons or Slay the Spire told by a skull.">
+<meta name="claude:search" content="One more run is a colourful dice-duelling roguelite for phones. You pick a character, climb a branching map, and fight drawn creatures face to face: roll your dice each turn and slot them into your equipment, where every piece wants a different kind of number. Enemies taunt you and telegraph what they will do next. Shops add gear, rests heal, and a host waits at the top. In the vein of Dicey Dungeons or Slay the Spire.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* 1-bit. Two values; every tone is dithered. Portrait, one screen, thumb buttons at the bottom. */
-  --ink:#000; --paper:#fff;
-  --f:"Silkscreen","Courier New",monospace;
+  /* Loud carnival palette: violet stage, hot pink and lemon for the player, poison green for them. */
+  --bg:#2a1550; --bg2:#1a0d35; --panel:#3f2378; --panel2:#52309a;
+  --ink:#140827; --paper:#fff6ec;
+  --pink:#ff4d8d; --lemon:#ffd23f; --mint:#3fe0b0; --sky:#49c8ff; --blood:#ff5a5a;
+  --disp:"Bungee",Impact,sans-serif; --body:"Baloo 2",system-ui,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{background:var(--ink);color:var(--paper);font-family:var(--f);overflow:hidden;
-  display:flex;justify-content:center;image-rendering:pixelated;letter-spacing:.02em}
-#app{width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;
-  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);position:relative;background:var(--ink)}
-canvas{image-rendering:pixelated}
-.lab{font-size:9px;letter-spacing:.2em;opacity:.6;text-transform:uppercase}
-.hr{height:2px;background:var(--paper);flex:0 0 auto}
+body{font-family:var(--body);font-weight:700;color:var(--paper);overflow:hidden;
+  display:flex;justify-content:center;background:var(--bg2)}
+#app{width:100%;max-width:440px;height:100%;position:relative;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:radial-gradient(120% 70% at 50% 0%,#4a2a8a 0%,var(--bg) 45%,var(--bg2) 100%)}
+canvas{display:block}
+.disp{font-family:var(--disp);letter-spacing:.02em}
 
-/* ---------- speaker ---------- */
-#top{flex:0 0 auto;display:flex;gap:10px;padding:9px 12px 7px;align-items:flex-start;border-bottom:2px solid var(--paper)}
-#skull{width:96px;height:111px;flex:0 0 auto}
-#say{flex:1 1 auto;min-width:0;font-size:11px;line-height:1.75;padding:2px 30px 0 0;min-height:98px;text-transform:uppercase;word-break:break-word}
-#say .cur{opacity:.5}
-#muteBtn{position:absolute;top:calc(5px + env(safe-area-inset-top));right:6px;z-index:40;background:none;
-  border:0;padding:6px 7px;font-size:9px;opacity:.45;letter-spacing:.1em;min-height:0;width:auto;flex:0}
+/* ---------- top bar ---------- */
+#bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;font-size:12px;font-family:var(--disp);color:#d9c6ff}
+#bar .chip{background:rgba(0,0,0,.3);border-radius:999px;padding:4px 11px}
 
-/* ---------- status ---------- */
-#status{flex:0 0 auto;display:flex;justify-content:space-between;gap:6px;align-items:center;
-  padding:6px 12px;border-bottom:2px solid var(--paper);font-size:10px;text-transform:uppercase}
-#status b{font-weight:700}
+/* ---------- enemy ---------- */
+#foe{flex:1 1 auto;min-height:0;padding:4px 14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;position:relative}
+#bubble{background:var(--paper);color:var(--ink);border-radius:14px;padding:8px 12px;font-size:12.5px;
+  line-height:1.4;max-width:95%;text-align:center;position:relative;box-shadow:0 4px 0 rgba(0,0,0,.35);min-height:36px;
+  display:flex;align-items:center;justify-content:center}
+#bubble::after{content:"";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);
+  border:9px solid transparent;border-top-color:var(--paper);border-bottom:0}
+#foeArt{width:150px;height:130px}
+#foeName{font-family:var(--disp);font-size:14px;color:var(--lemon)}
+.hpwrap{width:220px;max-width:88%}
+.hp{height:17px;border-radius:999px;background:rgba(0,0,0,.45);overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.4)}
+.hp>i{display:block;height:100%;border-radius:999px;transition:width .3s cubic-bezier(.3,1.6,.5,1)}
+#foeHpFill{background:linear-gradient(180deg,#ff8a8a,var(--blood))}
+#pHpFill{background:linear-gradient(180deg,#8bffd0,var(--mint))}
+.hptxt{text-align:center;font-size:11px;margin-top:2px;color:#e4d6ff}
+#intent{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.34);border-radius:999px;
+  padding:5px 13px;font-size:12.5px;color:var(--paper)}
+#intent b{color:var(--blood);font-family:var(--disp);font-size:14px}
 
-/* ---------- map ---------- */
-#mapWrap{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 10px 18px}
-#map{position:relative;width:100%}
-#mapSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#mapSvg line{stroke:#fff;stroke-width:2}
-#mapSvg line.dim{opacity:.22}
-.node{position:absolute;transform:translate(-50%,-50%);width:58px;height:48px;border:2px solid var(--paper);
-  background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  font-size:8px;letter-spacing:.08em;text-transform:uppercase;cursor:default;opacity:.45;padding:2px}
-.node .ic{font-size:15px;font-weight:700;line-height:1}
-.node.open{opacity:1;cursor:pointer;animation:bl 1.1s steps(2) infinite}
-@keyframes bl{0%,60%{box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--paper)}61%,100%{box-shadow:none}}
-.node.done{opacity:.6;background:var(--paper);color:var(--ink)}
-.node.here{opacity:1;background:var(--paper);color:var(--ink)}
-.node.open:active{background:var(--paper);color:var(--ink)}
+/* ---------- gear ---------- */
+#gear{flex:0 0 auto;max-height:46%;overflow-y:auto;padding:4px 12px 8px;display:flex;flex-direction:column;gap:8px}
+.g{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border-radius:14px;padding:9px 11px;box-shadow:0 4px 0 rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.1)}
+.g.hot{border-color:var(--lemon);box-shadow:0 0 0 3px rgba(255,210,63,.35),0 4px 0 rgba(0,0,0,.4)}
+.g.spent{opacity:.42}
+.g.fire{animation:gfire .4s ease}
+@keyframes gfire{0%{transform:none}30%{transform:translateX(8px) scale(1.04)}100%{transform:none}}
+.g .slot{width:46px;height:46px;border-radius:11px;flex:0 0 auto;border:3px dashed rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:#cdb8ff;text-align:center;line-height:1.1;padding:2px}
+.g.hot .slot{border-color:var(--lemon);border-style:solid;background:rgba(255,210,63,.15)}
+.g .txt{flex:1 1 auto;min-width:0}
+.g .nm{font-family:var(--disp);font-size:12.5px;color:var(--lemon)}
+.g .ef{font-size:11.5px;color:#e8dcff;line-height:1.35}
 
-/* ---------- fight ---------- */
-#fight{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;justify-content:safe center}
-.tiles{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.t{width:30px;height:34px;border:2px solid var(--paper);display:flex;align-items:center;justify-content:center;
-  font-size:13px;font-weight:700;background:var(--ink);flex:0 0 auto}
-.t.curse{background:var(--paper);color:var(--ink)}
-.t.new{animation:pop .22s steps(3)}
-@keyframes pop{0%{transform:scale(.3)}100%{transform:none}}
-#pullBox{border:2px solid var(--paper);padding:8px 10px;min-height:88px}
-#pullSum{float:right;font-size:11px;font-weight:700}
-#nextBox{border:2px dashed var(--paper);padding:7px 10px;display:none;align-items:center;gap:9px}
-#nextBox.on{display:flex}
-#prog{height:14px;border:2px solid var(--paper);position:relative;overflow:hidden}
-#progFill{height:100%;background:var(--paper);width:0%;transition:width .2s steps(6)}
+/* ---------- dice tray ---------- */
+#tray{flex:0 0 auto;padding:9px 12px 4px;display:flex;gap:9px;justify-content:center;flex-wrap:wrap;min-height:66px;align-items:center}
+.die{width:50px;height:50px;border-radius:11px;background:linear-gradient(170deg,#fffdf7,#e3d6c4);
+  position:relative;box-shadow:0 4px 0 #a08f77,0 7px 10px rgba(0,0,0,.45);cursor:pointer;flex:0 0 auto;
+  transition:transform .12s}
+.die.sel{transform:translateY(-8px) scale(1.06);box-shadow:0 10px 0 #a08f77,0 14px 16px rgba(0,0,0,.5),0 0 0 3px var(--lemon)}
+.die.used{opacity:.25;pointer-events:none}
+.die .p{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.die.roll{animation:rollin .34s cubic-bezier(.3,1.7,.5,1)}
+@keyframes rollin{0%{transform:translateY(-26px) rotate(-120deg) scale(.5);opacity:0}100%{transform:none;opacity:1}}
+
+/* ---------- player ---------- */
+#me{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:4px 14px 6px}
+#meArt{width:62px;height:62px;flex:0 0 auto}
+#meInfo{flex:1 1 auto;min-width:0}
+#shieldChip{display:inline-flex;align-items:center;gap:4px;background:var(--sky);color:var(--ink);
+  border-radius:999px;padding:1px 9px;font-size:11px;font-family:var(--disp);margin-left:6px}
 
 /* ---------- buttons ---------- */
-#acts{flex:0 0 auto;display:flex;border-top:2px solid var(--paper)}
-button{font-family:var(--f);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
-  background:var(--ink);color:var(--paper);border:0;padding:16px 6px;flex:1 1 0;cursor:pointer;min-height:56px}
-button+button{border-left:2px solid var(--paper)}
-button:active:not(:disabled){background:var(--paper);color:var(--ink)}
-button:disabled{opacity:.28;cursor:not-allowed}
-button:focus-visible{outline:3px solid var(--paper);outline-offset:-5px}
-button small{display:block;font-size:9px;font-weight:400;letter-spacing:.06em;opacity:.7;margin-top:3px}
+#acts{flex:0 0 auto;padding:6px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:9px}
+button{font-family:var(--disp);font-size:14px;border:0;border-radius:14px;padding:15px 10px;flex:1 1 0;
+  cursor:pointer;color:var(--ink);background:var(--lemon);box-shadow:0 5px 0 #b98f14;transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #b98f14}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+button.pinkb{background:var(--pink);box-shadow:0 5px 0 #b32e62;color:var(--paper)}
+button.pinkb:active:not(:disabled){box-shadow:0 1px 0 #b32e62}
+
+/* ---------- map ---------- */
+#mapWrap{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 10px 20px}
+#map{position:relative;width:100%}
+#mapSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#mapSvg path{stroke:rgba(255,255,255,.22);stroke-width:5;fill:none;stroke-linecap:round}
+#mapSvg path.live{stroke:var(--lemon);stroke-width:5}
+.node{position:absolute;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:18px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-family:var(--disp);font-size:8.5px;color:var(--paper);background:var(--panel);
+  box-shadow:0 4px 0 rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.12);opacity:.5}
+.node canvas{width:36px;height:32px}
+.node.open{opacity:1;border-color:var(--lemon);animation:nb 1.3s ease-in-out infinite}
+@keyframes nb{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
+.node.done{opacity:.85;background:#241347}
+.node.open:active{transform:translate(-50%,-48%) scale(1.02)}
+
+/* ---------- floaters ---------- */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+.fn{position:absolute;font-family:var(--disp);font-size:30px;text-shadow:0 3px 0 rgba(0,0,0,.6);
+  animation:fnr 1s ease-out forwards;transform:translateX(-50%)}
+@keyframes fnr{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,-2px) scale(1.25)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
+.shake{animation:shk .3s}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 
 /* ---------- overlays ---------- */
-.ov{position:absolute;inset:0;z-index:30;background:var(--ink);display:flex;flex-direction:column;
-  padding:20px 16px calc(16px + env(safe-area-inset-bottom));gap:12px;overflow-y:auto}
-.ov[hidden]{display:none}
-.ov h1{font-size:17px;font-weight:700;letter-spacing:.09em;line-height:1.5;text-transform:uppercase;text-wrap:balance}
-.ov p{font-size:10.5px;line-height:1.8;text-transform:uppercase;opacity:.8}
+.ov{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;gap:11px;overflow-y:auto;
+  padding:20px 16px calc(16px + env(safe-area-inset-bottom));
+  background:radial-gradient(120% 70% at 50% 0%,#52309a 0%,var(--bg) 50%,var(--bg2) 100%)}
+.ov h1{font-family:var(--disp);font-size:21px;color:var(--lemon);text-align:center;line-height:1.35;text-wrap:balance}
+.ov p{font-size:13px;line-height:1.6;color:#e2d4ff;text-align:center}
 .sp{flex:1 1 auto;min-height:4px}
-.card{border:2px solid var(--paper);background:var(--ink);color:var(--paper);padding:11px;text-align:left;
-  font-size:10.5px;line-height:1.7;width:100%;display:flex;gap:11px;align-items:flex-start;min-height:0}
-.card b{display:block;font-size:12px;font-weight:700;margin-bottom:4px}
-.card .cost{display:block;margin-top:5px;opacity:.6;font-size:9.5px}
-.card:active{background:var(--paper);color:var(--ink)}
-.card canvas{width:46px;height:53px;flex:0 0 auto}
-.cards{display:flex;flex-direction:column;gap:8px}
-#startSkull{align-self:center;width:132px;height:153px}
-#startTitle{text-align:center;font-size:12.5px;letter-spacing:.18em;line-height:2}
-#runCount{text-align:center;font-size:9px;letter-spacing:.18em;opacity:.45}
+.pickc{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border-radius:16px;padding:11px;box-shadow:0 5px 0 rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.12);
+  width:100%;text-align:left;color:var(--paper);font-family:var(--body);font-size:12px;cursor:pointer}
+.pickc:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.pickc canvas{width:64px;height:58px;flex:0 0 auto}
+.pickc b{display:block;font-family:var(--disp);font-size:13px;color:var(--lemon);margin-bottom:3px}
+.pickc .sub{display:block;margin-top:4px;font-size:11px;color:#c8b4f5}
+.cards{display:flex;flex-direction:column;gap:9px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
-  <button id="muteBtn" type="button">SND</button>
 
-  <div id="top">
-    <canvas id="skull" width="46" height="53"></canvas>
-    <div id="say"></div>
+  <div id="bar">
+    <span class="chip" id="barWho">&mdash;</span>
+    <span class="chip" id="barWhere">&mdash;</span>
+    <button id="sndBtn" type="button" style="all:unset;cursor:pointer;font-family:var(--disp);font-size:11px;opacity:.6;padding:4px">SND</button>
   </div>
 
-  <div id="status">
-    <div id="stWho">&mdash;</div>
-    <div id="stMid">&mdash;</div>
-    <div id="stTeeth">TEETH III</div>
+  <!-- ===== combat ===== -->
+  <div id="combat" hidden style="flex:1 1 auto;min-height:0;display:flex;flex-direction:column">
+    <div id="foe">
+      <div id="bubble">&nbsp;</div>
+      <canvas id="foeArt" width="75" height="65"></canvas>
+      <div id="foeName">&mdash;</div>
+      <div class="hpwrap"><div class="hp"><i id="foeHpFill" style="width:100%"></i></div>
+        <div class="hptxt" id="foeHpTxt">0 / 0</div></div>
+      <div id="intent">NEXT: <b id="intentTxt">&mdash;</b></div>
+    </div>
+    <div id="gear"></div>
+    <div id="tray"></div>
+    <div id="me">
+      <canvas id="meArt" width="62" height="62"></canvas>
+      <div id="meInfo">
+        <div class="hp"><i id="pHpFill" style="width:100%"></i></div>
+        <div class="hptxt" style="text-align:left"><span id="pHpTxt">0 / 0</span><span id="shieldChip" hidden>+0</span></div>
+      </div>
+    </div>
+    <div id="acts">
+      <button id="endBtn" class="pinkb" type="button">End turn</button>
+    </div>
   </div>
 
+  <!-- ===== map ===== -->
   <div id="mapWrap" hidden><div id="map"><svg id="mapSvg"></svg></div></div>
 
-  <div id="fight" hidden>
-    <div id="prog"><div id="progFill"></div></div>
-    <div id="nextBox"><span class="lab">NEXT</span><div class="tiles" id="nextT" style="margin:0"></div></div>
-    <div id="pullBox">
-      <div class="lab">THIS PULL <span id="pullSum">0</span></div>
-      <div class="tiles" id="pull"></div>
-    </div>
-    <div>
-      <div class="lab">STILL IN THE BAG &mdash; <span id="bagCount">0</span> BONES, <span id="bagCurse">0</span> CURSED</div>
-      <div class="tiles" id="bag"></div>
-    </div>
-  </div>
+  <div id="fx"></div>
 
-  <div id="acts" hidden>
-    <button id="drawBtn" type="button">Draw<small id="drawSub">one more</small></button>
-    <button id="powBtn" type="button" hidden>&mdash;<small id="powSub"></small></button>
-    <button id="bankBtn" type="button">Bank<small id="bankSub">keep 0</small></button>
-  </div>
-
+  <!-- ===== overlays ===== -->
   <div class="ov" id="ovStart">
     <div class="sp"></div>
-    <canvas id="startSkull" width="46" height="53"></canvas>
-    <div id="startTitle">I KEPT THE DICE<br>READY FOR YOU.</div>
+    <canvas id="titleArt" width="75" height="65" style="align-self:center;width:170px;height:147px"></canvas>
+    <h1>ONE MORE RUN</h1>
+    <p>Roll your dice. Drop them into your gear. Every piece wants a different kind of number.</p>
+    <p>Then they hit back.</p>
     <div class="sp"></div>
-    <p>Your bones are in my bag. Draw them and they add up. Stop when you like.</p>
-    <p>Curses pile up in a pull. Enough of them and I take a tooth. You can see everything that is left, so you cannot blame the bag.</p>
-    <div class="sp"></div>
-    <button class="card" id="startBtn" type="button" style="justify-content:center"><span><b>PICK SOMEBODY</b>Then climb until I stop you.</span></button>
-    <div id="runCount"></div>
+    <button id="startBtn" type="button">Pick a fighter</button>
+    <p id="runCount" style="font-size:11px;opacity:.6"></p>
   </div>
 
   <div class="ov" id="ovPick" hidden>
     <h1>WHO IS IT THIS TIME?</h1>
-    <p id="pickSay">They all end up here. Some take longer.</p>
     <div class="cards" id="pickCards"></div>
     <div class="sp"></div>
   </div>
 
-  <div class="ov" id="ovDeal" hidden>
-    <h1 id="dealHead">CLEARED.</h1>
-    <p id="dealSay"></p>
-    <div class="sp"></div>
-    <div class="cards" id="dealBtns"></div>
+  <div class="ov" id="ovShop" hidden>
+    <h1 id="shopHead">SHOP</h1>
+    <p id="shopSay"></p>
+    <div class="cards" id="shopCards"></div>
     <div class="sp"></div>
   </div>
 
   <div class="ov" id="ovEnd" hidden>
     <div class="sp"></div>
-    <canvas id="endSkull" width="46" height="53" style="align-self:center;width:112px;height:130px"></canvas>
+    <canvas id="endArt" width="75" height="65" style="align-self:center;width:150px;height:130px"></canvas>
     <h1 id="endHead"></h1>
     <p id="endBody"></p>
     <div class="sp"></div>
-    <button class="card" id="againBtn" type="button" style="justify-content:center"><span><b>ONE MORE RUN</b><span id="againSub"></span></span></button>
+    <button id="againBtn" type="button">One more run</button>
   </div>
 </div>
 
 <script>
 (function(){
 "use strict";
-var $=function(i){return document.getElementById(i);};
-var hide=function(i,v){ $(i).hidden=v; };
+var $=function(i){return document.getElementById(i);}, hide=function(i,v){$(i).hidden=v;};
+var pick=function(a){return a[Math.floor(Math.random()*a.length)];};
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 
-/* ===================== 1-bit portraits ===================== */
-var BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
-function drawSkull(cv,mark,mood){
-  var W=cv.width,H=cv.height;
-  var off=document.createElement("canvas"); off.width=W; off.height=H;
-  var g=off.getContext("2d");
-  g.fillStyle="#000"; g.fillRect(0,0,W,H);
+/* ================= creature drawing ================= */
+/* Every character is shapes with a thick outline, two big eyes and a mouth. */
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function drawCreature(cv,sp,mood,t){
+  var g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  t=t||0;
+  var bob=Math.sin(t/430)*(H*0.025);
+  var hit=(mood==="hit");
+  g.save(); g.translate(0,bob);
+  g.lineJoin="round"; g.lineWidth=Math.max(2,W*0.042); g.strokeStyle="#140827";
 
-  var hg=g.createRadialGradient(W/2,H*0.95,2,W/2,H*0.95,W*0.95);
-  hg.addColorStop(0,"#555"); hg.addColorStop(.55,"#2a2a2a"); hg.addColorStop(1,"#000");
-  g.fillStyle=hg;
-  g.beginPath(); g.moveTo(W*0.02,H); g.quadraticCurveTo(W*0.08,H*0.62,W*0.30,H*0.52);
-  g.lineTo(W*0.70,H*0.52); g.quadraticCurveTo(W*0.92,H*0.62,W*0.98,H); g.closePath(); g.fill();
-  g.beginPath(); g.ellipse(W/2,H*0.40,W*0.44,H*0.40,0,Math.PI,0); g.fill();
+  var cx=W/2, by=H*0.94, bw=W*sp.w, bh=H*sp.h, bx=cx-bw/2, ty=by-bh;
+  var fill=hit?"#ffffff":sp.c;
 
-  var cg=g.createRadialGradient(W*0.38,H*0.22,1,W*0.5,H*0.33,W*0.52);
-  cg.addColorStop(0,"#fff"); cg.addColorStop(.45,"#cfcfcf"); cg.addColorStop(.8,"#8a8a8a"); cg.addColorStop(1,"#4a4a4a");
-  g.fillStyle=cg;
-  g.beginPath(); g.ellipse(W/2,H*0.335,W*0.31,H*0.28,0,0,Math.PI*2); g.fill();
-  g.beginPath(); g.moveTo(W*0.22,H*0.40); g.quadraticCurveTo(W*0.26,H*0.60,W*0.38,H*0.63);
-  g.lineTo(W*0.62,H*0.63); g.quadraticCurveTo(W*0.74,H*0.60,W*0.78,H*0.40); g.closePath(); g.fill();
-
-  g.fillStyle="#000";
-  g.beginPath(); g.ellipse(W*0.355,H*0.345,W*0.115,H*0.088,0,0,Math.PI*2); g.fill();
-  g.beginPath(); g.ellipse(W*0.645,H*0.345,W*0.115,H*0.088,0,0,Math.PI*2); g.fill();
-  var eye=mood==="dark"?0:(mood==="hot"?0.058:0.042);
-  if(eye>0){
-    g.fillStyle="#fff";
-    g.beginPath(); g.ellipse(W*0.355,H*0.345,W*eye,H*eye*0.92,0,0,Math.PI*2); g.fill();
-    if(mark!=="thief"){ g.beginPath(); g.ellipse(W*0.645,H*0.345,W*eye,H*eye*0.92,0,0,Math.PI*2); g.fill(); }
+  /* behind-body bits */
+  if(sp.horns){
+    g.fillStyle=hit?"#fff":(sp.c2||sp.c);
+    [-1,1].forEach(function(s){
+      g.beginPath();
+      g.moveTo(cx+s*bw*0.33,ty+bh*0.10);
+      g.lineTo(cx+s*bw*0.52,ty-bh*0.20);
+      g.lineTo(cx+s*bw*0.12,ty+bh*0.02);
+      g.closePath(); g.fill(); g.stroke();
+    });
   }
-  g.fillStyle="#000";
-  g.beginPath(); g.moveTo(W*0.5,H*0.40); g.lineTo(W*0.455,H*0.49); g.lineTo(W*0.545,H*0.49); g.closePath(); g.fill();
-  for(var t=0;t<7;t++){
-    var x=W*0.335+t*(W*0.047);
-    g.fillStyle="#e6e6e6"; g.fillRect(x,H*0.545,W*0.034,H*0.072);
-    g.fillStyle="#000";    g.fillRect(x+W*0.034,H*0.545,W*0.013,H*0.072);
+  if(sp.wings){
+    g.fillStyle=hit?"#fff":(sp.c2||"#7a4fd0");
+    [-1,1].forEach(function(s){
+      g.beginPath();
+      g.moveTo(cx+s*bw*0.33,ty+bh*0.35);
+      g.quadraticCurveTo(cx+s*bw*1.05,ty+bh*0.02,cx+s*bw*0.95,ty+bh*0.62);
+      g.quadraticCurveTo(cx+s*bw*0.66,ty+bh*0.52,cx+s*bw*0.33,ty+bh*0.70);
+      g.closePath(); g.fill(); g.stroke();
+    });
   }
-  g.fillStyle="#000"; g.fillRect(W*0.30,H*0.612,W*0.40,H*0.016);
 
-  /* what tells them apart */
-  if(mark==="digger"){ g.fillStyle="#9a9a9a"; g.fillRect(W*0.14,H*0.175,W*0.72,H*0.038);
-                       g.fillStyle="#6a6a6a"; g.fillRect(W*0.26,H*0.098,W*0.48,H*0.082); }
-  if(mark==="thief"){  g.fillStyle="#000"; g.fillRect(W*0.52,H*0.30,W*0.30,H*0.095);
-                       g.fillStyle="#777"; g.fillRect(W*0.20,H*0.325,W*0.62,H*0.016); }
-  if(mark==="gambler"){g.fillStyle="#cfcfcf"; g.fillRect(W*0.16,H*0.165,W*0.68,H*0.030);
-                       g.fillStyle="#8a8a8a"; g.fillRect(W*0.29,H*0.020,W*0.42,H*0.150); }
-  if(mark==="saint"){  g.strokeStyle="#fff"; g.lineWidth=Math.max(1,W*0.035);
-                       g.beginPath(); g.ellipse(W*0.5,H*0.085,W*0.25,H*0.040,0,0,Math.PI*2); g.stroke(); }
-
-  var im=g.getImageData(0,0,W,H), d=im.data;
-  for(var y=0;y<H;y++) for(var x2=0;x2<W;x2++){
-    var i=(y*W+x2)*4;
-    var lum=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)/255;
-    var v=lum>((BAYER[y&3][x2&3]+0.5)/16)?255:0;
-    d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+  /* body */
+  g.fillStyle=fill;
+  if(sp.shape==="blob"){
+    g.beginPath();
+    g.moveTo(bx,by);
+    g.bezierCurveTo(bx-bw*0.08,ty+bh*0.30, bx+bw*0.16,ty, cx,ty);
+    g.bezierCurveTo(bx+bw*0.84,ty, bx+bw*1.08,ty+bh*0.30, bx+bw,by);
+    g.closePath();
+  } else if(sp.shape==="rock"){
+    g.beginPath();
+    g.moveTo(bx,by); g.lineTo(bx+bw*0.10,ty+bh*0.22); g.lineTo(cx-bw*0.16,ty);
+    g.lineTo(cx+bw*0.22,ty+bh*0.06); g.lineTo(bx+bw*0.94,ty+bh*0.30); g.lineTo(bx+bw,by);
+    g.closePath();
+  } else { /* round */
+    rr(g,bx,ty,bw,bh,Math.min(bw,bh)*0.42);
   }
-  g.putImageData(im,0,0);
-  var c=cv.getContext("2d"); c.imageSmoothingEnabled=false;
-  c.clearRect(0,0,W,H); c.drawImage(off,0,0);
+  g.fill(); g.stroke();
+
+  /* eyes */
+  var ey=ty+bh*(sp.ey||0.36), er=bw*(sp.er||0.145), gap=bw*(sp.eg||0.21);
+  var look=Math.sin(t/900)*er*0.17;
+  var sides = gap>0 ? [-1,1] : [0];      /* one big eye when there is no gap */
+  sides.forEach(function(s){
+    g.fillStyle="#fff8ec";
+    g.beginPath(); g.ellipse(cx+s*gap,ey,er,er*1.06,0,0,Math.PI*2); g.fill(); g.stroke();
+    g.fillStyle="#140827";
+    var pr=er*(mood==="hit"?0.30:0.44);
+    g.beginPath(); g.ellipse(cx+s*gap+look,ey+er*0.08,pr,pr*1.1,0,0,Math.PI*2); g.fill();
+  });
+  if(sp.brow&&gap>0){
+    g.strokeStyle="#140827"; g.lineWidth=Math.max(2,W*0.05);
+    [-1,1].forEach(function(s){
+      g.beginPath();
+      g.moveTo(cx+s*gap-er*1.0, ey-er*(mood==="hit"?1.2:1.45));
+      g.lineTo(cx+s*gap+er*0.9, ey-er*(mood==="hit"?1.6:1.05));
+      g.stroke();
+    });
+    g.lineWidth=Math.max(2,W*0.042);
+  }
+
+  /* mouth */
+  var my=ty+bh*(sp.my||0.62);
+  g.strokeStyle="#140827"; g.lineWidth=Math.max(2,W*0.045); g.fillStyle="#140827";
+  if(mood==="hit"){
+    g.beginPath(); g.ellipse(cx,my+bh*0.03,bw*0.13,bh*0.075,0,0,Math.PI*2); g.fill();
+  } else if(sp.mouth==="fangs"){
+    g.beginPath(); g.moveTo(cx-bw*0.17,my); g.lineTo(cx+bw*0.17,my); g.stroke();
+    g.beginPath(); g.moveTo(cx-bw*0.11,my); g.lineTo(cx-bw*0.05,my+bh*0.085); g.lineTo(cx-bw*0.005,my); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(cx+bw*0.02,my); g.lineTo(cx+bw*0.075,my+bh*0.085); g.lineTo(cx+bw*0.13,my); g.closePath(); g.fill();
+  } else if(sp.mouth==="frown"){
+    g.beginPath(); g.arc(cx,my+bh*0.07,bw*0.15,Math.PI*1.12,Math.PI*1.88); g.stroke();
+  } else {
+    g.beginPath(); g.arc(cx,my-bh*0.03,bw*0.16,Math.PI*0.14,Math.PI*0.86); g.stroke();
+  }
+
+  /* hat / crown */
+  if(sp.hat==="crown"){
+    g.fillStyle=hit?"#fff":"#ffd23f";
+    g.beginPath();
+    g.moveTo(cx-bw*0.26,ty+bh*0.06); g.lineTo(cx-bw*0.26,ty-bh*0.16); g.lineTo(cx-bw*0.09,ty-bh*0.02);
+    g.lineTo(cx,ty-bh*0.21); g.lineTo(cx+bw*0.09,ty-bh*0.02); g.lineTo(cx+bw*0.26,ty-bh*0.16);
+    g.lineTo(cx+bw*0.26,ty+bh*0.06); g.closePath(); g.fill(); g.stroke();
+  }
+  if(sp.hat==="point"){
+    g.fillStyle=hit?"#fff":(sp.c2||"#6b3fb8");
+    g.beginPath(); g.moveTo(cx-bw*0.34,ty+bh*0.08); g.lineTo(cx+bw*0.06,ty-bh*0.36);
+    g.lineTo(cx+bw*0.34,ty+bh*0.08); g.closePath(); g.fill(); g.stroke();
+  }
+  if(sp.hat==="helm"){
+    g.fillStyle=hit?"#fff":(sp.c2||"#9fb4d8");
+    rr(g,cx-bw*0.34,ty-bh*0.10,bw*0.68,bh*0.22,bh*0.09); g.fill(); g.stroke();
+  }
+  g.restore();
 }
 
-/* ===================== sound ===================== */
-var AC=null,muted=false;
-function ac(){ if(AC===null){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=false;} } return AC||null; }
-function blip(hz,dur,vol){
-  var c=ac(); if(!c||muted) return;
-  try{ var t=c.currentTime,o=c.createOscillator(),g=c.createGain();
-    o.type="square"; o.frequency.setValueAtTime(hz,t);
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||.05,t+.005);
-    g.gain.exponentialRampToValueAtTime(.0001,t+(dur||.07));
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+(dur||.07)+.02);
-  }catch(e){}
-}
-function sDraw(v){blip(300+v*55,.06,.045);}
-function sCurse(){blip(110,.16,.07);setTimeout(function(){blip(82,.2,.07);},70);}
-function sBank(){blip(420,.07,.05);setTimeout(function(){blip(630,.1,.05);},70);}
-function sBust(){blip(90,.5,.09);setTimeout(function(){blip(60,.7,.09);},160);}
-function sTap(){blip(520,.05,.04);}
-function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+/* ================= specs ================= */
+var SPECS={
+  slime:{shape:"blob",c:"#5fd97a",w:.72,h:.74,mouth:"grin",my:.64},
+  bat:{shape:"round",c:"#9b6bff",c2:"#6b3fb8",w:.52,h:.58,wings:1,mouth:"fangs",er:.17,ey:.40},
+  rock:{shape:"rock",c:"#8d93b5",c2:"#5c6186",w:.80,h:.70,mouth:"frown",brow:1,er:.11,eg:.19},
+  imp:{shape:"round",c:"#ff6b5a",c2:"#c43b2c",w:.56,h:.62,horns:1,mouth:"fangs",brow:1},
+  eye:{shape:"blob",c:"#49c8ff",w:.66,h:.68,er:.26,eg:.0,mouth:"frown",ey:.42},
+  host:{shape:"round",c:"#efe6d8",c2:"#1b0f33",w:.62,h:.66,hat:"crown",mouth:"fangs",brow:1,er:.15},
+  warrior:{shape:"round",c:"#ffd23f",c2:"#9fb4d8",w:.60,h:.64,hat:"helm",mouth:"grin",brow:1},
+  thief:{shape:"round",c:"#3fe0b0",c2:"#1d8f70",w:.56,h:.60,mouth:"grin",er:.14},
+  witch:{shape:"round",c:"#ff4d8d",c2:"#6b3fb8",w:.56,h:.62,hat:"point",mouth:"grin"}
+};
 
-/* ===================== characters ===================== */
+/* ================= gear ================= */
+var GEAR={
+  sword:   {n:"SWORD",     req:"any",  ef:"Hit for the number.",            act:function(v){dmg(v);}},
+  bigsword:{n:"BIG SWORD", req:"min4", ef:"Hit for the number plus 4.",     act:function(v){dmg(v+4);}},
+  dagger:  {n:"DAGGER",    req:"max3", ef:"Hit for a flat 7.",              act:function(){dmg(7);}},
+  shield:  {n:"SHIELD",    req:"any",  ef:"Block the number plus 1.",       act:function(v){P.shield+=v+1;float("+"+(v+1),"var(--sky)",72);}},
+  fireball:{n:"FIREBALL",  req:"min3", ef:"Hit for 8 and burn 3 next turn.",act:function(){dmg(8);E.burn=(E.burn||0)+3;}},
+  hammer:  {n:"HAMMER",    req:"even", ef:"Hit for double the number.",     act:function(v){dmg(v*2);}},
+  needle:  {n:"NEEDLE",    req:"odd",  ef:"Hit for double the number.",     act:function(v){dmg(v*2);}},
+  potion:  {n:"POTION",    req:"max2", ef:"Heal 7.",                        act:function(){P.hp=Math.min(P.max,P.hp+7);float("+7","var(--mint)",72);}},
+  twin:    {n:"TWIN",      req:"any",  ef:"Make another die of the same number.",act:function(v){P.dice.push({v:v,used:false,fresh:true});}},
+  grinder: {n:"GRINDER",   req:"max3", ef:"Add 2 to every die you still have.",act:function(){P.dice.forEach(function(d){if(!d.used)d.v=Math.min(6,d.v+2);});}},
+  lantern: {n:"LANTERN",   req:"any",  ef:"Hit for 3. Then roll a new die.", act:function(){dmg(3);P.dice.push({v:1+Math.floor(Math.random()*6),used:false,fresh:true});}}
+};
+var REQ={
+  any:{l:"ANY",  t:function(v){return true;}},
+  min4:{l:"4+",  t:function(v){return v>=4;}},
+  min3:{l:"3+",  t:function(v){return v>=3;}},
+  max3:{l:"3-",  t:function(v){return v<=3;}},
+  max2:{l:"2-",  t:function(v){return v<=2;}},
+  even:{l:"EVEN",t:function(v){return v%2===0;}},
+  odd:{l:"ODD",  t:function(v){return v%2===1;}}
+};
+
+/* ================= fighters ================= */
 var CHARS={
-  digger:{name:"THE GRAVEDIGGER",mark:"digger",teeth:3,bust:3,curseVal:0,mult:1,
-    line:"Honest work. Three teeth, three curses, no tricks.",
-    power:"REBURY", powerSub:"once a fight",
-    desc:"Once per fight, put the bone you just drew back in the bag. Even a cursed one."},
-  thief:{name:"THE THIEF",mark:"thief",teeth:2,bust:3,curseVal:0,mult:1,
-    line:"You will always know what is coming. It will not save you.",
-    desc:"You always see the next bone before you draw it. You only have two teeth."},
-  gambler:{name:"THE GAMBLER",mark:"gambler",teeth:3,bust:2,curseVal:0,mult:2,
-    line:"Everything you bank is doubled. Two curses and you are done.",
-    desc:"Every bank counts double. But two curses in one pull busts you, not three."},
-  saint:{name:"THE SAINT",mark:"saint",teeth:3,bust:5,curseVal:4,curseValNote:true,mult:1,
-    line:"The curses feed you. Go on, then. Choke on them.",
-    desc:"Cursed bones are worth 4 each and you bust at five, not three. Your blessing is your problem."}
+  warrior:{n:"THE WARRIOR",spec:"warrior",hp:22,dice:3,gear:["sword","shield","bigsword"],
+    sub:"22 HP \u00B7 3 dice \u00B7 Plain and heavy."},
+  thief:{n:"THE THIEF",spec:"thief",hp:17,dice:4,gear:["dagger","twin","shield"],
+    sub:"17 HP \u00B7 4 dice \u00B7 Wants small numbers."},
+  witch:{n:"THE WITCH",spec:"witch",hp:19,dice:3,gear:["fireball","grinder","potion"],
+    sub:"19 HP \u00B7 3 dice \u00B7 Turns rubbish into fire."}
 };
-var CHAR_ORDER=["digger","thief","gambler","saint"];
 
-/* ===================== map ===================== */
+/* ================= enemies ================= */
+var FOES=[
+ {k:"slime",n:"BIG SLIME",hp:22,spec:"slime",pat:[5,6,4],
+  says:["I am mostly water. So are you.","Squelch.","You will be sticky after this."]},
+ {k:"bat",n:"TWO BATS",hp:20,spec:"bat",pat:[3,3,7],
+  says:["Twice. Always twice.","You cannot hit what flaps.","Eek."]},
+ {k:"rock",n:"THE BOULDER",hp:34,spec:"rock",pat:[0,11,0,9],block:8,
+  says:["I will stand here.","Hit me. I will wait.","Patience is a weapon."]},
+ {k:"imp",n:"THE IMP",hp:26,spec:"imp",pat:[6,5,7],nerf:true,
+  says:["I will spoil your best one.","Little hands, big trouble.","Oops. Did I touch that?"]},
+ {k:"eye",n:"THE WATCHER",hp:30,spec:"eye",pat:[8,4,8],
+  says:["I have seen this run before.","Blink and I will not.","You are easy reading."]}
+];
+var BOSS={k:"host",n:"THE HOST",hp:52,spec:"host",pat:[9,7,12],nerf:true,
+  says:["I kept the dice ready for you.","That was run number %R, by the way.","Sit down. We are not finished."]};
+
+/* ================= map ================= */
 var ROW_W=[1,2,3,2,3,2,1];
-var NODE={
-  fight:{ic:"\u2020",t:"BONES"},
-  deal: {ic:"$",     t:"DEAL"},
-  rest: {ic:"\u2302",t:"REST"},
-  grave:{ic:"\u25B2",t:"GRAVE"},
-  boss: {ic:"\u2620",t:"DEATH"}
-};
 function buildMap(){
   var rows=[],id=0;
   for(var r=0;r<ROW_W.length;r++){
@@ -295,388 +405,346 @@ function buildMap(){
       var kind;
       if(r===0) kind="fight";
       else if(r===ROW_W.length-1) kind="boss";
-      else {
-        var roll=Math.random();
-        if(r===1) kind= roll<.5?"fight":"deal";
-        else if(roll<.44) kind="fight";
-        else if(roll<.68) kind="deal";
-        else if(roll<.86) kind="grave";
-        else kind="rest";
-      }
-      row.push({id:id++,r:r,i:i,kind:kind,to:[],done:false});
+      else { var q=Math.random(); kind = q<.55?"fight" : q<.82?"shop" : "rest"; }
+      row.push({id:id++,r:r,i:i,kind:kind,to:[],done:false,foe:null});
     }
     rows.push(row);
   }
   for(var r2=0;r2<rows.length-1;r2++){
     var a=rows[r2],b=rows[r2+1];
     for(var k=0;k<a.length;k++){
-      var centre=Math.round(k*(b.length-1)/Math.max(1,a.length-1));
-      if(a.length===1) centre=Math.floor(b.length/2);
-      var set={};
-      set[Math.max(0,Math.min(b.length-1,centre))]=1;
-      if(Math.random()<.65) set[Math.max(0,Math.min(b.length-1,centre+(Math.random()<.5?-1:1)))]=1;
+      var c = a.length===1 ? Math.floor(b.length/2)
+                           : Math.round(k*(b.length-1)/(a.length-1));
+      var set={}; set[Math.max(0,Math.min(b.length-1,c))]=1;
+      if(Math.random()<.7) set[Math.max(0,Math.min(b.length-1,c+(Math.random()<.5?-1:1)))]=1;
       a[k].to=Object.keys(set).map(Number);
     }
-    /* nothing in the next row may be orphaned */
     for(var j=0;j<b.length;j++){
-      var reached=false;
-      for(var m=0;m<a.length;m++) if(a[m].to.indexOf(j)>=0) reached=true;
-      if(!reached){ var near=Math.min(a.length-1,Math.round(j*(a.length-1)/Math.max(1,b.length-1))); a[near].to.push(j); }
+      var ok=false; for(var m=0;m<a.length;m++) if(a[m].to.indexOf(j)>=0) ok=true;
+      if(!ok){ var near=Math.min(a.length-1,Math.round(j*(a.length-1)/Math.max(1,b.length-1))); a[near].to.push(j); }
     }
   }
   return rows;
 }
-function nodeAt(r,i){ return S.map[r][i]; }
-function targetFor(n){
-  var base=9+n.r*2.4;
-  if(n.kind==="grave") base*=1.45;
-  if(n.kind==="boss")  base=9+n.r*2.4+6;
-  return Math.round(base);
-}
 
-/* ===================== state ===================== */
-var S=null,busy=false,typing=null;
-function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}}
-function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-var BASE=[1,1,1,2,2,2,3,3,4,4,5];
+/* ================= sound ================= */
+var AC=null,muted=false;
+function ac(){if(AC===null){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=false;}}return AC||null;}
+function tone(hz,dur,vol,type){var c=ac();if(!c||muted)return;try{
+  var t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  o.type=type||"square";o.frequency.setValueAtTime(hz,t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.05,t+.006);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(dur||.08));
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(dur||.08)+.02);}catch(e){}}
+function sTap(){tone(640,.05,.04);}
+function sRoll(){[0,60,120].forEach(function(d,i){setTimeout(function(){tone(380+i*90,.05,.04);},d);});}
+function sHit(){tone(180,.1,.07,"sawtooth");setTimeout(function(){tone(120,.14,.06,"sawtooth");},50);}
+function sHurt(){tone(100,.26,.08,"sawtooth");}
+function sWin(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){tone(f,.14,.05,"triangle");},i*85);});}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+
+/* ================= state ================= */
+var S=null,P=null,E=null,sel=null,busy=false,foeIdx=0;
 
 function newRun(key){
   var C=CHARS[key];
-  var owned=BASE.slice().map(function(v){return {v:v};});
-  for(var i=0;i<3;i++) owned.push({v:0});
-  return {char:key,teeth:C.teeth,owned:owned,map:buildMap(),r:-1,i:0,
-          node:null,bag:[],pull:[],curses:0,banked:0,target:0,powerLeft:0,bossCurse:0,gravePay:0,over:false};
-}
-function C(){ return CHARS[S.char]; }
-function pullSum(){var s=0;for(var i=0;i<S.pull.length;i++)s+=val(S.pull[i]);return s;}
-function val(b){ return b.v===0?C().curseVal:b.v; }
-function bagCurses(){var n=0;for(var i=0;i<S.bag.length;i++)if(S.bag[i].v===0)n++;return n;}
-function ownedCurses(){var n=0;for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===0)n++;return n;}
-function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
-function pick(a){return a[Math.floor(Math.random()*a.length)];}
-
-/* ===================== he talks ===================== */
-function say(txt){
-  var el=$("say");
-  if(typing){clearInterval(typing);typing=null;}
-  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-  if(reduce){el.textContent=txt;return;}
-  var i=0; el.textContent="";
-  typing=setInterval(function(){
-    i+=2; el.innerHTML=txt.slice(0,i)+'<span class="cur">_</span>';
-    if(i>=txt.length){clearInterval(typing);typing=null;el.textContent=txt;}
-  },16);
-}
-var L={
- map:["Pick your way up. They all arrive.","Choose. I am not in a hurry.","Two roads, same room at the end.","Up you go."],
- fightStart:["%T to get past this. The bag is the bag.","You need %T. I have counted. You should too.","%T. Nothing personal.","Floor %R. %T."],
- graveStart:["A grave. %T, and I pay double. Your idea, not mine.","%T here. Deeper hole, bigger coin."],
- bossStart:["Me, then. %T. And every time you bank, I drop a curse in.","Here we are. %T. I will be putting things in the bag."],
- good:["%V. Keep going, then.","%V. That is a real bone.","%V. Go on.","%V. Lucky is not the word."],
- small:["%V. Hardly worth the reach.","%V. That is what is left of you.","%V. Mm.","%V. I have seen better."],
- curseN:["%C curse. Still standing.","%C. I would stop. You will not.","%C. Your hands are shaking.","%C of them now."],
- saintCurse:["%C. Eat it.","%C. It suits you.","%C curses and you are smiling."],
- bankEarly:["Banked %S. Careful is a kind of cowardice.","%S. You stopped early. I noticed.","%S banked. Safe. Dull."],
- bankLate:["%S. You pushed that one.","%S banked. I thought I had you.","%S. Close."],
- bust:["That is a tooth. Open your mouth.","Enough. Give me a tooth.","I warned you one before.","You heard me counting."],
- tight:["%N left in the bag. %B cursed. Your call.","%B curses in %N bones. I will not say it again."],
- cleared:["Cleared. Take something. I can afford it.","You passed. Here. Do not thank me.","Cleared. I have things you want."],
- rest:["Sit. Take one.","A kindness. Do not get used to it."],
- empty:["The bag is empty. So are you.","Nothing left to draw. That is the whole story."],
- dead:["No teeth left. Come here.","You ran out of mouth."],
- won:["You got past me. Nobody gets past me. Sit down anyway."]
-};
-function fill(t,o){
-  return t.replace("%T",S.target).replace("%R",(S.r+1))
-          .replace("%V",o&&o.v).replace("%S",o&&o.s).replace("%C",o&&o.c!==undefined?o.c:S.curses)
-          .replace("%N",S.bag.length).replace("%B",bagCurses());
+  P={key:key,spec:C.spec,hp:C.hp,max:C.hp,shield:0,nDice:C.dice,
+     gear:C.gear.map(function(g){return {k:g,spent:false};}),dice:[]};
+  S={map:buildMap(),r:-1,i:0,node:null,over:false,pool:shuffle(FOES.slice())};
+  foeIdx=0;
+  E=null; sel=null; busy=false;
 }
 
-/* ===================== map screen ===================== */
+/* ================= fx ================= */
+function float(txt,col,topPct){
+  var n=document.createElement("div");
+  n.className="fn"; n.textContent=txt; n.style.color=col;
+  n.style.left="50%"; n.style.top=(topPct||24)+"%";
+  $("fx").appendChild(n); setTimeout(function(){n.remove();},1050);
+}
+function shake(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+
+/* ================= combat ================= */
+function startFight(node){
+  var f;
+  if(node.kind==="boss"){ f=BOSS; }
+  else { f=S.pool[foeIdx%S.pool.length]; foeIdx++; }
+  var scale=1+node.r*0.14;
+  E={k:f.k,n:f.n,spec:f.spec,max:Math.round(f.hp*scale),hp:Math.round(f.hp*scale),
+     pat:f.pat,step:0,block:f.block||0,nerf:!!f.nerf,says:f.says,burn:0,shield:0,boss:node.kind==="boss"};
+  P.shield=0;
+  hide("mapWrap",true); hide("combat",false);
+  $("barWhere").textContent="ROW "+(node.r+1)+"/"+S.map.length;
+  var n=parseInt(lsGet("omr_runs","0"),10)+1;
+  bubble(pick(E.says).replace("%R",n));
+  newTurn();
+}
+function intentValue(){ return E.pat[E.step%E.pat.length]; }
+function bubble(t){ $("bubble").textContent=t; }
+
+function newTurn(){
+  P.shield=0;
+  P.gear.forEach(function(g){g.spent=false;});
+  P.dice=[];
+  for(var i=0;i<P.nDice;i++) P.dice.push({v:1+Math.floor(Math.random()*6),used:false,fresh:true});
+  sel=null; sRoll();
+  renderCombat();
+}
+function req(gk){ return REQ[GEAR[gk].req]; }
+function canPlace(gk,v){ return req(gk).t(v); }
+
+function pipHTML(v){
+  var M={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],
+         4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],
+         6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+  return M[v].map(function(p){return '<i class="p" style="left:'+p[0]+'%;top:'+p[1]+'%;margin:-4.5px 0 0 -4.5px"></i>';}).join("");
+}
+function renderCombat(){
+  $("barWho").textContent=CHARS[P.key].n.replace("THE ","");
+  $("foeName").textContent=E.n;
+  $("foeHpFill").style.width=Math.max(0,E.hp/E.max*100)+"%";
+  $("foeHpTxt").textContent=Math.max(0,E.hp)+" / "+E.max+(E.burn?"  \uD83D\uDD25"+E.burn:"")+(E.shield?"  \u25C6"+E.shield:"");
+  var iv=intentValue();
+  $("intentTxt").textContent= iv===0 ? "BLOCKS "+E.block : "HITS FOR "+iv;
+  $("pHpFill").style.width=Math.max(0,P.hp/P.max*100)+"%";
+  $("pHpTxt").textContent=Math.max(0,P.hp)+" / "+P.max;
+  $("shieldChip").hidden=P.shield<=0; $("shieldChip").textContent="\u25C6"+P.shield;
+
+  var gh="";
+  P.gear.forEach(function(g,idx){
+    var G=GEAR[g.k], R=req(g.k);
+    var hot = sel!==null && !g.spent && canPlace(g.k,P.dice[sel].v);
+    gh+='<div class="g'+(hot?" hot":"")+(g.spent?" spent":"")+'" data-g="'+idx+'">'
+      + '<div class="slot">'+(g.spent?"\u2713":R.l)+'</div>'
+      + '<div class="txt"><div class="nm">'+G.n+'</div><div class="ef">'+G.ef+'</div></div></div>';
+  });
+  $("gear").innerHTML=gh;
+
+  var th="";
+  P.dice.forEach(function(d,i){
+    th+='<div class="die'+(d.used?" used":"")+(sel===i?" sel":"")+(d.fresh?" roll":"")+'" data-d="'+i+'">'+pipHTML(d.v)+'</div>';
+    d.fresh=false;
+  });
+  $("tray").innerHTML=th||'<div style="opacity:.6;font-size:12px">No dice left.</div>';
+  $("endBtn").disabled=busy;
+}
+function selectDie(i){
+  if(busy||P.dice[i].used) return;
+  ac(); sel=(sel===i?null:i); sTap(); renderCombat();
+}
+function useGear(idx){
+  if(busy||sel===null) return;
+  var g=P.gear[idx];
+  if(g.spent) return;
+  var d=P.dice[sel];
+  if(!canPlace(g.k,d.v)){ bubble("That one wants "+req(g.k).l+"."); return; }
+  d.used=true; g.spent=true;
+  var el=document.querySelector('.g[data-g="'+idx+'"]'); if(el) el.classList.add("fire");
+  GEAR[g.k].act(d.v);
+  sel=null; renderCombat();
+  if(E.hp<=0) setTimeout(victory,520);
+}
+function dmg(n){
+  var real=n;
+  if(E.shield>0){ var a=Math.min(E.shield,real); E.shield-=a; real-=a; }
+  E.hp-=real;
+  sHit(); buzz(16);
+  float("-"+real,"var(--lemon)",20);
+  mood="hit"; moodUntil=performance.now()+260;
+  shake($("foeArt"));
+}
+
+/* enemy turn */
+function endTurn(){
+  if(busy) return;
+  busy=true; sel=null; renderCombat();
+  setTimeout(function(){
+    if(E.burn>0){ E.hp-=E.burn; float("-"+E.burn,"#ff9b3f",20); E.burn=Math.max(0,E.burn-1); renderCombat();
+      if(E.hp<=0){ busy=false; return victory(); } }
+    setTimeout(enemyAct,E.burn?420:0);
+  },240);
+}
+function enemyAct(){
+  var iv=intentValue();
+  bubble(pick(E.says).replace("%R",parseInt(lsGet("omr_runs","0"),10)+1));
+  if(iv===0){ E.shield+=E.block; float("\u25C6"+E.block,"var(--sky)",20); }
+  else {
+    var through=iv;
+    if(P.shield>0){ var a=Math.min(P.shield,through); P.shield-=a; through-=a; }
+    P.hp-=through;
+    sHurt(); buzz([24,50]);
+    float("-"+through,"var(--blood)",66);
+    shake($("meArt"));
+  }
+  if(E.nerf){
+    setTimeout(function(){
+      var best=-1,bv=-1;
+      P.dice.forEach(function(d,i){ if(!d.used&&d.v>bv){bv=d.v;best=i;} });
+      if(best>=0){ P.dice[best].v=1; float("!","#ff9b3f",54); }
+    },260);
+  }
+  E.step++;
+  renderCombat();
+  setTimeout(function(){
+    if(P.hp<=0){ busy=false; return defeat(); }
+    busy=false; newTurn();
+  },700);
+}
+function victory(){
+  sWin();
+  if(E.boss) return finish(true);
+  var node=S.map[S.r][S.i];
+  P.hp=Math.min(P.max,P.hp+3);
+  offerShop("YOU WON.","Patch yourself up. Take one thing.",true);
+}
+
+/* ================= shop / rest ================= */
+function gearKeys(){ return Object.keys(GEAR); }
+function offerShop(head,line,afterFight){
+  $("shopHead").textContent=head; $("shopSay").textContent=line;
+  var have={}; P.gear.forEach(function(g){have[g.k]=1;});
+  var avail=gearKeys().filter(function(k){return !have[k];});
+  shuffle(avail);
+  var opts=avail.slice(0,2).map(function(k){
+    var G=GEAR[k];
+    return {b:G.n,t:G.ef,sub:"Needs "+REQ[G.req].l+(P.gear.length>=5?" \u00B7 replaces your first piece":""),
+      go:function(){ if(P.gear.length>=5) P.gear.shift(); P.gear.push({k:k,spent:false}); }};
+  });
+  opts.push({b:"PATCH UP",t:"Heal 8 and move on.",sub:"",go:function(){P.hp=Math.min(P.max,P.hp+8);}});
+  var box=$("shopCards"); box.innerHTML="";
+  opts.forEach(function(o){
+    var el=document.createElement("button");
+    el.type="button"; el.className="pickc";
+    el.innerHTML='<span style="flex:1"><b>'+o.b+'</b>'+o.t+'<span class="sub">'+o.sub+'</span></span>';
+    el.onclick=function(){ sTap(); o.go(); hide("ovShop",true); showMap(); };
+    box.appendChild(el);
+  });
+  hide("ovShop",false);
+}
+function offerRest(){
+  $("shopHead").textContent="A QUIET SPOT.";
+  $("shopSay").textContent="Nothing here wants to kill you. Yet.";
+  var opts=[
+    {b:"SLEEP",t:"Heal 12.",sub:"",go:function(){P.hp=Math.min(P.max,P.hp+12);}},
+    {b:"TRAIN",t:"Gain 1 extra die for the rest of the run.",sub:"",go:function(){P.nDice++;}},
+    {b:"TOUGHEN",t:"Raise your maximum health by 5 and heal it.",sub:"",go:function(){P.max+=5;P.hp+=5;}}
+  ];
+  var box=$("shopCards"); box.innerHTML="";
+  opts.forEach(function(o){
+    var el=document.createElement("button");
+    el.type="button"; el.className="pickc";
+    el.innerHTML='<span style="flex:1"><b>'+o.b+'</b>'+o.t+'</span>';
+    el.onclick=function(){ sTap(); o.go(); hide("ovShop",true); showMap(); };
+    box.appendChild(el);
+  });
+  hide("ovShop",false);
+}
+
+/* ================= map ================= */
 function openNodes(){
-  if(S.r<0) return S.map[0].map(function(n){return n;});
-  var cur=nodeAt(S.r,S.i);
+  if(S.r<0) return S.map[0];
   if(S.r>=S.map.length-1) return [];
-  return cur.to.map(function(j){return S.map[S.r+1][j];});
+  return S.map[S.r][S.i].to.map(function(j){return S.map[S.r+1][j];});
 }
 function showMap(){
-  hide("fight",true); hide("acts",true); hide("mapWrap",false);
-  $("stMid").innerHTML="MAP";
+  hide("combat",true); hide("mapWrap",false);
+  $("barWhere").textContent="THE CLIMB";
   renderMap();
-  say(pick(L.map));
-  statusBar();
 }
+var NODEART={fight:null,shop:null,rest:null,boss:null};
 function renderMap(){
-  var wrap=$("map"), rows=S.map, rowH=78;
+  var wrap=$("map"),rows=S.map,rowH=96;
   wrap.style.height=(rows.length*rowH)+"px";
-  var open=openNodes(), openIds={};
-  open.forEach(function(n){openIds[n.id]=1;});
-  var svg=$("mapSvg"), lines="";
-  var W=wrap.clientWidth||360, Hh=rows.length*rowH;
-  function px(r,i){
-    var row=rows[r];
-    var x=W*((i+1)/(row.length+1));
-    var y=Hh-(r*rowH)-rowH/2;
-    return [x,y];
-  }
+  var open={}; openNodes().forEach(function(n){open[n.id]=1;});
+  var W=wrap.clientWidth||380,Hh=rows.length*rowH;
+  function px(r,i){var row=rows[r];return [W*((i+1)/(row.length+1)), Hh-(r*rowH)-rowH/2];}
+  var paths="";
   for(var r=0;r<rows.length-1;r++) for(var k=0;k<rows[r].length;k++){
     var a=px(r,k);
-    for(var q=0;q<rows[r][k].to.length;q++){
-      var b=px(r+1,rows[r][k].to[q]);
-      var live=(S.r===r&&S.i===k);
-      lines+='<line class="'+(live?"":"dim")+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>';
-    }
+    rows[r][k].to.forEach(function(j){
+      var b=px(r+1,j),live=(S.r===r&&S.i===k);
+      paths+='<path class="'+(live?"live":"")+'" d="M'+a[0]+' '+a[1]+' C '+a[0]+' '+((a[1]+b[1])/2)+', '+b[0]+' '+((a[1]+b[1])/2)+', '+b[0]+' '+b[1]+'"/>';
+    });
   }
-  svg.setAttribute("viewBox","0 0 "+W+" "+Hh);
-  svg.innerHTML=lines;
+  var svg=$("mapSvg"); svg.setAttribute("viewBox","0 0 "+W+" "+Hh); svg.innerHTML=paths;
   Array.prototype.slice.call(wrap.querySelectorAll(".node")).forEach(function(e){e.remove();});
   for(var r2=0;r2<rows.length;r2++) for(var k2=0;k2<rows[r2].length;k2++){
-    var n=rows[r2][k2], p=px(r2,k2), K=NODE[n.kind];
+    var n=rows[r2][k2],p=px(r2,k2);
     var el=document.createElement("div");
-    var here=(S.r===r2&&S.i===k2);
-    el.className="node"+(openIds[n.id]?" open":"")+(n.done?" done":"")+(here?" here":"");
+    el.className="node"+(open[n.id]?" open":"")+(n.done?" done":"");
     el.style.left=p[0]+"px"; el.style.top=p[1]+"px";
-    el.innerHTML='<div class="ic">'+K.ic+'</div>'+K.t+(n.kind==="fight"||n.kind==="grave"||n.kind==="boss"?'<div style="font-size:8px;opacity:.7">'+targetFor(n)+'</div>':'');
-    if(openIds[n.id]) (function(nn){ el.onclick=function(){ sTap(); enterNode(nn); }; })(n);
+    var label={fight:"FIGHT",shop:"SHOP",rest:"REST",boss:"THE HOST"}[n.kind];
+    el.innerHTML='<canvas width="46" height="40"></canvas>'+label;
     wrap.appendChild(el);
+    var sp = n.kind==="boss"?SPECS.host : n.kind==="shop"?SPECS.eye : n.kind==="rest"?SPECS.slime : SPECS[["slime","bat","imp","rock"][(n.r+n.i)%4]];
+    drawCreature(el.querySelector("canvas"),sp,"idle",n.id*700);
+    if(open[n.id]) (function(nn){ el.onclick=function(){ sTap(); enterNode(nn); }; })(n);
   }
   $("mapWrap").scrollTop=$("mapWrap").scrollHeight;
 }
-
-/* ===================== node entry ===================== */
 function enterNode(n){
-  S.r=n.r; S.i=n.i; n.done=true;
-  if(n.kind==="deal") return offerDeals("DEAL",pick(L.cleared),true);
+  S.r=n.r; S.i=n.i; n.done=true; S.node=n.kind;
+  if(n.kind==="shop") return offerShop("THE SHOP.","Everything here bites a little.",false);
   if(n.kind==="rest") return offerRest();
   startFight(n);
 }
-function offerRest(){
-  $("dealHead").textContent="REST.";
-  $("dealSay").textContent=pick(L.rest);
-  var opts=[
-    {b:"A TOOTH",t:"Take one back.",c:"Up to three.",go:function(){S.teeth=Math.min(C().teeth,S.teeth+1);}},
-    {b:"BURN A CURSE",t:"One cursed bone leaves your bag for good.",c:"",go:function(){
-      for(var i=0;i<S.owned.length;i++) if(S.owned[i].v===0){S.owned.splice(i,1);break;}}},
-    {b:"SHARPEN",t:"Every 1 in your bag becomes a 3.",c:"",go:function(){
-      for(var i=0;i<S.owned.length;i++) if(S.owned[i].v===1) S.owned[i].v=3;}}
-  ];
-  paintDeals(opts);
-}
 
-/* ===================== deals ===================== */
-var DEALS=[
- {b:"A BIGGER BONE",t:"I put a 5 in your bag.",c:"Costs you nothing. This time.",go:function(){S.owned.push({v:5});}},
- {b:"TWO MORE",t:"Two 3s into the bag.",c:"Still nothing. I am in a mood.",go:function(){S.owned.push({v:3});S.owned.push({v:3});}},
- {b:"TAKE A CURSE OUT",t:"One cursed bone, gone for good.",c:"Costs a tooth.",
-  need:function(){return S.teeth>1&&ownedCurses()>0;},
-  go:function(){S.teeth--;for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===0){S.owned.splice(i,1);break;}}},
- {b:"BURN THE SMALL ONES",t:"Both your 1s leave the bag.",c:"Fewer bones. Better bones.",
-  need:function(){var n=0;for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===1)n++;return n>=2;},
-  go:function(){var k=0;for(var i=S.owned.length-1;i>=0&&k<2;i--)if(S.owned[i].v===1){S.owned.splice(i,1);k++;}}},
- {b:"A TOOTH BACK",t:"I give you one back.",c:"I put two curses in.",
-  need:function(){return S.teeth<C().teeth;},
-  go:function(){S.teeth++;S.owned.push({v:0});S.owned.push({v:0});}},
- {b:"A SIX AND A CURSE",t:"A 6 goes in. So does a curse.",c:"That is the shape of every deal.",
-  go:function(){S.owned.push({v:6});S.owned.push({v:0});}},
- {b:"SHARPEN",t:"Every 2 in your bag becomes a 4.",c:"I like watching you plan.",
-  need:function(){for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===2)return true;return false;},
-  go:function(){for(var i=0;i<S.owned.length;i++)if(S.owned[i].v===2)S.owned[i].v=4;}},
- {b:"THREE CURSES OUT",t:"Every cursed bone leaves your bag.",c:"Costs two teeth. Think.",
-  need:function(){return S.teeth>2&&ownedCurses()>=2;},
-  go:function(){S.teeth-=2;S.owned=S.owned.filter(function(b){return b.v!==0;});}}
-];
-function offerDeals(head,line){
-  $("dealHead").textContent=head;
-  $("dealSay").textContent=line;
-  var avail=DEALS.filter(function(d){return !d.need||d.need();});
-  shuffle(avail);
-  paintDeals(avail.slice(0,3));
-}
-function paintDeals(opts){
-  var box=$("dealBtns"); box.innerHTML="";
-  opts.forEach(function(d){
-    var el=document.createElement("button");
-    el.type="button"; el.className="card";
-    el.innerHTML="<span><b>"+d.b+"</b>"+d.t+(d.c?'<span class="cost">'+d.c+"</span>":"")+"</span>";
-    el.onclick=function(){ sTap(); d.go(); hide("ovDeal",true); afterNode(); };
-    box.appendChild(el);
-  });
-  hide("ovDeal",false);
-}
-
-/* ===================== fight ===================== */
-function startFight(n){
-  S.node=n.kind;
-  S.target=targetFor(n);
-  S.banked=0; S.pull=[]; S.curses=0; S.bossCurse=0;
-  S.powerLeft=(S.char==="digger")?1:0;
-  S.bag=S.owned.map(function(b){return {v:b.v};});
-  shuffle(S.bag);
-  hide("mapWrap",true); hide("fight",false); hide("acts",false);
-  drawSkull($("skull"),"",n.kind==="boss"?"hot":"idle");
-  say(fill(pick(n.kind==="boss"?L.bossStart:(n.kind==="grave"?L.graveStart:L.fightStart))));
-  renderFight();
-}
-function tile(b,isNew){
-  var v=b.v===0?"\u2020":b.v;
-  return '<div class="t'+(b.v===0?" curse":"")+(isNew?" new":"")+'">'+v+'</div>';
-}
-function statusBar(){
-  $("stWho").textContent=C().name.replace("THE ","");
-  $("stTeeth").textContent="TEETH "+["\u2014","I","II","III"][Math.max(0,Math.min(3,S.teeth))];
-}
-function renderFight(){
-  statusBar();
-  $("stMid").innerHTML='BANKED <b>'+S.banked+'</b>/<b>'+S.target+'</b>';
-  $("progFill").style.width=Math.min(100,S.banked/S.target*100)+"%";
-
-  var ps=pullSum();
-  $("pullSum").textContent=(S.curses>0?"\u2020".repeat(S.curses)+"  ":"")+ps;
-  var ph=""; for(var i=0;i<S.pull.length;i++) ph+=tile(S.pull[i],i===S.pull.length-1);
-  $("pull").innerHTML=ph||'<div style="font-size:10px;opacity:.4;padding:8px 2px">NOTHING YET</div>';
-
-  var sorted=S.bag.slice().sort(function(a,b){return a.v-b.v;});
-  var bh=""; for(var j=0;j<sorted.length;j++) bh+=tile(sorted[j],false);
-  $("bag").innerHTML=bh||'<div style="font-size:10px;opacity:.4;padding:8px 2px">EMPTY</div>';
-  $("bagCount").textContent=S.bag.length;
-  $("bagCurse").textContent=bagCurses();
-
-  if(S.char==="thief"&&S.bag.length){
-    $("nextBox").classList.add("on");
-    $("nextT").innerHTML=tile(S.bag[S.bag.length-1],false);
-  } else $("nextBox").classList.remove("on");
-
-  var pw=$("powBtn");
-  if(S.char==="digger"){
-    pw.hidden=false; pw.innerHTML='Rebury<small>'+(S.powerLeft?"1 left":"used")+'</small>';
-    pw.disabled=busy||S.powerLeft<1||S.pull.length===0;
-  } else pw.hidden=true;
-
-  $("drawBtn").disabled=busy||S.bag.length===0;
-  $("bankBtn").disabled=busy||S.pull.length===0;
-  $("bankSub").textContent="keep "+(ps*C().mult);
-  $("drawSub").textContent=S.bag.length?"one more":"bag empty";
-}
-function doDraw(){
-  if(busy||S.bag.length===0) return;
-  ac();
-  var b=S.bag.pop();
-  S.pull.push(b);
-  if(b.v===0){
-    S.curses++;
-    sCurse(); buzz(30); drawSkull($("skull"),"","hot");
-    if(S.curses>=C().bust){ renderFight(); return bust(); }
-    say(fill(pick(S.char==="saint"?L.saintCurse:L.curseN),{c:S.curses}));
-  } else {
-    sDraw(b.v); buzz(8); drawSkull($("skull"),"","idle");
-    say(fill(pick(b.v>=3?L.good:L.small),{v:b.v}));
-  }
-  renderFight();
-  if(S.bag.length>0&&S.bag.length<=5&&S.curses<C().bust-1&&Math.random()<.5)
-    setTimeout(function(){ if(!busy) say(fill(pick(L.tight))); },1500);
-}
-function doRebury(){
-  if(busy||S.powerLeft<1||!S.pull.length) return;
-  var b=S.pull.pop();
-  if(b.v===0) S.curses--;
-  S.bag.push(b); shuffle(S.bag);
-  S.powerLeft--;
-  sTap(); say("Back it goes. That was your one.");
-  renderFight();
-}
-function bust(){
-  busy=true;
-  S.teeth--; S.pull=[]; S.curses=0;
-  sBust(); buzz([40,60,80]); drawSkull($("skull"),"","dark");
-  say(pick(L.bust));
-  renderFight();
-  setTimeout(function(){
-    busy=false; drawSkull($("skull"),"","idle");
-    if(S.teeth<=0) return end(false,pick(L.dead));
-    if(S.bag.length===0) return end(false,pick(L.empty));
-    renderFight();
-  },1200);
-}
-function doBank(){
-  if(busy||!S.pull.length) return;
-  var s=pullSum()*C().mult;
-  S.banked+=s; S.pull=[]; S.curses=0;
-  sBank(); buzz(14);
-  say(fill(pick(s>=8?L.bankLate:L.bankEarly),{s:s}));
-  if(S.node==="boss"){ S.bag.push({v:0}); shuffle(S.bag); S.bossCurse++; }
-  renderFight();
-  if(S.banked>=S.target) return setTimeout(cleared,620);
-  if(S.bag.length===0) return setTimeout(function(){ end(false,pick(L.empty)); },620);
-}
-function cleared(){
-  if(S.node==="boss") return end(true,pick(L.won));
-  if(S.node==="grave"){ S.gravePay=2; return offerDeals("GRAVE ROBBED.","Double, as promised. Take one."); }
-  offerDeals("CLEARED.",pick(L.cleared));
-}
-function afterNode(){
-  if(S.gravePay>1){ S.gravePay--; return offerDeals("AND THE OTHER HALF.","I said double. Take another."); }
-  S.gravePay=0;
-  if(S.r>=S.map.length-1) return end(true,pick(L.won));
-  hide("ovDeal",true);
-  showMap();
-}
-
-/* ===================== end ===================== */
-function end(won,line){
-  busy=true; S.over=true;
+/* ================= end ================= */
+function defeat(){ finish(false); }
+function finish(won){
+  S.over=true;
   var n=parseInt(lsGet("omr_runs","0"),10)+1; lsSet("omr_runs",String(n));
-  drawSkull($("endSkull"),"",won?"idle":"hot");
-  $("endHead").textContent=won?"YOU GOT PAST ME.":"ROW "+(S.r+1)+" OF "+S.map.length+". THAT IS WHERE YOU STOP.";
-  $("endBody").textContent=line+"  \u2014  "+C().name+".";
-  $("againSub").textContent="That is what you said "+(n===1?"once":n+" times")+".";
+  drawCreature($("endArt"),SPECS[won?P.spec:E.spec],"idle",0);
+  $("endHead").textContent=won?"YOU BEAT THE HOST.":"DOWN YOU GO.";
+  $("endBody").textContent=won?"Nobody does that. Sit down anyway."
+    :(E?E.n+" finished you on row "+(S.r+1)+" of "+S.map.length+".":"");
+  $("againBtn").textContent="One more run ("+n+")";
   hide("ovEnd",false);
 }
 
-/* ===================== pick a character ===================== */
+/* ================= character pick ================= */
 function showPick(){
   var box=$("pickCards"); box.innerHTML="";
-  CHAR_ORDER.forEach(function(k){
+  Object.keys(CHARS).forEach(function(k){
     var c=CHARS[k];
     var el=document.createElement("button");
-    el.type="button"; el.className="card";
-    el.innerHTML='<canvas width="46" height="53"></canvas><span><b>'+c.name+'</b>'+c.desc+
-      '<span class="cost">'+c.teeth+' TEETH \u00B7 BUST AT '+c.bust+' CURSES'+(c.mult>1?" \u00B7 BANKS DOUBLE":"")+'</span></span>';
+    el.type="button"; el.className="pickc";
+    el.innerHTML='<canvas width="75" height="65"></canvas><span style="flex:1"><b>'+c.n+'</b>'+
+      c.gear.map(function(g){return GEAR[g].n;}).join(" \u00B7 ")+'<span class="sub">'+c.sub+'</span></span>';
     box.appendChild(el);
-    drawSkull(el.querySelector("canvas"),c.mark,"idle");
-    el.onclick=function(){ sTap(); hide("ovPick",true); begin(k); };
+    drawCreature(el.querySelector("canvas"),SPECS[c.spec],"idle",Math.random()*1000);
+    el.onclick=function(){ sTap(); hide("ovPick",true); newRun(k); showMap(); };
   });
   hide("ovStart",true); hide("ovEnd",true); hide("ovPick",false);
 }
-function begin(key){
-  S=newRun(key); busy=false;
-  drawSkull($("skull"),"","idle");
-  say(CHARS[key].line);
-  statusBar(); showMap();
-}
 
-/* ===================== wiring ===================== */
-$("drawBtn").onclick=doDraw;
-$("bankBtn").onclick=doBank;
-$("powBtn").onclick=doRebury;
+/* ================= loop ================= */
+var mood="idle",moodUntil=0;
+function frame(t){
+  if(!$("combat").hidden&&E){
+    drawCreature($("foeArt"),SPECS[E.spec],(performance.now()<moodUntil)?"hit":"idle",t);
+    drawCreature($("meArt"),SPECS[P.spec],"idle",t+500);
+  }
+  if(!$("ovStart").hidden) drawCreature($("titleArt"),SPECS.host,"idle",t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= wiring ================= */
+document.addEventListener("click",function(ev){
+  var d=ev.target.closest&&ev.target.closest(".die");
+  if(d&&!$("combat").hidden){ selectDie(parseInt(d.dataset.d,10)); return; }
+  var g=ev.target.closest&&ev.target.closest(".g");
+  if(g&&!$("combat").hidden){ useGear(parseInt(g.dataset.g,10)); return; }
+});
+$("endBtn").onclick=endTurn;
 $("startBtn").onclick=function(){ ac(); showPick(); };
 $("againBtn").onclick=function(){ ac(); showPick(); };
-$("muteBtn").onclick=function(){ muted=!muted; $("muteBtn").textContent=muted?"OFF":"SND"; $("muteBtn").style.opacity=muted?.22:.45; };
+$("sndBtn").onclick=function(){ muted=!muted; $("sndBtn").textContent=muted?"OFF":"SND"; };
 window.addEventListener("resize",function(){ if(S&&!$("mapWrap").hidden) renderMap(); });
 
-function snap(){ return S?{s:JSON.parse(JSON.stringify(S))}:{}; }
-if(window.claude&&window.claude.hot&&window.claude.hot.snapshot) window.claude.hot.snapshot(snap);
-function boot(data){
-  drawSkull($("startSkull"),"","idle");
-  drawSkull($("skull"),"","idle");
-  var n=parseInt(lsGet("omr_runs","0"),10);
-  $("runCount").textContent=n>0?("YOU HAVE SAID THAT "+n+(n===1?" TIME.":" TIMES.")):"";
-  if(data&&data.s&&!data.s.over){
-    S=data.s; hide("ovStart",true); statusBar();
-    if(S.node&&!$("fight").hidden) renderFight(); else showMap();
-  }
-}
-if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.ready(boot);
-else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+var n0=parseInt(lsGet("omr_runs","0"),10);
+$("runCount").textContent=n0>0?("You have said that "+n0+(n0===1?" time.":" times.")):"";
 })();
 </script>
 </body>
