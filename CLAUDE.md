@@ -1729,6 +1729,25 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   Crowd City (the growing crowd). The model painted the finale first as a carved face ringed by statues; asked that the
   face exist only in how they stand, it drew it in dots of statues (`5_face`). In 4 she came with hair and a bun: edited
   to her wrapped head (`4_together_fix_prompt.txt`).
+  **He (20/12): "I want something close to the script we have"**, then, seeing where it went: "nice, and as an
+  enchanting adventure like Journey?". Put to him: **the reflection**, the script's own core made the whole game
+  (`EIDOLON_SCRIPT.md`: you are Theron's image of Ione inside the glass; the real Ione, faceless, stands in the real
+  world, and every still water and mirror shows that world and her, half a second late, looking elsewhere; only still
+  water and cracked glass let things through; the Guardian feels every crossing). As Journey: one wordless pilgrimage to
+  the light on the summit, and the companion who walks beside you exists only in the reflection; what the reflection
+  holds is real (a bridge only in the water is walked on the open water along its line); she passes things up through
+  still water (the lamp), you hide from the Guardian moving in the glass, you sink and walk the seabed (the surface a
+  mirror from below, she on its underside); the script's runes deepen the one rule (Stillness, Hands, Weight, Hours,
+  Face, Threshold); the end palm to palm at the Last Mirror, her face beginning from within. Painted twice in the game's
+  look (`eidolon-demo/design/reflection/`): `journey/` five wide frames, the eye low behind her (the mirror sea at dawn,
+  the bridge that is only in the reflection, the storm of mirrors and the Guardian, the seabed, the summit), and five in
+  the game's high view, 9:16 (the waking at the pool, the lamp pushed up through the basin, the two sides of the great
+  mirror, hiding from the Guardian, the last mirror); prompts beside them, `sheet.jpg` each. The model keeps putting her
+  above the water: edits told to remove her and the bridge from above the surface and keep them only in the reflection
+  (`*_fix.txt`); in the high view's first take two heroines, one painted out. Searched: a reflection that is another
+  person and helps you, not found as such (A MIRROR PUZZLE, 2024, a water elf and a mirror elf; Dark Inside and
+  Reflection, a reflection that copies you); nearest in kind Journey (the pilgrimage, the companion), Ico and Brothers
+  (the bond), The Medium (two worlds at once), A Link Between Worlds.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
