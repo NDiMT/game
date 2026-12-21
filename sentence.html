@@ -35,6 +35,8 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 .w.act{background:var(--c3);color:var(--c0)}
 .w.amt{background:var(--c2);color:var(--c0)}
 .w.tgt{background:var(--c0);color:var(--c3);box-shadow:inset 0 0 0 2px var(--c3)}
+.w.adv{color:var(--c0);background:repeating-linear-gradient(45deg,var(--c3) 0 2px,var(--c2) 2px 4px);text-shadow:1px 1px 0 var(--c3),-1px -1px 0 var(--c3)}
+.w.cnd{background:var(--c0);color:var(--c2);box-shadow:inset 0 0 0 2px var(--c2)}
 .w.dim{opacity:.4}
 
 /* ---- foe ---- */
@@ -73,6 +75,8 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 /* ---- the line you are writing ---- */
 #build{flex:0 0 auto;margin:7px 10px 0;background:var(--c3);color:var(--c0);padding:8px;box-shadow:5px 5px 0 var(--c1)}
 #slots{display:flex;gap:6px;align-items:center;justify-content:center}
+#slots2{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px}
+#slots2 .slot{height:28px;font-size:7px}
 .slot{flex:1 1 0;min-width:0;height:32px;display:flex;align-items:center;justify-content:center;
   box-shadow:inset 0 0 0 2px var(--c2);font-size:8px;color:var(--c2);cursor:pointer;background:var(--c3)}
 .slot.full{box-shadow:none;padding:0}
@@ -84,6 +88,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #hand{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 2px;min-height:74px;align-content:flex-start;justify-content:center}
 #hand .w{font-size:12px;padding:9px 10px;cursor:pointer;box-shadow:3px 3px 0 var(--c1)}
 #hand .w.tgt{box-shadow:inset 0 0 0 2px var(--c3),3px 3px 0 var(--c1)}
+#hand .w.cnd{box-shadow:inset 0 0 0 2px var(--c2),3px 3px 0 var(--c1)}
 #hand .w:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--c1)}
 #hand .w.used{background:var(--c1);color:var(--c2);box-shadow:none;pointer-events:none}
 
@@ -128,6 +133,25 @@ button.pinkb:disabled,button.rustb:disabled{background:var(--c1);color:var(--c2)
 .pickw .w.act,.pickw .w.amt{box-shadow:inset 0 0 0 2px var(--c0)}
 .pickw .d{font-family:var(--body);font-size:15px;line-height:1.05;color:var(--c1);text-align:center}
 #titleArt{align-self:center;width:156px;height:135px}
+
+/* ---- the dungeon ---- */
+#mapWrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column-reverse;
+  justify-content:space-between;gap:4px;padding:6px 4px}
+#mapSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mrow{display:flex;justify-content:center;gap:10px;position:relative;z-index:2}
+.node{width:78px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:var(--c0);box-shadow:inset 0 0 0 2px var(--c1);color:var(--c2);font-size:7px;cursor:default;letter-spacing:.5px;overflow:hidden;padding:0 3px}
+.node b{font-size:9px;font-weight:400;letter-spacing:.5px;white-space:nowrap}
+.node i{font-family:var(--body);font-style:normal;font-size:12px;line-height:1;color:var(--c1);text-align:center}
+.node.open i,.node.here i{color:var(--c2)}
+.node.open{box-shadow:inset 0 0 0 2px var(--c3),3px 3px 0 var(--c1);color:var(--c3);cursor:pointer;
+  animation:blink 1.1s steps(2,end) infinite}
+.node.open:active{transform:translate(2px,2px);box-shadow:inset 0 0 0 2px var(--c3),1px 1px 0 var(--c1)}
+.node.done{background:var(--c1);color:var(--c0);box-shadow:none}
+.node.here{box-shadow:inset 0 0 0 2px var(--c2);color:var(--c3);background:var(--c1)}
+@keyframes blink{0%,100%{background:var(--c0)}50%{background:var(--c1)}}
+#mapBar{flex:0 0 auto;display:flex;gap:7px;padding:4px 2px 0}
+#mapBar button{flex:1 1 auto;width:100%}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -169,6 +193,10 @@ button.pinkb:disabled,button.rustb:disabled{background:var(--c1);color:var(--c2)
       <div class="slot" data-k="amt">HOW MUCH</div>
       <div class="slot" data-k="tgt">TO WHOM</div>
     </div>
+    <div id="slots2">
+      <div class="slot" data-k="adv">( HOW )</div>
+      <div class="slot" data-k="cnd">( WHEN )</div>
+    </div>
     <div id="rdout">Pick three words.</div>
   </div>
 
@@ -193,6 +221,15 @@ button.pinkb:disabled,button.rustb:disabled{background:var(--c1);color:var(--c2)
     <div class="sp"></div>
     <button id="startBtn" type="button">Open your mouth</button>
     <p id="runCount" style="font-size:15px;color:var(--c1)"></p>
+  </div>
+
+  <div class="ov" id="ovMap" hidden style="padding-top:12px">
+    <h1 id="mapHead">FLOOR 1</h1>
+    <p id="mapSay" style="margin-top:-6px">Pick where you go.</p>
+    <div id="mapWrap"><svg id="mapSvg"></svg></div>
+    <div id="mapBar">
+      <button id="mapWords" class="pinkb" type="button">My words</button>
+    </div>
   </div>
 
   <div class="ov" id="ovEdit" hidden>
@@ -345,85 +382,229 @@ function sWin(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){t
 function sRise(){[160,200,250,320,400].forEach(function(f,i){setTimeout(function(){tone(f,.22,.06,"sawtooth");},i*110);});}
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 
-/* ===================== the grammar ===================== */
+/* ===================== the grammar =====================
+   A sentence is up to five words:
+     (HOW)  VERB  HOW MUCH  TO WHOM  (WHEN)
+   The middle three are required. The two outer ones are where it gets interesting. */
 var ACTIONS={
-  STRIKE:{d:"hurts",   f:function(a,b,n){hurt(b,n);}},
+  STRIKE:{d:"hurts",   f:function(a,b,n,pc){hurt(b,n,pc);}},
   SHIELD:{d:"armours", f:function(a,b,n){b.arm+=n;fl("SHIELD "+n,"var(--c3)",b);}},
   BLEED: {d:"bleeds",  f:function(a,b,n){b.bleed+=Math.max(1,n-3);fl("BLEED","var(--c3)",b);}},
   MEND:  {d:"heals",   f:function(a,b,n){b.hp=Math.min(b.max,b.hp+n);fl("HEAL "+n,"var(--c3)",b);}},
-  DRAIN: {d:"drains",  f:function(a,b,n){hurt(b,n);}}
+  DRAIN: {d:"drains",  f:function(a,b,n,pc){hurt(b,n,pc);a.hp=Math.min(a.max,a.hp+Math.ceil(n/2));}}
+};
+var ADVERBS={
+  TWICE:   {pre:"Twice over, it", mul:2,  d:"Doubles the number."},
+  DEEPLY:  {pre:"Deeply, it",     pierce:1,d:"Goes straight through armour."},
+  QUIETLY: {pre:"Quietly, it",    quiet:1,d:"The effigy never learns this one."},
+  LOUDLY:  {pre:"Loudly, it",     add:3, echo:1,d:"Three more now. The effigy learns it twice."}
+};
+var CONDS={
+  "IF HURT":     {t:function(sp,ot){return sp.hp*2<=sp.max;},     say:function(e){return "if "+(e?"it is":"you are")+" under half";}},
+  "IF ARMOURED": {t:function(sp,ot){return sp.arm>0;},            say:function(e){return "if "+(e?"it has":"you have")+" armour";}},
+  "IF BLEEDING": {t:function(sp,ot){return ot.bleed>0;},          say:function(e){return "if the other one is bleeding";}},
+  "IF SECOND":   {t:function(sp,ot){return sp.saidThisTurn>=1;},  say:function(e){return "if it is the second thing said this turn";}}
 };
 var TARGETS={THEM:1,ME:1,BOTH:1};
-function kindOf(w){ return ACTIONS[w]?"act":(TARGETS[w]?"tgt":"amt"); }
-function amtOf(c){ return parseInt(c[1],10); }
-function effect(c){ var n=amtOf(c); return c[0]==="BLEED"?Math.max(1,n-3):n; }
+function kindOf(w){
+  if(ACTIONS[w])return "act";
+  if(ADVERBS[w])return "adv";
+  if(CONDS[w])return "cnd";
+  if(TARGETS[w])return "tgt";
+  return "amt";
+}
+/* [adv, act, amt, tgt, cnd] with nulls where nothing was placed */
+function words(c){ return c.filter(function(w){return w;}); }
+function baseAmount(c){
+  var n=parseInt(c[2],10),A=c[0]?ADVERBS[c[0]]:null;
+  if(A&&A.add) n+=A.add;
+  if(A&&A.mul) n=Math.round(n*A.mul);
+  return Math.max(1,n);
+}
+function effect(c,sp,ot){
+  var n=baseAmount(c);
+  if(c[4]&&sp&&CONDS[c[4]].t(sp,ot)) n*=2;
+  if(c[1]==="BLEED") n=Math.max(1,n-3);
+  return n;
+}
+function isQuiet(c){ return !!(c[0]&&ADVERBS[c[0]].quiet); }
+function echoes(c){ return (c[0]&&ADVERBS[c[0]].echo)?2:1; }
 
-/* said by `speaker`, so ME and THEM mean different people in different mouths */
 function speak(c,speaker,other){
-  var A=ACTIONS[c[0]],n=amtOf(c),t=c[2];
-  if(c[0]==="DRAIN"){ /* DRAIN takes it off one and puts it on the sayer */
-    if(t==="ME"){hurt(speaker,n);speaker.hp=Math.min(speaker.max,speaker.hp+n);}
-    else if(t==="THEM"){hurt(other,n);speaker.hp=Math.min(speaker.max,speaker.hp+n);}
-    else {hurt(speaker,n);hurt(other,n);speaker.hp=Math.min(speaker.max,speaker.hp+n*2);}
-    return;
-  }
-  if(t==="ME")        A.f(speaker,speaker,n);
-  else if(t==="THEM") A.f(speaker,other,n);
-  else { A.f(speaker,speaker,n); A.f(speaker,other,n); }
+  var A=ACTIONS[c[1]],t=c[3],pc=!!(c[0]&&ADVERBS[c[0]].pierce);
+  var n=effect(c,speaker,t==="ME"?speaker:other);
+  if(t==="ME")        A.f(speaker,speaker,n,pc);
+  else if(t==="THEM") A.f(speaker,other,n,pc);
+  else { A.f(speaker,speaker,n,pc); A.f(speaker,other,n,pc); }
 }
 function readOut(c,fromEffigy){
-  if(c.length<3||!c[0]||!c[1]||!c[2]) return "";
-  var A=ACTIONS[c[0]],t=c[2],n=effect(c);
+  if(!c[1]||!c[2]||!c[3]) return "";
+  var A=ACTIONS[c[1]],t=c[3],n=baseAmount(c);
+  if(c[1]==="BLEED") n=Math.max(1,n-3);
   var me=fromEffigy?"itself":"you", you=fromEffigy?"you":"them";
   var who = t==="ME"?me : t==="THEM"?you : (me+" and "+you);
-  if(c[0]==="DRAIN") return "It takes "+n+" off "+who+" and gives it to "+(fromEffigy?"itself":"you");
-  return "It "+A.d+" "+who+" "+n;
+  var s = c[0] ? (ADVERBS[c[0]].pre+" ") : "It ";
+  s += A.d+" "+who+" "+n;
+  if(c[1]==="DRAIN") s += " and takes half of it";
+  if(c[4]) s += ", twice that "+CONDS[c[4]].say(fromEffigy);
+  return s;
 }
 function wordHTML(w,cls,extra){ return '<span class="w '+kindOf(w)+' '+(cls||"")+'" '+(extra||"")+'>'+w+'</span>'; }
-function cardWords(c,cls){ return c.map(function(w){return wordHTML(w,cls,"");}).join(" "); }
+function cardWords(c){ return words(c).map(function(w){return wordHTML(w,"","");}).join(" "); }
+function flat(c){ return words(c).join(" "); }
 
 /* ===================== foes ===================== */
 var FOES=[
- {n:"BIG SLIME",s:"slime",hp:30,pat:[6,7,5],says:["Squelch.","Mostly water. Like you.","You will be sticky."]},
- {n:"TWO BATS", s:"bat",  hp:26,pat:[4,4,10],says:["Twice. Always twice.","Eek.","Up here."]},
- {n:"THE BOULDER",s:"rock",hp:42,pat:[0,12,0,11],blk:10,says:["I will stand here.","Hit me. I will wait."]},
- {n:"THE IMP",  s:"imp",  hp:32,pat:[7,6,9],says:["Little hands.","Oops.","Did I do that?"]},
- {n:"THE WATCHER",s:"eye",hp:36,pat:[9,5,10],says:["I have read you.","Blink. I will not."]},
- {n:"THE HOUND",s:"hound",hp:34,pat:[8,8,5],says:["Good dog.","It smells you."]}
+ {n:"BIG SLIME",s:"slime",hp:24,pat:[4,5,4],says:["Squelch.","Mostly water. Like you.","You will be sticky."]},
+ {n:"TWO BATS", s:"bat",  hp:22,pat:[3,3,7],says:["Twice. Always twice.","Eek.","Up here."]},
+ {n:"THE BOULDER",s:"rock",hp:34,pat:[0,9,0,8],blk:8,says:["I will stand here.","Hit me. I will wait."]},
+ {n:"THE IMP",  s:"imp",  hp:26,pat:[5,4,6],says:["Little hands.","Oops.","Did I do that?"]},
+ {n:"THE WATCHER",s:"eye",hp:30,pat:[6,4,7],says:["I have read you.","Blink. I will not."]},
+ {n:"THE HOUND",s:"hound",hp:28,pat:[6,6,4],says:["Good dog.","It smells you."]}
 ];
 var EFFIGY_NAME={STRIKE:"THE STRIKER",SHIELD:"THE SHIELD",BLEED:"THE BLEEDER",MEND:"THE MENDER",DRAIN:"THE DRAIN"};
 
 /* ===================== state ===================== */
 var G=null,busy=false,mood="idle",moodUntil=0,tearing=false;
-function blank(){return {hp:0,max:0,arm:0,bleed:0,deck:[],hand:[],disc:[]};}
+function blank(){return {hp:0,max:0,arm:0,bleed:0,deck:[],hand:[],disc:[],saidThisTurn:0};}
 
-/* eight of each kind, so a hand of seven usually holds a whole sentence */
 var START_WORDS=["STRIKE","STRIKE","STRIKE","STRIKE","SHIELD","SHIELD","MEND","BLEED",
                  "2","3","3","4","4","5","5","6",
-                 "THEM","THEM","THEM","THEM","ME","ME","BOTH","BOTH"];
+                 "THEM","THEM","THEM","THEM","ME","ME","BOTH","BOTH",
+                 "TWICE","DEEPLY","IF HURT","IF BLEEDING"];
 var HAND=7, SAYS=2;
+var SLOT_KIND=["adv","act","amt","tgt","cnd"];
 
 function newRun(){
-  var p=blank(); p.hp=p.max=62;
-  G={p:p,words:START_WORDS.slice(),floor:0,stage:0,foe:null,said:[],
+  var p=blank(); p.hp=p.max=72;
+  G={p:p,words:START_WORDS.slice(),floor:0,foe:null,said:[],
      pool:shuffle(FOES.slice()),fi:0,over:false,
-     slots:[null,null,null],says:SAYS,swaps:1,last:-1,tears:1};
-  nextFight();
+     slots:[null,null,null,null,null],says:SAYS,swaps:1,tears:1,
+     map:null,row:0,from:null,node:null};
+  startFloor();
 }
-function fightsPerFloor(){ return 2; }
+
+/* ===================== the dungeon ===================== */
+var ROW_W=[1,2,3,2,3,1];
+function clampi(v,a,b){return v<a?a:(v>b?b:v);}
+function buildMap(){
+  var rows=ROW_W.map(function(w,r){
+    var arr=[];
+    for(var c=0;c<w;c++){
+      var t;
+      if(r===0) t="FIGHT";
+      else if(r===ROW_W.length-1) t="EFFIGY";
+      else { var x=Math.random(); t = x<0.50?"FIGHT" : x<0.72?"MOUTH" : x<0.88?"WELL" : "GRAVE"; }
+      arr.push({t:t,r:r,c:c,links:[],done:false});
+    }
+    return arr;
+  });
+  for(var r=0;r<rows.length-1;r++){
+    var a=rows[r],b=rows[r+1];
+    a.forEach(function(n,i){
+      var centre = a.length===1 ? Math.floor(b.length/2)
+                 : Math.round(i*(b.length-1)/(a.length-1));
+      var set={}; set[clampi(centre,0,b.length-1)]=1;
+      if(Math.random()<0.62) set[clampi(centre+(Math.random()<0.5?-1:1),0,b.length-1)]=1;
+      n.links=Object.keys(set).map(Number);
+    });
+    b.forEach(function(m,j){
+      if(!a.some(function(n){return n.links.indexOf(j)>=0;})){
+        var k=a.length===1?0:clampi(Math.round(j*(a.length-1)/Math.max(1,b.length-1)),0,a.length-1);
+        a[k].links.push(j);
+      }
+    });
+  }
+  return rows;
+}
+function startFloor(){
+  G.map=buildMap();G.row=0;G.from=null;G.said=[];G.tears=1;
+  showMap();
+}
+function openSet(){
+  if(G.row>=G.map.length) return [];
+  if(G.row===0) return G.map[0].map(function(n,i){return i;});
+  return G.from?G.from.links.slice():[];
+}
+var NODE_FACE={FIGHT:{l:"FIGHT",s:"shout at it"},MOUTH:{l:"A WORD",s:"take one"},
+               WELL:{l:"THE WELL",s:"mend"},GRAVE:{l:"THE GRAVE",s:"bury one"},
+               EFFIGY:{l:"IT",s:"all of it"}};
+function showMap(){
+  $("mapHead").textContent="FLOOR "+(G.floor+1)+" / 3";
+  $("mapSay").textContent = G.row===0 ? "Pick where you go."
+    : (G.row>=G.map.length-1 ? "Everything you said is waiting at the top." : "Pick where you go next.");
+  var open=openSet(),wrap=$("mapWrap");
+  Array.prototype.slice.call(wrap.querySelectorAll(".mrow")).forEach(function(e){e.remove();});
+  G.map.forEach(function(row,r){
+    var d=document.createElement("div");d.className="mrow";
+    row.forEach(function(n,c){
+      var e=document.createElement("div");
+      var st = n.done?"done" : (r===G.row && open.indexOf(c)>=0 ? "open" : "");
+      if(G.from===n) st="here";
+      e.className="node "+st;
+      e.innerHTML='<b>'+NODE_FACE[n.t].l+'</b><i>'+NODE_FACE[n.t].s+'</i>';
+      if(st==="open"){ e.onclick=function(){ sTap();enterNode(n); }; }
+      d.appendChild(e);
+    });
+    wrap.appendChild(d);
+  });
+  hide("ovMap",false);
+  requestAnimationFrame(drawLinks);
+}
+function drawLinks(){
+  var wrap=$("mapWrap"),svg=$("mapSvg");
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var rows=Array.prototype.slice.call(wrap.querySelectorAll(".mrow"));
+  var wb=wrap.getBoundingClientRect();
+  svg.setAttribute("viewBox","0 0 "+wb.width+" "+wb.height);
+  for(var r=0;r<G.map.length-1;r++){
+    G.map[r].forEach(function(n,i){
+      if(!rows[r]||!rows[r+1])return;
+      var A=rows[r].children[i].getBoundingClientRect();
+      n.links.forEach(function(j){
+        var B=rows[r+1].children[j];if(!B)return;
+        var b=B.getBoundingClientRect();
+        var ln=document.createElementNS("http://www.w3.org/2000/svg","line");
+        ln.setAttribute("x1",A.left-wb.left+A.width/2);ln.setAttribute("y1",A.top-wb.top);
+        ln.setAttribute("x2",b.left-wb.left+b.width/2);ln.setAttribute("y2",b.bottom-wb.top);
+        ln.setAttribute("stroke",n.done?"#2b2838":"#8d8699");
+        ln.setAttribute("stroke-width","2");ln.setAttribute("stroke-dasharray","2 4");
+        svg.appendChild(ln);
+      });
+    });
+  }
+}
+function enterNode(n){
+  G.node=n;hide("ovMap",true);
+  if(n.t==="FIGHT"||n.t==="EFFIGY") startFight(n.t==="EFFIGY");
+  else if(n.t==="MOUTH") reward("A WORD IS OFFERED.","Take one into your mouth.",4);
+  else if(n.t==="WELL"){ var h=Math.min(G.p.max-G.p.hp,20);G.p.hp+=h;sWin();
+    reward("THE WELL.","It gives you "+h+" back. And a word.",2); }
+  else if(n.t==="GRAVE"){ G.tears++;openVocab("THE GRAVE.","Bury a word you never want to draw again."); }
+}
+function clearNode(){
+  if(G.node)G.node.done=true;
+  G.from=G.node;G.row++;
+  if(G.node&&G.node.t==="EFFIGY"){
+    G.floor++;G.p.hp=G.p.max;
+    if(G.floor>=3) return finish(true);
+    return startFloor();
+  }
+  showMap();
+}
 
 /* ===================== helpers ===================== */
 function fl(txt,col,who){
-  var n=document.createElement("div");n.className="fn";n.textContent=txt;n.style.color=col;
+  var n=document.createElement("div");n.className="fn";n.textContent=txt;
   n.style.left="50%";n.style.top=(who===G.p?62:20)+"%";
   $("fx").appendChild(n);setTimeout(function(){n.remove();},1050);
 }
-function hurt(b,n){
+function hurt(b,n,pierce){
   var real=n;
-  if(b.arm>0){var a=Math.min(b.arm,real);b.arm-=a;real-=a;}
+  if(b.arm>0&&!pierce){var a=Math.min(b.arm,real);b.arm-=a;real-=a;}
   b.hp-=real;
-  if(b===G.p){sHurt();buzz([22,45]);shake($("meArt"));fl("-"+real,"var(--blood)",b);}
-  else {sHit();buzz(14);mood="hit";moodUntil=performance.now()+260;shake($("foeArt"));fl("-"+real,"var(--lemon)",b);}
+  if(b===G.p){sHurt();buzz([22,45]);shake($("meArt"));fl("-"+real,"",b);}
+  else {sHit();buzz(14);mood="hit";moodUntil=performance.now()+260;shake($("foeArt"));fl("-"+real,"",b);}
 }
 function shake(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");}
 function drawWords(n){
@@ -433,16 +614,16 @@ function drawWords(n){
     p.hand.push(p.deck.pop());
   }
 }
-/* you should always be able to build something: quietly trade a spare kind for a missing one */
+/* you should always be able to build the required three */
 function ensureSpeakable(){
   var p=G.p,guard=0;
   while(guard++<24){
     var missing=["act","amt","tgt"].filter(function(k){
       return !p.hand.some(function(w){return kindOf(w)===k;});});
     if(!missing.length) return;
-    var n={act:0,amt:0,tgt:0};
+    var n={act:0,amt:0,tgt:0,adv:0,cnd:0};
     p.hand.forEach(function(w){n[kindOf(w)]++;});
-    var most=["act","amt","tgt"].sort(function(a,b){return n[b]-n[a];})[0];
+    var most=["adv","cnd","act","amt","tgt"].sort(function(a,b){return n[b]-n[a];})[0];
     var i=-1;
     for(var q=0;q<p.hand.length;q++){ if(kindOf(p.hand[q])===most){i=q;break;} }
     if(i<0) return;
@@ -451,17 +632,11 @@ function ensureSpeakable(){
     if(p.hand.length===before) return;
   }
 }
-function drawCards(m,n){ /* the effigy draws sentences, not words */
-  for(var i=0;i<n;i++){
-    if(!m.deck.length){ if(!m.disc.length) return; m.deck=shuffle(m.disc.slice()); m.disc=[]; }
-    m.hand.push(m.deck.pop());
-  }
-}
 
 /* ===================== fights ===================== */
-function nextFight(){
+function startFight(isEffigy){
   var p=G.p;
-  if(G.stage<fightsPerFloor()){
+  if(!isEffigy){
     var f=G.pool[G.fi%G.pool.length];G.fi++;
     var sc=1+G.floor*0.32;
     G.foe={n:f.n,s:f.s,pat:f.pat,blk:f.blk||0,step:0,says:f.says,isEffigy:false,c:blank()};
@@ -469,8 +644,8 @@ function nextFight(){
     bubbleText(pick(f.says));
   } else {
     var said=G.said.slice(),c=blank();
-    c.max=c.hp=Math.round(30+said.length*1.1+G.floor*10);
-    c.deck=shuffle(said.length?said.map(function(x){return x.slice();}):[["STRIKE","4","THEM"]]);
+    c.max=c.hp=Math.min(76,Math.round(30+said.length*1.3+G.floor*9));
+    c.deck=shuffle(said.length?said.map(function(x){return x.slice();}):[[null,"STRIKE","4","THEM",null]]);
     G.foe={n:EFFIGY_NAME[mostUsedAction()]||"THE ECHO",s:"effigy",pat:null,blk:0,step:0,isEffigy:true,c:c,
       says:["I only know what you said.","Say it again. I liked it.","Your words. My mouth."]};
     sRise(); bubbleText("I only know what you said.");
@@ -480,121 +655,120 @@ function nextFight(){
   startTurn();
 }
 function mostUsedAction(){
-  var n={};G.said.forEach(function(c){n[c[0]]=(n[c[0]]||0)+1;});
+  var n={};G.said.forEach(function(c){n[c[1]]=(n[c[1]]||0)+1;});
   var best="STRIKE",bv=-1;
   Object.keys(n).forEach(function(k){if(n[k]>bv){bv=n[k];best=k;}});
   return best;
 }
 function bubbleText(t){ $("bubble").textContent=t; }
-function bubbleCard(c){ $("bubble").innerHTML='<span style="font-size:11px">&ldquo;</span>'+cardWords(c,"")+'<span style="font-size:11px">&rdquo;</span>'; }
+function bubbleCard(c){ $("bubble").innerHTML=cardWords(c); }
 
 function startTurn(){
   var p=G.p;
-  p.arm=0;
-  if(p.bleed>0){p.hp-=p.bleed;fl("-"+p.bleed,"var(--blood)",p);}
+  p.arm=0;p.saidThisTurn=0;
+  if(p.bleed>0){p.hp-=p.bleed;fl("-"+p.bleed,"",p);}
   clearSlots();
   G.says=SAYS;G.swaps=1;
-  /* a word you did not say stays in your mouth */
   drawWords(Math.max(0,HAND-p.hand.length));
   ensureSpeakable();
   busy=false;render();
   if(p.hp<=0) finish(false);
 }
-function clearSlots(){ G.slots=[null,null,null]; G.last=-1; }
-function sentence(){ return G.slots.every(function(x){return x!==null;})?G.slots.map(function(x){return x.w;}):null; }
-
+function clearSlots(){ G.slots=[null,null,null,null,null]; }
+function sentence(){
+  return (G.slots[1]&&G.slots[2]&&G.slots[3])
+    ? G.slots.map(function(x){return x?x.w:null;}) : null;
+}
 function intentHTML(){
   var f=G.foe;
   if(f.isEffigy){
     var nx=f.c.deck.length?f.c.deck[f.c.deck.length-1]:null;
-    return nx?("SAYS "+cardWords(nx,"")):"SAYS YOUR WORDS";
+    return nx?("SAYS "+cardWords(nx)):"SAYS YOUR WORDS";
   }
   var v=f.pat[f.step%f.pat.length];
-  return v===0?('<b style="color:var(--sky)">BLOCKS '+f.blk+'</b>'):('<b style="color:var(--blood)">HITS FOR '+v+'</b>');
+  return v===0?('<b>BLOCKS '+f.blk+'</b>'):('<b>HITS FOR '+v+'</b>');
 }
 
 /* ===================== render ===================== */
-var SLOT_LABEL=["VERB","HOW MUCH","TO WHOM"],SLOT_KIND=["act","amt","tgt"];
+var SLOT_LABEL=["( HOW )","VERB","HOW MUCH","TO WHOM","( WHEN )"];
 function render(){
   var p=G.p,f=G.foe;
   $("barFloor").textContent="FLOOR "+(G.floor+1)+" / 3";
-  $("barStage").textContent=f.isEffigy?"THE EFFIGY":("FIGHT "+(G.stage+1));
+  $("barStage").textContent=f.isEffigy?"THE EFFIGY":("ROOM "+(G.row+1)+" / "+ROW_W.length);
   $("foeName").textContent=f.n;
   $("foeHpFill").style.width=Math.max(0,f.c.hp/f.c.max*100)+"%";
-  $("foeHpTxt").textContent=Math.max(0,f.c.hp)+" / "+f.c.max+(f.c.arm?"  \u25C6"+f.c.arm:"")+(f.c.bleed?"  \u2767"+f.c.bleed:"");
+  $("foeHpTxt").textContent=Math.max(0,f.c.hp)+" / "+f.c.max+(f.c.arm?"  +"+f.c.arm:"")+(f.c.bleed?"  ~"+f.c.bleed:"");
   $("intentTxt").innerHTML=intentHTML();
   $("pHpFill").style.width=Math.max(0,p.hp/p.max*100)+"%";
   $("pHpTxt").textContent=Math.max(0,p.hp)+" / "+p.max;
-  $("armChip").hidden=p.arm<=0;$("armChip").textContent="\u25C6"+p.arm;
-  $("bleedChip").hidden=p.bleed<=0;$("bleedChip").textContent="\u2767"+p.bleed;
+  $("armChip").hidden=p.arm<=0;$("armChip").textContent="+"+p.arm;
+  $("bleedChip").hidden=p.bleed<=0;$("bleedChip").textContent="~"+p.bleed;
   $("energy").innerHTML="SAY<br>"+G.says;
 
-  /* the line being written */
-  var sl=$("slots").children;
-  for(var i=0;i<3;i++){
+  var all=[$("slots2").children[0],$("slots").children[0],$("slots").children[1],
+           $("slots").children[2],$("slots2").children[1]];
+  for(var i=0;i<5;i++){
     var s=G.slots[i];
-    sl[i].className="slot"+(s?" full":"");
-    sl[i].innerHTML=s?wordHTML(s.w,""):SLOT_LABEL[i];
+    all[i].className="slot"+(s?" full":"");
+    all[i].innerHTML=s?wordHTML(s.w,""):SLOT_LABEL[i];
   }
   var sen=sentence();
-  $("rdout").innerHTML = sen ? ("<b>"+readOut(sen,false)+"</b>")
-    : (G.says<=0 ? "Nothing more to say this turn." : "Pick three words.");
+  $("rdout").innerHTML = sen ? ("<b>"+readOut(sen,false)+".</b>")
+    : (G.says<=0 ? "Nothing more to say this turn." : "A verb, a number and a target. The rest is optional.");
 
-  /* the words in your mouth */
   var ph="";
   p.hand.forEach(function(w,i){
     var used=G.slots.some(function(s){return s&&s.i===i;});
     ph+=wordHTML(w,used?"used":"",'data-i="'+i+'"');
   });
-  $("hand").innerHTML=ph||'<div style="opacity:.6;font-size:12px;padding:14px 4px">Out of words.</div>';
+  $("hand").innerHTML=ph||'<div style="font-size:11px;color:var(--c2);padding:14px 4px">Out of words.</div>';
 
   var src=f.isEffigy?f.c.deck.slice().reverse():G.said,counts={},ord=[];
-  src.forEach(function(c){var k=c.join(" ");if(counts[k]===undefined)ord.push(k);counts[k]=(counts[k]||0)+1;});
-  var pl=ord.map(function(k){return '<span class="pc">'+k+(counts[k]>1?" \u00D7"+counts[k]:"")+'</span>';}).join("");
+  src.forEach(function(c){var k=flat(c);if(counts[k]===undefined)ord.push(k);counts[k]=(counts[k]||0)+1;});
+  var pl=ord.map(function(k){return '<span class="pc">'+k+(counts[k]>1?" x"+counts[k]:"")+'</span>';}).join("");
   document.querySelector("#pile .ttl").textContent=f.isEffigy?"STILL TO SAY":"IT IS LEARNING";
-  $("pileList").innerHTML=pl||'<span class="pc" style="opacity:.6">'+(f.isEffigy?"out of words":"nothing yet")+'</span>';
+  $("pileList").innerHTML=pl||'<span class="pc">'+(f.isEffigy?"out of words":"nothing yet")+'</span>';
   $("pileN").textContent=src.length;
 
   $("playBtn").disabled=busy||!sen||G.says<=0;
   $("swapBtn").disabled=busy||G.swaps<=0||!G.slots.some(function(x){return x;});
-  $("swapBtn").textContent=G.swaps>0?"Swallow":"Swallowed";
   $("endBtn").disabled=busy;
 }
 
 /* ===================== building ===================== */
 function tapWord(i){
   if(busy||G.says<=0)return;
-  var w=G.p.hand[i],k=kindOf(w),si=SLOT_KIND.indexOf(k);
-  if(G.slots[si]&&G.slots[si].i===i){ G.slots[si]=null; }
-  else { G.slots[si]={w:w,i:i}; G.last=si; }
+  var w=G.p.hand[i],si=SLOT_KIND.indexOf(kindOf(w));
+  if(si<0)return;
+  if(G.slots[si]&&G.slots[si].i===i) G.slots[si]=null;
+  else G.slots[si]={w:w,i:i};
   sTap();render();
 }
 function tapSlot(si){
   if(busy)return;
-  if(G.slots[si]){G.slots[si]=null;if(G.last===si)G.last=-1;sTap();render();}
+  if(G.slots[si]){G.slots[si]=null;sTap();render();}
 }
-/* spit back whatever you placed and draw the same number again */
 function swallow(){
   if(busy||G.swaps<=0)return;
   var p=G.p,idx=G.slots.filter(function(x){return x;}).map(function(x){return x.i;});
   if(!idx.length)return;
   G.swaps--;
   idx.sort(function(a,b){return b-a;}).forEach(function(i){ p.disc.push(p.hand[i]); p.hand.splice(i,1); });
-  clearSlots();
-  drawWords(idx.length);ensureSpeakable();
+  clearSlots();drawWords(idx.length);ensureSpeakable();
   tone(300,.09,.05);render();
 }
 function say(){
   var p=G.p,sen=sentence();
   if(busy||!sen||G.says<=0)return;
   G.says--;
-  var idx=G.slots.map(function(s){return s.i;}).sort(function(a,b){return b-a;});
+  var idx=G.slots.filter(function(x){return x;}).map(function(x){return x.i;}).sort(function(a,b){return b-a;});
   idx.forEach(function(i){ p.disc.push(p.hand[i]); p.hand.splice(i,1); });
   clearSlots();
   drawWords(Math.max(0,HAND-p.hand.length));ensureSpeakable();
   sSay(); bubbleCard(sen);
   speak(sen,p,G.foe.c);
-  if(!G.foe.isEffigy) G.said.push(sen.slice());
+  p.saidThisTurn++;
+  if(!G.foe.isEffigy&&!isQuiet(sen)){ for(var e=0;e<echoes(sen);e++) G.said.push(sen.slice()); }
   render();
   if(G.foe.c.hp<=0) return setTimeout(won,470);
   if(p.hp<=0) return setTimeout(function(){finish(false);},470);
@@ -606,9 +780,9 @@ function endTurn(){
 }
 function foeTurn(){
   var f=G.foe,c=f.c,p=G.p;
-  if(c.bleed>0){c.hp-=c.bleed;fl("-"+c.bleed,"var(--blood)",c);render();
+  if(c.bleed>0){c.hp-=c.bleed;fl("-"+c.bleed,"",c);render();
     if(c.hp<=0){busy=false;return won();}}
-  c.arm=0;
+  c.arm=0;c.saidThisTurn=0;
   if(f.isEffigy){
     var plays=0;
     (function step(){
@@ -616,7 +790,7 @@ function foeTurn(){
       if(!c.deck.length){ if(!c.disc.length) return finishFoe(); c.deck=shuffle(c.disc.slice()); c.disc=[]; }
       var card=c.deck.pop();c.disc.push(card);
       bubbleCard(card);
-      speak(card,c,p);
+      speak(card,c,p);c.saidThisTurn++;
       plays++;render();
       if(p.hp<=0){busy=false;return finish(false);}
       if(c.hp<=0){busy=false;return won();}
@@ -638,48 +812,52 @@ function finishFoe(){
   setTimeout(function(){busy=false;startTurn();},250);
 }
 
-/* ===================== between fights ===================== */
-var NEW_WORDS=["8","9","9","BOTH","BOTH","BOTH","ME","THEM","STRIKE","SHIELD","BLEED","MEND","DRAIN","DRAIN","6","7","7","2"];
+/* ===================== what a room gives you ===================== */
+var NEW_WORDS=["8","9","9","BOTH","BOTH","BOTH","ME","THEM","STRIKE","SHIELD","BLEED","MEND",
+               "DRAIN","DRAIN","6","7","7","2","TWICE","TWICE","DEEPLY","DEEPLY","QUIETLY","LOUDLY",
+               "IF HURT","IF ARMOURED","IF BLEEDING","IF SECOND"];
 function won(){
   sWin();
-  var p=G.p;
-  if(G.foe.isEffigy){
-    p.hp=p.max;
-    G.floor++;G.stage=0;G.said=[];G.tears=1;
-    if(G.floor>=3) return finish(true);
-    reward("IT FALLS SILENT.","It forgot every word. Start talking again.");
-  } else {
-    p.hp=Math.min(p.max,p.hp+11);
-    G.stage++;
-    reward(G.stage>=fightsPerFloor()?"IT IS ALMOST READY TO SPEAK.":"WON.",
-           G.stage>=fightsPerFloor()?"Next it says all of that back at you.":"Take a word into your mouth.");
-  }
+  if(G.foe.isEffigy) return reward("IT FALLS SILENT.","It forgot every word you fed it.",3);
+  G.p.hp=Math.min(G.p.max,G.p.hp+13);
+  reward("QUIET AGAIN.","Take a word into your mouth.",3);
 }
-function reward(head,line){
+function describe(w){
+  var k=kindOf(w);
+  if(k==="act") return "A verb. It "+ACTIONS[w].d+".";
+  if(k==="adv") return ADVERBS[w].d;
+  if(k==="cnd") return "Doubles it "+CONDS[w].say(false)+".";
+  if(k==="amt") return "A number.";
+  return w==="BOTH"?"Lands on both of you.":w==="ME"?"Points at whoever says it.":"Points at the other one.";
+}
+function reward(head,line,n){
   $("rwHead").textContent=head;$("rwSay").textContent=line;
-  var opts=shuffle(NEW_WORDS.slice()).slice(0,3);
+  var opts=shuffle(NEW_WORDS.slice()).slice(0,n||3);
   var box=$("rwWords");box.innerHTML="";
   opts.forEach(function(w){
     var el=document.createElement("button");
     el.type="button";el.style.all="unset";el.style.cursor="pointer";
-    var d = ACTIONS[w] ? ("A verb. It "+ACTIONS[w].d+".")
-      : (kindOf(w)==="amt" ? "A number. Big ones are rarer in your hand."
-      : (w==="BOTH"?"Says it to both of you at once.":w==="ME"?"Points at whoever is holding it."
-      :"Points at whoever is across from it."));
-    el.innerHTML='<div class="pickw">'+wordHTML(w,"")+'<div class="d">'+d+'</div></div>';
-    el.onclick=function(){ sTap(); G.words.push(w); hide("ovReward",true); openVocab(); };
+    el.innerHTML='<div class="pickw">'+wordHTML(w,"")+'<div class="d">'+describe(w)+'</div></div>';
+    el.onclick=function(){ sTap(); G.words.push(w); hide("ovReward",true); clearNode(); };
     box.appendChild(el);
   });
   hide("ovReward",false);
 }
 
 /* ===================== vocabulary ===================== */
-function openVocab(){ tearing=false; paintVocab(); hide("ovEdit",false); }
+var vocabBack=null;
+function openVocab(head,line){
+  tearing=false;
+  $("edHead").textContent=head||"YOUR VOCABULARY";
+  $("edSay").textContent=line||"Every word you own. You draw seven of them each turn.";
+  paintVocab();hide("ovEdit",false);
+}
 function paintVocab(){
   var box=$("vocab");box.innerHTML="";
-  [["VERBS","act"],["NUMBERS","amt"],["TARGETS","tgt"]].forEach(function(g){
+  [["VERBS","act"],["NUMBERS","amt"],["TARGETS","tgt"],["HOW","adv"],["WHEN","cnd"]].forEach(function(g){
     var ws=G.words.map(function(w,i){return {w:w,i:i};}).filter(function(x){return kindOf(x.w)===g[1];});
-    ws.sort(function(a,b){return a.w.localeCompare(b.w,undefined,{numeric:true});});
+    if(!ws.length)return;
+    ws.sort(function(a,b){return String(a.w).localeCompare(String(b.w),undefined,{numeric:true});});
     var d=document.createElement("div");d.className="vgrp";
     d.innerHTML='<div class="lbl">'+g[0]+' &middot; '+ws.length+'</div><div class="ws">'
       +ws.map(function(x){return wordHTML(x.w,"",'data-i="'+x.i+'"');}).join("")+'</div>';
@@ -687,9 +865,9 @@ function paintVocab(){
   });
   $("ovEdit").classList.toggle("tearing",tearing);
   $("edTear").hidden=G.tears<=0;
-  $("edTear").textContent=tearing?"Cancel":"Tear out a word";
-  $("edHint").textContent=tearing?"Tap the word you never want to draw again."
-    :(G.tears>0?"You may remove one word from your mouth this floor.":"");
+  $("edTear").textContent=tearing?"Keep it":"Bury a word";
+  $("edHint").textContent=tearing?"Tap the word to bury."
+    :(G.tears>0?"You may bury "+G.tears+" word"+(G.tears>1?"s":"")+".":"");
 }
 
 /* ===================== end ===================== */
@@ -702,6 +880,7 @@ function finish(w){
     :(G.foe&&G.foe.isEffigy?"Your own sentences finished you on floor "+(G.floor+1)+"."
       :"You fell on floor "+(G.floor+1)+", before it learned to talk.");
   $("againBtn").textContent="Again ("+n+")";
+  hide("ovMap",true);hide("ovEdit",true);hide("ovReward",true);
   hide("ovEnd",false);
 }
 
@@ -718,10 +897,14 @@ $("hand").addEventListener("click",function(ev){
   var el=ev.target.closest&&ev.target.closest(".w");
   if(!el)return;ac();tapWord(parseInt(el.dataset.i,10));
 });
-$("slots").addEventListener("click",function(ev){
-  var el=ev.target.closest&&ev.target.closest(".slot");
-  if(!el)return;tapSlot(Array.prototype.indexOf.call($("slots").children,el));
-});
+function slotClick(host,base){
+  $(host).addEventListener("click",function(ev){
+    var el=ev.target.closest&&ev.target.closest(".slot");
+    if(!el)return;
+    var k=el.dataset.k;tapSlot(SLOT_KIND.indexOf(k));
+  });
+}
+slotClick("slots");slotClick("slots2");
 $("vocab").addEventListener("click",function(ev){
   if(!tearing)return;
   var el=ev.target.closest&&ev.target.closest(".w");
@@ -734,10 +917,13 @@ $("edTear").onclick=function(){ sTap();tearing=!tearing;paintVocab(); };
 $("playBtn").onclick=say;
 $("swapBtn").onclick=swallow;
 $("endBtn").onclick=endTurn;
-$("edDone").onclick=function(){ sTap(); hide("ovEdit",true); nextFight(); };
+$("edDone").onclick=function(){ sTap(); hide("ovEdit",true);
+  if(G.node&&!G.node.done&&G.node.t==="GRAVE") clearNode(); else showMap(); };
+$("mapWords").onclick=function(){ sTap(); hide("ovMap",true); openVocab(); };
 $("startBtn").onclick=function(){ac();hide("ovStart",true);newRun();};
 $("againBtn").onclick=function(){ac();hide("ovEnd",true);newRun();};
 $("sndBtn").onclick=function(){muted=!muted;$("sndBtn").textContent=muted?"OFF":"SND";};
+window.addEventListener("resize",function(){ if(!$("ovMap").hidden) drawLinks(); });
 var n0=parseInt(lsGet("sen_runs","0"),10);
 $("runCount").textContent=n0>0?("You have talked yourself to death "+n0+(n0===1?" time.":" times.")):"";
 })();
