@@ -1892,6 +1892,8 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   be settled: "Each statue was a wish of his. / One by one, / he let them go." (the script's Mourners: each one quieted,
   he lets go a wish). The sixth level's gate leads on into it; the start screen's numbers 1 to 7. `IV_THOU_LIT` tries
   another light for the awake ones (0.62; fully lit they read as white blots).
+  Up on the site as build 0a4f572a (21/12; every level checked in the browser, bad 0); its sheet for the owner
+  `eidolon-demo/design/thousand/level7_sheet.jpg`.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
