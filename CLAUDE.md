@@ -1866,6 +1866,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   ideas the one with the most game in it is the Thousand (wake, gather, spend statues as bridges and weights; the
   Guardian puts to sleep what he sees; at the end they make her face); nearest Pikmin, Lemmings, Herdling; offered as
   one playable level in the existing game, in the looks he already likes, not as pictures.
+  Then **"find me 10 of the top games of the genre and describe their gameplay"** (21/12), answered in words: Monument
+  Valley, Lara Croft GO, The Room, Gorogoa, The Gardens Between, Journey, Inside, Tunic, The Witness, Machinarium, each
+  with its one verb (turn the building, read the enemy, touch and open, fit pictures, move time, glide and call, control
+  bodies, find the hidden, draw a line, use an item); asked which is nearest, **he: "I don't know, damn it"**. Put to him:
+  he need not know; his own four answers (Journey's feeling, puzzles, isometric, phone) already are Monument Valley and
+  Lara Croft GO, which is what EIDOLON is; keep the genre and the look, only the verb is missing; I choose it and he
+  judges by playing: the Thousand as one five-minute level in the game; or 15 minutes each of Monument Valley and Lara
+  Croft GO on his phone, the one he does not want to put down being the answer.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
