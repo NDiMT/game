@@ -1859,6 +1859,13 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   the story's spine first (per chapter: place, truth, how without words, what changes in the thread, how it hands on),
   any gameplay laid on it after; as a strip of 8-10 painted frames. Noted: the script's stages of grief are Gris's
   structure (its chapters the stages, in colour); ours differ in that the grief is Theron's, not the heroine's.
+  He: "yes" to the strip, then before seeing it: **"this doesn't say anything as a game"** (21/12). Right: the spine
+  says where the story goes, not what you do. The strip (9 frames: prologue, I-VII, the end, one high three-quarter eye,
+  frame 1 the anchor for look and camera) is in `eidolon-demo/design/spine/` (prompts, `anchor_frame1.png`), not sent.
+  Put to him instead: what is missing is a verb (fun in itself in ten seconds, deepening, carrying the story); of all
+  ideas the one with the most game in it is the Thousand (wake, gather, spend statues as bridges and weights; the
+  Guardian puts to sleep what he sees; at the end they make her face); nearest Pikmin, Lemmings, Herdling; offered as
+  one playable level in the existing game, in the looks he already likes, not as pictures.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
