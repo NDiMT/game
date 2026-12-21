@@ -1847,6 +1847,18 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   https://ndimt.github.io/game/eidolon-waking/reflection/ (checked headless: no errors, she wakes and rises).
   **He: "tragic" (21/12)**; asked what most, all three: the graphics, how it plays, and the idea itself. The puddles
   and the reflection as a whole game are set aside; nothing more to be built on them unless he asks.
+  **Then (21/12): "without locking into a concept, how do we make something that tells the story continuously?"**
+  Answered in words: the story is made continuous by the structure, not by the mechanic: one way without cuts (each
+  place opening into the next in the same eye, the goal seen from the first screen); the place is the chapter (each of
+  the script's truths a place walked through in order: the workshop, the house of hidden mirrors, the boat with ΙΟΝΗ,
+  the sea without a wave, the thousand statues, Milos, the mirror); one thread that changes all the way (the day, the
+  Theme in variations, the Guardian first far off and at the end following broken); the act is the scene (the way past
+  an obstacle is the story's moment, not text then puzzle then text); the place remembers (the past for a few seconds
+  in the same place and eye, no words, so his one-line rule holds); things carried (the script's own items, given back
+  at the end); always one open question (the chapters' closing questions in section 4 of the script). The step offered:
+  the story's spine first (per chapter: place, truth, how without words, what changes in the thread, how it hands on),
+  any gameplay laid on it after; as a strip of 8-10 painted frames. Noted: the script's stages of grief are Gris's
+  structure (its chapters the stages, in colour); ours differ in that the grief is Theron's, not the heroine's.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
