@@ -20,6 +20,7 @@ uniform vec3 sky_mid : source_color = vec3(0.90, 0.74, 0.82);         //  where 
 uniform vec3 sky_hz : source_color = vec3(0.99, 0.87, 0.82);
 uniform float glow = 0.0;
 global uniform vec3 sun_dir;
+global uniform float mirror_h;
 global uniform vec3 haze_col;
 global uniform vec3 haze_hi;
 global uniform vec2 haze_d;
@@ -32,7 +33,7 @@ float vn(vec3 p){ vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 *
 		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
 void fragment(){
-	if (CAMERA_POSITION_WORLD.y < 0.0 && wp.y < -0.02) discard;
+	if (CAMERA_POSITION_WORLD.y < mirror_h - 0.001 && wp.y < mirror_h - 0.02) discard;
 	if (reveal_k > 0.5 && wp.x > reveal_box.x && wp.z > reveal_box.y && wp.x < reveal_box.z && wp.z < reveal_box.w) {
 		float th = vn(wp * 3.1) * 0.7 + h3(floor(wp * 22.0)) * 0.3;
 		if (th > reveal * 1.05) discard;

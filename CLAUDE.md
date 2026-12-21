@@ -1821,6 +1821,30 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   let the lamp go; it glows in Ione's world). The model put Ione above the ground in every first take: each fixed by
   an edit naming her removal and keeping her image in the water; in the fountain it put her back above the rim twice
   until told "nobody stands above; the water shows her though nobody stands above".
+  **Then "make them playable in the prototype" (20/12)**: the four moments built in `eidolon-reflection/` as its main
+  scene (`puddles.tscn`, `puddles.gd`; the sea version stays in `main.tscn`/`main.gd`). A dry marble city on hilltops
+  over a sea of mist, built in GDScript (boxes with `shaders/ground.gdshader`: wet paving in long slabs on top, ashlar
+  on what stands, the hilltops' sides fading into the mist; columns and architraves from a kit made by the levels'
+  builder, `world/kit/` col, col_lod, col_broken, arch, each instanced; statues from `props/`); far off two paintings by
+  the image model on arcs of 160 degrees about the eye (`world/panorama.jpg` ahead with the pillar of light,
+  `panorama_back.jpg` behind with the low sun; prompts in `eidolon-demo/design/puddles/game/`). The water's eye is the
+  eye turned over about the water it looks into (`mirror_h`, a global: the ground's 0.006 for the puddles, 0.42 for the
+  fountain); a fifth layer, 16, is only this world (the door's stone, the bridge's light, the doorway's trace, the
+  rings). Standing still by a puddle the eye comes down to look in (`_peek_pose`: from beyond an ordinary puddle,
+  looking back at her across it, so Ione shows in it; low over the gorge's puddle looking along it, so the bridge's
+  balustrade shows; over the wall's and the fountain's water from her side). The moments: she wakes kneeling at a
+  puddle before a portico and Ione kneels in it; at the gorge's lip she stands still, Ione walks out on the bridge in
+  the water, its light comes into this world (`ghost.gdshader`) and holds her, rings of light under her steps; the
+  amphora on a plinth past it, a tap before the blank wall pours a puddle (`pour_fill`), in it the doorway open with
+  Ione standing there, the wall traced in light (`trace.gdshader`), its stone gone into light; the lamp on an altar in
+  the yard, Ione comes round the fountain to kneel on its far rim, a hold at the near rim kneels her and the lamp goes
+  down through the water into Ione's hands; Ione carries it to the gate, braziers lit beyond the glass, the gate opens
+  here; into its light, white, EIDOLON. Controls: drag a ring to walk, tap to pour, hold to give (E or space on a
+  desktop), the thing carried in a round slot at the top right, a line of hint at the foot. `-- auto` plays it all;
+  `CHECKPOINT=gorge|court|wall|yard|fountain|gate`. **The sky had covered every transparent thing** (its shader's
+  `depth_draw_never` put it in the transparent pass, and centred on the eye it was drawn last, over the mists and the
+  painting; in the sea version too): it writes depth now. Web build at
+  https://ndimt.github.io/game/eidolon-waking/reflection/ (checked headless: no errors, she wakes and rises).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

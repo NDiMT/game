@@ -12,12 +12,13 @@ uniform float glow = 0.0;
 uniform vec3 glow_col : source_color = vec3(1.0, 0.5, 0.45);
 uniform float fade = 1.0;
 global uniform vec3 sun_dir;
+global uniform float mirror_h;
 global uniform vec3 haze_col;
 global uniform vec2 haze_d;
 varying vec3 wp; varying vec3 wn;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
 void fragment(){
-	if (CAMERA_POSITION_WORLD.y < 0.0 && wp.y < -0.02) discard;
+	if (CAMERA_POSITION_WORLD.y < mirror_h - 0.001 && wp.y < mirror_h - 0.02) discard;
 	if (fade < 0.999) { vec2 q = floor(FRAGCOORD.xy); if (fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453) > fade) discard; }
 	vec3 n = normalize(wn); if (!FRONT_FACING) n = -n;
 	float w = clamp(fwidth(COLOR.a) * 0.8, 0.003, 0.2);
