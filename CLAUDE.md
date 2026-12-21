@@ -1845,6 +1845,8 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   `depth_draw_never` put it in the transparent pass, and centred on the eye it was drawn last, over the mists and the
   painting; in the sea version too): it writes depth now. Web build at
   https://ndimt.github.io/game/eidolon-waking/reflection/ (checked headless: no errors, she wakes and rises).
+  **He: "tragic" (21/12)**; asked what most, all three: the graphics, how it plays, and the idea itself. The puddles
+  and the reflection as a whole game are set aside; nothing more to be built on them unless he asks.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
