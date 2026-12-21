@@ -259,7 +259,7 @@ void fragment(){
 	}
 }"""
 var flip_test := OS.get_environment("FLIP") == "1"      # every water turns the picture
-var go_demo := OS.has_feature("godemo") or OS.get_environment("FLIP") == "go" or OS.get_environment("FLIP") == "goiv" or OS.has_feature("goiv") or OS.get_environment("FLIP") == "gosea" or OS.has_feature("gosea") or OS.get_environment("FLIP") == "gomoon" or OS.has_feature("gomoon") or OS.get_environment("FLIP") == "goquarry" or OS.has_feature("goquarry") or OS.get_environment("FLIP") == "gowake" or OS.has_feature("gowake") or OS.get_environment("FLIP") == "goveil" or OS.has_feature("goveil") or OS.get_environment("FLIP") == "gomilos" or OS.has_feature("gomilos") or OS.get_environment("FLIP") == "goglass" or OS.has_feature("goglass") or OS.get_environment("FLIP") == "goguard" or OS.has_feature("goguard") or OS.get_environment("FLIP") == "goback" or OS.has_feature("goback")      # the trial played a step at a time (Eidolon GO)
+var go_demo := OS.has_feature("godemo") or OS.get_environment("FLIP") == "go" or OS.get_environment("FLIP") == "goiv" or OS.has_feature("goiv") or OS.get_environment("FLIP") == "gosea" or OS.has_feature("gosea") or OS.get_environment("FLIP") == "gomoon" or OS.has_feature("gomoon") or OS.get_environment("FLIP") == "goquarry" or OS.has_feature("goquarry") or OS.get_environment("FLIP") == "gowake" or OS.has_feature("gowake") or OS.get_environment("FLIP") == "goveil" or OS.has_feature("goveil") or OS.get_environment("FLIP") == "gomilos" or OS.has_feature("gomilos") or OS.get_environment("FLIP") == "goglass" or OS.has_feature("goglass") or OS.get_environment("FLIP") == "goguard" or OS.has_feature("goguard") or OS.get_environment("FLIP") == "goback" or OS.has_feature("goback") or OS.get_environment("FLIP") == "gothou" or OS.has_feature("gothou")      # the trial played a step at a time (Eidolon GO)
 var geo_demo := OS.has_feature("geodemo") or OS.get_environment("FLIP") == "geo"      # the trial of the hall of images: ways that join where their pictures join
 var figure_demo := OS.has_feature("figuredemo") or OS.get_environment("FLIP") == "figure"      # the trial of the face in the water: three courts where a picture is made whole in the water
 var match_demo := OS.has_feature("matchdemo") or OS.get_environment("FLIP") == "match"      # the trial of the still water: one new court, where the world and what its water shows are to be made to agree
@@ -2092,14 +2092,15 @@ var go_moon := OS.get_environment("FLIP") == "gomoon" or OS.has_feature("gomoon"
 var go_quarry := OS.get_environment("FLIP") == "goquarry" or OS.has_feature("goquarry")      # the fourth level: the quarry (goquarry/), where the faces were cut
 var go_glass := OS.get_environment("FLIP") == "goglass" or OS.has_feature("goglass") or String(Engine.get_meta("ivw_next", "")) == "goglass"      # the fourth level (or the third's gate has led into it): the glass (goglass/), a wall of glass across the level and the level's image beyond it; a block that slides till something stops it, brought to rest where its image stands in a square of light (it rides the second: its sea, its light, its block)
 var go_guard := OS.get_environment("FLIP") == "goguard" or OS.has_feature("goguard") or String(Engine.get_meta("ivw_next", "")) == "goguard"      # the fifth level (or the fourth's gate has led into it): the Guardian (goguard/), a hooded man of glass on his pedestal in a pool, turning a quarter at each of her moves; seen, she goes back to the start; the goddess's mirror turned to face him keeps him (it rides the second: its sea, its light, its block)
-var go_back := OS.get_environment("FLIP") == "goback" or OS.has_feature("goback") or String(Engine.get_meta("ivw_next", "")) == "goback"      # the sixth level (or the fifth's gate has led into it): behind her back (goback/), veiled statues that glide toward her only while she does not look at them; plates that hold bridges up while she or a statue stands on them (it rides the second: its sea, its light, its gate)
+var go_thou := OS.get_environment("FLIP") == "gothou" or OS.has_feature("gothou") or String(Engine.get_meta("ivw_next", "")) == "gothou"      # the seventh level (or the sixth's gate has led into it): the Thousand (gothou/), the statues asleep that she wakes, that follow her and that she spends: one kneels into a gap and its stone comes up, one stays on a plate and holds its bridge or the gate (it rides the sixth: its look, its statues, its plates and bridges)
+var go_back := OS.get_environment("FLIP") == "goback" or OS.has_feature("goback") or String(Engine.get_meta("ivw_next", "")) == "goback" or go_thou      # the sixth level (or the fifth's gate has led into it): behind her back (goback/), veiled statues that glide toward her only while she does not look at them; plates that hold bridges up while she or a statue stands on them (it rides the second: its sea, its light, its gate)
 var go_milos := OS.get_environment("FLIP") == "gomilos" or OS.has_feature("gomilos") or String(Engine.get_meta("ivw_next", "")) == "gomilos"      # the third level (or the second's gate has led into it): the goddess's sanctuary on Milos (gomilos/), the statue's light, the mirror, the stone, the ring that lights and opens the gate (it rides the second: its start, its block, its statues)
 var go_veil := OS.get_environment("FLIP") == "goveil" or OS.has_feature("goveil") or String(Engine.get_meta("ivw_next", "")) == "goveil" or go_milos or go_glass or go_guard or go_back      # the second level (or the first's gate has led into it: _ivw_to_veil): the veiled (goveil/), a golden morning on the same still sea: a block pushed into the causeway's gap
 var go_wake := OS.get_environment("FLIP") == "gowake" or OS.has_feature("gowake") or go_veil      # the first level: the waking (gowake/), dawn over a still sea (the second rides its sea, its light, its sounds and its gate; what is the waking's own asks not go_veil)
 var iv_at_sea := go_drown or go_wake      # (a level standing in still water: the sea, the level's image in it)
 var iv_no_old := go_wake and OS.get_environment("IV_OLD_WORLD") == ""      # (the waking's levels: the old chapter's world is not built (IV_OLD_WORLD=1 builds it as before))
 var go_iv := OS.get_environment("FLIP") == "goiv" or OS.has_feature("goiv") or go_drown or go_moon or go_quarry or go_wake
-var go_dir := "res://goback/" if go_back else "res://goguard/" if go_guard else "res://goglass/" if go_glass else "res://gomilos/" if go_milos else "res://goveil/" if go_veil else "res://gowake/" if go_wake else ("res://gosea/" if go_drown else ("res://gomoon/" if go_moon else ("res://goquarry/" if go_quarry else "res://goiv/")))      # the level's own folder: its level.glb, level.json, puzzle.json
+var go_dir := "res://gothou/" if go_thou else "res://goback/" if go_back else "res://goguard/" if go_guard else "res://goglass/" if go_glass else "res://gomilos/" if go_milos else "res://goveil/" if go_veil else "res://gowake/" if go_wake else ("res://gosea/" if go_drown else ("res://gomoon/" if go_moon else ("res://goquarry/" if go_quarry else "res://goiv/")))      # the level's own folder: its level.glb, level.json, puzzle.json
 const IV_O := Vector3(460.0, 0.0, 0.0)      # (far from the world, and from the courts of the other trial)
 const IV_T := 2.0      # from one node of the way to the next
 const IV_PITCH := 37.0
@@ -4040,7 +4041,8 @@ func _play_ivp() -> void:
 				if same: j = i + ivg_last_run.size() - 1
 				else: print("IV the long walk left the solution's way: ", ivg_last_run, " at step ", i + 1)
 			print("IV step %d %s: she is at %s, stone %s, volute %d, statue %s" % [j + 1, String(sol[j]), iv_me, iv_block, ivg_v, _ivg_w_node()])
-			if go_back: print("IV back step %d: she is at %s facing %s, statues %s, bridges up %s" % [j + 1, iv_me, ivb_face, ivb_ms, ivb_up.keys()])
+			if ivk_on: print("IV thousand step %d: she is at %s, behind her %s, asleep %s, filled %s, held %s, live %s" % [j + 1, iv_me, ivk_line, ivk_asleep.keys(), ivk_filled.keys(), ivk_anch.keys(), ivk_live.has(_ivk_key(iv_me))])
+			elif go_back: print("IV back step %d: she is at %s facing %s, statues %s, bridges up %s" % [j + 1, iv_me, ivb_face, ivb_ms, ivb_up.keys()])
 			if not iv_won: await snap.call("s%02d_%s" % [j + 1, String(sol[j])])
 			i = j + 1
 		var n3 := 0
@@ -4515,8 +4517,8 @@ func _ivw_exit() -> void:
 
 func _ivw_chain_ok() -> bool: return _ivw_next_level() != ""
 func _ivw_next_level() -> String:      # (the level a gate leads on into: none with IV_ONE=1, a level alone)
-	if OS.get_environment("IV_ONE") != "" or go_back: return ""
-	var nx := "goback" if go_guard else "goguard" if go_glass else ("goglass" if go_milos else ("gomilos" if go_veil else "goveil"))
+	if OS.get_environment("IV_ONE") != "" or go_thou: return ""
+	var nx := "gothou" if go_back else "goback" if go_guard else "goguard" if go_glass else ("goglass" if go_milos else ("gomilos" if go_veil else "goveil"))
 	return nx if FileAccess.file_exists("res://%s/puzzle.json" % nx) else ""
 func _ivw_to_next(nx: String) -> void:      # (the gate's light fills the picture, the warm white the next level begins in, and the next is set up behind it)
 	var cl := CanvasLayer.new(); cl.layer = 7; add_child(cl)
@@ -4613,7 +4615,7 @@ func _ivw_gate_light(p: Vector3, ax: String) -> void:
 	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.25, 1.0]); g.colors = PackedColorArray([Color(1, 0.95, 0.85, 0.0), Color(1, 0.95, 0.85, 0.9), Color(1, 0.95, 0.9, 0.0)])
 	pt.color_ramp = g; pt.emitting = true
 	ivw_gate_parts.append(pt)
-	if go_milos or go_glass or go_guard: _ivm_gate_shut()      # (the third, fourth and fifth levels: the door shut until the ring is lit)
+	if go_milos or go_glass or go_guard or go_thou: _ivm_gate_shut()      # (the seventh too: the gate opens when a statue holds its plate)      # (the third, fourth and fifth levels: the door shut until the ring is lit)
 	# (no image of the gate's light in the glass: the image has no gate (the owner, 20/11: "in 4 the reflection without a gate"); _ivgl_gate_images made it)
 
 const IVW_VEIL_SH := """
@@ -4724,6 +4726,7 @@ func _ivw_rise() -> void:      # (on one knee; a moment still; then she rises sl
 
 ## a way over a sunken stone is no way until the stones are up
 func _ivw_open(a: String, b: String) -> bool:
+	if go_thou and ivg_on: return true      # (the seventh: a swipe toward a gap, a statue asleep or a bridge down is hers to try; the rules answer)
 	if go_back and ivg_on and not ivb.is_empty(): return _ivb_open(b)      # (the sixth level: no way onto a sunk bridge)
 	if not go_wake or not ivg_on or ivg.get("volute") == null: return true
 	var br: Array = ((ivg.volute as Dictionary).get("toggles", {}) as Dictionary).get("bridge", []) as Array
@@ -5267,7 +5270,7 @@ func _ivw_menu_make() -> void:
 		if f != null: cap.add_theme_font_override("font", f)
 		cap.add_theme_font_size_override("font_size", int(vp.x * 0.042)); cap.add_theme_color_override("font_color", Color(cream, 0.7))
 		cap.size = Vector2(vp.x, vp.x * 0.07); cap.position = Vector2(0.0, vp.y * 0.335); cap.mouse_filter = Control.MOUSE_FILTER_IGNORE; ivw_menu.add_child(cap)
-		var nl := 6 if FileAccess.file_exists("res://goback/puzzle.json") else (5 if FileAccess.file_exists("res://goguard/puzzle.json") else (4 if FileAccess.file_exists("res://goglass/puzzle.json") else 3))      # (the fourth, fifth and sixth when they are in the build)
+		var nl := 7 if FileAccess.file_exists("res://gothou/puzzle.json") else 6 if FileAccess.file_exists("res://goback/puzzle.json") else (5 if FileAccess.file_exists("res://goguard/puzzle.json") else (4 if FileAccess.file_exists("res://goglass/puzzle.json") else 3))      # (the fourth, fifth and sixth when they are in the build)
 		for i in nl:
 			var lb := Label.new(); lb.text = str(i + 1)
 			lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -9344,7 +9347,7 @@ func tap(sp: Vector2) -> void:
 	if go_demo and not started and go_wake and ivw_menu != null:
 		if ivw_menu_on:
 			for i in ivw_pick.size():
-				if i > 0 and (ivw_pick[i] as Rect2).has_point(sp): _ivw_jump(["goveil", "gomilos", "goglass", "goguard", "goback"][i - 1]); return      # (a later level, for the tests)
+				if i > 0 and (ivw_pick[i] as Rect2).has_point(sp): _ivw_jump(["goveil", "gomilos", "goglass", "goguard", "goback", "gothou"][i - 1]); return      # (a later level, for the tests)
 			_ivw_play()
 		return
 	if go_demo and not started:      # (the trial played a step at a time: the eye draws back to hold the board)
@@ -11221,6 +11224,7 @@ const IV_WATER_DETAILS := {      # (since 23/11, of twelve natural ones offered,
 	"goveil": [["res://goveil/wd_petals.png", 0.9, 1020.9, 419.1, 259.1, 90.0, 1222.8]],      # (petals, leaves and a small flower floating at the lower left, as offered: the owner chose "2c")
 	"gomilos": [["res://gomilos/wd_lilies.png", 312.7, 928.4, 407.3, 323.7, 586.5, 1189.3]],      # (out for a moment on 24/11 and back: "in 2 and in 3 leave them, from 4 take them out"; pale lilac lily pads and a bud at the right, as offered: the owner chose "3a")
 	"goglass": [],      # (no lilies since 24/11 (the owner: "bro why do I still see water lilies?"), their picture kept in design/fg_spare/water/; before, ["res://goglass/wd_lilies.png", -118.1, 1067.0, 586.9, 369.8, 78.8, 1286.0, 22], the lilies the owner liked: two pads and a bud at the lower left, whole beyond the frame's edge for taller screens; over the mist sheet that lies there, as painted in it)
+	"gothou": [["res://goback/wd_head.png", 20.0, 965.0, 321.6, 381.4, 234.9, 1199.9]],      # (the seventh, for now: the sixth level's colossal veiled head fallen in the water, at the lower left, so the foot of the picture is not empty water (the owner, 26/11); its own to be painted)
 	"goback": [["res://goback/wd_statues.png", 0.0, 277.7, 309.4, 436.7, 97.0, 530.0], ["res://goback/wd_head.png", 398.4, 874.4, 321.6, 381.4, 613.3, 1109.3]],      # (the far crowd of veiled statues in the mist at the upper left and the colossal veiled head fallen at the lower right, both as its chosen concept (c5) has them (the owner, 26/11: "can the head have facets, and the statues behind be as in concept 5?"): the statues lifted from the concept itself against the game's frame, with its mist and their images in the water (design/level6/back/c5stat/); the card at the depth of the nearest of them, behind the rocks at the island's back; the head painted into the level's frame after the concept's, then carved in facets as the fifth level's fallen column (design/level6/back/head/); before, six of our statues restaged in 3D and seen from above (design/level6/back/far2/), and ten smaller ones in the dusk (design/level6/back/far/)
 	"goguard": []      # (none since 24/11: the far columns 3D again, IVGD_COLS_ON (the owner: "I want the old background"); before, since 23/11 only the painted far columns at the right, ["res://goguard/wd_far.png", 380.0, 280.0, 340.0, 340.0, 651.0, 476.8], with the painted island in the air back in the sky (the owner: "in 5 bring only the columns, not the lower ones, only the upper ones, and the new background", the floating island); the colonnade and broken columns in the water at the upper left (they lay over the island) and the fallen column and its drum at the lower right are kept in design/fg_spare/level5/; before: a fallen Ionic column at the lower right, made to look carved and slightly polygonal as the third level's goddess (the owner: "the column doesn't look 3D"; "how did you do the others with facets in Gemini?"; "lower right"), and a short piece broken off it beside it, the second of two takes, lit as the column ("I liked this more, but the short column should match the lighting more"); both at 0.56 of their painted size, whole in the corner ("smaller so they are not cut at the lower right"; then "make the ones below a little smaller still", 0.78 before; then 0.66; then "the fallen ones at the lower right a little smaller still", 0.85 of that about the column's foot); drawn after it) (and at the upper left the colonnade, a broken column, a fallen piece and two broken columns and a drum before it, painted as the fallen column is, in the map's marble (the owner, 23/11: "make it like the ones below, but standing, with a capital", "random columns where I marked", "more massive", "the triptych slightly fainter", "the lower and the upper ones should match the colours of the rest of the map", "remove these", "a little more random"): design/level5/columns_facets/README.txt)
 }
@@ -11794,9 +11798,11 @@ func _ivb_setup() -> void:
 		var fm := _ivgl_pad_light()
 		var r := _ivgl_pad(ivp_nodes[String(k)], fm, _iv_mat("rock2", 0.0, {"fog_hi": -9.0, "fog_lo": -14.0}), 0.0)
 		ivb_pads[String(k)] = {"frame": fm, "gm": r[1], "k": 0.0, "to": 0.0}
+	if String(ivb.get("mode", "")) == "thousand": _ivk_setup()
 	_ivb_state0()
 
 func _ivb_state0() -> void:      # (as the level begins: the statues where they stand, she facing up the board, the bridges as their plates hold them)
+	if ivk_on: _ivk_state0(); return
 	ivb_ms = []
 	for s in (ivb.statues as Array): ivb_ms.append(String(s))
 	var f0: Array = ivb.get("face0", [0, -1])
@@ -11874,6 +11880,7 @@ func _ivb_move(me: String, d: Vector2i) -> Dictionary:
 ## her turn: she steps (or cannot); the statues behind her back glide as she goes; the plates light or go out under
 ## whoever stands on them; the bridges rise or sink; what stands on a bridge that sinks goes down with it
 func _ivb_turn(nb: String) -> void:
+	if ivk_on: await _ivk_turn(nb); return
 	if iv_busy or iv_won: return
 	var me := iv_me
 	if not ivb_cell.has(nb) or not ivb_cell.has(me): await _her_no(); return
@@ -12000,6 +12007,7 @@ func _ivb_risers_apply() -> void:
 ## each frame: the statues' images follow them; the pale light about each she looks at; her look on the ground; the
 ## plates' light
 func _ivb_tick(dt: float) -> void:
+	if ivk_on: _ivk_tick(dt); return
 	var sea := IV_O.y + ivr_sea_y
 	var flip := Transform3D(Basis.from_scale(Vector3(1, -1, 1)), Vector3(0, 2.0 * sea, 0))
 	var me_n := iv_me if ivb_cell.has(iv_me) else String(ivg.start)
@@ -12067,3 +12075,274 @@ func _ivb_reset() -> void:
 func _ivb_out(why: String) -> void:
 	var taken := why == "taken"
 	await _ivgd_seen_out(IVB_TAKEN_COL if taken else IVB_SUNK_COL, IVB_TAKEN_POOF if taken else IVB_SUNK_POOF)
+
+# ---------------------------------------------------------------- the seventh level: the Thousand (gothou/)
+## The script's "he carved a thousand statues, but none was her" (the owner, 21/12: "go, make the level"). Veiled
+## statues lie asleep on the walks, bowed, in grey stone. A swipe into one wakes it (she does not move): it straightens,
+## turns white, and follows her, the newly woken one right behind her. She spends them, and those she spends stay:
+## a swipe into a gap of deep water sends the first of her line past her into the water beside the sunken stone; it
+## kneels there, turns to stone, and the stone comes up (the gap is a walk from then on); stepping off a plate, the first
+## of her line takes her place on it and holds it for good (its bridge, or the gate). Her line walks where she walked and
+## never stands in her way. When no way to the gate is left (the solver's live states, tools/go/thou_trial.py), the
+## trial begins again. The rules are thou_trial.py's `move`, as they are.
+var ivk_on := false
+var ivk_line: Array = []      # (the statues behind her, the first nearest her: their indices)
+var ivk_asleep: Dictionary = {}      # (node -> the statue asleep there)
+var ivk_anch: Dictionary = {}      # (plate node -> the statue holding it for good)
+var ivk_filled: Dictionary = {}      # (gap node -> the statue kneeling beside it)
+var ivk_trail: Array = []      # (her past places, the last first, each once)
+var ivk_at: Array = []      # (each statue's place now: a node, or "" kneeling in the water)
+var ivk_live: Dictionary = {}      # (the states from which the gate can still be reached, as the solver keys them)
+const IVK_BOW := 0.26      # (asleep: bowed forward this much, a little sunk)
+const IVK_SINK := 0.07
+const IVK_KNEEL_DROP := 1.6      # (kneeling in the water beside its stone: this far under the walk, the water at its waist)
+const IVK_LIT := 0.62      # (awake: this far from the grey stone toward the lit white, and its light about it a little: fully lit, they read as white blots)
+const IVK_GLOW := 0.5
+const IVK_KNEEL_BOW := 0.34
+const IVK_ASIDE := 1.08      # (its place beside the gap's stone, out in the water)
+const IVK_STEP_T := 0.8      # (a follower's step to its next place)
+
+func _ivk_setup() -> void:
+	ivk_on = true
+	ivk_live.clear()
+	for k in (ivb.get("live", []) as Array): ivk_live[String(k)] = true
+
+func _ivk_c(n: String) -> String:
+	var q: Vector2i = ivb_cell[n]
+	return "%d,%d" % [q.x, q.y]
+func _ivk_key(me: String) -> String:      # (as thou_trial.py's `key`)
+	var a := []; var f := []; var h := []
+	for n in ivk_asleep: a.append(_ivk_c(String(n)))
+	for n in ivk_filled: f.append(_ivk_c(String(n)))
+	for n in ivk_anch: h.append(_ivk_c(String(n)))
+	a.sort(); f.sort(); h.sort()
+	return "%s|%d|%s|%s|%s" % [_ivk_c(me), ivk_line.size(), ";".join(PackedStringArray(a)), ";".join(PackedStringArray(f)), ";".join(PackedStringArray(h))]
+
+func _ivk_yaw_to(a: Vector3, b: Vector3) -> float:      # (a statue facing from a toward b: its model faces its own +x)
+	return atan2(-(b.z - a.z), b.x - a.x)
+func _ivk_bowed(yw: float, bow: float) -> Basis:
+	var fwd := Vector3(cos(yw), 0, -sin(yw))
+	var ax := Vector3.UP.cross(fwd).normalized()      # (bowed forward: about the axis across its facing)
+	return Basis(ax, -bow) * Basis(Vector3.UP, yw)
+
+func _ivk_state0() -> void:
+	ivk_line = []; ivk_anch = {}; ivk_filled = {}; ivk_trail = []; ivk_asleep = {}; ivk_at = []
+	var sts: Array = ivb.statues
+	ivb_ms = []
+	var sp: Vector3 = ivp_nodes[String(ivg.start)]
+	for i in sts.size():
+		var n := String(sts[i]); ivk_asleep[n] = i; ivk_at.append(n); ivb_ms.append(n)
+		var hp: Node3D = ivb_st[i].n
+		hp.visible = true; hp.scale = Vector3.ONE
+		var p: Vector3 = ivp_nodes[n]
+		hp.global_position = p - Vector3(0, IVK_SINK, 0)
+		hp.basis = _ivk_bowed(_ivk_yaw_to(p, sp), IVK_BOW)      # (each bowed toward her start, asleep)
+		ivb_st[i].a = 0.0; _ivb_statue_lit(ivb_st[i])
+	var f0: Array = ivb.get("face0", [0, -1])
+	ivb_face = Vector2i(int(f0[0]), int(f0[1])); ivb_look = Vector2(ivb_face)
+	ivb_up = _ivk_ups(String(ivg.start))
+	for k in ivb_pads: ivb_pads[k].to = 1.0 if String(k) == String(ivg.start) else 0.0; ivb_pads[k].k = ivb_pads[k].to; ivb_pads[k].erase("set")
+	_ivb_pads_tick(1.0)
+	for rn in _ivb_risers(): ivb_rk[rn] = 1.0 if _ivb_riser_up(rn) else 0.0
+	if not ivw_risers.is_empty(): _ivb_risers_apply()
+
+func _ivk_ups(me: String) -> Dictionary:      # (the plates held: by a statue for good, by her while she stands on one; and the gaps filled)
+	var u := {}
+	var pl: Dictionary = ivb.plates
+	for p in ivk_anch: u[String(pl[p])] = true
+	if pl.has(me): u[String(pl[me])] = true
+	for g in ivk_filled: u[String((ivb.gaps as Dictionary)[g])] = true
+	return u
+
+## one swipe, as the solver has it (thou_trial.py `move`): {kind: blocked | wake | fill | move | win, to, i, anchor}
+func _ivk_move(me: String, d: Vector2i) -> Dictionary:
+	var q: Vector2i = ivb_cell[me] + d
+	var qn := String(ivb_node.get(q, ""))
+	if qn == "": return {"kind": "blocked"}
+	if ivk_asleep.has(qn): return {"kind": "wake", "to": qn, "i": int(ivk_asleep[qn])}
+	var gaps: Dictionary = ivb.get("gaps", {})
+	if gaps.has(qn) and not ivk_filled.has(qn):
+		if ivk_line.is_empty(): return {"kind": "blocked"}
+		return {"kind": "fill", "to": qn, "i": int(ivk_line[0])}
+	if ivk_anch.has(qn): return {"kind": "blocked"}
+	var pl: Dictionary = ivb.plates
+	var anchor := pl.has(me) and not ivk_anch.has(me) and not ivk_line.is_empty()
+	var u := {}
+	for p in ivk_anch: u[String(pl[p])] = true
+	if anchor: u[String(pl[me])] = true
+	if pl.has(qn): u[String(pl[qn])] = true
+	if qn == ivg_exit: return {"kind": "win" if u.has("G") else "blocked", "to": qn}
+	var br: Dictionary = ivb.bridges
+	var ok := not br.has(qn) or (gaps.has(qn) and ivk_filled.has(qn)) or u.has(String(br[qn]))
+	if not ok: return {"kind": "blocked"}
+	return {"kind": "move", "to": qn, "anchor": anchor}
+
+## her turn
+func _ivk_turn(nb: String) -> void:
+	if iv_busy or iv_won: return
+	var me := iv_me
+	if not ivb_cell.has(nb) or not ivb_cell.has(me): await _her_no(); return
+	var d: Vector2i = ivb_cell[nb] - ivb_cell[me]
+	if absi(d.x) + absi(d.y) != 1: await _her_no(); return
+	var r := _ivk_move(me, d)
+	if OS.get_environment("IV_TRACE") != "": print("IV thousand ", me, " -> ", nb, ": ", r)
+	var kind := String(r.kind)
+	if kind == "blocked": await _her_no(); return
+	iv_moves += 1
+	ivb_face = d
+	if kind == "win": await _ivp_walk([nb]); return
+	if kind == "wake": await _ivk_wake(int(r.i), nb)
+	elif kind == "fill": await _ivk_fill(int(r.i), nb, d)
+	else: await _ivk_step(nb, bool(r.anchor))
+	await _ivk_after(iv_me)
+
+## a touch: she turns to it; it straightens, turns white and to her, and is the first of her line
+func _ivk_wake(i: int, n: String) -> void:
+	iv_busy = true
+	print("IV a statue wakes at ", n)
+	face_to = Vector3((ivp_nodes[n] as Vector3).x, 0, (ivp_nodes[n] as Vector3).z)
+	ivk_asleep.erase(n)
+	ivk_line.insert(0, i)
+	var hp: Node3D = ivb_st[i].n
+	var p0 := hp.global_position; var p1: Vector3 = ivp_nodes[n]
+	var q0 := hp.basis.get_rotation_quaternion()
+	var q1 := Basis(Vector3.UP, _ivk_yaw_to(p1, ivp_nodes[iv_me])).get_rotation_quaternion()
+	var t := create_tween()
+	t.tween_interval(0.25)
+	t.tween_callback(func() -> void: _ivt_dust(p1, 0.3, 7, 0.45, 1.2))
+	t.tween_method(func(u: float) -> void:
+		var e := u * u * (3.0 - 2.0 * u)
+		hp.global_position = p0.lerp(p1, e) + Vector3(0, sin(u * PI) * 0.05, 0)
+		hp.quaternion = q0.slerp(q1, e), 0.0, 1.0, 1.1)
+	await t.finished
+	iv_busy = false
+
+## a gap: the first of her line goes past her, into the water beside the sunken stone, kneels and turns to stone; the
+## stone comes up (in _ivk_after); the rest of her line closes up behind her
+func _ivk_fill(i: int, g: String, d: Vector2i) -> void:
+	iv_busy = true
+	print("IV a statue kneels into the gap at ", g)
+	face_to = Vector3((ivp_nodes[g] as Vector3).x, 0, (ivp_nodes[g] as Vector3).z)
+	ivk_line.pop_front(); ivk_filled[g] = i; ivk_at[i] = ""
+	var hp: Node3D = ivb_st[i].n
+	var gp: Vector3 = ivp_nodes[g]; var mp: Vector3 = ivp_nodes[iv_me]
+	var side := _ivk_aside(g, d)
+	var sea := IV_O.y + ivr_sea_y
+	var p0 := hp.global_position
+	var pa := mp + side * 0.62      # (past her, at her side)
+	var pin := Vector3(gp.x, mp.y - IVK_KNEEL_DROP, gp.z) + side * IVK_ASIDE
+	var yk := _ivk_yaw_to(pin, gp)      # (kneeling, it faces its stone)
+	var q0 := hp.basis.get_rotation_quaternion()
+	var qa := Basis(Vector3.UP, _ivk_yaw_to(p0, pa)).get_rotation_quaternion()
+	var q1 := _ivk_bowed(yk, IVK_KNEEL_BOW).get_rotation_quaternion()
+	var t := create_tween()
+	t.tween_method(func(u: float) -> void:
+		var e := u * u * (3.0 - 2.0 * u)
+		hp.global_position = p0.lerp(pa, e); hp.quaternion = q0.slerp(qa, clampf(u * 2.5, 0.0, 1.0)), 0.0, 1.0, 0.6)
+	var edge := Vector3(gp.x, mp.y, gp.z).lerp(Vector3(mp.x, mp.y, mp.z), 0.45) + side * 0.75
+	t.tween_method(func(u: float) -> void:
+		var e := u * u * (3.0 - 2.0 * u)
+		var h := pa.lerp(edge, e); hp.global_position = h, 0.0, 1.0, 0.45)
+	t.tween_callback(func() -> void: _ivv_splash(Vector3(pin.x, sea, pin.z), 0.7); _ivw_ripple(Vector3(pin.x, sea, pin.z), 1.3))
+	t.tween_method(func(u: float) -> void:
+		var e := 1.0 - (1.0 - u) * (1.0 - u)
+		hp.global_position = edge.lerp(pin, e)
+		hp.quaternion = hp.quaternion.slerp(q1, clampf(u * 1.6, 0.0, 1.0)), 0.0, 1.0, 1.1)
+	var tws := _ivk_close_up(iv_me, "")
+	await t.finished
+	for w in tws:
+		if (w as Tween).is_valid() and (w as Tween).is_running(): await (w as Tween).finished
+	iv_busy = false
+func _ivk_aside(g: String, d: Vector2i) -> Vector3:      # (out into the water beside the gap, across her way: the far side if it is water)
+	var c: Vector2i = ivb_cell[g]
+	var opts := [Vector2i(d.y, d.x), Vector2i(-d.y, -d.x)]
+	opts.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + a.y < b.x + b.y)      # (the far side first: up the board, away from the eye)
+	for o in opts:
+		if not ivb_node.has(c + o): return Vector3(float(o.x), 0, float(o.y))
+	return Vector3(float(opts[0].x), 0, float(opts[0].y))
+
+## a step: she walks; her line follows where she walked (off a plate, the first of it takes her place there and stays)
+func _ivk_step(nb: String, anchor: bool) -> void:
+	var me := iv_me
+	ivk_trail.erase(me); ivk_trail.insert(0, me)
+	if ivk_trail.size() > 24: ivk_trail.resize(24)
+	var tws := []
+	if anchor:
+		var ai := int(ivk_line.pop_front())
+		ivk_anch[me] = ai
+		print("IV a statue stays on the plate at ", me)
+		tws.append(_ivk_glide(ai, String(ivk_at[ai]), me, nb == String(ivk_at[ai])))
+		ivk_at[ai] = me
+	tws.append_array(_ivk_close_up(nb, me))
+	await _ivp_walk([nb])
+	for t in tws:
+		if (t as Tween).is_valid() and (t as Tween).is_running(): await (t as Tween).finished
+func _ivk_close_up(her: String, her_from: String) -> Array:      # (each of her line to its place along her trail: her place now and the plates held left out)
+	var spots := []
+	for n in ivk_trail:
+		if String(n) == her or ivk_anch.has(n) or ivk_filled.has(n): continue
+		spots.append(String(n))
+	var tws := []
+	for k in ivk_line.size():
+		if k >= spots.size(): break
+		var i := int(ivk_line[k])
+		var from := String(ivk_at[i])
+		if from == spots[k]: continue
+		tws.append(_ivk_glide(i, from, spots[k], from == her and spots[k] == her_from))
+		ivk_at[i] = spots[k]
+	return tws
+func _ivk_glide(i: int, a: String, b: String, aside := false) -> Tween:      # (a step of a follower's: it turns its way and walks on, a little after she sets off; aside, round her, where they pass each other)
+	var hp: Node3D = ivb_st[i].n
+	var pa := hp.global_position; var pb: Vector3 = ivp_nodes[b]
+	var y0 := hp.basis.get_rotation_quaternion()
+	var yb := Basis(Vector3.UP, _ivk_yaw_to(pa, pb)).get_rotation_quaternion()
+	var dv := Vector3(pb.x - pa.x, 0, pb.z - pa.z)
+	var off := Vector3(-dv.z, 0, dv.x).normalized() * 0.55 if aside else Vector3.ZERO
+	var t := create_tween(); t.tween_interval(0.08)
+	t.tween_method(func(u: float) -> void:
+		var e := u * u * (3.0 - 2.0 * u)
+		hp.global_position = pa.lerp(pb, e) + off * sin(u * PI)
+		hp.quaternion = y0.slerp(yb, clampf(u / 0.3, 0.0, 1.0)), 0.0, 1.0, IVK_STEP_T)
+	return t
+
+## after her turn: the plates' light, the stones and bridges up or down, the gate; and if no way to it is left, again
+func _ivk_after(me: String) -> void:
+	var was := ivb_up.duplicate()
+	ivb_up = _ivk_ups(me)
+	for k in ivb_pads: ivb_pads[k].to = 1.0 if (String(k) == me or ivk_anch.has(k)) else 0.0
+	var rising := []; var sinking := []
+	for rn in _ivb_risers():
+		var up := _ivb_riser_up(rn)
+		if up and float(ivb_rk.get(rn, 0.0)) < 0.999: rising.append(rn)
+		elif not up and float(ivb_rk.get(rn, 0.0)) > 0.001: sinking.append(rn)
+	if not (rising.is_empty() and sinking.is_empty()) or was != ivb_up: await _ivb_bridges(rising, sinking, [], false)
+	var gp := String(ivb.get("gate_plate", ""))
+	if gp != "" and ivk_anch.has(gp) and not ivm_open: await _ivm_open()
+	if not ivk_live.has(_ivk_key(me)):
+		print("IV no way to the gate is left: ", _ivk_key(me))
+		await wait(1.1)
+		await _ivk_again()
+func _ivk_again() -> void:      # (no way left: the light goes, and the trial begins again, the statues asleep where they lay)
+	iv_busy = true
+	ivg_queued = Vector2.ZERO
+	var f := create_tween(); f.tween_property(iv_fade, "color:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE); await f.finished
+	_ivg_reset()
+	await wait(0.35)
+	var g := create_tween(); g.tween_property(iv_fade, "color:a", 0.0, 0.8).set_trans(Tween.TRANS_SINE); await g.finished
+	iv_busy = false
+
+## each frame: the statues' images follow them; awake they are white marble with a soft light about them, asleep or
+## knelt into the water a grey-lilac stone; the plates' light
+func _ivk_tick(dt: float) -> void:
+	var sea := IV_O.y + ivr_sea_y
+	var flip := Transform3D(Basis.from_scale(Vector3(1, -1, 1)), Vector3(0, 2.0 * sea, 0))
+	for i in ivb_st.size():
+		var s: Dictionary = ivb_st[i]
+		var hp: Node3D = s.n
+		if s.img != null: (s.img as Node3D).global_transform = flip * hp.global_transform; (s.img as Node3D).visible = hp.visible
+		var awake := ivk_line.has(i) or ivk_anch.values().has(i)
+		s.a = move_toward(float(s.a), _ivgl_ef("IV_THOU_LIT", IVK_LIT) if awake else 0.0, dt * 1.2)
+		(s.gm as StandardMaterial3D).albedo_color.a = _ivgl_ef("IV_SEEN_A", IVB_SEEN_A) * IVK_GLOW * float(s.a) * (0.9 + 0.1 * sin(iv_t * 2.0 + float(i)))
+		if not is_equal_approx(float(s.a), float(s.a_set)): _ivb_statue_lit(s)
+	_ivb_pads_tick(dt)
+	RenderingServer.global_shader_parameter_set("iv_gaze2", Vector4(0.3, 0.0, 1.0, 0.0))

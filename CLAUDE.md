@@ -1874,6 +1874,24 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   Lara Croft GO, which is what EIDOLON is; keep the genre and the look, only the verb is missing; I choose it and he
   judges by playing: the Thousand as one five-minute level in the game; or 15 minutes each of Monument Valley and Lara
   Croft GO on his phone, the one he does not want to put down being the answer.
+- **Level 7, the Thousand (`gothou/`, `FLIP=gothou`, in the game since 21/12)** (the owner: "go, make the level", to the
+  Thousand as one five-minute level in the game, in the looks he likes): veiled statues lie asleep on the walks, bowed, in
+  grey-lilac stone; a swipe into one wakes it (she does not move): it straightens, turns white, and follows her, the newly
+  woken one right behind her; her line walks where she walked and never stands in her way. A swipe into a gap of deep water
+  (a sunken stone's pale shape) sends the first of her line past her into the water beside the stone, where it kneels to
+  its waist and turns to stone, and the stone comes up; stepping off a plate, the first of her line takes her place on it
+  and holds it for good (its bridge, or the gate: the gate opens when a statue holds the gate's plate). Three trials up
+  one island: the first one (wake, kneel, cross), two ways up (straight up two gaps, two statues; round by the plate in
+  its nook, one statue holds the bridge: the gaps are a dead end), the gate (one more asleep, one gap, the last of her
+  line stays on the gate's plate). Four statues, four uses. When no way to the gate is left the trial begins again (the
+  solver's live states in its puzzle.json, `live`; a fade, the statues asleep again). Solver `tools/go/thou_trial.py`
+  (23 swipes; every statue, the plate and the bridge needed), plan `tools/go/thou_plan.py gothou/plan.json`, build
+  `ivory_level.py -- gothou/level.glb gothou/level.json 707 24 gothou/plan.json`; it rides the sixth level's look and
+  code (`go_thou` sets `go_back`; `_ivk_*` in `ch1.gd`, the gaps as bridges of their own that rise when filled); its
+  backdrop is the sixth's, and at the foot the sixth's fallen veiled head for now (its own to be painted). Its line, to
+  be settled: "Each statue was a wish of his. / One by one, / he let them go." (the script's Mourners: each one quieted,
+  he lets go a wish). The sixth level's gate leads on into it; the start screen's numbers 1 to 7. `IV_THOU_LIT` tries
+  another light for the awake ones (0.62; fully lit they read as white blots).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
