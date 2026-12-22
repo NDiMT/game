@@ -1947,6 +1947,24 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     build is checked by `tools/page_check.js`, which touches only what the hints say.
   - The other poses (lying, standing) and about 20 more puzzles are still to come; what she could bring next: air under a
     dome (alive below the sea's level), a door that a float opens. `tools/puzzle/find.py` searches boards of hand and rafts.
+- **The first 3D of the sea idea turned down, and made anew (22/12)** (the owner, of `eidolon-tide/`: "the idea is good but
+  what you made makes no sense"; asked what: what the water does, "I'm not solving anything", the scenery, why I do it, and
+  "the whole flow is very bad, as if badly staged; it was more impressive before, when it was a picture"). Five fresh readers
+  had said the same: the water reads as a filter line, the captions dictate every move, the light runs away twice. Do not
+  extend it. My own fault, admitted: I kept adding instructions instead of changing the game.
+  - **The new design, "Wake her"** (`eidolon-demo/design/wake/`, README; rules in `tools/rules.js`): one figure from the front,
+    one still framing, the sea's line always in the picture; one law (what the sea covers lives and floats, what it leaves is
+    stone as it was), one limit (the small one's feet), one wish (the sea over her eyes), one gesture (hold and drag lifts the
+    sea with all that floats; letting go drops it and all is stone; a tap walks). An arm rises only from the joint that is
+    wet: the elbow, then the shoulder. A lock of hair bars the sash; lifted from the hand's highest and left as stone, the
+    way under it is open. Her hand comes for the small one at her neck and takes her to the eyes. Two words of text, no
+    captions. Tested on paper by eight helpers; their harder boards are kept for later rooms.
+  - A painted version with a moving cut-out arm was nearly done; the owner: "it does not look very 3D", then "**I want it in 3D,
+    but of very high quality**". So: **a real sculpture out of the painting itself, for nothing**: the marble painting's
+    surface normals by the open Lotus weights (Apache-2.0), turned into depth (bilateral normal integration), lit in Blender
+    with true light; flat colour maps without light painted by the image model; the arm bent by its own bones, the lock along
+    its line; the same body in marble above the sea and alive under it. It is far better than any image-to-3D model we tried:
+    every fold and the face are the painting's own. The first picture goes to the owner before the game is built on it.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

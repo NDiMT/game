@@ -1,0 +1,221 @@
+<meta charset="utf-8">
+<title>Wake her</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#1d2a38;--cream:#fbf1e2;color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#w{position:fixed;inset:0;display:flex;justify-content:center;background:var(--bg)}
+#c{display:block;height:100%;width:100%;max-width:56vh;max-width:56dvh;touch-action:none;outline:none}
+#v{position:absolute;inset:0;margin:auto;height:100%;width:100%;max-width:56dvh;object-fit:cover;opacity:0;pointer-events:none}
+.t{position:fixed;left:0;right:0;text-align:center;pointer-events:none;color:var(--cream);font-family:'Cormorant Garamond','EB Garamond',Georgia,serif;font-weight:500;text-shadow:0 1px 14px #3a3350b0,0 0 2px #3a335060;opacity:0;transition:opacity 1.8s}
+.t.on{opacity:1}
+#s{top:max(2.4%,calc(env(safe-area-inset-top,0px) + 8px));font-size:min(4.6vh,8.6vw);letter-spacing:.02em}
+#n{bottom:max(9%,calc(env(safe-area-inset-bottom,0px) + 40px));font-size:min(6vh,11vw);letter-spacing:.24em;padding-left:.24em}
+#a{position:fixed;left:50%;bottom:max(3%,calc(env(safe-area-inset-bottom,0px) + 14px));transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity 1.6s;font:500 19px 'Cormorant Garamond',Georgia,serif;color:var(--cream);background:#1d2a3866;border:1px solid #fbf1e255;border-radius:99px;padding:9px 24px;min-height:44px;cursor:pointer}
+#a.on{opacity:1;pointer-events:auto}
+#l{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:opacity 1.6s;pointer-events:none}
+#l i{width:7px;height:7px;border-radius:9px;background:var(--cream);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.15}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap">
+<div id="w"><canvas id="c" aria-label="Hold and drag up to raise the sea. Tap a place to walk."></canvas></div>
+<div id="s" class="t">Wake her.</div><div id="n" class="t">EIDOLON</div><button id="a">Again</button>
+<div id="l"><i></i></div>
+<script>/*RULES*/</script>
+<script>
+const A=/*ASSETS*/;
+const {clamp,mix,ss,REST}=RULES,R=RULES,PW=1536,PH=2752,$=i=>document.getElementById(i);
+const BOX={u:[285,827],f:[360,1369],h:[868,1487]};
+const cv=$('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+if(!gl){$('l').innerHTML='<span style="color:#fbf1e2;font:18px Georgia">This needs WebGL 2</span>';throw 0}
+/* ---------- the two pictures: what stands dry, and what lives under the sea ---------- */
+const VQ=`#version 300 es
+in vec2 p;in vec2 q;uniform vec4 V;out vec2 u,P;void main(){u=q;P=p;vec2 c=(p-V.xy)/V.zw;gl_Position=vec4(c.x*2.-1.,1.-c.y*2.,0,1);}`;
+const FQ=`#version 300 es
+precision highp float;uniform sampler2D t,m;uniform float plate,al;uniform vec4 tint;in vec2 u,P;out vec4 o;
+void main(){vec4 c=texture(t,u);if(plate>.5){o=vec4(c.rgb,texture(m,u).r);return;}
+ if(plate<-.5){vec2 d=u*2.-1.;float a=exp(-dot(d,d)*3.2)*al;o=vec4(tint.rgb*a,a);return;}      // a soft shadow, a glow
+ o=c*al;o.rgb*=tint.rgb;}`;
+const VF=`#version 300 es
+in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
+const FF=`#version 300 es
+precision highp float;precision highp sampler2D;out vec4 o;
+uniform sampler2D S,L,wt;uniform vec2 Rz;uniform vec4 V;uniform float T,s,mv,up,trem,glow,calm;uniform vec2 her;uniform vec3 spot;
+float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+float fb(vec2 p){return n2(p)*.55+n2(p*2.1+7.)*.3+n2(p*4.3+3.)*.15;}
+vec2 uv(vec2 P){vec2 c=(P-V.xy)/V.zw;return vec2(c.x,1.-c.y);}
+float bub(vec2 P,float sz,float sp,float dens,float sd){          // bubbles going up, each its own size
+ vec2 g=vec2(P.x,P.y+T*sp)/sz;float col=floor(g.x);g.y+=h1(vec2(col,sd))*9.;vec2 c=floor(g),f=fract(g)-.5;float r=h1(c+sd);if(r>dens)return 0.;
+ f.x+=(h1(c+3.+sd)-.5)*.5+.12*sin(T*2.+r*40.);float q=length(f),R=.05+.13*h1(c+9.+sd);float w=1.5/sz;
+ return smoothstep(R+w,R,q)*(.22+.78*smoothstep(R*.55,R,q))+.9*smoothstep(R*.35,0.,length(f+vec2(R*.35,R*.35)));}
+float caus(vec2 p){float t=T*.55;vec2 q=p;float c=0.;for(int i=0;i<3;i++){float a=t*(1.-.25*float(i));q=p+vec2(cos(a-q.x)+sin(a+q.y),sin(a-q.y)+cos(a+q.x));c+=1./length(vec2(p.x/(sin(q.x+a)/.008),p.y/(cos(q.y+a)/.008)));}
+ return clamp(pow(abs(1.17-pow(c/3.,1.4)),8.),0.,1.);}
+void main(){
+ vec2 px=vec2(gl_FragCoord.x,Rz.y-gl_FragCoord.y)/Rz,P=V.xy+px*V.zw;float pu=V.w/Rz.y;
+ float w=(fb(vec2(P.x*.0052+T*.21,T*.27))-.5)*(16.+46.*mv)*(1.-.85*calm)+sin(P.x*.0105+T*1.25)*(2.6+7.*mv)*(1.-.7*calm)+sin(P.x*.05-T*5.)*trem*3.;
+ float dh=P.x-her.x;w+=trem*4.*sin(abs(dh)*.055-T*7.)*exp(-abs(dh)/260.);
+ float l=s+w,d=P.y-l;vec3 c;
+ vec2 su=uv(P);vec4 S0=texture(S,su);
+ if(d<0.){                                                           // ---- in the air
+  c=S0.rgb;float fig=S0.a;
+  float age=texture(wt,vec2(P.y/2752.,.5)).r*8.;float wet=exp(-age/2.4)*fig;float nn=fb(P*.02);
+  float lum=dot(c,vec3(.3,.6,.1));
+  c=mix(c,c*vec3(.80,.83,.93),wet*(.55+.45*nn));c+=wet*pow(smoothstep(.55,.95,lum),2.)*vec3(.16,.14,.12);
+  float fx=P.x+sin(P.y*.012)*7.;                                     // the water that runs off her
+  float run=smoothstep(.60,.84,n2(vec2(fx*.075,P.y*.0045-T*1.6)))*smoothstep(.42,.75,n2(vec2(fx*.19,P.y*.013-T*2.7)))*smoothstep(.35,.62,n2(vec2(P.x*.055,3.)));
+  c=mix(c,vec3(.97,.98,1.),run*exp(-age/1.1)*.72*fig);
+  c+=fig*exp(-age*5.)*step(.004,age)*vec3(.20,.20,.22);              // the marble sets as it is left
+  float yh=s-62.;                                                    // the sea going away behind her
+  if(P.y>yh&&fig<.98){float v=clamp((P.y-yh)/max(l-yh,1.),0.,1.);float gx=P.x*.010/(.10+v*.9);
+   float g=fb(vec2(gx+T*.10,v*7.-T*.35));vec3 sc=mix(vec3(.80,.83,.88),vec3(.36,.62,.72),pow(v,.75));
+   sc+=smoothstep(.56,.74,g)*vec3(.24,.21,.17)*(.4+.6*v);sc-=smoothstep(.46,.30,g)*vec3(.09,.06,.04)*v;
+   sc=mix(sc,vec3(1.,.90,.78),.34*exp(-pow((P.x-1500.)/420.,2.))*(1.-v*.5));
+   c=mix(c,sc,smoothstep(0.,.30,v)*(1.-fig));}
+  c+=exp(d/16.)*(.05+.16*min(mv,1.))*fig;
+ }else{                                                              // ---- under the sea: alive
+  float dep=smoothstep(3.,150.,d);
+  vec2 rf=vec2(sin(P.y*.0125+T*1.05)*5.+sin(P.y*.0052-T*.62)*8.,sin(P.x*.0098+T*.85)*5.+sin(P.x*.0041-T*.5)*5.)*dep*(1.+1.1*min(mv,1.5))*(1.-.55*calm);
+  rf+=(vec2(fb(P*.011+T*.2),fb(P*.011-T*.17+5.))-.5)*16.*dep*(1.+mv);
+  vec2 Q=P+rf;vec4 a=texture(L,uv(Q));float fig=a.a;c=a.rgb;
+  c=mix(c,c*vec3(1.02,1.10,1.12)+vec3(.02,.085,.095),exp(-d/230.)*.75);
+  float cs=caus(Q*.0088+vec2(3.,0.));c+=fig*cs*vec3(.30,.27,.17)*exp(-d/900.)*(.55+.45*smoothstep(2600.,900.,P.y));
+  float rx=P.x*.8+P.y*.62;float ray=smoothstep(.45,.85,n2(vec2(rx*.0062+T*.05,T*.09)))*.6+smoothstep(.5,.9,n2(vec2(rx*.017-T*.07,2.)))*.4;
+  c+=ray*vec3(.10,.15,.14)*exp(-d/720.)*(1.-.45*fig);
+  c=mix(c,vec3(.10,.30,.42),(1.-exp(-d/2300.))*.36*(1.-fig*.45));
+  float b=bub(P,64.,95.,.10+.30*min(up,1.),1.)*.75+bub(P+17.,34.,130.,.10+.46*min(up,1.),4.)*.6+bub(P+7.,120.,70.,.10+.1*up,8.)*.8;
+  c+=b*vec3(.62,.80,.82)*smoothstep(4.,40.,d);
+  c+=vec3(.55,.70,.72)*exp(-d/9.)*.55;c*=1.-.24*smoothstep(1.,6.,d)*exp(-d/17.);
+ }
+ float ln=exp(-pow(d/(2.2*max(pu,1.)),2.));c=mix(c,vec3(.96,1.,1.),ln*.85);        // the skin of the sea
+ float fo=S0.a;float lace=fb(vec2(P.x*.030+T*.35,P.y*.045-T*.25));float fw=7.+34.*min(mv,1.4);
+ fo*=(1.-smoothstep(fw*.25,fw*(.35+1.2*lace),abs(d)))*smoothstep(.34,.56,lace+.22*min(mv,1.));c=mix(c,vec3(.985,1.,1.),fo*.82);
+ float sp=mv*smoothstep(.0,-46.,d)*smoothstep(-120.*min(mv,1.),-30.,d);                        // drops thrown up
+ if(sp>.02){vec2 g=vec2(P.x,P.y+T*60.)/22.;vec2 i=floor(g),f=fract(g)-.5;float r=h1(i+floor(T*3.));c=mix(c,vec3(1.),step(.93,r)*smoothstep(.16,.06,length(f+(vec2(h1(i+2.),h1(i+5.))-.5)*.5))*sp*.8);}
+ if(spot.z>0.){vec2 e=(P-spot.xy)/vec2(1.,.42);float r=length(e);c+=spot.z*(exp(-r*r/2100.)*.34+.55*(1.-smoothstep(1.5,5.,abs(r-46.-9.*sin(T*2.6)))))*vec3(1.,.92,.74)*(d<0.?1.:.6);}
+ c+=glow*vec3(1.,.93,.82);
+ c+=(h1(gl_FragCoord.xy+fract(T)*61.)-.5)/255.*1.6;o=vec4(c,1);
+}`;
+function prog(v,f,at){const q=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(q,x)}
+ at.forEach((n,i)=>gl.bindAttribLocation(q,i,n));gl.linkProgram(q);if(!gl.getProgramParameter(q,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(q));
+ const u={};for(let i=0,n=gl.getProgramParameter(q,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(q,i);u[a.name]=gl.getUniformLocation(q,a.name)}return{q,u}}
+const PQ=prog(VQ,FQ,['p','q']),PF=prog(VF,FF,['p']);
+const tri=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const dyn=gl.createBuffer();
+function tex(im,mip,pre){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!!pre);
+ if(im)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);if(mip)gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
+const img=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s});
+const TX={},SZ={};let fb=[],W=0,H=0,V=[0,0,PW,PH],wtT;
+/* ---------- drawing ---------- */
+function mesh(v,n,mode,t,o={}){gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,v,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
+ gl.vertexAttribPointer(0,2,gl.FLOAT,false,16,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,16,8);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.uniform1f(PQ.u.plate,o.plate||0);gl.uniform1f(PQ.u.al,o.al==null?1:o.al);gl.uniform4f(PQ.u.tint,...(o.tint||[1,1,1]),1);gl.drawArrays(mode,0,n)}
+const quad=(c,uv=[0,0,1,1])=>new Float32Array([c[0][0],c[0][1],uv[0],uv[1],c[1][0],c[1][1],uv[2],uv[1],c[2][0],c[2][1],uv[0],uv[3],c[3][0],c[3][1],uv[2],uv[3]]);
+const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x,y+h],[x+w,y+h]];
+function bone(p0,p1,q0,q1,wide,k,b){const d=[p1[0]-p0[0],p1[1]-p0[1]],l=Math.hypot(...d),u=[d[0]/l,d[1]/l],e=[q1[0]-q0[0],q1[1]-q0[1]],m=Math.hypot(...e),v=[e[0]/m,e[1]/m];
+ const f=(x,y)=>{const a=((x-p0[0])*u[0]+(y-p0[1])*u[1])*m/l,c=(-(x-p0[0])*u[1]+(y-p0[1])*u[0])*wide;return[q0[0]+v[0]*a-v[1]*c,q0[1]+v[1]*a+v[0]*c]};
+ return quad(rect(b[0],b[1],SZ[k][0],SZ[k][1]).map(p=>f(...p)))}
+const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function drawArm(k){const a=R.arm(G.q),lu=len(a.E,R.S0)/len(R.E0,R.S0),lf=len(a.W,a.E)/len(R.W0,R.E0);
+ mesh(bone(R.S0,R.E0,R.S0,a.E,1+.12*(1-lu),'arm_u_'+k,BOX.u),4,gl.TRIANGLE_STRIP,TX['arm_u_'+k]);
+ mesh(bone(R.E0,R.W0,a.E,a.W,1+.12*(lf-1),'arm_f_'+k,BOX.f),4,gl.TRIANGLE_STRIP,TX['arm_f_'+k]);
+ const b=BOX.h,z=SZ['arm_h_'+k],h=1+.05*ss(0,2,G.q);mesh(quad(rect(b[0],b[1],...z).map(p=>[a.W[0]+(p[0]-R.W0[0])*h,a.W[1]+(p[1]-R.W0[1])*h])),4,gl.TRIANGLE_STRIP,TX['arm_h_'+k])}
+function lockLine(){const o=[],N=44,k=R.LOCK,st=k.len/N;let x=k.x,y=k.y;const bend=G.hair-k.y-62,hang=G.hair>=k.tip-4;
+ for(let i=0;i<=N;i++){const l=i*st;let th=hang?0:Math.PI/2*ss(bend-55,bend+75,l);const f=Math.max(0,l-bend-40);if(!hang)th+=.17*Math.sin(f*.016+G.hairPh)*ss(0,160,f);else th+=.05*Math.sin(l*.008+G.hairPh)*ss(150,600,l);
+  o.push([x,y,th]);x+=Math.sin(th)*st;y+=Math.cos(th)*st}return o}
+function drawLock(k){const p=lockLine(),n=p.length,v=new Float32Array(n*8);p.forEach(([x,y,t],i)=>{const nx=Math.cos(t),ny=-Math.sin(t),h=96;v.set([x-nx*h,y-ny*h,0,i/(n-1),x+nx*h,y+ny*h,1,i/(n-1)],i*8)});mesh(v,n*2,gl.TRIANGLE_STRIP,TX['lock_'+k])}
+const HER=128;
+function drawHer(){const h=G.her,c=Math.round(h.f),cx=c%10,cy=Math.floor(c/10),sc=HER/214,w=152*sc,t=256*sc;
+ const y=h.y+t*.058+ (h.up?0:0),x=h.x;
+ mesh(quad(rect(x-44,h.y-13,88,26)),4,gl.TRIANGLE_STRIP,TX.ione,{plate:-1,al:.42*h.a,tint:[.20,.16,.30]});
+ const st=1+.03*(h.tip||0);mesh(quad(rect(x-w/2,y-t*st,w,t*st),[cx/10+.0004,cy/8+.0004,(cx+1)/10-.0004,(cy+1)/8-.0004]),4,gl.TRIANGLE_STRIP,TX.ione,{al:h.a})}
+function drawFish(){for(const f of G.fish){const w=f.w,h=w*f.asp,x=f.x,y=f.y;if(y<G.s+40)continue;const fl=f.d<0,u=f.uv;mesh(quad(rect(x-w/2,y-h/2,w,h),fl?[u[2],u[1],u[0],u[3]]:u),4,gl.TRIANGLE_STRIP,TX.fish,{al:.9*ss(40,110,y-G.s),tint:[.82,.95,1]})}}
+function layers(){gl.useProgram(PQ.q);gl.uniform1i(PQ.u.t,0);gl.uniform1i(PQ.u.m,1);gl.uniform4f(PQ.u.V,...V);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,TX.fig);gl.viewport(0,0,W,H);
+ const pl=quad(rect(0,0,PW,PH));const h=G.her,front=h.at!='road';
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb[0].f);gl.disable(gl.BLEND);mesh(pl,4,gl.TRIANGLE_STRIP,TX.ps,{plate:1});gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ if(!front)drawHer();drawLock('s');drawArm('s');if(front)drawHer();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb[1].f);gl.disable(gl.BLEND);mesh(pl,4,gl.TRIANGLE_STRIP,TX.pa,{plate:1});gl.enable(gl.BLEND);if(TX.fish)drawFish();drawLock('a');drawArm('a')}
+function size(){const r=cv.getBoundingClientRect(),q=Math.min(window.devicePixelRatio||1,DPR),w=Math.max(2,Math.round(r.width*q)),h=Math.max(2,Math.round(r.height*q));
+ if(w!=W||h!=H){W=cv.width=w;H=cv.height=h;for(const b of fb){gl.deleteTexture(b.t);gl.deleteFramebuffer(b.f)}
+  fb=[0,1].map(()=>{const t=tex(null);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f}})}
+ const as=W/H;let vh=PH,vw=PH*as;if(vw>PW){vw=PW;vh=PW/as}const cx=clamp(770,vw/2,PW-vw/2);G.base=[cx-vw/2,(PH-vh)*.35,vw,vh]}
+/* ---------- the play ---------- */
+let DPR=2;const NB=344,ages=new Float32Array(NB).fill(8),ab=new Uint8Array(NB*4);let G;
+function reset(){G={s:REST,v:0,held:null,q:0,hair:R.LOCK.tip,hairPh:0,t:0,mv:0,up:0,trem:0,glow:0,calm:0,idle:0,first:true,done:0,noT:0,
+ her:{at:'palm',x:0,y:0,d:0,f:78,dir:1,a:1,walk:null,kn:0,tip:0},spot:0,fish:[],base:[0,0,PW,PH],hint:0,pulls:0};put();
+ const U=A.fishuv||[];for(let i=0;i<7&&U.length;i++){const k=i%U.length;G.fish.push({x:200+i*190,y:1500+((i*7)%5)*230,d:i%2?1:-1,v:38+i*7%30,w:52+(i*13)%26,asp:U[k][4],uv:U[k].slice(0,4),p:i})}}
+function put(){const h=G.her;if(h.at=='palm'){const p=R.arm(G.q).P;h.x=p[0];h.y=p[1]-4}else if(h.at=='road'){const p=R.road(h.d);h.x=p[0];h.y=p[1]}}
+const barred=()=>G.hair>R.LOCK.clear;
+function face(d){G.her.dir=d}
+function go(steps){G.her.walk={steps,t:0};}
+function tap(x,y){const h=G.her;if(G.held||h.walk||G.done||G.s<REST-500)return;const P=R.arm(G.q).P;
+ const dp=Math.hypot(x-P[0],(y-P[1]+50)*1.0);let best=1e9,bd=0;for(let i=0;i<=60;i++){const d=R.L*i/60,p=R.road(d),e=Math.hypot(x-p[0],y-p[1]+50);if(e<best){best=e;bd=d}}
+ if(y<760&&x>520){best=120;bd=R.L}                                              // toward her face: as far up as it goes
+ const toPalm=dp<best;
+ if(h.at=='palm'){if(toPalm&&dp<230)return;if(R.level(G.q)){go(['off',{d:bd}])}else no(x)}
+ else{if(toPalm&&dp<260){if(R.level(G.q)&&!(h.d>R.BAR&&barred()))go([{d:0},'on']);else no(x)}else go([{d:bd}])}}
+function no(x){G.her.dir=x<G.her.x?-1:1;G.noT=1;}
+function walkTick(dt){const h=G.her,w=h.walk,st=w.steps[0];const sp=132;const adv=()=>{w.steps.shift();w.c=null;if(!w.steps.length){h.walk=null;h.ph=0}};
+ h.ph=(h.ph||0)+dt*sp/(HER*.0268);                                              // the planted foot stays where it stands
+ if(st=='off'||st=='on'||st=='take'){if(!w.c)w.c={a:[h.x,h.y],k:0};let b;const p=R.arm(G.q).P;if(st=='off')b=R.road(0);else b=[p[0],p[1]-4];const L=Math.max(20,Math.hypot(b[0]-w.c.a[0],b[1]-w.c.a[1]));w.c.k+=dt*sp/L;const k=Math.min(1,w.c.k);
+  h.dir=b[0]<w.c.a[0]?-1:1;h.x=mix(w.c.a[0],b[0],k);h.y=mix(w.c.a[1],b[1],k)-10*Math.sin(Math.PI*k)*(st=='take'?0:1);h.at='step';if(k>=1){h.at=st=='off'?'road':'palm';h.d=0;adv();put()}}
+ else{let to=st.d;if(barred()&&(h.d<=R.BAR)&&to>R.BAR-24){to=R.BAR-24;st.bar=1}else if(barred()&&h.d>R.BAR&&to<R.BAR+110){to=R.BAR+110;st.bar=1}
+  const e=to-h.d;if(Math.abs(e)<3){const b=st.bar;adv();if(b)no(b&&h.d<R.BAR?0:PW)}else{h.d+=Math.sign(e)*Math.min(Math.abs(e),sp*dt);h.dir=e>0?-1:1;put()}}
+}
+function step(dt){G.t+=dt;const h=G.her,ps=G.s;
+ // her feet: the sea goes no higher
+ const a=R.arm(G.q);let rising=h.at=='palm'&&((G.q<.999)||(G.q>1&&G.q<1.999));
+ const lim=h.at=='step'&&h.y>0?h.y+4:h.y+(rising?-30:7);
+ if(G.held){let to=clamp(G.held.y,lim,REST+120);const e=to-G.s,m=e<0?1500:2400;const v=clamp(e*9,-m,m);G.s+=v*dt;G.v=v;G.idle=0;
+  G.trem+=((G.held.y<lim-30&&!rising?1:0)-G.trem)*Math.min(1,dt*6)}
+ else if(!G.done){G.trem*=Math.exp(-dt*5);
+  if(G.first&&!G.pulls){const c=G.t%7.4,b=ss(1.2,3.6,c)*(1-ss(4.3,5.6,c));const to=REST-430*b;G.v=(to-G.s)*4;G.s+=G.v*dt}      // before any touch the sea breathes, and shows what it does
+  else{G.v+=4600*dt;G.s+=G.v*dt;if(G.s>REST){G.s=REST;G.v*=-.16;if(Math.abs(G.v)<60)G.v=0}}G.idle+=dt}
+ if(G.s<lim-1&&!G.done&&h.at!='palm')G.s=Math.min(G.s+2600*dt,lim);
+ // what the sea covers lives
+ if(G.held||G.done){
+  if(G.s<R.ELBOW){let to=G.q;if(G.q<=1.0005&&G.s>R.SHOULDER)to=R.qOf(G.s,0,1);
+   else if(G.s<=R.SHOULDER){if(h.at=='road'&&h.d>R.L-30)to=R.qOf(G.s,1,1.25);else if(h.at=='step')to=G.q;else if(h.at=='palm'&&G.q>=1)to=R.qOf(G.s,1.25,2)}
+   const m=(G.q>1?.62:1.75)*dt;G.q+=clamp((to-G.q)*Math.min(1,dt*10),-m,m)}
+  const low=Math.min(G.hair+70,R.LOCK.tip);if(G.s<low){const to=R.hairFor(G.s);G.hair+=clamp((to-G.hair)*Math.min(1,dt*9),-1700*dt,1700*dt);G.hairPh+=dt*1.7}
+ }
+ if(h.at=='palm')put();
+ if(G.held&&h.at=='road'&&!h.walk&&h.d>R.L-4&&G.q>1.2&&G.s<860)h.walk={steps:['take'],t:0};     // her hand comes for her
+ if(h.walk)walkTick(dt);
+ if(!G.done&&h.at=='palm'&&G.q>1.985&&G.s<R.EYES+16)end();
+ if(G.done){G.held=null;G.s+=(455-G.s)*Math.min(1,dt*1.6);G.v=0;G.calm+=(1-G.calm)*Math.min(1,dt*.9);G.trem*=.9}
+ const sp=Math.abs(G.s-ps)/Math.max(dt,.001);G.mv+=(clamp(sp/1100,0,1.5)-G.mv)*Math.min(1,dt*(sp/1100>G.mv?9:2.2));G.up+=((G.s<ps-1?1.2:0)-G.up)*Math.min(1,dt*(G.s<ps-1?5:.7));
+ for(let i=0;i<NB;i++){const y=(i+.5)*8;ages[i]=y>G.s?0:Math.min(8,ages[i]+dt)}
+ // the small one: walks, crouches while she is carried, looks up
+ const ride=h.at=='palm'&&(G.held||G.done)&&(G.s<h.y+260);h.kn=clamp(h.kn+(ride&&G.trem<.3&&!G.done?1:-1)*dt/.45,0,1);h.tip+=((G.trem>.4?1:0)-h.tip)*Math.min(1,dt*8);
+ if(G.noT>0){G.noT=Math.max(0,G.noT-dt/.9)}
+ if(h.walk)h.f=(h.dir>0?0:25)+Math.floor(h.ph||0)%25;else if(h.kn>.02)h.f=(h.dir>0?50:64)+Math.round(ss(0,1,h.kn)*9);else h.f=(G.noT>0&&Math.sin(G.noT*16)>0)?(h.dir>0?79:78):(h.dir>0?78:79);
+ // where she could step next: a breath of light
+ let w=0,sx=0,sy=0;if(!G.held&&!h.walk&&!G.done&&G.s>REST-60&&G.pulls){if(h.at=='palm'&&R.level(G.q)){w=1;[sx,sy]=R.road(0)}else if(h.at=='road'&&!barred()&&h.d<R.L-30&&h.d>=0){w=1;[sx,sy]=R.road(R.L)}}
+ if(w){G.sp=[sx,sy]}G.spot+=(w-G.spot)*Math.min(1,dt*2.5);
+ for(const f of G.fish){f.x+=f.d*f.v*dt*(1+G.mv*3);f.y+=Math.sin(G.t*.9+f.p*2)*9*dt;if(f.x<-80)f.d=1;if(f.x>PW+80)f.d=-1}
+ $('s').classList.toggle('on',G.t>.9&&!G.done&&(G.pulls<1||G.t<7));
+}
+function end(){G.done=1;G.held=null;if(window.onEnd)onEnd();else{setTimeout(()=>$('n').classList.add('on'),2600);setTimeout(()=>$('a').classList.add('on'),5200)}}
+let last=0;
+function draw(){size();V=G.base;layers();
+ for(let i=0;i<NB;i++)ab[i*4]=ages[i]/8*255;gl.bindTexture(gl.TEXTURE_2D,wtT);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NB,1,0,gl.RGBA,gl.UNSIGNED_BYTE,ab);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.useProgram(PF.q);[fb[0].t,fb[1].t,wtT].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});
+ const u=PF.u;gl.uniform1i(u.S,0);gl.uniform1i(u.L,1);gl.uniform1i(u.wt,2);gl.uniform2f(u.Rz,W,H);gl.uniform4f(u.V,...V);gl.uniform1f(u.T,G.t);gl.uniform1f(u.s,G.s);gl.uniform1f(u.mv,G.mv);gl.uniform1f(u.up,G.up);gl.uniform1f(u.trem,G.trem);gl.uniform1f(u.glow,G.glow);gl.uniform1f(u.calm,G.calm);gl.uniform2f(u.her,G.her.x,G.her.y);
+ gl.uniform3f(u.spot,...(G.sp||[0,0]),G.spot);gl.disableVertexAttribArray(1);gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3)}
+function loop(n){const dt=Math.min(.05,(n-last)/1000||.016);last=n;if(!window.HOLD){step(dt);draw()}requestAnimationFrame(loop)}
+/* ---------- the finger ---------- */
+const pic=e=>{const r=cv.getBoundingClientRect();return[V[0]+(e.clientX-r.left)/r.width*V[2],V[1]+(e.clientY-r.top)/r.height*V[3]]};let dn=null;
+const lift=70;                                                                    // the line runs a little over the fingertip
+function hold(p){G.held={y:p[1]-lift};if(G.first){G.first=false}G.pulls++}
+addEventListener('pointerdown',e=>{if(e.target.id=='a')return;if(dn)return;const p=pic(e);dn={id:e.pointerId,p,x:e.clientX,y:e.clientY,t:performance.now()};music();dn.k=setTimeout(()=>{if(dn&&!G.held&&!G.done&&!G.her.walk)hold(dn.p)},190)});
+addEventListener('pointermove',e=>{if(!dn||e.pointerId!=dn.id)return;dn.p=pic(e);if(!G.held&&!G.done&&!G.her.walk&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>9)hold(dn.p);if(G.held)G.held.y=dn.p[1]-lift});
+const rel=e=>{if(!dn||e.pointerId!=dn.id)return;clearTimeout(dn.k);if(G.held){G.held=null;G.v=0}else if(e.type=='pointerup'&&performance.now()-dn.t<450)tap(...dn.p);dn=null};addEventListener('pointerup',rel);addEventListener('pointercancel',rel);
+addEventListener('contextmenu',e=>e.preventDefault());$('a').onclick=()=>{$('a').classList.remove('on');$('n').classList.remove('on');reset();if(window.onAgain)onAgain()};
+let mu=null;function music(){if(!A.theme||mu)return;mu=new Audio(A.theme);mu.loop=true;mu.volume=.0;mu.play().then(()=>{let v=0;const f=setInterval(()=>{v=Math.min(.8,v+.02);mu.volume=v;if(v>=.8)clearInterval(f)},60)}).catch(()=>{mu=null})}
+async function boot(){reset();const im={};await Promise.all(Object.keys(A).filter(k=>!['theme','fishuv','film'].includes(k)).map(async k=>{im[k]=await img(A[k])}));
+ for(const k in im){SZ[k]=[im[k].naturalWidth,im[k].naturalHeight];TX[k]=tex(im[k],1,!['ps','pa','fig'].includes(k))}wtT=tex(null);reset();$('l').style.opacity=0;requestAnimationFrame(loop)}
+boot().catch(e=>{console.error(e);$('l').innerHTML='<span style="color:#fbf1e2;font:16px Georgia;padding:20px">'+e.message+'</span>'});
+</script>
