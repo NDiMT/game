@@ -16,3 +16,14 @@ want reflections and maybe more detail in the texture"; then "I just want what i
   touches. The scripts work in the scratchpad's folder `wake/`.
 - Not yet: her arm moves (here she holds one pose), the game itself in Godot, a phone's own speed (the page lowers its
   resolution by itself when frames come late).
+
+## She fades into the water, and nothing lies over her (22/12, later)
+The owner: "I'd like the normal one to fade out in the water, and no reflection to fall on top". So in `page.html`:
+- She goes softly into the sea from the water's line down to her foot (`go`, by how far down she is of the sea's own depth, `rel`),
+  her colours more blurred the deeper (`lod`), her outline too. With the sea low, only a faint blush of her shows under the line.
+- The marble's reflection, the ripples and the sky's light lie on the open water only (`hers`, `free`); the reflection begins where
+  she has gone.
+- For phones: no `pow` of a negative number, the heights read from the PNG's own bytes (a canvas may change them), her nine soft
+  looks only where she is under the water, the resolution lowered only when it truly helps, the motion kept on time when frames come late.
+- `tools/shot.js` takes stills at chosen heights of the sea, `tools/sink.js` times the sinking, `tools/pgt2.js` is the touch test.
+- Not tried on a real phone yet.

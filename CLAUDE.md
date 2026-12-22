@@ -1964,7 +1964,8 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     through the water; look at some details"; "I also want reflections and maybe more detail in the texture"; "what is under
     the water should look normal, blurred"): from above at 26 degrees, no buildings on her, satin marble with veins, a still
     lavender and rose sea at dawn, one soft white line round her, her reflection on the open water, and under it she herself in
-    her true colours, only blurred (never washed out by mist). `eidolon-demo/design/wake/high/` (README; the page to try:
+    her true colours, only blurred (never washed out by mist). **She fades softly into the water toward her foot, and no
+    reflection or ripple ever lies over her** (the owner, 22/12, later); the marble's reflection only on the open water. `eidolon-demo/design/wake/high/` (README; the page to try:
     https://claude.ai/artifact/96bhntgkxJWBnv1JXfaqz8). The game is to be made in Godot (he asked, 22/12); he has Tripo
     credits and offered them (the key is not on the machine: ask by the secure form when needed).
   - A painted version with a moving cut-out arm was nearly done; the owner: "it does not look very 3D", then "**I want it in 3D,
