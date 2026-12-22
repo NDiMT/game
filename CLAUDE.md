@@ -1921,6 +1921,29 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   Tripo" (yes: the great one must be 3D in the game, so the water cuts her at any height and her hand really moves; first
   only she, from the paintings, to see how near their beauty it comes; Tripo's CLI and key are not on this machine);
   "how many puzzles in all?" (told him about 25 over her four poses, two hours; the first 5-6 to begin with).
+- **The sea idea in real 3D: `eidolon-tide/`** (22/12; the owner, of the hand: "the way the hand moves has no logic, I
+  don't understand it"; then "let's do it in 3D so that the movement shows"; "keep the first level simple like that!"; "harder
+  puzzles, such as you get onto something that floats, then if you take it up"). Its own small Godot project (its README says
+  how each thing is made): one body, one journey of three puzzles without a cut, up her and back down.
+  - **The hand's one rule**: under the water it comes to Ione's feet; with Ione on it, it lifts her as high as the water goes;
+    where the water leaves it, it is stone; her arm reaches no higher than her shoulder; when Ione is in the boat it comes
+    under the boat, and the boat rests on her palm. Nothing the hand does may break it.
+  - 1 the terrace to the temple (the hand; simple, every move told). 2 the temple to the tree on her head (a boat that stands on
+    the water: whoever is in it is never covered). 3 back down to the terrace: ride down, and her hand, which always comes
+    under Ione, catches the boat and holds it; she must step off onto the landing and let the water cover her, so the hand
+    comes to her and leaves the boat free. Then the sea rises by itself till only the island is left, as it began.
+    `tools/puzzle/legs.py` plays the game's own rules and proves them (6, 4 and 8 gestures, no dead end, a random thumb 0 to 1
+    in 400 in the third). The third gives no hint until she has stood 26 seconds without a way.
+  - **The body was made for nothing**: sculpted from our own painting with the open TripoSG weights on the cloud machine's
+    processor (`tools/sculpt/README.md`), the head sculpted closer and joined in. Then the sculpture itself, rendered from the
+    game's own eye (it never turns), was painted alive by the image model ("NOTHING MAY MOVE") and laid back on it from that
+    eye (`portrait.py`, `lay.py`): so life lies exactly on the stone. A picture painted before the sculpture, or from another
+    height, never fits its face. After changing a picture run `godot --headless --path eidolon-tide --import`, or the game
+    shows the old one.
+  - `LEG=1|2` (on the web `#2`, `#3`) begins at the second or third; `-- auto` plays it; `LOOK` takes chosen stills; the web
+    build is checked by `tools/page_check.js`, which touches only what the hints say.
+  - The other poses (lying, standing) and about 20 more puzzles are still to come; what she could bring next: air under a
+    dome (alive below the sea's level), a door that a float opens. `tools/puzzle/find.py` searches boards of hand and rafts.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
