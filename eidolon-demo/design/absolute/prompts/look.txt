@@ -1,0 +1,2 @@
+STYLE: exactly the painted look of the reference pictures of our game: a soft digital painting of white marble with gently faceted, chamfered forms, warm low dawn sun from the upper right, cool blue-lilac shade, a pale pastel rose, cream and grey-blue air, thin luminous mist, a still pastel sea that mirrors what stands in it. No horizon line: the far sea dissolves into haze. No text, no interface, no frame.
+CAMERA: a tall portrait phone picture, 9:16. We look from in front and from above, about 30 degrees downward, as at a great model on a table.

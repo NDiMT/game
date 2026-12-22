@@ -1894,6 +1894,19 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   another light for the awake ones (0.62; fully lit they read as white blots).
   Up on the site as build 0a4f572a (21/12; every level checked in the browser, bad 0); its sheet for the owner
   `eidolon-demo/design/thousand/level7_sheet.jpg`.
+- **The absolute idea for mobile (22/12)** (the owner: "find me, based on the script, the absolute idea for mobile"; one
+  idea, not a menu): **the great one lives only in the water, the small one only out of it, and the sea is your thumb.**
+  A colossal veiled woman in the sea is the whole map (her body, four poses, no levels); under the water she is alive, out
+  of it marble; the small one (our heroine) lives in the air and is stone when the water covers her. Drag anywhere: the
+  sea; tap: the small one's step. Under the water the great hand always comes to the small one, as far as the water lets
+  it; pull the sea down and it is a stone bridge. They are never alive together, but at the surface itself, which is never
+  still because you keep moving it: the ending is taking your finger off (the script's day without a wave; the small one
+  sees her face in the still sea, and it is alive). Found by ten ideas, three judges, then a fused idea attacked by five
+  helpers (its first law, "what you uncover is stone", fell: the small one walked uncovered, and it was a slider).
+  `eidolon-demo/design/absolute/` (README with the nearest games and risks, `sheet.jpg`, the paintings, prompts). Its
+  first minute is playable, made of the paintings themselves (each pose painted in marble and alive as edits of one
+  picture, heights from a depth estimate, a shader sea with the marble setting behind the falling water):
+  https://claude.ai/artifact/K5AZL2jWpEPQ8vPEpKNNzy. Not yet proven: puzzles that need the height (rare, by hand).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
