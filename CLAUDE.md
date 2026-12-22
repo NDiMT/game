@@ -1911,7 +1911,16 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   what I'm doing"): the page showed no goal and no next move, and the sea came back by itself. Now the temple is lit from
   the first pull, a hand and one Greek line show each move and what it does ("drag down: the water leaves"), and the sea
   stays where he leaves it. Any preview must show its goal and its next move from the first second (`toy/guide.js` plays
-  as someone who does only what the page says; `how_to_play.jpg`).
+  as someone who does only what the page says).
+  **He loves it (22/12): "I like it very much as an idea ... an excellent idea".** His notes: "sometimes the real Ione
+  shows behind the statue, as if a layer had fallen over her" (now life and stone meet only at the water's line, nothing of
+  one through the other, and while she moves the milk hides her); "her walk is a bit fake" (every frame of the clip, drawn
+  from the side she really goes, paced so the planted foot stays: 0.027 of her height a frame, `toy/stride.py`);
+  **"instructions always in English"**; "leave the first level simple like that!"; harder puzzles after it, "such as you
+  get onto something that floats, then if you take it up"; "is there a chance we do all this in 3D? I have credits in
+  Tripo" (yes: the great one must be 3D in the game, so the water cuts her at any height and her hand really moves; first
+  only she, from the paintings, to see how near their beauty it comes; Tripo's CLI and key are not on this machine);
+  "how many puzzles in all?" (told him about 25 over her four poses, two hours; the first 5-6 to begin with).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are

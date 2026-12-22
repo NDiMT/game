@@ -21,8 +21,8 @@ so.rotation_euler=Vector((-.75,.15,-.6)).to_track_quat('-Z','Y').to_euler()   # 
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.62,.66,.9,1); w.node_tree.nodes['Background'].inputs[1].default_value=.55
 cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale=2.1; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 P=math.radians(26); d=Vector((0,math.cos(P),-math.sin(P))); t=Vector((0,0,.85)); co.location=t-d*10; co.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
-sc.render.engine='CYCLES'; sc.cycles.samples=20; sc.cycles.use_denoising=True; sc.cycles.device='CPU'
-sc.render.film_transparent=True; sc.render.resolution_x=sc.render.resolution_y=384; sc.view_settings.view_transform='Standard'
+sc.render.engine='CYCLES'; sc.cycles.samples=14; sc.cycles.use_denoising=True; sc.cycles.device='CPU'
+sc.render.film_transparent=True; sc.render.resolution_x=sc.render.resolution_y=256; sc.view_settings.view_transform='Standard'
 acts={a.name:a for a in bpy.data.actions}
 def shot(name,clip,fr,yaw):
     a=acts[clip]; arm.animation_data_create(); arm.animation_data.action=a
@@ -30,6 +30,8 @@ def shot(name,clip,fr,yaw):
     except Exception: pass
     piv.rotation_euler=(0,0,math.radians(yaw)); sc.frame_set(int(fr)); sc.render.filepath=f'{out}/{name}.png'; bpy.ops.render.render(write_still=True)
 
-R=0
-for i in range(8): shot(f'w{i}','walk',i*25/8,R+20)
-shot('idle','idle',40,R+25); shot('kn','kneel',38,R+30)
+
+for i in range(25):
+    shot(f'a{i:02d}','walk',i,-15); shot(f'b{i:02d}','walk',i,155); shot(f'c{i:02d}','walk',i,128)
+for i in range(14):
+    shot(f'k{i:02d}','kneel',i*38/13,20); shot(f'l{i:02d}','kneel',i*38/13,155)
