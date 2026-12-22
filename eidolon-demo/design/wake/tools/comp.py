@@ -37,7 +37,7 @@ def lay(A,S,L,T=1.,foam=1.,bx=0.):
     rr=(X*.80+Y*.50); ray=ss(.47,.86,n2(rr*.0058+T,T+0*rr))*.65+ss(.55,.92,n2(rr*.016+3,rr*0+2.))*.35; ray*=np.exp(-dd/900)*ss(0,60,dd); u+=ray[...,None]*np.array([.20,.235,.17])[None,None]*(1-.35*s_[...,3:])
     gr=u.mean(2,keepdims=True); u=gr+(u-gr)*1.16; u=u*np.array([1.03,1.,.99])[None,None]; u+=np.exp(-dd/150)[...,None]*np.array([.17,.17,.09])[None,None]
     def bub(sz,dens,seed,k_):
-        gx_,gy_=X/sz,Y/sz; i,j=np.floor(gx_),np.floor(gy_); h=lambda a: n2(i*1.0+a*17.13+seed,j*1.0+a*3.7+seed*5); f1,f2=gx_-i-.5-(h(1)-.5)*.6,gy_-j-.5-(h(2)-.5)*.6; R=.04+.12*h(3)**2; q=np.hypot(f1,f2); w_=1.4/(sz*k); on=(lat[(j.astype(int)*7+seed)%256,(i.astype(int)*13+seed*3)%256]<dens); return on*(ss(R+w_,R-w_,q)*(.18+.82*ss(R*.5,R,q))+.8*ss(R*.4,0,np.hypot(f1+R*.35,f2+R*.35)))*k_
+        gx_,gy_=X/sz,(Y+(T-1)*(110+sz*1.6))/sz; i,j=np.floor(gx_),np.floor(gy_); h=lambda a: n2(i*1.0+a*17.13+seed,j*1.0+a*3.7+seed*5); f1,f2=gx_-i-.5-(h(1)-.5)*.6,gy_-j-.5-(h(2)-.5)*.6; R=.04+.12*h(3)**2; q=np.hypot(f1,f2); w_=1.4/(sz*k); on=(lat[(j.astype(int)*7+seed)%256,(i.astype(int)*13+seed*3)%256]<dens); return on*(ss(R+w_,R-w_,q)*(.18+.82*ss(R*.5,R,q))+.8*ss(R*.4,0,np.hypot(f1+R*.35,f2+R*.35)))*k_
     b=bub(70,.10,3,.6)+bub(38,.10,9,.5)+bub(130,.07,21,.7); u+=(b*ss(10,60,dd))[...,None]*np.array([.75,.72,.55])[None,None]
     c=np.where(d[...,None]>0,u,top)
     # ---- the edge of the water on the glass

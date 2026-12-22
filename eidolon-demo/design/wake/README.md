@@ -29,3 +29,16 @@ Then, of the painted one with moving pieces: "it does not look very 3D", "I want
    arm bent at elbow and wrist by its own bones; the lock along its line; the small one; sun, sky, light through the waves.
 5. `comp.py`: the sea laid between the marble and the living picture.
 The arm as a painted cut-out (`cut.py`, `parts.py`, `page.html`) was the step before; its page was never shown.
+
+## From the picture to the game (the plan, not begun)
+- `first_3d.jpg` is a Blender render (a minute or two a look). On a phone the same light is **baked**: for the body, which never
+  moves, each look's finished light goes into its own texture (marble in the air, alive under the sea), so the phone only
+  draws it. The arm, the lock and the small one move, so they take their light live (their relief as a normal map, the sun,
+  a baked shade), and the arm's shadow on the body is drawn live.
+- Mesh: the relief thinned to about 60 to 100 thousand triangles with its normals in a map; two draws of the scene (in the
+  air, under the sea), then the sea laid between them as `comp.py` does, as one shader.
+- The eye moves a little with the sea and with a tilt of the phone, so the depth is always felt; it holds at about 10 degrees
+  to each side (beyond that the rocks' own edge shows and must be built further).
+- Still to do before it: the rocks beyond the picture's edge; the living hand's palm and fingers, a little soft up close; her
+  eyes opening; the last pose (her hand beside her eyes) crosses her face and needs another way round.
+- Not yet proven: that a phone draws two looks at full rate. To be measured on the first playable, before anything is added.

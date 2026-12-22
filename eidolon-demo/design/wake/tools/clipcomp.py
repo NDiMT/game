@@ -2,7 +2,7 @@
 import cv2, numpy as np, sys, os
 from multiprocessing import Pool
 from comp import lay, rd
-N=25; FR=150
+N=15; FR=165
 def warp(I,f,t): h,w=I.shape[:2]; y,x=np.mgrid[0:h,0:w].astype(np.float32); return cv2.remap(I,x+f[...,0]*t,y+f[...,1]*t,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
 g=lambda I: ((I[...,:3]*I[...,3:]+.5*(1-I[...,3:])).mean(2)*255).clip(0,255).astype(np.uint8)
 def tween(a,b,t):
@@ -16,7 +16,7 @@ def sea(s):
     f=s-3.75; y=1000+1500*f*f; return y if y<2040 else 2040-46*np.exp(-(s-4.58)*3)*np.sin((s-4.58)*9)
 def one(k):
     s=k/30; u=(1-np.cos(np.pi*min(1,s/4.9)))/2*(N-1); i=min(int(u),N-2); t=u-i
-    a=tween(rd(f't3/cl/a{i:02d}.png'),rd(f't3/cl/a{i+1:02d}.png'),t); b=tween(rd(f't3/cl/s{i:02d}.png'),rd(f't3/cl/s{i+1:02d}.png'),t); ex=-760*np.cos(np.pi*u/(N-1)); c=lay(a.astype(np.float32),b.astype(np.float32),sea(s),1+s*.55,1.,ex*.045)
+    a=tween(rd(f't3/cl/a{i:02d}.png'),rd(f't3/cl/a{i+1:02d}.png'),t); b=tween(rd(f't3/cl/s{i:02d}.png'),rd(f't3/cl/s{i+1:02d}.png'),t); ex=-520+1040*u/(N-1); c=lay(a.astype(np.float32),b.astype(np.float32),sea(s),1+s*.55,1.,ex*.045)
     cv2.imwrite(f't3/cl/f{k:03d}.jpg',(c*255).clip(0,255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,95]); return k
 if __name__=='__main__':
     cv2.setNumThreads(1); lo,hi=int(sys.argv[1]),int(sys.argv[2])
