@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/still_sea.ogg-8f42995d835e6b1da86a4b1587b04fd
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

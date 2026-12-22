@@ -1,11 +1,11 @@
-// plays the built page with real touches, as someone who does only what it shows: node page_check.js <url> <shots dir> [w] [h]
+// plays the built page with real touches, as someone who does only what it shows: node page_check.js <url> <shots dir> [w] [h] [dpr]
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
-  const [url, dir, w, h] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true }); const vp = { width: +w || 216, height: +h || 468 };
+  const [url, dir, w, h, dpr] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true }); const vp = { width: +w || 216, height: +h || 468 };
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const c = await b.newContext({ viewport: vp, hasTouch: true, isMobile: vp.width < vp.height, ignoreHTTPSErrors: true }); const p = await c.newPage(), cdp = await c.newCDPSession(p);
+  const c = await b.newContext({ viewport: vp, deviceScaleFactor: +dpr || 1, hasTouch: true, isMobile: vp.width < vp.height, ignoreHTTPSErrors: true }); const p = await c.newPage(), cdp = await c.newCDPSession(p);
   let bad = 0, end = false, ready = false, hint = ['-', '', 0, 0], n = 0; const t0 = Date.now(), T = () => ((Date.now() - t0) / 1000).toFixed(0);
-  p.on('console', m => { const t = m.text(); if (/error|not found|failed/i.test(t)) { bad++; console.log(T(), 'BAD', t.slice(0, 260)); } if (/^WAKE/.test(t)) console.log(T(), t); if (/^WAKE ready/.test(t)) ready = true; if (/^WAKE end/.test(t)) end = true; const q = t.match(/^WAKE hint (\S+) \| (.*?) \| ([\d.-]+) ([\d.-]+)/); if (q) hint = [q[1], q[2], +q[3], +q[4]]; });
+  p.on('console', m => { const t = m.text(); if (/error|not found|failed|INVALID_|back buffers|incomplete/i.test(t)) { bad++; console.log(T(), 'BAD', t.slice(0, 260)); } if (/^WAKE/.test(t)) console.log(T(), t); if (/^WAKE ready/.test(t)) ready = true; if (/^WAKE end/.test(t)) end = true; const q = t.match(/^WAKE hint (\S+) \| (.*?) \| ([\d.-]+) ([\d.-]+)/); if (q) hint = [q[1], q[2], +q[3], +q[4]]; });
   p.on('pageerror', e => { bad++; console.log('PAGE', String(e).slice(0, 200)); });
   await p.goto(url); const shot = k => p.screenshot({ path: `${dir}/${String(n++).padStart(2, '0')}_${k}.png`, timeout: 30000 }).catch(() => {}), sl = ms => p.waitForTimeout(ms);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1870329 }] });

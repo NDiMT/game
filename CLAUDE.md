@@ -1968,6 +1968,13 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     reflection or ripple ever lies over her** (the owner, 22/12, later); the marble's reflection only on the open water. `eidolon-demo/design/wake/high/` (README; the page to try:
     https://claude.ai/artifact/96bhntgkxJWBnv1JXfaqz8). The game is to be made in Godot (he asked, 22/12); he has Tripo
     credits and offered them (the key is not on the machine: ask by the secure form when needed).
+  - **In Godot since 22/12: `eidolon-wake/`** (the owner: "yes, start the game in Godot"; its README: how each thing is made, how
+    to run and check it, what phones need). The first level from start to end, live at
+    https://ndimt.github.io/game/eidolon-waking/wake/: hold and drag up, both hands float to her breast; let go, they stay as
+    stone; tap the other hand, Ione walks over the fingers; hold again, the sea goes over her, she opens her eyes. The fade must
+    be long and soft everywhere, also toward her outline when little of her is under (the owner: "much smoother, it looks cut
+    abruptly"). Four fresh reviewers played it; the phone's found that a browser breaks the sea with `scaling_3d_scale` and
+    that iPhones number their touches at random: check every build at `deviceScaleFactor` 3 too. Not yet seen on a real phone.
   - A painted version with a moving cut-out arm was nearly done; the owner: "it does not look very 3D", then "**I want it in 3D,
     but of very high quality**". So: **a real sculpture out of the painting itself, for nothing**: the marble painting's
     surface normals by the open Lotus weights (Apache-2.0), turned into depth (bilateral normal integration), lit in Blender

@@ -12,11 +12,11 @@ const INK := Color(0.294, 0.247, 0.333)
 class Arm:
 	# shoulder, wrist, the elbow's side, the way of the hand and of its palm -> every bone's place
 	var names := []; var par := []; var h := []; var t := []; var sg := 1.0; var k := 2.2; var sk: Skeleton3D; var node: MeshInstance3D; var mat: ShaderMaterial; var bone := []
-	var u0: Vector3; var fo0: Vector3; var h0: Vector3; var f0: Vector3; var p0: Vector3; var a0: Vector3; var L1 := 0.0; var L2 := 0.0; var S: Vector3; var keys := []; var tab := []; var curl := []; var thumb := []; var up := 0.34
+	var u0: Vector3; var fo0: Vector3; var h0: Vector3; var f0: Vector3; var p0: Vector3; var a0: Vector3; var L1 := 0.0; var L2 := 0.0; var S: Vector3; var keys := []; var tab := []; var curl := []; var thumb := []; var up := 0.34; var stand := 0.6
 	var O := []; var H := []; var E: Vector3; var W: Vector3; var palm: Vector3; var tip: Vector3; var low := 0.0; var top := 0.0; var i3 := 0; var i33 := 0; var y := 0.0; var bend := 0.0
 	static func fr(a: Vector3, b: Vector3) -> Basis: a = a.normalized(); b = (b - a * a.dot(b)).normalized(); return Basis(a, b, a.cross(b))
 	func make(J: Dictionary, G: Dictionary, side: String) -> void:
-		sg = 1.0 if side == "l" else -1.0; names = J.names; par = J.par; k = G.scale; up = G.up; curl = G.curl; thumb = G.thumb; S = v3(G[side].S); keys = G[side].keys
+		sg = 1.0 if side == "l" else -1.0; names = J.names; par = J.par; k = G.scale; up = G.up; stand = G[side].stand; curl = G.curl; thumb = G.thumb; S = v3(G[side].S); keys = G[side].keys
 		for q in J.head: h.append(Vector3(q[0] * sg, q[1], q[2]))
 		for q in J.tail: t.append(Vector3(q[0] * sg, q[1], q[2]))
 		i3 = names.find("finger3-1"); i33 = names.find("finger3-3"); u0 = (h[2] - h[0]).normalized(); fo0 = (h[4] - h[2]).normalized(); h0 = u0.cross(fo0).normalized(); f0 = (h[i3] - h[4]).normalized()
@@ -54,7 +54,7 @@ class Arm:
 					if ph == 1: Q = Q * Basis(p0, -0.06 * [0.0, 0.0, -1.0, -0.25, 0.5, 1.2][fi] * sg)
 					Q = Q * Basis(c, (float(curl[ph - 1]) + bend) * [0.0, 0.0, 0.85, 1.0, 1.1, 1.25][fi])
 			O[j] = Q; H[j] = S if par[j] < 0 else (O[par[j]] as Basis) * ((h[j] - h[par[j]]) * k) + H[par[j]]
-		palm = (H[4] as Vector3).lerp(H[i3], 0.58) + (O[4] as Basis) * p0 * up; tip = H[i33] + (O[i33] as Basis) * p0 * 0.2
+		palm = (H[4] as Vector3).lerp(H[i3], stand) + (O[4] as Basis) * p0 * up; tip = H[i33] + (O[i33] as Basis) * p0 * 0.2
 	func pose() -> void:
 		for j in names.size():
 			if bone[j] >= 0: sk.set_bone_pose(bone[j], Transform3D((O[j] as Basis).scaled(Vector3.ONE * k), H[j]))
@@ -67,7 +67,7 @@ var body_m: ShaderMaterial; var sea_m: ShaderMaterial; var hero_m: ShaderMateria
 var hero: Node3D; var hap: AnimationPlayer; var on := "l"; var pos := Vector3.ZERO; var yaw := 0.0; var way := []; var way_i := 0; var speed := 0.0; var down := false; var look := 0.0
 var done := false; var end_t := 0.0; var wake := 0.0; var clear := 0.0; var idle := 0.0; var taught := {}; var ring := Vector4(0, 0, -1, 0)
 var ui: CanvasLayer; var title: Label; var line: Label; var white: ColorRect; var mark: Control; var mark_k := 0.0; var mark_t := 0.0; var line_k := 0.0; var line_to := ""; var hint := ""; var logo: Label; var music: AudioStreamPlayer
-var auto := false; var shot_dir := ""; var beat := 0; var beat_t := 0.0; var slow := 16.0; var was := 0.0; var tq := 0.0; var fixed := false; var base := 1.0; var qk := 1.0
+var auto := false; var shot_dir := ""; var beat := 0; var beat_t := 0.0; var fr := []; var was := 0.0; var tq := 2.0; var fixed := false; var qk := 1.0
 
 func load_glb(p: String) -> Node3D:
 	var st := GLTFState.new(); var doc := GLTFDocument.new(); doc.append_from_buffer(FileAccess.get_file_as_bytes(p), "", st); return doc.generate_scene(st)
@@ -82,26 +82,28 @@ func _ready() -> void:
 	var b := load_glb("res://models/body.glb"); add_child(b); for g in meshes(b): g.material_override = body_m
 	var J = JSON.parse_string(FileAccess.get_file_as_string("res://models/arm.json"))
 	for a in [[L, "l"], [R, "r"]]:
-		var A: Arm = a[0]; var n := load_glb("res://models/arm_%s.glb" % a[1]); add_child(n); A.sk = n.find_children("*", "Skeleton3D", true, false)[0]; A.mat = mat("arm"); A.mat.set_shader_parameter("cap_m", load("res://tex/cap_marble.png")); A.mat.set_shader_parameter("cap_s", load("res://tex/cap_skin.png"))
+		var A: Arm = a[0]; var n := load_glb("res://models/arm_%s.glb" % a[1]); add_child(n); A.sk = n.find_children("*", "Skeleton3D", true, false)[0]; A.mat = mat("arm"); A.mat.set_shader_parameter("cap_m", load("res://tex/cap_marble.png")); A.mat.set_shader_parameter("cap_s", load("res://tex/cap_skin.png")); A.mat.set_shader_parameter("vein", load("res://tex/vein.webp"))
 		for g in meshes(n): g.material_override = A.mat; g.custom_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 40, 40)); A.node = g
 		A.make(J, G, a[1])
-	L.mat.set_shader_parameter("den", Vector4(3.35, 4.9, -4.2, 2.3)); L.mat.set_shader_parameter("from", 0.95); L.mat.set_shader_parameter("out_z", -3.0); R.mat.set_shader_parameter("den", Vector4(-3.6, 8.8, -6.2, 3.2)); R.mat.set_shader_parameter("from", 0.35)
+	L.mat.set_shader_parameter("den", Vector4(3.0, 6.0, -5.6, 2.6)); L.mat.set_shader_parameter("out_z", -3.6); R.mat.set_shader_parameter("den", Vector4(-3.6, 8.8, -6.2, 3.2))
 	pl = L.low; pr = R.low; pos = Vector3.ZERO
 	hero = (load("res://hero/ione.glb") as PackedScene).instantiate(); add_child(hero); hero_m = mat("hero"); for g in meshes(hero): g.material_override = hero_m
 	hap = hero.find_child("AnimationPlayer", true, false); for n in ["walk", "idle"]: hap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	hap.play("idle")
 	_sea(); _hud(); _arms(true); pos = L.palm; yaw = 0.35; _place(0.0)
-	music = AudioStreamPlayer.new(); music.stream = load("res://music/still_sea.ogg"); music.volume_db = -30.0; add_child(music)
-	if OS.get_environment("NO_MUSIC") == "": music.play(); create_tween().tween_property(music, "volume_db", -5.0, 4.0)
+	if not OS.has_feature("web"):                                                # (in a browser the page itself plays it: web/head.html)
+		music = AudioStreamPlayer.new(); music.stream = load("res://music/still_sea.ogg"); music.volume_db = -30.0; add_child(music)
+		if OS.get_environment("NO_MUSIC") == "": music.play(); create_tween().tween_property(music, "volume_db", -5.0, 4.0)
 	print("WAKE ready L %.2f..%.2f R %.2f..%.2f" % [L.low, L.top, R.low, R.top])
 	if OS.get_environment("LOOK") != "": _look()
 
 func _sea() -> void:
 	sub = SubViewport.new(); sub.transparent_bg = true; sub.msaa_3d = Viewport.MSAA_DISABLED; sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(sub)
 	mir = Camera3D.new(); mir.projection = Camera3D.PROJECTION_ORTHOGONAL; mir.near = 1.0; mir.far = 160.0; mir.cull_mask = 1; sub.add_child(mir); mir.current = true
-	back_m = mat("back"); back_m.set_shader_parameter("sky", load("res://tex/sea.webp")); var q := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(90, 90); q.mesh = qm; q.material_override = back_m; q.layers = 2; cam.add_child(q); q.position = Vector3(0, 0, -400)
+	back_m = mat("back"); var q := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(90, 90); q.mesh = qm; q.material_override = back_m; q.layers = 2; cam.add_child(q); q.position = Vector3(0, 0, -400)
 	sheet = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(400, 700); sheet.mesh = pm; sea_m = mat("sea"); sheet.material_override = sea_m; sheet.layers = 2; add_child(sheet)
-	sea_m.set_shader_parameter("sky", load("res://tex/sea.webp")); sea_m.set_shader_parameter("refl", sub.get_texture())
+	for m in mats: m.set_shader_parameter("sky", load("res://tex/sea.webp")); m.set_shader_parameter("noise_t", load("res://tex/noise.png"))
+	sea_m.set_shader_parameter("refl", sub.get_texture())
 
 func _label(px: int, wgt: int) -> Label:
 	var l := Label.new(); var f := FontVariation.new(); f.base_font = load("res://fonts/CormorantGaramond-Variable.ttf"); f.variation_opentype = {"wght": wgt}; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", px); l.add_theme_color_override("font_color", INK); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(l); return l
@@ -115,22 +117,24 @@ func _hud() -> void:
 
 func _layout() -> void:
 	var s := get_viewport().get_visible_rect().size; title.position = Vector2(0, s.y * 0.055); title.size = Vector2(s.x, 90); line.position = Vector2(0, s.y * 0.872); line.size = Vector2(s.x, 66); white.size = s; logo.position = Vector2(0, s.y * 0.40); logo.size = Vector2(s.x, 120)
-	var win := Vector2(get_window().size); sub.size = Vector2i((win * 0.5).max(Vector2(64, 64)))
-	base = clampf(1080.0 / maxf(win.x, 1.0), 0.5, 1.0) if win.x < win.y else clampf(1400.0 / maxf(win.y, 1.0), 0.5, 1.0); get_viewport().scaling_3d_scale = base * qk
+	var win := Vector2(get_window().size)
+	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS if sea < 15.9 else SubViewport.UPDATE_DISABLED
+	sub.size = Vector2i((win * 0.5).max(Vector2(64, 64)))
 
 # THE EYE: from above, still; it goes a little round her, so she is felt to be solid
 func _place(dt: float) -> void:
 	var s := get_viewport().get_visible_rect().size; var asp := s.x / maxf(s.y, 1.0); var hh := maxf(ch, 1310.0 / asp); var z := smoothstep(0.0, 1.0, zoom); hh = lerpf(hh, maxf(1720.0, 790.0 / asp), z); var ex := lerpf(cx, 668.0, z); var ey := lerpf(cy, 800.0, z)
-	var gx := (0.05 * sin(now * 0.42) + (fx * 0.10 if held else 0.0)) * (1.0 - 0.5 * z); var gy := 0.014 * sin(now * 0.31 + 1.0); tx += (gx - tx) * minf(1.0, dt * 2.0); ty += (gy - ty) * minf(1.0, dt * 2.0)
+	var gx := (0.026 * sin(now * 0.42) + (fx * 0.05 if held else 0.0)) * (1.0 - 0.5 * z); var gy := 0.014 * sin(now * 0.31 + 1.0); tx += (gx - tx) * minf(1.0, dt * 2.0); ty += (gy - ty) * minf(1.0, dt * 2.0)
 	var mid := Vector3(0.0, 7.0, -3.4); var B := Basis(Vector3.UP, tx) * Basis(Vector3.RIGHT, -deg_to_rad(26.0) + ty); var B0 := Basis(Vector3.RIGHT, -deg_to_rad(26.0))
 	var c := Vector3((ex - 768.0) * 0.01, (1376.0 - ey) * 0.01 / TC - H0, 0.0); var o := B0.inverse() * (c - mid); cam.size = hh * 0.01; cam.global_transform = Transform3D(B, mid + B * o + B.z * 70.0)
 	var u := B.y; var f := -B.z; var m := Vector3(1, -1, 1); var f2 := f * m; var u2 := -(u * m); mir.size = cam.size; var p := cam.global_position; mir.global_transform = Transform3D(Basis(f2.cross(u2).normalized(), u2, -f2), Vector3(p.x, 2.0 * sea - p.y, p.z))
-	var v := Vector4(ex - hh * asp * 0.5, ey - hh * 0.5, hh * asp, hh); sea_m.set_shader_parameter("view", v); back_m.set_shader_parameter("view", v)
+	var v := Vector4(ex - hh * asp * 0.5, ey - hh * 0.5, hh * asp, hh); 
+	for q in mats: q.set_shader_parameter("view", v)
 
 func _arms(force := false) -> void:
 	if force or absf(L.y - pl) > 0.0005 or L.bend > 0.0: L.at(pl); L.pose()
 	if force or absf(R.y - pr) > 0.0005 or R.bend > 0.0: R.at(pr); R.pose()
-	R.mat.set_shader_parameter("from", 0.12)
+	R.mat.set_shader_parameter("from", 0.12); L.mat.set_shader_parameter("from", lerpf(1.4, 1.0, smoothstep(5.8, 8.0, pl)))      # (her left arm comes from behind the mantle: what lies behind it is not drawn)
 	var a := PackedVector4Array(); var b := PackedVector4Array(); a.resize(6); b.resize(6); var i := 0
 	for A in [L, R]:
 		var e: Vector3 = A.E; var k := 1.0
@@ -177,7 +181,7 @@ func _tap(p: Vector2) -> void:
 	var B: Arm = L if on == "l" else R; way = [pos, B.H[B.i3] + (B.O[B.i3] as Basis) * B.p0 * 0.30, B.tip, A.tip, A.H[A.i3] + (A.O[A.i3] as Basis) * A.p0 * 0.30, A.palm]; way_i = 0; on = "r" if on == "l" else "l"; taught["tap"] = true
 
 func _process(dt: float) -> void:
-	dt = minf(dt, 0.25); _pace(dt); now += dt; idle += dt; press_t += dt; _layout()
+	_pace(dt * 1000.0); dt = minf(dt, 0.25); now += dt; idle += dt; press_t += dt; _layout()
 	if auto: _auto(dt)
 	# the sea: to the finger, never over Ione's feet; let go, it falls
 	var cap := (L.top if on == "l" else R.top) - gap; var to := REST; var w := 2.7; var lim := 99.0
@@ -284,14 +288,18 @@ func _draw_mark() -> void:
 	else:
 		var p := cam.unproject_position(R.palm + Vector3(0, 0.25, 0)); var t := fmod(mark_t, 1.8) / 1.8; mark.draw_arc(p, lerpf(24.0, 74.0, t), 0.0, TAU, 56, Color(c, 0.9 * (1.0 - t) * mark_k), 3.0, true); mark.draw_circle(p, 14.0, Color(c, 0.55 * mark_k), true, -1.0, true)
 
-# full sharpness, lowered only when it truly helps
-func _pace(dt: float) -> void:
-	if auto or shot_dir != "" or fixed or now < 3.0: return
-	slow += (minf(dt * 1000.0, slow * 2.0) - slow) * 0.06
-	if now - tq > 2.5 and slow > 30.0:
-		if was > 0.0 and slow > was * 0.92: qk = minf(1.0, qk / 0.85); fixed = true
-		elif qk > 0.55: was = slow; qk *= 0.85; tq = now
-		else: fixed = true
+# full sharpness, lowered only when it truly helps: the middle one of twenty frames says how slow this phone is; the page then gives a smaller canvas (never scaling_3d_scale: in a browser the sea loses its depth with it)
+func _pace(ms: float) -> void:
+	if auto or shot_dir != "" or fixed or now < tq or not OS.has_feature("web"): return
+	fr.append(ms)
+	if fr.size() > 20: fr.pop_front()
+	if fr.size() < 20 or held: return                                             # (never while a finger is down: the canvas would change under it)
+	fr.sort(); var m: float = fr[10]; fr = []
+	if was > 0.0 and m > was * 0.92: qk = 1.0; fixed = true; get_viewport().msaa_3d = Viewport.MSAA_2X
+	elif m > 24.0 and qk > 0.61: was = m; qk = clampf(qk * sqrt(16.0 / m), 0.6, 0.9); get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	else:
+		was = 0.0; tq = now + 1.0; return
+	tq = now + 0.5; JavaScriptBridge.eval("window.wakeQ=%.3f" % qk); print("WAKE pace %.0f ms, canvas x%.2f" % [m, qk])
 
 func _shot(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(shot_dir + "/" + n + ".png")
 

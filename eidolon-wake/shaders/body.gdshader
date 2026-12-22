@@ -4,7 +4,7 @@ render_mode unshaded, cull_back, shadows_disabled;
 #include "res://shaders/common.gdshaderinc"
 uniform sampler2D marble_t : repeat_disable, filter_linear_mipmap; uniform sampler2D alive_t : repeat_disable, filter_linear_mipmap;
 uniform sampler2D half_t : repeat_disable, filter_linear; uniform sampler2D open_t : repeat_disable, filter_linear; uniform float wake = 0.0;
-uniform vec4 cap_a[6]; uniform vec4 cap_b[6]; uniform vec3 sun = vec3(0.86, 0.45, 0.12); uniform vec3 mist = vec3(0.79, 0.76, 0.84);
+uniform vec4 cap_a[6]; uniform vec4 cap_b[6]; uniform vec3 sun = vec3(0.86, 0.45, 0.12);
 varying vec3 wp; varying vec3 wn;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
 float shade(vec3 ro, vec3 rd, vec3 a, vec3 b, float r){          // the soft shadow of a round limb
@@ -16,7 +16,7 @@ float near(vec3 p, vec3 n, vec3 a, vec3 b, float r){ vec3 ba = b - a, pa = p - a
 void fragment(){
 	bool mir = INV_VIEW_MATRIX[2].y < 0.0; float s = level(wp.xz); if (mir && wp.y < sea - 0.05) discard;
 	vec3 n = normalize(wn), c, l = normalize(sun); float up = (wp.y - s) * 100.0;
-	if (mir) { c = mix(texture(marble_t, UV).rgb, mist, 1.0 - exp(-max(up, 0.0) / 1900.0)); }
+	if (mir) { c = mix(texture(marble_t, UV).rgb, open_sea(SCREEN_UV), 1.0 - exp(-max(up, 0.0) / 1500.0)); }
 	else {
 		float sh = 1.0, ao = 0.0; for (int i = 0; i < 6; i++) { if (cap_a[i].w > 0.0) { sh = min(sh, shade(wp + n * 0.05, l, cap_a[i].xyz, cap_b[i].xyz, cap_a[i].w * 0.92)); ao += near(wp, n, cap_a[i].xyz, cap_b[i].xyz, cap_a[i].w); } }
 		ao = 1.0 / (1.0 + 0.85 * ao);

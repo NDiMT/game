@@ -23,9 +23,14 @@ V = np.zeros(len(M.vertices) * 3); M.vertices.foreach_get('co', V); V = V.reshap
 a = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); key = a[:, 0].astype(np.int64) * len(V) + a[:, 1]; rev = a[:, 1].astype(np.int64) * len(V) + a[:, 0]; ed = a[~np.isin(key, rev)]          # the open edge: from it her sides go back
 smp = lambda img, p: cv2.remap(img, (p[:, 0] / K - .5).astype(np.float32)[None], (p[:, 1] / K - .5).astype(np.float32)[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[0]
 _, lab = cv2.distanceTransformWithLabels((~m2).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); lut = np.zeros((lab.max() + 1, 3), np.float32); lut[lab[m2]] = n[m2]; Nn = smp(lut[lab], V)
-u = np.unique(ed); mp = -np.ones(len(V), np.int64); mp[u] = np.arange(len(u)) + len(V); back = V[u] + [0, 0, -420]; V2 = np.concatenate([V, back]); Nn = np.concatenate([Nn, Nn[u]])
-sk = np.concatenate([np.stack([ed[:, 1], ed[:, 0], mp[ed[:, 0]]], -1), np.stack([ed[:, 1], mp[ed[:, 0]], mp[ed[:, 1]]], -1)]); T = np.concatenate([T, sk])
+# from the open edge her sides turn back and in, round, so the eye may go a little about her
+u = np.unique(ed); di = cv2.GaussianBlur(cv2.distanceTransform(m2.astype(np.uint8), cv2.DIST_L2, 5), (0, 0), 6); gy, gx = np.gradient(di); g2 = np.stack([gx, gy], -1); inn = smp(g2.astype(np.float32), V)[u]; inn /= np.maximum(np.linalg.norm(inn, axis=1, keepdims=True), 1e-6)
+RN = 6; n0 = len(V); V2, N2, U2, sk, prev = [V], [Nn], [V[:, :2]], [], np.arange(n0)
+for k in range(1, RN + 1):
+    th = k / RN * np.pi / 2; mp = -np.ones(n0, np.int64); mp[u] = np.arange(len(u)) + n0 + (k - 1) * len(u); q = V[u].copy(); q[:, :2] += inn * 70 * (1 - np.cos(th)); q[:, 2] -= 170 * np.sin(th); V2.append(q); U2.append(V[u][:, :2] + inn * 95 * th / (np.pi / 2)); N2.append(np.c_[-inn[:, 0] * np.cos(th * .8), inn[:, 1] * np.cos(th * .8), np.full(len(u), .25)])
+    a0, a1, b0, b1 = prev[ed[:, 0]], prev[ed[:, 1]], mp[ed[:, 0]], mp[ed[:, 1]]; sk += [np.stack([a1, a0, b0], -1), np.stack([a1, b0, b1], -1)]; prev = mp
+V2, Nn, U2 = np.concatenate(V2), np.concatenate(N2), np.concatenate(U2); T = np.concatenate([T] + sk)
 P = world(V2[:, 0], V2[:, 1], V2[:, 2]); tri = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); front = tri @ np.array([0, s, c]); print('facing the eye', (front > 0).mean())
 if (front > 0).mean() < .5: T = T[:, ::-1]
 N = np.stack([Nn[:, 0], Nn[:, 1] * c + Nn[:, 2] * s, Nn[:, 2] * c - Nn[:, 1] * s], -1); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-5)
-UV = np.stack([V2[:, 0] / 1536, V2[:, 1] / 2752], -1); C = np.ones((len(P), 4)); C[len(V):, 0] = 0; print('height', P[:, 1].min().round(2), P[:, 1].max().round(2)); write(sys.argv[3], P, N, UV, UV * 0, C, T)
+UV = np.stack([U2[:, 0] / 1536, U2[:, 1] / 2752], -1); C = np.ones((len(P), 4)); C[len(V):, 0] = 0; print('height', P[:, 1].min().round(2), P[:, 1].max().round(2)); write(sys.argv[3], P, N, UV, UV * 0, C, T)
