@@ -15,7 +15,7 @@ void fragment(){
 	#define UNDER(u) (M * vec4((u) * 2.0 - 1.0, textureLod(dep_t, (u), 0.0).r * 2.0 - 1.0, 1.0)).xyz
 	float q = 1.0 + 0.5 * mv - 0.45 * clear_k, Yw = X.y + 36.0 * sin(X.x * 0.0041 + 0.6 + T * 0.05) + 15.0 * sin(X.x * 0.0107 - X.y * 0.003 + T * 0.07);      // (no ripple lies level across the whole picture: it would read as a horizon)
 	float r1 = (fb(vec2(X.x * 0.0032 + T * 0.06, Yw * 0.0085 - T * 0.10)) - 0.5) * q, r2 = (fb(vec2(X.x * 0.0075 - T * 0.05, Yw * 0.021 + T * 0.08)) - 0.5) * q;
-	vec3 se = texture(sky, (X + vec2(r2 * 22.0, r1 * 34.0 + r2 * 9.0)) / Z).rgb; se += (r1 * 0.055 + r2 * 0.035) * smoothstep(700.0, 2500.0, X.y) * vec3(1.05, 0.95, 0.9);
+	vec3 se = texture(sky, mr((X + vec2(r2 * 22.0, r1 * 34.0 + r2 * 9.0)) / Z)).rgb; se += (r1 * 0.055 + r2 * 0.035) * smoothstep(700.0, 2500.0, X.y) * vec3(1.05, 0.95, 0.9);
 	vec3 w = se, h = UNDER(su); float dep = (level(h.xz) - h.y) * 100.0, bot = -2.6; bool on = h.y > bot; float dx = on ? max(dep, 0.0) : 1e5, b = 0.0;
 	for (int i = 0; i < 4; i++) { vec2 o = (i == 0 ? vec2(26.0, 0.0) : i == 1 ? vec2(-26.0, 0.0) : i == 2 ? vec2(0.0, 26.0) : vec2(0.0, -26.0)) * px; float y = UNDER(su + o).y; if (y > bot && y < sea) dx = min(dx, (sea - y) * 100.0 + (on ? 1e5 : 0.0)); }
 	if (dx < 9e4) {
@@ -28,10 +28,13 @@ void fragment(){
 			float dd = (lv - y) * 100.0, fr = clamp(1.0 - dd / (full * mix(1.0, 0.9, low)), 0.0, 1.0), go = dd <= 0.0 ? 1.0 : mix(fr * sqrt(fr), fr * (2.0 - fr) * smoothstep(0.0, 0.35, fr), clear_k * smoothstep(0.45, 0.8, fr)) * (1.0 - 0.42 * low * smoothstep(0.0, 8.0, dd)); b += g * smoothstep(0.0, 0.24, go); g *= go; a += vec4(textureLod(scr, u, ls).rgb * g, g);
 		}
 		b /= sw; vec3 c = a.rgb / max(a.a, 1e-4); a.a /= sw;
+		if (low > 0.01) {                                                                        // little of her is under: she thins toward her outline too, or her hem would end as if cut
+			float cv = 0.0, an2 = an; for (int i = 0; i < 9; i++) { float y = UNDER(su + vec2(cos(an2), sin(an2)) * (34.0 + 46.0 * fract(float(i) * 0.618)) * px).y; an2 += 2.3999632; cv += y > bot ? 1.0 : 0.0; } a.a *= mix(1.0, smoothstep(0.42, 0.98, cv / 9.0), low * smoothstep(4.0, 60.0, dx));
+		}
 		float g0 = dot(c, vec3(0.3, 0.59, 0.11)); vec3 body = g0 + (c - g0) * 1.06; body = ((body - 0.5) * 1.05 + 0.492) * mix(vec3(1.0), vec3(0.955, 0.985, 1.035), smoothstep(0.0, 300.0, dx));
 		w = mix(se, mix(body, se, (0.05 + 0.21 * (1.0 - exp(-max(dx - 20.0, 0.0) / 1000.0))) * (1.0 - 0.8 * clear_k)), clamp(a.a, 0.0, 1.0));
 	}
-	float open = 1.0 - b; vec4 rc = texture(refl, vec2(su.x, 1.0 - su.y) + vec2(r2 * 9.0 + r1 * 30.0, -(r1 * 60.0 + r2 * 12.0)) * px); w = mix(w, rc.rgb / max(rc.a, 0.02) * vec3(0.90, 0.91, 0.965), 0.68 * open * smoothstep(0.1, 0.9, rc.a));
+	float open = 1.0 - b; vec4 rc = texture(refl, vec2(su.x, 1.0 - su.y) + vec2(r2 * 9.0 + r1 * 30.0, -(r1 * 60.0 + r2 * 12.0)) * px); w = mix(w, rc.rgb / max(rc.a, 0.02) * vec3(0.90, 0.91, 0.965), 0.68 * (1.0 - 0.75 * clear_k) * open * smoothstep(0.1, 0.9, rc.a));
 	float rp = fb(vec2(X.x * 0.0036 + T * 0.05, Yw * 0.0135 - T * 0.11)) - 0.5; w += (1.0 - smoothstep(0.0, 0.05, abs(rp))) * (0.030 + 0.045 * mv) * smoothstep(500.0, 1300.0, X.y) * open; w += clamp(r1 + r2 * 0.4, 0.0, 1.0) * smoothstep(200.0, 1500.0, X.x) * smoothstep(700.0, 1500.0, X.y) * 0.10 * vec3(1.0, 0.88, 0.78) * open;
 	// the white line
 	float sl = length(vec2(dFdx(h.y), dFdy(h.y))) * 100.0 * VIEWPORT_SIZE.x * px.x, n3 = fb(vec2(X.x * 0.013 + 3.0, X.y * 0.017 + T * 0.22));

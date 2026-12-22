@@ -6,7 +6,7 @@ extends Node3D
 # the arms are real, posed by `Arm` through the places of models/stage.json. `-- auto` plays it; LOOK takes chosen stills.
 
 const TC := 0.898794; const TS := 0.438371; const H0 := -8.9217             # the painting's eye: 26 degrees from above
-const REST := 0.70; const EYES := 14.35; const HERO_K := 1.62
+const REST := 0.70; const EYES := 13.75; const HERO_K := 1.62
 const INK := Color(0.294, 0.247, 0.333)
 
 class Arm:
@@ -60,7 +60,7 @@ class Arm:
 			if bone[j] >= 0: sk.set_bone_pose(bone[j], Transform3D((O[j] as Basis).scaled(Vector3.ONE * k), H[j]))
 
 var G := {}; var sea := REST; var sv := 0.0; var now := 0.0; var mv := 0.0; var tr := 0.0
-var held := false; var y0 := 0.0; var s0 := 0.0; var fx := 0.0; var press_t := 0.0; var moved := 0.0; var want := REST; var press_at := Vector2.ZERO
+var held := false; var y0 := 0.0; var s0 := 0.0; var fx := 0.0; var press_t := 0.0; var moved := 0.0; var want := REST; var press_at := Vector2.ZERO; var peak := 0.0; var short := false; var poke := Vector3(0, 0, -1); var stop_k := 0.0; var still := 0.0
 var L := Arm.new(); var R := Arm.new(); var pl := 0.0; var pr := 0.0; var afl := false; var afr := false; var gap := 0.3
 var cam: Camera3D; var mir: Camera3D; var sub: SubViewport; var cx := 765.0; var cy := 1392.0; var ch := 2860.0; var zoom := 0.0; var tx := 0.0; var ty := 0.0
 var body_m: ShaderMaterial; var sea_m: ShaderMaterial; var hero_m: ShaderMaterial; var back_m: ShaderMaterial; var sheet: MeshInstance3D; var mats := []
@@ -107,7 +107,7 @@ func _label(px: int, wgt: int) -> Label:
 	var l := Label.new(); var f := FontVariation.new(); f.base_font = load("res://fonts/CormorantGaramond-Variable.ttf"); f.variation_opentype = {"wght": wgt}; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", px); l.add_theme_color_override("font_color", INK); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(l); return l
 
 func _hud() -> void:
-	ui = CanvasLayer.new(); add_child(ui); title = _label(70, 500); title.text = "Wake her."; line = _label(50, 600); line.add_theme_color_override("font_outline_color", Color(0.90, 0.875, 0.93, 0.55)); line.add_theme_constant_override("outline_size", 14); line.modulate.a = 0.0; title.modulate.a = 0.0
+	ui = CanvasLayer.new(); add_child(ui); title = _label(70, 500); title.text = "Wake her."; line = _label(50, 600); line.add_theme_color_override("font_outline_color", Color(0.90, 0.875, 0.93, 0.8)); line.add_theme_constant_override("outline_size", 14); line.modulate.a = 0.0; line.z_index = 3; title.modulate.a = 0.0
 	mark = Control.new(); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(mark); mark.draw.connect(_draw_mark)
 	white = ColorRect.new(); white.color = Color(0.985, 0.972, 0.965); white.modulate.a = 1.0; white.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(white); logo = _label(92, 420); logo.text = "EIDOLON"; logo.modulate.a = 0.0
 	create_tween().tween_property(white, "modulate:a", 0.0, 2.2).set_trans(Tween.TRANS_SINE)
@@ -139,30 +139,40 @@ func _arms(force := false) -> void:
 		a[i] = Vector4(e.x, e.y, e.z, 0.44 * k); b[i] = Vector4(A.W.x, A.W.y, A.W.z, 0.0); var m: Vector3 = A.H[A.i3]; a[i + 1] = Vector4(A.W.x, A.W.y, A.W.z, 0.46 * k); b[i + 1] = Vector4(m.x, m.y, m.z, 0.0); var t: Vector3 = A.H[A.i33]; a[i + 2] = Vector4(m.x, m.y, m.z, 0.40 * k); b[i + 2] = Vector4(t.x, t.y, t.z, 0.0); i += 3
 	body_m.set_shader_parameter("cap_a", a); body_m.set_shader_parameter("cap_b", b)
 
+const NONE := -(1 << 40)
+var finger := NONE
+func _notification(w: int) -> void:
+	if (w == NOTIFICATION_APPLICATION_FOCUS_OUT or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT) and held: finger = NONE; held = false; sv = minf(sv, 0.0)
+
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch and e.index == 0:
-		if e.pressed: _press(e.position)
-		else: _release(e.position)
-	elif e is InputEventScreenDrag and e.index == 0: _drag(e.position)
+	if e is InputEventScreenTouch:                                              # (the newest finger plays: an iPhone's browser numbers its touches as it likes, never from 0)
+		if e.pressed: finger = e.index; _press(e.position)
+		elif e.index == finger: finger = NONE; _release(e.position)
+	elif e is InputEventScreenDrag and e.index == finger: _drag(e.position)
 
 func _press(p: Vector2) -> void:
 	if done:
-		if end_t > 11.4: get_tree().reload_current_scene()
+		if end_t > 12.6: get_tree().reload_current_scene()
 		return
-	held = true; y0 = p.y; s0 = sea; want = sea; press_t = 0.0; moved = 0.0; press_at = p; idle = 0.0
+	held = true; y0 = p.y; s0 = sea if way.is_empty() else REST; want = s0; press_t = 0.0; moved = 0.0; press_at = p; peak = sea
 func _drag(p: Vector2) -> void:
 	if not held: return
-	var s := get_viewport().get_visible_rect().size; moved = maxf(moved, p.distance_to(press_at)); want = s0 + (y0 - p.y) / s.y * cam.size * 1.25; fx = p.x / s.x - 0.5
+	var s := get_viewport().get_visible_rect().size; moved = maxf(moved, p.distance_to(press_at)); want = s0 + (y0 - p.y) / s.y * cam.size * (1.45 if on == "l" else 1.75); fx = p.x / s.x - 0.5
+	if moved > 26.0: idle = 0.0
 func _release(p: Vector2) -> void:
 	if not held: return
-	held = false; idle = 0.0
-	if press_t < 0.35 and moved < 26.0: _tap(p)
+	var s := get_viewport().get_visible_rect().size
+	held = false; sv = minf(sv, 0.0); short = moved > s.y * 0.10 and peak < (L.top if on == "l" else EYES) - 1.4 and not done; idle = 0.0 if moved > 26.0 else idle
+	if moved < 26.0: _tap(p)
 
 func _open_way() -> bool: return absf(pl - pr) < 0.7 and L.tip.distance_to(R.tip) < 2.4
 func _tap(p: Vector2) -> void:
 	if not way.is_empty() or done: return
+	poke = Vector3(p.x, p.y, 0.0)
 	var A: Arm = R if on == "l" else L; var q := cam.unproject_position(A.palm + Vector3(0, 0.6, 0)); var q2 := cam.unproject_position(A.tip); var r := get_viewport().get_visible_rect().size.y / cam.size
-	if minf(p.distance_to(q), p.distance_to(q2)) > 3.4 * r: return
+	if minf(p.distance_to(q), p.distance_to(q2)) > (3.6 if _open_way() else 2.2) * r: return
+	var own: Arm = L if on == "l" else R
+	if p.distance_to(cam.unproject_position(own.palm + Vector3(0, 0.6, 0))) < minf(p.distance_to(q), p.distance_to(q2)): return
 	if not _open_way(): look = 1.6; return
 	var B: Arm = L if on == "l" else R; way = [pos, B.H[B.i3] + (B.O[B.i3] as Basis) * B.p0 * 0.30, B.tip, A.tip, A.H[A.i3] + (A.O[A.i3] as Basis) * A.p0 * 0.30, A.palm]; way_i = 0; on = "r" if on == "l" else "l"; taught["tap"] = true
 
@@ -171,11 +181,12 @@ func _process(dt: float) -> void:
 	if auto: _auto(dt)
 	# the sea: to the finger, never over Ione's feet; let go, it falls
 	var cap := (L.top if on == "l" else R.top) - gap; var to := REST; var w := 2.7; var lim := 99.0
-	if held and way.is_empty() and not done: to = clampf(want, REST - 0.1, cap); w = 6.5; lim = 6.0
-	elif done: to = R.top - gap + 0.02 * sin(now * 0.9); w = 1.7
+	if held and not done: to = clampf(want, REST - 0.1, cap if way.is_empty() else minf(pl, pr) - gap - 0.05); w = 6.5; lim = 7.0; peak = maxf(peak, sea)
+	elif done: to = R.top - gap + 0.02 * sin(now * 0.9); w = 3.6
 	if held and press_t < 0.12 and moved < 14.0: to = sea
 	var n := maxi(1, ceili(dt / 0.012))
 	for i in n: var q := dt / n; sv = clampf(sv + (w * w * (to - sea) - 2.0 * w * sv) * q, -99.0, lim); sea += sv * q
+	stop_k = move_toward(stop_k, 1.0 if held and way.is_empty() and not done and want > cap + 0.4 and sea > cap - 0.5 else 0.0, dt * 2.5); still = still + dt if held and absf(sv) < 0.25 else 0.0
 	mv += (clampf(absf(sv) / 9.0, 0.0, 1.0) - mv) * minf(1.0, dt * 3.0); tr += ((1.0 if held and want > cap + 0.4 and not done else 0.0) - tr) * minf(1.0, dt * 4.0)
 	# her hands: what floats goes with the sea while it is held; what it leaves stays
 	var live := held or done
@@ -183,7 +194,7 @@ func _process(dt: float) -> void:
 	if live and on == "r" and sea + gap >= pl: pass
 	if afl: pl = clampf(sea + gap, L.low, L.top)
 	elif live and on == "r" and way.is_empty() and sea + gap > pl and pl < L.top: pl = minf(L.top, sea + gap)
-	if afr: pr = clampf(sea + gap, R.low, R.top)
+	if afr: pr = clampf(sea + gap, minf(pr, L.top - 0.5) if on == "r" else R.low, R.top)
 	L.bend = 0.035 * sin(now * 1.1) * float(live) if sea > pl - 0.6 else L.bend; R.bend = (0.035 * sin(now * 1.0 + 1.0) + 0.10 * smoothstep(3.0, 7.0, end_t)) if live and sea > pr - 0.6 else R.bend
 	_arms(); _small(dt); _finish(dt); _place(dt); _teach(dt)
 	sheet.position = Vector3(cam.global_position.x, sea, 0)
@@ -195,7 +206,7 @@ func _small(dt: float) -> void:
 	if not way.is_empty():
 		var tg: Vector3 = way[way_i + 1]; var d := tg - pos; var left := d.length()
 		for i in range(way_i + 1, way.size() - 1): left += (way[i + 1] as Vector3).distance_to(way[i])
-		speed = move_toward(speed, minf(1.5, 0.4 + left * 1.4), dt * 3.0)
+		speed = move_toward(speed, minf(2.15, 0.5 + left * 1.6), dt * 4.5)
 		if Vector2(d.x, d.z).length() > 0.02: yaw = lerp_angle(yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 8.0))
 		if d.length() <= speed * dt:
 			pos = tg; way_i += 1
@@ -211,7 +222,7 @@ func _small(dt: float) -> void:
 		look = maxf(0.0, look - dt); var y := 0.35 if on == "l" else 0.55
 		if look > 0.0: y = -1.35 if on == "l" else 1.35
 		elif done: y = 1.45
-		elif held and sea > pos.y - 2.5: y += 0.25
+		elif held and sea > pos.y - 2.5: y += 0.25 + 0.5 * stop_k
 		yaw = lerp_angle(yaw, y, 1.0 - exp(-dt * 2.6))
 	hero.global_transform = Transform3D(Basis(Vector3.UP, yaw + float(G.get("front", -PI * 0.5))).scaled(Vector3.ONE * HERO_K), pos)
 
@@ -225,24 +236,29 @@ func _finish(dt: float) -> void:
 # what to do next, only while it is new or she waits: a ring of light under a finger that rises, one line of words
 func _teach(dt: float) -> void:
 	var say := ""; var mk := ""; var ready := now > 2.6
-	if done: pass
+	if done:
+		if end_t > 12.6: say = "Again"
 	elif held:
 		if on == "l" and pl > L.top - 0.12 and sea > pl - 1.2 and way.is_empty():
 			say = "Let go"; taught["up"] = true
+		elif not taught.has("up") and sea < 2.6 and way.is_empty():
+			say = "Hold and drag up"; mk = "up"
+		elif way.is_empty() and still > 1.0 and (sea < L.top - gap - 0.4 if on == "l" else sea < EYES): say = "Higher"
 	elif way.is_empty() and ready:
 		if on == "l" and _open_way() and pl > L.top - 0.6:
 			if sea < pl - 2.5:
 				say = "Tap her other hand"; mk = "tap"
 		elif not taught.has("up"):
-			if idle > 0.6:
-				say = "Hold and drag up"; mk = "up"
-		elif idle > (1.0 if on == "r" else 2.5):
+			if idle > 0.5:
+				say = "Keep holding" if short else "Hold and drag up"; mk = "up"
+		elif idle > (0.8 if on == "r" else 2.0):
 			mk = "up"
-			if idle > 5.0: say = "Hold and drag up"
+			if short: say = "Keep holding"
+			elif idle > 4.5: say = "Hold and drag up"
 	if say + mk != hint:
 		hint = say + mk; var hp := cam.unproject_position(R.palm + Vector3(0, 0.3, 0)) / get_viewport().get_visible_rect().size; print("WAKE hint %s | %s | %.3f %.3f | sea %.1f" % [mk if mk != "" else "-", say, hp.x, hp.y, sea])
 	if say != line_to:
-		line_k = move_toward(line_k, 0.0, dt * 4.0)
+		line_k = move_toward(line_k, 0.0, dt * 6.0)
 		if line_k <= 0.0:
 			line_to = say; line.text = say
 	else: line_k = move_toward(line_k, 1.0 if say != "" else 0.0, dt * 2.2)
@@ -250,22 +266,28 @@ func _teach(dt: float) -> void:
 	mark_k = move_toward(mark_k, 1.0 if mk != "" else 0.0, dt * 2.5); 
 	if mk != "" and mark.get_meta("k", "") != mk:
 		mark_t = 0.0; mark.set_meta("k", mk)
-	mark_t += dt; mark.queue_redraw(); R.mat.set_shader_parameter("glow", mark_k * (0.55 + 0.45 * sin(now * 3.2)) if mark.get_meta("k", "") == "tap" and on == "l" else 0.0)
+	if poke.z >= 0.0: poke.z = poke.z + dt if poke.z < 0.5 else -1.0
+	mark_t += dt; mark.queue_redraw(); R.mat.set_shader_parameter("glow", mark_k * (0.55 + 0.45 * sin(now * 3.2)) if mark.get_meta("k", "") == "tap" and on == "l" else 0.55 * clampf(look, 0.0, 1.0))
 
 func _draw_mark() -> void:
+	var s := get_viewport().get_visible_rect().size; var c := Color(1, 1, 1); var hp := cam.unproject_position(pos)
+	var hello := smoothstep(1.4, 1.9, now) * (1.0 - smoothstep(2.6, 3.6, now)) if on == "l" and not taught.has("up") else 0.0           # once, at the start: here is someone
+	for i in 2:                                                                  # her feet are the sea's limit: a ring opens from them when the finger asks for more
+		var q := fmod(now * 0.8 + i * 0.5, 1.0); var a := maxf(stop_k, hello) * (1.0 - q) * 0.95
+		if a > 0.01: mark.draw_set_transform(hp, 0.0, Vector2(1.0, 0.46)); mark.draw_arc(Vector2.ZERO, lerpf(14.0, 78.0, q), 0.0, TAU, 56, Color(c, a), 4.0, true); mark.draw_set_transform(Vector2.ZERO)
+	if poke.z >= 0.0: mark.draw_arc(Vector2(poke.x, poke.y), lerpf(12.0, 46.0, poke.z / 0.5), 0.0, TAU, 40, Color(c, 0.75 * (1.0 - poke.z / 0.5)), 2.5, true)
 	if mark_k <= 0.0: return
-	var s := get_viewport().get_visible_rect().size; var c := Color(1, 1, 1)
 	if mark.get_meta("k", "") == "up":
-		var t := fmod(mark_t, 2.8) / 2.8; var u := smoothstep(0.12, 0.72, t); var a := smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.80, 1.0, t)) * mark_k; var x := s.x * 0.5; var yb := s.y * 0.83; var y := lerpf(yb, s.y * 0.60, u)
-		for i in 26: var q := i / 25.0; mark.draw_circle(Vector2(x, lerpf(yb, y, q)), 13.0 * q + 2.0, Color(c, 0.13 * a * q))
-		mark.draw_circle(Vector2(x, y), 34.0 - 6.0 * smoothstep(0.0, 0.12, t), Color(c, 0.55 * a), true, -1.0, true); mark.draw_arc(Vector2(x, y), 47.0 - 9.0 * smoothstep(0.0, 0.12, t), 0.0, TAU, 48, Color(c, 0.95 * a), 3.5, true)
+		var t := fmod(mark_t, 3.9); var u := smoothstep(0.25, 1.55, t); var a := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(3.2, 3.7, t)) * mark_k * (0.45 if held else 1.0); var x := s.x * 0.5; var yb := s.y * 0.83; var y := lerpf(yb, s.y * (0.52 if on == "l" else 0.46), u); var pu := 0.5 + 0.5 * sin((t - 1.55) * 5.0) if t > 1.55 else 0.0
+		for i in 34: var q := i / 33.0; mark.draw_circle(Vector2(x, lerpf(yb, y, q)), 13.0 * q + 2.0, Color(c, 0.11 * a * q))
+		mark.draw_circle(Vector2(x, y), 30.0, Color(c, 0.55 * a), true, -1.0, true); mark.draw_arc(Vector2(x, y), 40.0 + 10.0 * pu, 0.0, TAU, 48, Color(c, (0.95 - 0.35 * pu) * a), 3.5, true)
 	else:
 		var p := cam.unproject_position(R.palm + Vector3(0, 0.25, 0)); var t := fmod(mark_t, 1.8) / 1.8; mark.draw_arc(p, lerpf(24.0, 74.0, t), 0.0, TAU, 56, Color(c, 0.9 * (1.0 - t) * mark_k), 3.0, true); mark.draw_circle(p, 14.0, Color(c, 0.55 * mark_k), true, -1.0, true)
 
 # full sharpness, lowered only when it truly helps
 func _pace(dt: float) -> void:
 	if auto or shot_dir != "" or fixed or now < 3.0: return
-	slow += (dt * 1000.0 - slow) * 0.06
+	slow += (minf(dt * 1000.0, slow * 2.0) - slow) * 0.06
 	if now - tq > 2.5 and slow > 30.0:
 		if was > 0.0 and slow > was * 0.92: qk = minf(1.0, qk / 0.85); fixed = true
 		elif qk > 0.55: was = slow; qk *= 0.85; tq = now
