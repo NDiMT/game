@@ -35,12 +35,12 @@ void main(){vec2 px=vec2(gl_FragCoord.x,Rz.y-gl_FragCoord.y)/Rz,P0=V.xy+px*V.zw;
  float r1=fb(vec2(X.x*.0032+T*.06,X.y*.0085-T*.10))-.5,r2=fb(vec2(X.x*.0075-T*.05,X.y*.021+T*.08))-.5;float q=1.+.9*mv;r1*=q;r2*=q;
  vec3 sea=texture(SE,(X+vec2(r2*22.,r1*46.+r2*12.))/Z).rgb;sea+=(r1*.055+r2*.035)*smoothstep(500.,2500.,X.y)*vec3(1.05,.95,.9);
  float dep=max(sw-hm,0.),d1=smoothstep(0.,260.,dep),low=1.-smoothstep(80.,330.,s),rel=dep/(max(s,0.)+14.);   // low: little of her is under; rel: how far down toward her foot
- vec2 Q=P+vec2(r1*30.+r2*5.,r2*20.+r1*16.)*d1;float lod=mix(0.,2.75,smoothstep(0.,mix(170.,45.,low),dep))+.75*smoothstep(170.,1100.,dep)+1.5*smoothstep(.30,.85,rel);float e2=exp2(lod)*1.15*step(.02,lod);
+ vec2 Q=P+vec2(r1*30.+r2*5.,r2*20.+r1*16.)*d1;float lod=mix(0.,2.75,smoothstep(0.,mix(170.,45.,low),dep))+.75*smoothstep(170.,1100.,dep)+2.2*smoothstep(.12,.90,rel);float e2=exp2(lod)*1.15*step(.02,lod);
  float cw=textureLod(C,u,4.2).g*.6+textureLod(C,u,5.4).g*.4;vec4 a=vec4(sea,0.);if(hm-sw<10.&&cw>.004){a=al(Q,lod)*4.;a+=(al(Q+vec2(e2,0.),lod)+al(Q-vec2(e2,0.),lod)+al(Q+vec2(0.,e2),lod)+al(Q-vec2(0.,e2),lod))*2.;a+=al(Q+e2,lod)+al(Q-e2,lod)+al(Q+vec2(e2,-e2),lod)+al(Q+vec2(-e2,e2),lod);a/=16.;}      // she herself, only blurred by the water
  float g0=dot(a.rgb,vec3(.3,.59,.11));vec3 body=g0+(a.rgb-g0)*1.06;body=((body-.5)*1.05+.492)*mix(vec3(1.),vec3(.955,.985,1.035),smoothstep(0.,300.,dep));float mk=.05+.21*(1.-exp(-max(dep-20.,0.)/1000.));
  // the deeper, the less of her: from the water's line down she goes softly into the sea, and nothing of her is left at her foot
- float go=(1.-smoothstep(.16*(1.-low),mix(.94,.80,low),rel))*(1.-smoothstep(1.,9.,hm-sw))*(1.-.42*low),dp=max(smoothstep(20.,420.,dep),low);
- float hers=max(a.a,smoothstep(.02,.42,cw)),aa=mix(a.a,smoothstep(.12,.92,cw)*a.a,dp)*go;vec3 w=mix(sea,mix(body,sea,mk),aa);
+ float fr=clamp(1.-rel/mix(1.0,.9,low),0.,1.),go=fr*sqrt(fr)*(1.-smoothstep(1.,9.,hm-sw))*(1.-.42*low),dp=max(smoothstep(20.,420.,dep),low);
+ float hers=max(a.a,smoothstep(.02,.42,cw)),aa=mix(a.a,smoothstep(.0,1.,cw)*a.a,dp)*go;vec3 w=mix(sea,mix(body,sea,mk),aa);
  vec2 Y=vec2(X.x+r2*9.+r1*30.,X.y+2.*s*TC+r1*60.+r2*12.);vec2 ur=Y/ZR;float hr=texture(HR,ur).r,cr=textureLod(CR,ur,1.).r;float show=smoothstep(s-6.,s+26.,hr)*cr*exp(-max(hr-s,0.)/1900.)*step(ur.y,.995);vec3 rc=textureLod(R,ur,1.6).rgb*vec3(.90,.91,.965);
  w=mix(w,rc,.68*(1.-smoothstep(.06,.60,textureLod(C,u,2.6).g)*smoothstep(0.,.24,go))*show);float free=1.-hers;   // the sky, the ripples and her marble's image lie on the open water only, never over her
  float rp=fb(vec2(X.x*.0036+T*.05,X.y*.0135-T*.11))-.5;w+=(1.-smoothstep(0.,.05,abs(rp)))*(.030+.045*mv)*smoothstep(500.,1300.,X.y)*free;w+=clamp(r1+r2*.4,0.,1.)*smoothstep(200.,1500.,X.x)*smoothstep(700.,1500.,X.y)*.10*vec3(1.,.88,.78)*free;
