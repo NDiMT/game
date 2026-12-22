@@ -1,0 +1,12 @@
+import cv2,numpy as np,sys
+sys.path.insert(0,'o'); import comp
+D='o/'; n=sys.argv[1]; q=lambda I: (I.clip(0,1)*255+.5).astype(np.uint8); W,H=1080,1935
+def put(src,dst,h,ql):                       # colour carried past the edge, so nothing dark shows in the soft outline; the cover beside it
+    I=comp.rd(src); I=cv2.resize(I,(W,h),interpolation=cv2.INTER_LINEAR) if I.shape[:2]!=(h,W) else I; a=I[...,3]; e=cv2.erode(a,np.ones((3,3),np.uint8)); k=e>.99; _,l=cv2.distanceTransformWithLabels((~k).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); v=np.zeros((l.max()+1,3),np.float32); v[l[k]]=I[k][:,:3]; C=np.where(k[...,None],I[...,:3],v[l]); far=cv2.distanceTransform((~k).astype(np.uint8),cv2.DIST_L2,5); C=np.where((far<60)[...,None],C,cv2.resize(cv2.GaussianBlur(cv2.resize(C,None,fx=.1,fy=.1,interpolation=cv2.INTER_AREA),(0,0),4),(C.shape[1],C.shape[0]))); cv2.imwrite(f'pg2/{dst}.webp',q(C),[cv2.IMWRITE_WEBP_QUALITY,ql]); return cv2.GaussianBlur(e,(0,0),.8)
+aM=put(f'o/{n}_marble.png','marble',H,92); aA=put(f'o/{n}_alive.png','alive',H,90); hR=round(5200*W/1536); aR=put(f'o/{n}_mirror.png','mirror',hR,82)
+cv2.imwrite('pg2/cover.png',q(np.dstack([np.zeros_like(aM),aA,aM]))); cv2.imwrite('pg2/coverm.png',cv2.resize(q(aR),None,fx=.6,fy=.6,interpolation=cv2.INTER_AREA))
+# heights: how high over the lowest sea, and how near the eye; two bytes each
+Z=np.load('o/Z.npz'); z,m=Z['z'],Z['m']; w2,h2=540,968; HT=comp.height(w2,h2); _,l=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); v=np.zeros(l.max()+1,np.float32); v[l[m]]=z[m]; ze=cv2.resize(np.where(m,z,v[l]).astype(np.float32),(w2,h2)); do=cv2.resize(cv2.distanceTransform((~m).astype(np.uint8),cv2.DIST_L2,5)*1.6,(w2,h2)); RH=cv2.resize(np.load('o/mirror_h.npy'),(w2,round(5200*w2/1536)),interpolation=cv2.INTER_LINEAR)
+two=lambda A: ((A+1000)/4000*65535).clip(0,65535).astype(np.uint16); p=lambda n,A,B: cv2.imwrite(f'pg2/{n}.png',np.dstack([(B&255).astype(np.uint8),(B>>8).astype(np.uint8),(A&255).astype(np.uint8),(A>>8).astype(np.uint8)])[...,[0,1,2]] if 0 else np.hstack([(X>>8).astype(np.uint8) for X in (A,B)]+[(X&255).astype(np.uint8) for X in (A,B)]))
+p('height',two(HT),two(ze)); p('height2',two(do),two(do)); p('heightm',two(RH),two(RH)); cv2.imwrite('pg2/sea.webp',cv2.resize(cv2.imread('o/bg.png'),(384,688),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,95])
+print('palm',comp.height(960,1720)[int(1172/1.6),int(640/1.6)])

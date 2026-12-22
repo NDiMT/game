@@ -1959,6 +1959,14 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     wet: the elbow, then the shoulder. A lock of hair bars the sash; lifted from the hand's highest and left as stone, the
     way under it is open. Her hand comes for the small one at her neck and takes her to the eyes. Two words of text, no
     captions. Tested on paper by eight helpers; their harder boards are kept for later rooms.
+  - **Its camera and look since the evening of 22/12: the first painting's** (the owner, of the side view with the water's line
+    across it: "I don't like it, I'd want it much more smooth and with a view like the first camera, where the real one shows
+    through the water; look at some details"; "I also want reflections and maybe more detail in the texture"; "what is under
+    the water should look normal, blurred"): from above at 26 degrees, no buildings on her, satin marble with veins, a still
+    lavender and rose sea at dawn, one soft white line round her, her reflection on the open water, and under it she herself in
+    her true colours, only blurred (never washed out by mist). `eidolon-demo/design/wake/high/` (README; the page to try:
+    https://claude.ai/artifact/96bhntgkxJWBnv1JXfaqz8). The game is to be made in Godot (he asked, 22/12); he has Tripo
+    credits and offered them (the key is not on the machine: ask by the secure form when needed).
   - A painted version with a moving cut-out arm was nearly done; the owner: "it does not look very 3D", then "**I want it in 3D,
     but of very high quality**". So: **a real sculpture out of the painting itself, for nothing**: the marble painting's
     surface normals by the open Lotus weights (Apache-2.0), turned into depth (bilateral normal integration), lit in Blender

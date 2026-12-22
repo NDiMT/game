@@ -1,0 +1,3 @@
+Turn this painting into a flat COLOUR MAP for a 3D model. NOTHING MOVES: the same framing, the same outlines, exactly where they are, line for line.
+REMOVE ALL LIGHT AND SHADE: no light source, no shadows, no highlights, no gloss, no bright or dark folds, no tint, no gradient. The whole statue is one even, flat, neutral ivory-white MARBLE colour, very smooth, and on it only a few of the marble's own soft fine grey and faint golden veins and softly clouded patches. No cracks, no dirt. Folds may only be guessed from very faint thin lines.
+The sea, its foam, the reflection and the sky are all one flat mid grey. No text, no frame.
