@@ -12,7 +12,9 @@ for z in np.linspace(h[:, 2].min(), h[:, 2].max(), 15)[4:-4]:
     q, _, _ = m.ray.intersects_location([[px, P[:, 1].max() + 1, z]], [[0, -1, 0]], multiple_hits=False)
     if len(q): best.append(q[0])
 palm = np.mean(best, 0)
-s = 0.055 * L; along = (P[:, 0] - wx) * 0.75 + (wrist[1] - P[:, 1]) * 0.65; t = np.clip((along + s) / (2 * s), 0, 1); fw = t * t * (3 - 2 * t)
+ax = (elbow - wrist) / np.linalg.norm(elbow - wrist); tt = (P - wrist) @ ax; k = np.clip((tt - 0.62 * np.linalg.norm(elbow - wrist)) / (0.5 * np.linalg.norm(elbow - wrist)), 0, 1); k = 1 - 0.62 * k * k * (3 - 2 * k)
+foot = wrist + tt[:, None] * ax; P = np.where((tt > 0)[:, None], foot + (P - foot) * k[:, None], P).astype(np.float32)      # (toward the elbow it draws in, so nothing of it comes out through her cloak)
+s = 0.10 * L; along = (P[:, 0] - wx) * 0.75 + (wrist[1] - P[:, 1]) * 0.65; t = np.clip((along + s) / (2 * s), 0, 1); fw = t * t * (3 - 2 * t)
 J = np.zeros((len(P), 4), np.uint8); J[:, 1] = 1; W = np.zeros((len(P), 4), np.float32); W[:, 0] = fw; W[:, 1] = 1 - fw
 write(out + '/arm.glb', P, N, UV, C, F, dict(J=J, W=W, bones=[('fore', elbow), ('hand', wrist)]), 'arm')
 S = json.load(open(out + '/stage.json')); S['palm'] = palm.round(4).tolist(); json.dump(S, open(out + '/stage.json', 'w'), indent=1)

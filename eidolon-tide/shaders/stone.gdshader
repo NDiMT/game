@@ -5,7 +5,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 uniform sampler2D alive_tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform float built_k = 0.0; uniform vec3 front = vec3(0.0, 0.0, 1.0);     // (front: the side her picture was painted from)
+uniform float built_k = 0.0;
 uniform float sea = 0.0; uniform float now = 0.0; uniform float move = 0.0;
 uniform float h1 = 44.0; uniform float cov[64];      // when the sea last stood over each of 64 heights
 uniform vec3 milk : source_color = vec3(0.77, 0.75, 0.82);
@@ -15,7 +15,7 @@ uniform vec3 sun_dir = vec3(0.55, 0.62, 0.55);
 uniform vec3 glow_at = vec3(0.0); uniform float glow_k = 0.0;
 varying vec3 wp; varying vec3 wn; varying float trust;
 const uint SLICE = 512u;
-void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; trust = smoothstep(0.08, 0.45, dot(NORMAL, front)); }
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; trust = UV2.x; }
 float hh(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(hh(i), hh(i + vec3(1,0,0)), f.x), mix(hh(i + vec3(0,1,0)), hh(i + vec3(1,1,0)), f.x), f.y), mix(mix(hh(i + vec3(0,0,1)), hh(i + vec3(1,0,1)), f.x), mix(hh(i + vec3(0,1,1)), hh(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -25,7 +25,7 @@ void fragment(){
 		if (wp.y > sea) discard;
 		ALBEDO = vec3(0.0); EMISSION = FRONT_FACING ? vec3(0.0) : vec3(1.0);
 	} else {
-		vec3 n = normalize(wn); vec3 v = INV_VIEW_MATRIX[2].xyz; if (dot(n, v) < 0.0) n = -n;
+		vec3 n = normalize(wn); vec3 v = INV_VIEW_MATRIX[2].xyz; if (!FRONT_FACING) n = -n;
 		float ao = mix(COLOR.a, 1.0, built_k); vec3 sd = normalize(sun_dir); float l = dot(n, sd);
 		if (wp.y < sea) {
 			// alive, seen through the water: clear near its face, milk below

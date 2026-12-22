@@ -88,7 +88,7 @@ func _great() -> void:
 	var sd: Vector3 = get_meta("sun")
 	stone_m = mat("stone"); built_m = mat("stone"); arm_m = mat("stone")
 	stone_m.set_shader_parameter("alive_tex", load("res://models/alive.jpg")); arm_m.set_shader_parameter("alive_tex", load("res://models/arm_alive.jpg"))
-	stone_m.set_shader_parameter("front", v3(S.front)); built_m.set_shader_parameter("built_k", 1.0); built_m.set_shader_parameter("glow_k", 1.0); built_m.set_shader_parameter("glow_at", v3(S.lights[0]) + Vector3(0, 1.4, 0))
+	built_m.set_shader_parameter("built_k", 1.0); built_m.set_shader_parameter("glow_k", 1.0); built_m.set_shader_parameter("glow_at", v3(S.lights[0]) + Vector3(0, 1.4, 0))
 	for m in [stone_m, built_m, arm_m]: m.set_shader_parameter("sun_dir", sd); m.set_shader_parameter("h1", S.h)
 	var g := load_glb("res://models/giant.glb"); add_child(g); skin(g, stone_m, 1 | (1 << SLICE_L))
 	var b := load_glb("res://models/built.glb"); add_child(b); skin(b, built_m, 1 | (1 << SLICE_L))
@@ -101,13 +101,15 @@ func _great() -> void:
 
 # her arm: the palm where the rule has brought it, level; the forearm runs from the wrist toward her sleeve
 func _pose_arm() -> void:
-	var w := hp - palm_off                                      # (the wrist)
 	var f := clampf((hp.y - v3(S.hand.rest).y) / maxf(v3(S.hand.top).y - v3(S.hand.rest).y, 0.01), 0.0, 1.0)
+	var turn := Basis(Vector3.UP, deg_to_rad(lerpf(S.hand.turn_low, S.hand.turn_top, f))); var w := hp - turn * palm_off      # (the hand turned a little out, as an arm held out turns it; the wrist)
 	var e: Vector3 = v3(S.hand.elbow_low).lerp(v3(S.hand.elbow_top), f)
-	var d0 := (fore_rest.origin - wrist_rest.origin).normalized(); var d1 := (e - w).normalized(); var len0 := (fore_rest.origin - wrist_rest.origin).length()
+	var d0 := turn * (fore_rest.origin - wrist_rest.origin).normalized(); var d1 := (e - w).normalized(); var len0 := (fore_rest.origin - wrist_rest.origin).length()
 	var q := Quaternion(d0, d1)
-	var ft := Transform3D(Basis(q) * fore_rest.basis, w + d1 * len0)
-	arm_sk.set_bone_global_pose(b_fore, ft); arm_sk.set_bone_global_pose(b_hand, Transform3D(wrist_rest.basis, w))
+	var L := clampf(e.distance_to(w), len0, len0 * 1.42); var k := L / len0 - 1.0      # (reaching far, the forearm is drawn out a little, so its end always lies within her cloak)
+	var st := Basis(Vector3(1.0 + k * d1.x * d1.x, k * d1.x * d1.y, k * d1.x * d1.z), Vector3(k * d1.x * d1.y, 1.0 + k * d1.y * d1.y, k * d1.y * d1.z), Vector3(k * d1.x * d1.z, k * d1.y * d1.z, 1.0 + k * d1.z * d1.z))
+	var ft := Transform3D(st * Basis(q) * turn * fore_rest.basis, w + d1 * L)
+	arm_sk.set_bone_global_pose(b_fore, ft); arm_sk.set_bone_global_pose(b_hand, Transform3D(turn * wrist_rest.basis, w))
 
 # the boat at its mooring, and the light she goes to
 func _boat() -> void:

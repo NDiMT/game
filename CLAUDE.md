@@ -1940,6 +1940,9 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     eye (`portrait.py`, `lay.py`): so life lies exactly on the stone. A picture painted before the sculpture, or from another
     height, never fits its face. After changing a picture run `godot --headless --path eidolon-tide --import`, or the game
     shows the old one.
+  - Her arm is a model of its own (two bones): the hand turns with the forearm (`turn_low`, `turn_top`) so the wrist never
+    folds, the elbow end draws in so nothing comes out through her cloak. Under the thumb the water has a notch where the boat
+    lies level with a place (`_drag`, `_moor`): without it a thumb passes it by.
   - `LEG=1|2` (on the web `#2`, `#3`) begins at the second or third; `-- auto` plays it; `LOOK` takes chosen stills; the web
     build is checked by `tools/page_check.js`, which touches only what the hints say.
   - The other poses (lying, standing) and about 20 more puzzles are still to come; what she could bring next: air under a

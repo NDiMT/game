@@ -162,7 +162,7 @@ S = dict(h=H + 2, crown=float(CR[1] - 1.7), low=2.6, revealed=float(TER[1] - 1.5
   nodes=dict(T=T.tolist(), L=L.tolist(), P=P.tolist(), K=KP.tolist()),
   via={'T>palm': l(TER + along * 2.6), 'L>P': l(bot + [0, 0, 0.5]), 'P>boat': l(POR + [0, 0, 0.5], QC, QE), 'L>boat': l(LAN + [0.9, 0, 1.0]), 'K>boat': l(st0, JT + [0.2, 0, -0.5], JT + [0, 0, 0.3]), 'T>boat': l(TER + perp * 1.3 - along * 0.5)},
   lights=l([TEM[0], FL, TEM[2] + td * 0.2], [CR[0] + 0.75, iy, CR[2] + 0.55], TER - along * 1.9),
-  hand=dict(rest=rest.tolist(), feet=feet.tolist(), top=topp.tolist(), under=1.7, elbow_low=W((0.36, -0.36, 0.02)).tolist(), elbow_top=W((0.33, -0.10, -0.02)).tolist()), out=[0, 0, 1], bulge=1.6, half=17.0, mid=[0, 0, 0],
+  hand=dict(rest=rest.tolist(), feet=feet.tolist(), top=topp.tolist(), under=1.7, turn_low=26.0, turn_top=17.0, elbow_low=W((0.385, -0.68, 0.04)).tolist(), elbow_top=W((0.35, -0.16, 0.0)).tolist()), out=[0, 0, 1], bulge=1.6, half=17.0, mid=[0, 0, 0],
   boat=dict(at=[BX, RY + 0.62, LZ], jetty=[BX, JY, BZ], top=JY, rest=lap + 0.64, free=0.38, line=LINE),
   eye_isle=dict(c=[CR[0] + 0.7, CR[1] + 0.2, CR[2]], h=20.5), eye_all=dict(c=[0.6, 18.5, 0], h=52.0), eye_near=dict(c=[-1.3, 0, 0], up=3.6, h=34.0), eye_low=dict(c=[0.5, 0, 0], up=1.4, h=39.0), eye_up=dict(c=[-1.2, 0, 0], up=5.0, h=32.0), palm=[0, 0, 0], tri=int(len(stone.faces) + len(tree.faces)))
 try: S['palm'] = json.load(open(OUT + '/stage.json'))['palm']
