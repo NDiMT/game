@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Eidolon under the sea</title>
 <meta name="claude:search" content="A one-minute playable scene for a phone. Drag up and down to move the sea over a colossal veiled marble woman: under the water she is alive, out of it she is stone. A small woman in terracotta bands is carried in her hand to a lit temple. Soft pastel painting, music on the first touch.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8,20 +9,22 @@ body{margin:0;background:var(--bg);overflow:hidden;touch-action:none;overscroll-
 #w{position:fixed;inset:0;display:flex;justify-content:center;background:var(--bg)}
 #c{display:block;height:100%;width:100%;max-width:55.8vh;touch-action:none;outline:none}
 #v{position:fixed;inset:0;pointer-events:none;background:#fff6e8;opacity:0}
-#e{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);color:var(--cream);opacity:0;pointer-events:none;transition:opacity 1.6s;font-family:"Cormorant Garamond",Georgia,serif;text-align:center}
+#e{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);color:var(--cream);opacity:0;pointer-events:none;transition:opacity 1.6s;font-family:"EB Garamond",Georgia,serif;text-align:center}
 #e.on{opacity:1;pointer-events:auto}
 #e b{font-weight:500;font-size:44px;letter-spacing:.22em;margin-right:-.22em}
 #e button{font:inherit;font-size:21px;color:inherit;background:none;border:1px solid #f3e6d655;border-radius:99px;padding:10px 26px;cursor:pointer}
-#h{position:fixed;left:50%;top:62%;width:92px;height:92px;margin-left:-46px;opacity:0;pointer-events:none;transition:opacity .6s}
-#s{position:fixed;left:0;right:0;top:max(9%,calc(env(safe-area-inset-top,0px) + 34px));text-align:center;pointer-events:none;color:#4b3f55;font:500 min(3.1vh,6.1vw)/1.28 'Cormorant Garamond',Georgia,serif;opacity:0;transition:opacity 1.8s}
+#h{position:fixed;left:0;top:0;width:104px;height:104px;opacity:0;pointer-events:none;filter:drop-shadow(0 2px 7px #2b213099)}
+#s{position:fixed;left:0;right:0;top:max(9%,calc(env(safe-area-inset-top,0px) + 34px));text-align:center;pointer-events:none;color:#4b3f55;font:500 min(3.1vh,6.1vw)/1.28 'EB Garamond',Georgia,serif;opacity:0;transition:opacity 1.8s}
 #s.on{opacity:.92}
+#t{position:fixed;left:50%;bottom:max(7%,calc(env(safe-area-inset-bottom,0px) + 26px));transform:translateX(-50%);width:max-content;max-width:88%;text-align:center;background:#2b2130d0;color:var(--cream);border-radius:22px;padding:.55em 1.1em .65em;font:500 min(2.9vh,5.9vw)/1.2 'EB Garamond',Georgia,serif;pointer-events:none;opacity:0;transition:opacity .45s}
+#t small{display:block;font-size:.76em;opacity:.72;margin-bottom:.15em}
 #l{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:opacity 1.4s;pointer-events:none}
 #l i{width:7px;height:7px;border-radius:9px;background:var(--cream);animation:p 1.6s infinite}
 @keyframes p{50%{opacity:.15}}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500&display=swap">
 <div id="w"><canvas id="c" aria-label="Drag up and down to move the sea"></canvas></div>
-<img id="h" alt=""><div id="s">Theron searched for her<br>long after hope was gone.</div><div id="v"></div>
+<img id="h" alt=""><div id="t"></div><div id="v"></div>
 <div id="e"><b>EIDOLON</b><button id="again">Again</button></div>
 <div id="l"><i></i></div>
 <script>
@@ -125,6 +128,7 @@ void main(){
  if(J.z>0.){vec2 sd=(P-I.xy-vec2(-3.,1.))/vec2(I.w*.24,I.w*.075);float sh=exp(-dot(sd,sd)*1.6)*step(L,I.z)*.32*J.z;c*=1.-sh*vec3(.9,.95,.75);
   if(g.a>0.){float u=L-zi;vec3 gc=g.rgb;float gy=dot(gc,vec3(.35,.5,.15));float hy=clamp((I.y-P.y)/(I.w*.8),0.,1.);float sk=smoothstep(0.,.25,J.w*1.25-(1.-hy)*0.-hy*.25*step(J.w,.999));gc=mix(gc,vec3(gy)*vec3(.98,.96,1.06)+vec3(.20,.19,.22),sk);if(u>0.){gc=mix(gc,vec3(.52,.58,.72),.35+.4*(1.-exp(-u/70.)));g.a*=exp(-u/130.)*.85;}c=mix(c,gc,g.a*J.z);
    }}
+ {vec2 d=(P-vec2(243.,492.))/vec2(1.,1.15);float r2=dot(d,d);c+=dry*(.55+.45*sin(t*2.1))*(.30*exp(-r2/260.)+.12*exp(-r2/2200.))*vec3(1.,.74,.36);}
  // the place that waits for her
  if(ring>0.){vec2 d=(P-ringP.xy)/vec2(1.,.46);float r=length(d);float a=1.-smoothstep(1.2,3.2,abs(r-ringP.z*(1.+.05*sin(t*2.4))));c+=ring*(a*.55+exp(-r*r/(ringP.z*ringP.z))*.20)*vec3(1.,.93,.78);}
  c+= (h1(gl_FragCoord.xy+fract(t)*61.)-.5)/255.*1.5;
@@ -165,7 +169,7 @@ async function boot(){
   for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const q=(j*MW+i)*4;z[j*MW+i]=1235+d[q]/255*300-190-(j+.5)*4;m[j*MW+i]=d[q+1]>127?1:0}maps[k]={z,m}}
  bind('pl',tex(im.plate));bind('io',tex(im.ione));bind('hi',tex(im.islet));
  wtT=tex(null);mlT=tex(null,0,1);bind('wt',wtT);bind('ml',mlT);
- $('h').src=A.hand;setPose();$('l').style.opacity=0;requestAnimationFrame(loop);setTimeout(()=>{if(G.pose=='A'&&G.low>900)$('s').classList.add('on')},900)}
+ $('h').src=A.hand;setPose();$('l').style.opacity=0;requestAnimationFrame(loop);}
 let last=0,dbg=null;
 function maxL(){return G.at=='palm'?LA:LC}
 function commit(){G.pose=G.next;G.next=NEXT[G.pose];G.F=0;G.fading=false;if(G.at=='palm'){G.p=PALM[G.pose].slice()}setPose()}
@@ -173,13 +177,11 @@ function carried(){if(G.fading&&G.at=='palm'&&G.pose=='C'){const f=ss(0,1,G.F),a
 function step(dt,now){
  const pl=G.L;
  if(!G.drag){G.L+=G.v*dt;G.v*=Math.exp(-dt*2.6);
-  // left alone, the sea comes back by itself
-  const wait=(G.pose=='C'&&G.at=='islet')||(G.pose=='D'&&G.at=='palm')||G.walk||G.done;
-  G.idle+=dt;if(!wait&&G.idle>3.2&&G.L<maxL()-2)G.L+=(maxL()-G.L>0?1:0)*dt*150*ss(3.2,4.6,G.idle);
+  G.idle+=dt;
  }else G.idle=0;
  const hi=maxL();if(G.L>hi){G.L+=(hi-G.L)*Math.min(1,dt*9);if(G.v>0)G.v=0}if(G.L<L0){G.L+=(L0-G.L)*Math.min(1,dt*9);if(G.v<0)G.v=0}
  const sp=Math.abs(G.L-pl)/Math.max(dt,.001);G.mv+=(clamp(sp/520,0,1.6)-G.mv)*Math.min(1,dt*5);
- G.low=Math.min(G.low,G.L);if(G.low<905)$('s').classList.remove('on');G.dv+=((G.low<900||G.pose!='A'?1:.30)-G.dv)*Math.min(1,dt*2);
+ G.low=Math.min(G.low,G.L);G.dv+=((G.low<900||G.pose!='A'?1:.30)-G.dv)*Math.min(1,dt*2);
  // covered: she lives, and moves
  const cover=G.pose=='A'?890:G.pose=='B'?LC-34:G.pose=='C'&&G.at=='palm'?LA-40:9e9;
  {const zf=Zat(G.pose,G.p[0],G.p[1]);const s=G.L>zf+22?1:0;G.stone+=(s-G.stone)*Math.min(1,dt*(s?5:1.5))}
@@ -201,9 +203,19 @@ function step(dt,now){
  if((ready||G.walk)&&!G.drag){const C=G.pose=='C';const Hz=1376/1.75;H=Hz;cx=C?440:330;cy=C?330:560}
  if(G.at=='palm'&&!G.walk&&!ready){const f=ss(700,980,G.L);H=full+(1376/1.55-full)*f;cx=404+(452-404)*f;cy=688+(410-688)*f}
  if(!G.cam)G.cam=[cx,cy,H];const k=Math.min(1,dt*(G.drag?3.4:1.9));G.cam[0]+=(cx-G.cam[0])*k;G.cam[1]+=(cy-G.cam[1])*k;G.cam[2]+=(H-G.cam[2])*k;
- // the hand that shows
- const hs=G.idle>2.4&&G.pose=='A'&&G.low>800&&!G.drag;G.hint+=((hs?1:0)-G.hint)*Math.min(1,dt*4);const c=(now/1000)%2.2/2.2;$('h').style.opacity=G.hint*(c<.12?c/.12:c>.72?Math.max(0,(1-c)/.28):1)*.92;$('h').style.transform=`translateY(${ss(.1,.75,c)*110-40}px)`;
-}
+ guide(now,dt)}
+// what to do now: a hand that does it, and two or three words
+function todo(){if(G.done||G.walk||G.fading)return null;if(G.ready)return G.pose=='C'?['tap','Άγγιξε το χέρι: ανεβαίνει η μικρή']:['tap','Άγγιξε τον ναό: η μικρή μπαίνει στο φως'];
+ if(G.pose=='A')return G.low>520?['down','Σύρε κάτω: φεύγει το νερό']:['up','Σύρε πάνω: το νερό τη ζωντανεύει'];
+ if(G.pose=='B')return['up','Κι άλλο πάνω, να σηκώσει το χέρι'];
+ if(G.pose=='C')return G.at=='palm'?['up','Σύρε πάνω: το χέρι την πάει στον ναό']:['down','Σήκωσε το χέρι. Σύρε κάτω, να γίνει πέτρα'];
+ return['down','Έφτασαν. Σύρε κάτω, να βγουν από το νερό']}
+let gT=0,gK='';
+function guide(now,dt){const d=todo(),k=d?d[1]:'';if(k!=gK){gK=k;gT=0;if(d)$('t').innerHTML=(G.low<520||G.pose!='A'?'<small>Στόχος: η μικρή στο φως του ναού</small>':'')+d[1]}gT+=dt;
+ $('t').style.opacity=d&&gT>.35?1:0;const h=$('h');if(!d||G.drag||gT<.5){h.style.opacity=0;return}
+ const r=cv.getBoundingClientRect();let x=r.left+r.width*.60,y,o=1;
+ if(d[0]=='tap'){const q=G.pose=='C'?[528,227]:[262,556];x=r.left+(q[0]-G.view[0])/G.view[2]*r.width;y=r.top+(q[1]-G.view[1])/G.view[3]*r.height;const c=(gT-.5)%1.5/1.5,p=c<.35?ss(0,.35,c):1-ss(.45,.8,c);y+=16*(1-p);h.style.transform=`translate(${x-42}px,${y+2}px) scale(${1-.12*p})`;h.style.opacity=.96;return}
+ const c=(gT-.5)%2/2,p=ss(.14,.74,c),dir=d[0]=='down'?1:-1;o=c<.12?c/.12:c>.78?Math.max(0,(1-c)/.22):1;y=r.top+r.height*(.52-dir*.15+dir*.30*p);h.style.transform=`translate(${x-52}px,${y-30}px)`;h.style.opacity=o*.96}
 function draw(now){
  const w=Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,QL)),h=Math.round(cv.clientHeight*Math.min(devicePixelRatio||1,QL));if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
  gl.viewport(0,0,w,h);
@@ -219,6 +231,7 @@ function draw(now){
  gl.drawArrays(gl.TRIANGLES,0,3)}
 let QL=1.75,slow=0;
 function loop(now){let dt=Math.min(.05,(now-last)/1000||.016);if(now-last>34&&last)slow++;else slow=Math.max(0,slow-.5);if(slow>24&&QL>1){QL-=.25;slow=0}last=now;if(!dbg){step(dt,now)}draw(now);requestAnimationFrame(loop)}
+for(const n of['touchstart','touchmove'])document.addEventListener(n,e=>{if(e.target==cv)e.preventDefault()},{passive:false});
 let au=null;function sound(){if(au||!A.theme)return;au=new Audio(A.theme);au.loop=true;au.volume=.8;au.play().catch(()=>{au=null})}
 const L2=e=>e.clientY;
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}G.drag={y:e.clientY,y0:e.clientY,t:performance.now(),mv:0};G.v=0;G.idle=0});
@@ -228,7 +241,7 @@ function up(e){sound();const D=G.drag;G.drag=null;if(!D)return;G.v=clamp(G.v,-15
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function tap(){if(!G.ready)return;const C=G.pose=='C',P=WAY[G.pose];let len=0;for(let i=1;i<P.length;i++)len+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);G.walk={p:P,d:0,q:0,len,v:C?25:27,f:C?1:-1,to:C?'palm':'temple',into:!C}}
 function end(){const v=$('v');v.style.transition='opacity 1.1s';v.style.opacity=1;setTimeout(()=>{$('e').classList.add('on')},1300);setTimeout(()=>{v.style.opacity=0},3000)}
-$('again').onclick=()=>{$('e').classList.remove('on');reset();setPose();setTimeout(()=>$('s').classList.add('on'),1800)};
+$('again').onclick=()=>{$('e').classList.remove('on');reset();setPose();};
 addEventListener('keydown',e=>{if(e.key=='ArrowDown')G.L-=30;if(e.key=='ArrowUp')G.L+=30;if(e.key==' '||e.key=='Enter')tap();G.idle=0});
 boot().catch(e=>{document.title='ERR '+e;console.error(e)});
 </script>

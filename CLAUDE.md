@@ -1907,6 +1907,11 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   first minute is playable, made of the paintings themselves (each pose painted in marble and alive as edits of one
   picture, heights from a depth estimate, a shader sea with the marble setting behind the falling water):
   https://claude.ai/artifact/K5AZL2jWpEPQ8vPEpKNNzy. Not yet proven: puzzles that need the height (rare, by hand).
+  He could not tell how it was played ("bro I haven't understood how it is played", "with the waters I didn't understand
+  what I'm doing"): the page showed no goal and no next move, and the sea came back by itself. Now the temple is lit from
+  the first pull, a hand and one Greek line show each move and what it does ("drag down: the water leaves"), and the sea
+  stays where he leaves it. Any preview must show its goal and its next move from the first second (`toy/guide.js` plays
+  as someone who does only what the page says; `how_to_play.jpg`).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
