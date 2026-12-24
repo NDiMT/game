@@ -1975,6 +1975,13 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     be long and soft everywhere, also toward her outline when little of her is under (the owner: "much smoother, it looks cut
     abruptly"). Four fresh reviewers played it; the phone's found that a browser breaks the sea with `scaling_3d_scale` and
     that iPhones number their touches at random: check every build at `deviceScaleFactor` 3 too. Not yet seen on a real phone.
+  - **The look of `eidolon-wake/` turned down (24/12)**: "the hands do not even look like part of her, the whole looks out of
+    place; since we go for this, better in the style of Monument Valley" (her body was a relief of a painting, her arms separate
+    3D: two languages never read as one figure). A figure built by us from clean mathematical forms, seen by him half made, was
+    "awful": "can't you make it entirely in Tripo?". So: **she is one Tripo model, body, arms and hands together**, clean and
+    simple in shape and colour, then rigged so the arms move with the sea. Not that game's characters or levels, only the kind of
+    look. Show him the model before building on it. The idea and the rules stay ("an excellent idea").
+  - Keys now go through the environment's network secrets (`api.tripo3d.ai`, Bearer), on the cloud environment "game".
   - A painted version with a moving cut-out arm was nearly done; the owner: "it does not look very 3D", then "**I want it in 3D,
     but of very high quality**". So: **a real sculpture out of the painting itself, for nothing**: the marble painting's
     surface normals by the open Lotus weights (Apache-2.0), turned into depth (bilateral normal integration), lit in Blender
