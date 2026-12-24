@@ -1982,6 +1982,18 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     simple in shape and colour, then rigged so the arms move with the sea. Not that game's characters or levels, only the kind of
     look. Show him the model before building on it. The idea and the rules stay ("an excellent idea").
   - Keys now go through the environment's network secrets (`api.tripo3d.ai`, Bearer), on the cloud environment "game".
+  - **`eidolon-sea/`, the new look, playable since 24/12** (its README: the logic, how the model was made, how to run and check it),
+    live at https://ndimt.github.io/game/eidolon-waking/sea/ . The great woman is one Tripo model, made with the owner's own credits
+    ("I want you to do it", "I don't want the free one"): her balcony, stair, windows and the temple on her head are part of her;
+    clean soft shapes, peach stone, a pale sun behind her; the sea a square block cut out, so its height is seen at a glance; over
+    the water stone, under it alive (red robe, gold veil). I took concept 2 of four (`eidolon-demo/design/kore/concepts/`) without
+    his word: ask if he wants another.
+  - **The owner, 24/12: "remember the water puzzle must have logic too"**: every sea puzzle must be sayable in three plain lines
+    (goal, what stops you, what you have). Here: cover her eyes; the sea never rises over Ione's feet; her hands float with the
+    sea and stay as stone where it is let go. Harder ones come from stops (what holds one floating thing while others go on up).
+  - **Tripo V3 from this machine**: `tripo` CLI 0.11.6 on `openapi.tripo3d.ai` (files from `openapi-dl.data.tripo3d.com`), the key put in by
+    the environment's network secret, the CLI given a placeholder. Prices: picture 15-25, `image-to-model` H3.5 detailed 65, P2 110 (its
+    textures came torn), `model texture` with another picture 20. 2,645 credits left on 24/12 (385 spent on her).
   - A painted version with a moving cut-out arm was nearly done; the owner: "it does not look very 3D", then "**I want it in 3D,
     but of very high quality**". So: **a real sculpture out of the painting itself, for nothing**: the marble painting's
     surface normals by the open Lotus weights (Apache-2.0), turned into depth (bilateral normal integration), lit in Blender

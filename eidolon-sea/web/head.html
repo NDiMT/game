@@ -1,0 +1,8 @@
+<meta name="theme-color" content="#edd1d4"><style>body{background:#edd1d4}#canvas{position:fixed;inset:0;width:100%!important;height:100%!important}</style>
+<script>/* the canvas is never finer than 1080 across its short side; the game lowers window.wakeQ on a slow phone */
+(function(){window.wakeQ=1;var d=window.devicePixelRatio||1,g=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),real=function(){return g&&g.get?g.get.call(window):d},f=function(){return Math.min(real(),1080/Math.max(1,Math.min(innerWidth,innerHeight)))*window.wakeQ};
+try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:f})}catch(e){try{window.devicePixelRatio=f()}catch(e2){}}
+/* the music: the page's own player, streamed, begun inside the first touch as phones ask, silent while the page is hidden */
+var a=null,on=false;function go(){if(on||document.hidden)return;if(!a){a=new Audio('still_sea.mp3');a.loop=true}var p=a.play();if(p)p.then(function(){on=true}).catch(function(){})}
+['touchend','click','keydown','pointerup'].forEach(function(t){document.addEventListener(t,go,true)});
+document.addEventListener('visibilitychange',function(){if(!a)return;if(document.hidden){a.pause();on=false}else go()})})();</script>

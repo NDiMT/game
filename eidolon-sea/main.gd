@@ -31,8 +31,8 @@ class Arm:                                                                    # 
 	static func long(a: Vector3, k: float) -> Basis: var m := (k - 1.0) * a; return Basis(Vector3(1, 0, 0) + m * a.x, Vector3(0, 1, 0) + m * a.y, Vector3(0, 0, 1) + m * a.z)
 
 #                    palm   x     out   turn  tilt  elbow's side
-const KL := [[-1.45, 2.00, 0.42, 0.10, 0.0, -0.3, -0.4, 1.0], [-0.80, 2.12, 0.50, 0.08, 0.0, -0.3, -0.5, 1.0], [1.40, 2.62, 0.85, 0.03, 0.0, -0.4, -0.8, 0.6], [4.44, 2.68, 1.20, 0.0, 0.0, -0.4, -1.0, 0.25], [6.40, 2.05, 1.30, 0.10, 0.0, 0.3, -1.0, 0.5], [8.16, 1.22, 0.92, 0.12, 0.0, 0.6, -0.8, 0.9]]
-const KR := [[-1.45, 1.75, 1.05, 0.05, 0.0, -0.3, -0.4, 1.0], [-0.80, 1.85, 1.10, 0.05, 0.0, -0.3, -0.5, 1.0], [1.40, 2.40, 1.25, 0.02, 0.0, -0.4, -0.8, 0.6], [4.65, 2.68, 1.20, 0.0, 0.0, -0.4, -1.0, 0.25], [6.10, 2.05, 2.00, 0.25, 0.0, 0.0, -1.0, 0.6], [6.90, 1.65, 2.35, 0.35, 0.0, 0.0, -1.0, 0.7]]
+const KL := [[-1.45, 2.00, 0.42, 0.10, 0.0, -0.3, -0.4, 1.0], [-0.80, 2.12, 0.50, 0.08, 0.0, -0.3, -0.5, 1.0], [1.40, 2.62, 0.85, 0.03, 0.0, -0.4, -0.8, 0.6], [4.44, 2.68, 1.20, 0.0, 0.0, -0.4, -1.0, 0.25], [6.40, 1.85, 1.45, 0.04, 0.0, 0.2, -0.8, 0.9], [8.16, 0.62, 1.06, 0.0, 0.0, 0.3, -0.4, 1.2]]
+const KR := [[-1.45, 0.75, 2.05, -0.55, 0.0, -0.3, -0.4, 1.0], [-0.80, 0.95, 2.05, -0.50, 0.0, -0.3, -0.5, 1.0], [1.40, 2.05, 1.65, 0.02, 0.0, -0.4, -0.8, 0.6], [4.65, 2.68, 1.20, 0.0, 0.0, -0.4, -1.0, 0.25], [6.10, 2.05, 2.00, 0.25, 0.0, 0.0, -1.0, 0.6], [6.90, 1.65, 2.35, 0.35, 0.0, 0.0, -1.0, 0.7]]
 
 var L := Arm.new(); var R := Arm.new(); var pl := -1.45; var pr := -1.45; var afl := false; var afr := false
 var sea := REST; var sv := 0.0; var now := 0.0; var mv := 0.0; var held := false; var want := REST; var y0 := 0.0; var s0 := 0.0; var press_at := Vector2.ZERO; var press_t := 0.0; var moved := 0.0; var stop_k := 0.0; var still := 0.0; var short := false
@@ -89,12 +89,12 @@ func _eye(dt: float) -> void:
 	var s := get_viewport().get_visible_rect().size; var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 11.6 / asp), maxf(12.5, 7.2 / asp), z); ty += (0.022 * sin(now * 0.35) - ty) * minf(1.0, dt * 2.0)
 	var B := Basis(Vector3.UP, PI * 0.25 + ty) * Basis(Vector3.RIGHT, -deg_to_rad(30.0)); cam.size = h; cam.global_transform = Transform3D(B, B.z * 70.0 + B.y * lerpf(cy, 5.9, z))
 	var px := h / maxf(float(get_viewport().get_visible_rect().size.y), 1.0) * (get_viewport().get_visible_rect().size.y / maxf(get_window().size.y, 1.0)); sea_m.set_shader_parameter("px_u", px)
-	var c := cam.unproject_position(Vector3(-0.4, 7.6, -0.1)) / s; back_m.set_shader_parameter("sun", Vector2(c.x + 0.05, c.y)); back_m.set_shader_parameter("sun_r", 2.55 / (h * asp))
+	var c := cam.unproject_position(Vector3(-0.4, 7.6, -0.1)) / s; back_m.set_shader_parameter("sun", Vector2(c.x + 0.05, c.y)); back_m.set_shader_parameter("sun_r", 2.55 / (h * asp)); sea_m.set_shader_parameter("sun", Vector2(c.x + 0.05, c.y))
 
 func _arms() -> void: L.pose(pl); R.pose(pr)
 func place(n: String) -> Vector3:
 	match n:
-		"balcony": return Vector3(1.28, FLOOR, MID)
+		"balcony": return Vector3(1.36, FLOOR, MID)
 		"hand": return L.palm
 	return Vector3(-0.17, DOOR, MID - 0.10)
 func open(a: String, b: String) -> bool:                                      # may she go from a to b now
@@ -103,7 +103,7 @@ func open(a: String, b: String) -> bool:                                      # 
 	var o := b if a == "hand" else a; return absf(pl - (FLOOR if o == "balcony" else STEP)) < 0.45
 func road(a: String, b: String) -> Array:
 	var o := b if a == "hand" else a; var r := []
-	if o == "balcony": r = [place(o), Vector3(1.56, FLOOR, lerpf(MID, L.heel.z, 0.35)), L.heel, L.palm]
+	if o == "balcony": r = [place(o), Vector3(1.58, FLOOR, lerpf(MID, L.heel.z, 0.35)), L.heel, L.palm]
 	else: r = [place(o), Vector3(0.02, STEP + 0.12, MID - 0.22), L.heel, L.palm]
 	if a == "hand": r.reverse()
 	return r
@@ -149,7 +149,7 @@ func _process(dt: float) -> void:
 	_pace(dt * 1000.0); dt = minf(dt, 0.25); now += dt; idle += dt; press_t += dt; _layout(); if auto: _auto(dt)
 	var c := cap(); var to := REST; var w := 2.6; var lim := 99.0
 	if held and not done: to = clampf(want, REST - 0.1, c); w = 6.5; lim = 8.5
-	elif done: to = STEP + 0.05 + 0.03 * sin(now * 0.9); w = 3.0
+	elif done: to = STEP + 0.15 + 0.03 * sin(now * 0.9); w = 3.0
 	if held and press_t < 0.12 and moved < 14.0: to = sea
 	var n := maxi(1, ceili(dt / 0.012))
 	for i in n: var q := dt / n; sv = clampf(sv + (w * w * (to - sea) - 2.0 * w * sv) * q, -99.0, lim); sea += sv * q
@@ -169,7 +169,7 @@ func _small(dt: float) -> void:
 	if not way.is_empty():
 		var a: Vector3 = way[way_i]; var b: Vector3 = way[way_i + 1]; var d := b - a; var len := maxf(d.length(), 0.01); var hop := way_i == 1; speed = move_toward(speed, 1.75, dt * 5.0); way_u += speed * dt / len
 		if Vector2(d.x, d.z).length() > 0.02: yaw = lerp_angle(yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 9.0))
-		var u := clampf(way_u, 0.0, 1.0); pos = a.lerp(b, u) + Vector3(0, (0.30 * len + 0.10) * 4.0 * u * (1.0 - u), 0) * float(hop)
+		var u := clampf(way_u, 0.0, 1.0); pos = a.lerp(b, u) + Vector3(0, (0.13 * len + 0.06) * 4.0 * u * (1.0 - u), 0) * float(hop)
 		if way_u >= 1.0:
 			way_i += 1; way_u = 0.0
 			if way_i >= way.size() - 1: way = []; at = way_to; idle = 0.0; print("SEA at %s" % at)
