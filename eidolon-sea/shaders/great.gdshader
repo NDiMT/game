@@ -1,0 +1,20 @@
+// The great one: stone over the sea, alive under it; her eyes open when she wakes
+shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled;
+#include "res://shaders/common.gdshaderinc"
+uniform sampler2D stone_t : filter_linear_mipmap_anisotropic; uniform sampler2D alive_t : filter_linear_mipmap_anisotropic; uniform sampler2D open_t : filter_linear_mipmap_anisotropic; uniform sampler2D shade_t : filter_linear_mipmap;
+uniform float wake = 0.0; uniform vec4 foot = vec4(0.0, -99.0, 0.0, 0.4);
+varying vec3 wp; varying vec3 wn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = MODEL_NORMAL_MATRIX * NORMAL; }
+void fragment() {
+	float lv = level(wp.xz), sh = texture(shade_t, UV).r; vec3 c;
+	if (wp.y > lv) {
+		c = texture(stone_t, UV).rgb; c = mix(c * vec3(0.80, 0.70, 0.84), c, smoothstep(0.15, 0.85, sh));
+		float up = 1.0 - smoothstep(0.0, 1.5, wp.y - lv); c = mix(c, c * vec3(0.93, 1.02, 1.03), 0.5 * up * step(0.0, sea + 90.0));              // the sea's light on what stands just over it
+		float d = length((wp - foot.xyz) * vec3(1.0, 1.6, 1.0)); c *= mix(vec3(0.80, 0.74, 0.84), vec3(1.0), smoothstep(foot.w * 0.35, foot.w * 1.3, d));
+	} else {
+		c = texture(alive_t, UV).rgb; float e = wake * smoothstep(6.3, 6.6, wp.y) * (1.0 - smoothstep(7.5, 7.7, wp.y)) * smoothstep(-0.55, -0.35, wp.x) * (1.0 - smoothstep(1.0, 1.2, abs(wp.z + 0.14)));
+		c = mix(c, texture(open_t, UV).rgb, e); c = mix(c * vec3(0.72, 0.62, 0.74), c, smoothstep(0.10, 0.80, sh));
+	}
+	ALBEDO = c;
+}

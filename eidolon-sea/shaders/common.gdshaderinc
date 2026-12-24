@@ -1,0 +1,6 @@
+// shared by all: the sea's height at each place, soft noise
+uniform float sea = -5.6; uniform float now = 0.0; uniform float mv = 0.0;
+uniform sampler2D noise_t : repeat_enable, filter_linear;
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return textureLod(noise_t, (i + f + 0.5) / 256.0, 0.0).r; }
+float an(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+float level(vec2 p) { return sea + (0.045 + 0.05 * mv) * (sin(p.x * 0.95 + now * 0.8) + 0.8 * sin(p.y * 1.25 - now * 0.65 + 1.3) + 0.5 * sin((p.x + p.y) * 0.55 + now * 0.45)); }
