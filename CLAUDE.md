@@ -1988,6 +1988,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     clean soft shapes, peach stone, a pale sun behind her; the sea a square block cut out, so its height is seen at a glance; over
     the water stone, under it alive (red robe, gold veil). I took concept 2 of four (`eidolon-demo/design/kore/concepts/`) without
     his word: ask if he wants another.
+  - **Her arms must be natural in every pose** (the owner, 25/12: "the pose with the arms lowered looks completely unnatural"): bending Tripo's own
+    arms (one closed lump with her sides) by bones never looked right. Since 25/12 they are cut off, and each arm is sleeve (true cloth, by its own
+    weight), forearm and Tripo's hand, made ready for every height of the palm (`tools/pose.py`, `cloth.py`, `arms.py`); the free hand stays low at her
+    side; the balcony stands under her belt, its side open, so Ione steps out onto the palm. A new pose is a line in `pose.py` and 30 seconds.
   - **The owner, 24/12: "remember the water puzzle must have logic too"**: every sea puzzle must be sayable in three plain lines
     (goal, what stops you, what you have). Here: cover her eyes; the sea never rises over Ione's feet; her hands float with the
     sea and stay as stone where it is let go. Harder ones come from stops (what holds one floating thing while others go on up).

@@ -1,6 +1,6 @@
 # how open each dot of the picture lies: rays into the half sphere over it (thin mesh), short reach
 import numpy as np,sys,time; from multiprocessing import Pool
-t=time.time(); d=np.load('kuv.npz'); V,F=d['V'].astype(np.float32),d['F']; x=np.load('kuv_tex.npz'); src=np.load('kore.npz')['N']; X=x['pos']; N=src[x['k']]; sel=np.arange(0,len(X),2); R=.09
+t=time.time(); d=np.load(sys.argv[1]+'.npz'); V,F=d['V'].astype(np.float32),d['F']; x=np.load(sys.argv[1]+'_tex.npz'); src=np.load(sys.argv[2])['N']; X=x['pos']; N=src[x['k']]; sel=np.arange(0,len(X),2); R=.09
 from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
 def job(s):
     sc=rs.EmbreeScene(); TriangleMesh(sc,V[F]); rng=np.random.default_rng(int(s[0])); o=np.zeros(len(s),np.float32); K=110

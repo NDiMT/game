@@ -5,36 +5,26 @@ extends Node3D
 # World: x is where the great one faces, y up, z to her right; the eye looks down the corner between x and z. `-- auto` plays it; LOOK takes stills.
 
 const REST := -5.7; const GAP := 0.30; const EYES := 7.75; const HALF := 6.4; const INK := Color(0.36, 0.27, 0.42)
-const FLOOR := -0.82; const STEP := 8.16; const DOOR := 8.42; const MID := -0.14
+const FLOOR := 0.27; const STEP := 8.16; const DOOR := 8.42; const MID := -0.14
 
-class Arm:                                                                    # shoulder, elbow, wrist; the hand stays level, as a hand that floats
-	var S: Vector3; var E: Vector3; var W: Vector3; var P: Vector3; var sg := 1.0; var L1: float; var L2: float; var sk: Skeleton3D; var ids := []; var keys := []; var y := 0.0; var low := 0.0; var top := 0.0
-	var e: Vector3; var w: Vector3; var hb: Basis; var palm: Vector3; var heel: Vector3; var tip: Vector3
-	static func fr(a: Vector3, b: Vector3) -> Basis: a = a.normalized(); b = (b - a * a.dot(b)).normalized(); return Basis(a, b, a.cross(b))
-	func make(J: Dictionary, n: String, s: Skeleton3D, k: Array) -> void:
-		sk = s; sg = 1.0 if n == "r" else -1.0; S = v3(J[n + "_up"]); E = v3(J[n + "_fore"]); W = v3(J[n + "_hand"]); P = v3(J["palm_" + n]); L1 = S.distance_to(E); L2 = E.distance_to(W); keys = k; low = k[0][0]; top = k[-1][0]
-		for q in ["_up", "_fore", "_hand"]: ids.append(sk.find_bone(n + q))
+class Arm:                                                                    # one arm, sleeve and hand: made ready for every height of the palm (tools/arms.py), here only looked up
+	var low := 0.0; var top := 0.0; var at := []; var m: ShaderMaterial; var S: Vector3; var e: Vector3; var w: Vector3; var palm: Vector3; var tip: Vector3; var side: Vector3
 	static func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
-	# keys: palm's height, wrist x, wrist out from her middle, the hand's turn, its tilt, the elbow's side (x, y, out)
-	func key(i: int, h: float) -> float:
-		var n := 0
-		while n < keys.size() - 2 and h > keys[n + 1][0]: n += 1
-		var a: Array = keys[n]; var b: Array = keys[n + 1]; var pa: Array = keys[maxi(n - 1, 0)]; var nb: Array = keys[mini(n + 2, keys.size() - 1)]; var d: float = b[0] - a[0]; var t := clampf((h - a[0]) / d, 0.0, 1.0)
-		var ma: float = (b[i] - pa[i]) / maxf(b[0] - pa[0], 0.01) * d; var mb: float = (nb[i] - a[i]) / maxf(nb[0] - a[0], 0.01) * d; var t2 := t * t; var t3 := t2 * t
-		return (2 * t3 - 3 * t2 + 1) * a[i] + (t3 - 2 * t2 + t) * ma + (3 * t2 - 2 * t3) * b[i] + (t3 - t2) * mb
+	func make(J: Dictionary, file: String, mt: ShaderMaterial) -> MeshInstance3D:
+		low = J.low; top = J.top; m = mt
+		for q in J.at: var o := {}; at.append(o); for k in q: o[k] = v3(q[k])
+		var b := FileAccess.get_file_as_bytes(file); var hd := b.slice(0, 16).to_int32_array(); var n := hd[0]; var W := 1024; var o := 16; var ix := b.slice(o, o + hd[1] * 12).to_int32_array(); o += hd[1] * 12; var kd := b.slice(o, o + n * 4).to_float32_array(); o += n * 4; var px := W * hd[2] * hd[3]
+		m.set_shader_parameter("pos_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBAH, b.slice(o, o + px * 8)))); o += px * 8; m.set_shader_parameter("nor_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBA8, b.slice(o, o + px * 4)))); m.set_shader_parameter("rows", hd[2])
+		var v := PackedVector3Array(); var u := PackedVector2Array(); var u2 := PackedVector2Array(); v.resize(n); u.resize(n); u2.resize(n)
+		for i in n: u[i] = Vector2(kd[i], 0); u2[i] = Vector2(i % W, i >> 10)
+		for i in range(0, ix.size(), 3): var t := ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t
+		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = u; ar[Mesh.ARRAY_TEX_UV2] = u2; ar[Mesh.ARRAY_INDEX] = ix; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); var g := MeshInstance3D.new(); g.mesh = me; g.material_override = m; g.custom_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24)); return g
 	func pose(h: float) -> void:
-		y = clampf(h, low, top); hb = Basis(Vector3.UP, key(3, y) * sg) * Basis(Vector3(0, 0, 1), key(4, y)); var po := hb * (P - W); w = Vector3(key(1, y), y - po.y, MID + sg * key(2, y))
-		var d := w - S; var r := d.length(); var st := maxf(1.0, r / (0.985 * (L1 + L2))); var a := L1 * st; var b := L2 * st; d /= r; var x := (a * a - b * b + r * r) / (2.0 * r); var o := sqrt(maxf(a * a - x * x, 0.0)); var q := Vector3(key(5, y), key(6, y), sg * key(7, y)); q = (q - d * d.dot(q)).normalized(); e = S + d * x + q * o
-		var hinge0 := (E - S).cross(W - E); var hinge := (e - S).cross(w - e); var u0 := (E - S).normalized(); var f0 := (W - E).normalized()
-		var bu := fr(e - S, hinge) * fr(u0, hinge0).transposed() * long(u0, st); var bf := fr(w - e, hinge) * fr(f0, hinge0).transposed() * long(f0, st)
-		sk.set_bone_pose(ids[0], Transform3D(bu, S)); sk.set_bone_pose(ids[1], Transform3D(bf, e)); sk.set_bone_pose(ids[2], Transform3D(hb, w)); palm = w + po; heel = palm - hb * Vector3(0.62, 0.02, 0); tip = palm + hb * Vector3(0.95, 0.1, 0)
-	static func long(a: Vector3, k: float) -> Basis: var m := (k - 1.0) * a; return Basis(Vector3(1, 0, 0) + m * a.x, Vector3(0, 1, 0) + m * a.y, Vector3(0, 0, 1) + m * a.z)
+		var x := (clampf(h, low, top) - low) / (top - low) * (at.size() - 1); var i := mini(int(x), at.size() - 2); var t := x - i; var a: Dictionary = at[i]; var b: Dictionary = at[i + 1]
+		S = a.S.lerp(b.S, t); e = a.e.lerp(b.e, t); w = a.w.lerp(b.w, t); palm = a.palm.lerp(b.palm, t); tip = a.tip.lerp(b.tip, t); side = a.side.lerp(b.side, t)
+		m.set_shader_parameter("f0", i); m.set_shader_parameter("f1", i + 1); m.set_shader_parameter("ft", t); m.set_shader_parameter("e0", a.e); m.set_shader_parameter("e1", b.e)
 
-#                    palm   x     out   turn  tilt  elbow's side
-const KL := [[-1.45, 2.00, 0.42, 0.10, 0.0, -0.3, -0.4, 1.0], [-0.80, 2.12, 0.50, 0.08, 0.0, -0.3, -0.5, 1.0], [1.40, 2.62, 0.85, 0.03, 0.0, -0.4, -0.8, 0.6], [4.44, 2.68, 1.20, 0.0, 0.0, -0.4, -1.0, 0.25], [6.40, 1.85, 1.45, 0.04, 0.0, 0.2, -0.8, 0.9], [8.16, 0.62, 1.06, 0.0, 0.0, 0.3, -0.4, 1.2]]
-const KR := [[-1.45, 0.75, 2.05, -0.55, 0.0, -0.3, -0.4, 1.0], [-0.80, 0.95, 2.05, -0.50, 0.0, -0.3, -0.5, 1.0], [1.40, 2.05, 1.65, 0.02, 0.0, -0.4, -0.8, 0.6], [4.65, 2.68, 1.20, 0.0, 0.0, -0.4, -1.0, 0.25], [6.10, 2.05, 2.00, 0.25, 0.0, 0.0, -1.0, 0.6], [6.90, 1.65, 2.35, 0.35, 0.0, 0.0, -1.0, 0.7]]
-
-var L := Arm.new(); var R := Arm.new(); var pl := -1.45; var pr := -1.45; var afl := false; var afr := false
+var L := Arm.new(); var R := Arm.new(); var pl := -1.25; var pr := -1.25; var afl := false; var afr := false
 var sea := REST; var sv := 0.0; var now := 0.0; var mv := 0.0; var held := false; var want := REST; var y0 := 0.0; var s0 := 0.0; var press_at := Vector2.ZERO; var press_t := 0.0; var moved := 0.0; var stop_k := 0.0; var still := 0.0; var short := false
 var cam: Camera3D; var size := 22.6; var cy := 0.35; var ty := 0.0; var zoom := 0.0; var mats := []; var great: ShaderMaterial; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D
 var hero: Node3D; var hap: AnimationPlayer; var hk := 1.0; var at := "balcony"; var pos := Vector3.ZERO; var yaw := 0.0; var way := []; var way_i := 0; var way_u := 0.0; var way_to := ""; var speed := 0.0; var look := 0.0
@@ -46,12 +36,13 @@ func mat(sh: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader 
 func meshes(n: Node) -> Array: return n.find_children("*", "MeshInstance3D", true, false)
 
 func _ready() -> void:
-	auto = OS.get_cmdline_user_args().has("auto"); shot_dir = OS.get_environment("SHOT_DIR"); var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/joints.json"))
+	auto = OS.get_cmdline_user_args().has("auto"); shot_dir = OS.get_environment("SHOT_DIR"); var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/arms.json"))
 	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 160.0; add_child(cam); cam.current = true
 	var st := GLTFState.new(); var doc := GLTFDocument.new(); doc.append_from_buffer(FileAccess.get_file_as_bytes("res://models/great.glb"), "", st); var b := doc.generate_scene(st); add_child(b); great = mat("great")
 	for n in ["stone", "alive", "open", "shade"]: great.set_shader_parameter(n + "_t", load("res://tex/%s.webp" % n))
 	for g in meshes(b): g.material_override = great; g.custom_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24))
-	var sk: Skeleton3D = b.find_children("*", "Skeleton3D", true, false)[0]; L.make(J, "l", sk, KL); R.make(J, "r", sk, KR)
+	for q in [[L, "l"], [R, "r"]]: var am := mat("arm"); am.set_shader_parameter("ball_t", load("res://tex/ball.png")); add_child(q[0].make(J[q[1]], "res://models/arm_%s.bin" % q[1], am))
+	pl = L.low; pr = R.low
 	hero = (load("res://hero/ione.glb") as PackedScene).instantiate(); add_child(hero); var hm := mat("hero"); var box := AABB()
 	for g in meshes(hero): g.material_override = hm; box = box.merge(g.get_aabb())
 	hk = 1.36 / maxf(box.size.y, 0.1); hap = hero.find_child("AnimationPlayer", true, false); for n in ["walk", "idle"]: hap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
@@ -86,25 +77,25 @@ func _layout() -> void:
 	var s := get_viewport().get_visible_rect().size; title.position = Vector2(0, s.y * 0.038); title.size = Vector2(s.x, 90); line.position = Vector2(0, s.y * 0.905); line.size = Vector2(s.x, 66); white.size = s; logo.position = Vector2(0, s.y * 0.40); logo.size = Vector2(s.x, 120)
 
 func _eye(dt: float) -> void:
-	var s := get_viewport().get_visible_rect().size; var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 11.6 / asp), maxf(12.5, 7.2 / asp), z); ty += (0.022 * sin(now * 0.35) - ty) * minf(1.0, dt * 2.0)
+	var s := get_viewport().get_visible_rect().size; var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 11.6 / asp), maxf(13.2, 8.0 / asp), z); ty += (0.022 * sin(now * 0.35) - ty) * minf(1.0, dt * 2.0)
 	var B := Basis(Vector3.UP, PI * 0.25 + ty) * Basis(Vector3.RIGHT, -deg_to_rad(30.0)); cam.size = h; cam.global_transform = Transform3D(B, B.z * 70.0 + B.y * lerpf(cy, 5.9, z))
 	var px := h / maxf(float(get_viewport().get_visible_rect().size.y), 1.0) * (get_viewport().get_visible_rect().size.y / maxf(get_window().size.y, 1.0)); sea_m.set_shader_parameter("px_u", px)
 	var c := cam.unproject_position(Vector3(-0.4, 7.6, -0.1)) / s; back_m.set_shader_parameter("sun", Vector2(c.x + 0.05, c.y)); back_m.set_shader_parameter("sun_r", 2.55 / (h * asp)); sea_m.set_shader_parameter("sun", Vector2(c.x + 0.05, c.y))
 
-func _arms() -> void: L.pose(pl); R.pose(pr)
+func _arms() -> void: L.pose(pl); R.pose(pr); great.set_shader_parameter("arm", PackedVector3Array([L.S, L.e, L.w, R.S, R.e, R.w]))
 func place(n: String) -> Vector3:
 	match n:
-		"balcony": return Vector3(1.36, FLOOR, MID)
+		"balcony": return Vector3(1.24, FLOOR, MID)
 		"hand": return L.palm
-	return Vector3(-0.17, DOOR, MID - 0.10)
+	return Vector3(-0.36, DOOR, MID - 0.60)
 func open(a: String, b: String) -> bool:                                      # may she go from a to b now
 	if a == b: return false
 	if a != "hand" and b != "hand": return false
 	var o := b if a == "hand" else a; return absf(pl - (FLOOR if o == "balcony" else STEP)) < 0.45
 func road(a: String, b: String) -> Array:
 	var o := b if a == "hand" else a; var r := []
-	if o == "balcony": r = [place(o), Vector3(1.58, FLOOR, lerpf(MID, L.heel.z, 0.35)), L.heel, L.palm]
-	else: r = [place(o), Vector3(0.02, STEP + 0.12, MID - 0.22), L.heel, L.palm]
+	if o == "balcony": r = [place(o), Vector3(1.24, FLOOR, MID - 0.50), L.side, L.palm]
+	else: r = [place(o), Vector3(-0.28, DOOR, MID - 0.72), L.tip.lerp(L.palm, 0.2), L.palm]
 	if a == "hand": r.reverse()
 	return r
 
@@ -156,14 +147,14 @@ func _process(dt: float) -> void:
 	stop_k = move_toward(stop_k, 1.0 if held and way.is_empty() and not done and want > c + 0.35 and sea > c - 0.4 else 0.0, dt * 2.5); still = still + dt if held and absf(sv) < 0.25 else 0.0; mv += (clampf(absf(sv) / 9.0, 0.0, 1.0) - mv) * minf(1.0, dt * 3.0)
 	# her hands float: while the sea is held they go with it, up and down; let go, it leaves them and they are stone where they are
 	var live := held or done; afl = live and way.is_empty() and (sea + GAP >= pl - 0.02 or (afl and sv < 0.0)); afr = live and (sea + GAP >= pr - 0.02 or (afr and sv < 0.0))
-	if afl: pl = clampf(sea + GAP, L.low, L.top)
+	if afl and not done: pl = clampf(sea + GAP, L.low, L.top)
 	if afr: pr = clampf(sea + GAP, R.low, R.top)
 	_arms(); _small(dt); _finish(dt); _eye(dt); _teach(dt); block.position.y = sea
 	if ring.z >= 0.0: ring.z = ring.z + dt if ring.z < 4.0 else -1.0
 	_give()
 func _give() -> void:
 	for m in mats: m.set_shader_parameter("sea", sea); m.set_shader_parameter("now", now); m.set_shader_parameter("mv", mv)
-	sea_m.set_shader_parameter("ring", ring); sea_m.set_shader_parameter("clear_k", clear); great.set_shader_parameter("wake", wake); great.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.42)); back_m.set_shader_parameter("warm", clear)
+	sea_m.set_shader_parameter("ring", ring); sea_m.set_shader_parameter("clear_k", clear); great.set_shader_parameter("wake", wake); for m in [great, L.m, R.m]: m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.42)); back_m.set_shader_parameter("warm", clear)
 
 func _small(dt: float) -> void:
 	if not way.is_empty():
@@ -185,6 +176,7 @@ func _finish(dt: float) -> void:
 	if not done and at == "temple" and way.is_empty() and sea > EYES: done = true; held = false; end_t = 0.0; ring = Vector4(0.4, MID, 0.0, 0.5); print("SEA end")
 	if not done: return
 	end_t += dt; var t := end_t; clear = smoothstep(0.4, 3.0, t); zoom = clampf((t - 0.5) / 4.5, 0.0, 1.0); wake = smoothstep(2.2, 2.9, t)
+	pl = lerpf(L.top, 7.35, smoothstep(2.6, 5.4, t))                             # awake, she moves by herself: her hand comes down beside her face
 	if t > 5.6 and t < 5.95: wake = 1.0 - sin((t - 5.6) / 0.35 * PI)
 	white.modulate.a = smoothstep(8.0, 10.0, t) * 0.97; logo.modulate.a = smoothstep(9.4, 10.6, t)
 
