@@ -91,7 +91,7 @@ func _sea_end(dt: float) -> void: sea = lerpf(sea, TOP + 0.15 + 0.03 * sin(now *
 func _finish(dt: float) -> void:
 	if not done and at == "in": done = true; held = false; end_t = 0.0; hero.visible = false; print("SEA end")
 	if not done: return
-	end_t += dt; var t := end_t; if t > 12.8 and not auto: _on(); return      # and by itself on to the next
+	end_t += dt; var t := end_t; if t > 12.8 and not auto: set_process(false); _on.call_deferred(); return      # and by itself on to the next
 	clear = smoothstep(0.4, 3.0, t); zoom = clampf((t - 0.5) / 4.5, 0.0, 1.0); wake = smoothstep(2.2, 2.9, t); turn = lerp_angle(turn, 0.0, 1.0 - exp(-dt * 1.2)); tv = 0.0
 	pl = lerpf(pl, 7.35, smoothstep(0.2, 3.0, t))                              # awake, she moves by herself: her hand comes down beside her face
 	if t > 5.6 and t < 5.95: wake = 1.0 - sin((t - 5.6) / 0.35 * PI)
