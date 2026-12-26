@@ -41,7 +41,8 @@ func _more() -> void:                                                         # 
 	sea_m.set_shader_parameter("raft", fl); stones.give(self)      # ROCKS
 	for m in stone: m.set_shader_parameter("pool_y", y); m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.4) if hero.visible else Vector4(0, -99, 0, 0.4)); m.set_shader_parameter("lit", 1.0)
 func _begin() -> void:
-	var t: int = clampi(Engine.get_meta("trial", OS.get_environment("TRIAL").to_int()), 0, trials.size() - 1); at = trials[t].start; _reach(t); turn = eye_to; sea = home_sea; want = sea; cy = _high(); title.text = "The drowned house"; dusk = 1.0; var tw := create_tween(); tw.tween_interval(6.0); tw.tween_property(title, "modulate:a", 0.0, 1.6); far = 1.0 if t == 0 and shot_dir == "" else 0.0
+	var t: int = clampi(Engine.get_meta("trial", OS.get_environment("TRIAL").to_int()), 0, trials.size() - 1); at = trials[t].start; _reach(t); turn = eye_to; sea = home_sea; want = sea; cy = _high(); title.text = "The drowned house" if t == 0 else ""; dusk = 1.0; var tw := create_tween(); tw.tween_interval(3.3); tw.tween_property(title, "modulate:a", 0.0, 0.9)      # gone before the eye comes near: never over the house
+	far = 1.0 if t == 0 and shot_dir == "" else 0.0
 	sea_m.set_shader_parameter("shore_t", load("res://tex/shore_tower.png")); var f: Array = J.foam; sea_m.set_shader_parameter("map", Vector4(f[0], f[1], f[2], f[3])); sea_m.set_shader_parameter("body", Vector4(5.6, -10.5, -11.5, 1.15)); sea_m.set_shader_parameter("mid", mid)
 func _pose(q: Dictionary) -> void:
 	if q.has("b"): turn = deg_to_rad(q.b - 45.0)
@@ -147,7 +148,9 @@ func sun_by() -> Vector3: return Vector3(ex.x * 2.7, cy / 0.866 + 6.5, ex.y * 2.
 var was_way := false; var far := 0.0                                          # far: the eye stands back and sees the whole house, as the level begins and as it ends
 func _process(dt: float) -> void:
 	var h := minf(dt, 0.25); cy = lerpf(cy, _high(), 1.0 - exp(-h * 2.2)); if done: far = smoothstep(1.0, 6.5, end_t)
-	elif far > 0.0: far = maxf(0.0, far - h / (3.4 if not held else 1.6)) if now > 1.4 else far
+	elif far > 0.0:                                                             # first the whole house, still, with its name; then down to her, and only then the words
+		if now > (2.9 if not held else 1.4): far = maxf(0.0, far - h / (3.4 if not held else 1.6))
+		if far == 0.0: new_t = now; since = now
 	super(dt); if way and not was_way: _follow()
 	if mode == 2: shown = true; pointed = ""; turned = now                       # the finger always wins; the help brings its mark back into view only later
 	if not shown and now - new_t > 4.6 and mode != 2: shown = true; if not way: look_to(trials[trial].bearing)
