@@ -19,5 +19,6 @@ void fragment() {
 		c = texture(alive_t, UV).rgb; float e = wake * smoothstep(6.3, 6.6, wp.y) * (1.0 - smoothstep(7.5, 7.7, wp.y)) * smoothstep(-0.55, -0.35, wp.x) * (1.0 - smoothstep(1.0, 1.2, abs(wp.z + 0.14)));
 		c = mix(c, texture(open_t, UV).rgb, e); c = mix(c * vec3(0.72, 0.62, 0.74), c, smoothstep(0.10, 0.80, sh));
 	}
+	float gb = 1.0 - smoothstep(0.0, 0.32, length(wp.xz - vec2(-0.90, -0.06)) - 1.06); c *= mix(vec3(1.0), vec3(0.70, 0.55, 0.70), 0.85 * gb * gb * smoothstep(7.35, 7.75, wp.y));      // GATE: the round base of the gate shades her veil softly about it
 	ALBEDO = c * mix(vec3(1.0), vec3(0.72, 0.62, 0.76), by);
 }

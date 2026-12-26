@@ -1984,17 +1984,25 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   - Keys now go through the environment's network secrets (`api.tripo3d.ai`, Bearer), on the cloud environment "game".
   - **`eidolon-sea/`, the new look, playable since 24/12** (its README: the logic, how the model was made, how to run and check it),
     live at https://ndimt.github.io/game/eidolon-waking/sea/ . The great woman is one Tripo model, made with the owner's own credits
-    ("I want you to do it", "I don't want the free one"): her balcony, stair, windows and the temple on her head are part of her;
-    clean soft shapes, peach stone, a pale sun behind her; the sea a square block cut out, so its height is seen at a glance; over
+    ("I want you to do it", "I don't want the free one"): her balcony, stair, windows are part of her (its small temple is cut off,
+    a gate made by us in its place); clean soft shapes, peach stone, a pale sun behind her; over
     the water stone, under it alive (red robe, gold veil). I took concept 2 of four (`eidolon-demo/design/kore/concepts/`) without
     his word: ask if he wants another.
   - **Her arms must be natural in every pose** (the owner, 25/12: "the pose with the arms lowered looks completely unnatural"): bending Tripo's own
     arms (one closed lump with her sides) by bones never looked right. Since 25/12 they are cut off, and each arm is sleeve (true cloth, by its own
     weight), forearm and Tripo's hand, made ready for every height of the palm (`tools/pose.py`, `cloth.py`, `arms.py`); the free hand stays low at her
     side; the balcony stands under her belt, its side open, so Ione steps out onto the palm. A new pose is a line in `pose.py` and 30 seconds.
+  - **The owner's five points of 26/12**, after the natural arms: "I shouldn't have to take my fingers all the way up for the water to rise, a
+    little more sensitive; the temple at the very top, I would rather it were a gate that Ione enters; I want some control of the water, it
+    shouldn't behave like rubber; if I do something stupid Ione dies and it resets, for instance if the hand goes down again she falls in the
+    water; the water a little more seamless, not looking like a cube of water". Done: the sea is the thumb's (1.8 times its way, no spring, stays
+    where it is left, both ways), her hands float on it; the hand let down under Ione, or the sea over her, and she is lost and comes out
+    of her door again; one sheet of sea without end or edge, melting into the air; a lit arch on her head. Nobody may lose her by doing what
+    the screen says (a second swipe up, a drag right after the tap once did): `eidolon-sea/tools/rules_check.gd` proves it; run it after any
+    change of the control. Fresh players found this, not our own autoplay.
   - **The owner, 24/12: "remember the water puzzle must have logic too"**: every sea puzzle must be sayable in three plain lines
-    (goal, what stops you, what you have). Here: cover her eyes; the sea never rises over Ione's feet; her hands float with the
-    sea and stay as stone where it is let go. Harder ones come from stops (what holds one floating thing while others go on up).
+    (goal, what stops you, what you have). Here: cover her eyes; the sea never rises over Ione's feet; her hands float on
+    the sea, up and down (since 26/12; before, they stayed as stone where it was let go). Harder ones come from stops (what holds one floating thing while others go on up).
   - **Tripo V3 from this machine**: `tripo` CLI 0.11.6 on `openapi.tripo3d.ai` (files from `openapi-dl.data.tripo3d.com`), the key put in by
     the environment's network secret, the CLI given a placeholder. Prices: picture 15-25, `image-to-model` H3.5 detailed 65, P2 110 (its
     textures came torn), `model texture` with another picture 20. 2,645 credits left on 24/12 (385 spent on her).

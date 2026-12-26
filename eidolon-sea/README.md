@@ -1,18 +1,35 @@
 # The sea game in its new look (Godot 4.5.1, Compatibility)
 
-One great woman of stone in a square of sea. The first level, from start to end.
+One great woman of stone in the sea. The first level, from start to end.
 
-**The logic, in three lines.** To wake her the sea must cover her eyes. The sea never rises over Ione's feet, so Ione must get
-high first. Her hands float as anyone's do in the sea: they rise and sink with it while it is held, and stay where they are, as
-stone, once the thumb lets the sea go.
+**The logic, in three lines.** To wake her Ione must go in at the gate on her head. The great one's hands float on the sea, up and
+down, and Ione can stand on one. If the sea goes over Ione, or the hand goes down under her, she is lost in the water.
 
-**The way** (3 holds, 2 taps): balcony -> hold: her hand floats level with it -> let go -> tap the hand -> hold: it carries Ione as
-high as it reaches -> let go -> tap the temple on her head -> hold: the sea goes over her eyes, she wakes.
+**The sea is the thumb's** (the owner, 26/12: "I shouldn't have to take my finger all the way up", "I'd like some control of the water, it
+shouldn't behave like rubber"): it moves as the finger moves, 1.8 times as far on the screen (`KEEN`; the whole way is about a third of
+the screen), at once and without a spring (`SWIFT`; at rest 0.12 s after a flick), turns when the finger turns, and stays where it is left. One stroke never passes the
+balcony's floor: it stops there, level with the hand, and a ring opens at Ione's feet; to go on, a new stroke. Over her feet it rises slowly and
+only while the finger pushes, and it waits while she steps over to the hand: so nobody loses her by doing what the screen says. With Ione on the hand nothing
+stops it on the way down: under the balcony's level it goes slower, she leans, and then she falls.
+
+**To be lost** ("if I do something stupid Ione dies and it resets, for instance if the hand goes down again she falls into the water"):
+`slip` (on the hand, its palm under -0.32: it turns down and she slides off), `drown` (the sea to her breast on the balcony), `gap` (the
+hand leaves while she steps over). She falls, drops and rings, sinks and melts into the water (`lostp` in the sea's shader: dots, as she
+faded first, read as noise); the sea goes back by itself; she comes out of her door; 2.4 s from the fall to the next stroke.
+`tools/rules_check.gd` proves all this with real touches (`--fixed-fps 60`, `15`, `120`).
+
+**The way** (2 strokes, 2 taps): up, her hand comes level with the balcony -> tap the hand -> up: it carries Ione to the gate -> tap the
+gate -> she goes into its light, and the great one opens her eyes.
 
 - `main.gd` everything; `Arm` only looks up, by the palm's height, the arm made ready for it (`models/arm_l.bin`, `arm_r.bin`: every
   point of sleeve, forearm and hand at 40 and 20 heights, read by the shader from two small pictures; `arms.json`: the joints).
-- `shaders/`: `arm` (coloured by the way each point faces, from `tex/ball.png`, taken from her own robe and skin), `great` (stone over the sea, alive under it, by the water's height at each point), `sea` (the cut block of water: its
-  top, its two sides, the light in the deep; what is under it is seen blurred, more with depth), `back` (sky, sun), `hero`.
+- `shaders/`: `arm` (coloured by the way each point faces, from `tex/ball.png`, taken from her own robe and skin), `great` (stone over the
+  sea, alive under it), `gate`, `sea`, `back` (sky, sun), `hero` (Ione; at the gate its light takes her).
+- **The sea is one sheet without end** (the owner, 26/12: "more seamless, not like a cube of water"; it was a block cut out, with sides):
+  it runs off every screen and melts into the pale air far behind her, its foot never level (`haze`), so no line shows; her height in it
+  is told by the white line, the glow of paler water about her and the stone turning alive. She is seen under it blurred, more with depth,
+  and lost through rose and mauve. The sun rises with it. Of three made side by side, the calmest. The blur's four neighbours share their
+  looks by `dFdx`: a browser takes these roughly, so what comes out is held between nothing and white (else: white dots at her edge).
 - `models/great.glb` is ONE model made by Tripo from one picture (`../eidolon-demo/design/kore/ref.jpg`), 110k triangles. The three
   textures: `stone`, `alive`, `open` (alive, eyes open), all on the same surface, so nothing shifts as the water passes.
 
@@ -30,6 +47,14 @@ They run from what is kept in `../eidolon-demo/design/kore/src/` (`body.npz`, `h
 `cloth.py body.npz l sl.npz`, the same for `r`, then `arms.py body.npz hands.npz hand_points.npz sl.npz sr.npz models`. The full mesh (2.5
 million points) is not kept: `thin.py`, `cut.py` and `paint.py` need it made or downloaded from Tripo again.
 
-**Run**: `./run.sh 540x1170` ; `-- auto` plays itself; `LOOK='[{"n":"a","sea":3,"l":3,"r":3,"at":"hand"}]' SHOT_DIR=dir` takes
+**Run**: `./run.sh 540x1170` ; `-- auto` plays itself (`fall`, `drown`, `gap`: first lost, then the way; `monkey`: a careless thumb until the
+end; with `godot --headless --fixed-fps 30` they take seconds); `LOOK='[{"n":"a","sea":3,"l":3,"r":3,"at":"hand"}]' SHOT_DIR=dir` takes
 chosen stills. **Web**: `tools/deploy.sh <version> <site worktree>`; check with `node tools/page_check.js <url> <dir> <w> <h> <dpr>`
-(it does only what the page's own words say), at dpr 1 and 3.
+(it does only what the page's own words say; `LOSE=1` first has her fall), at dpr 1 and 3.
+
+**The gate on her head** (the owner, 26/12: "the temple at the very top, I would rather it were a gate that Ione enters"):
+`tools/untemple.py <great.glb with the temple> models/great.glb` takes Tripo's small temple off her; `tools/gate.py models/great.glb
+models/gate.glb` (python3.11, seconds) makes the gate: one arch under a red curved roof on three low round steps, a real way in, its light
+white low in the middle and golden at the jambs, spilling on the floor; all colours, shade and light are in its points. It prints where
+Ione lands, stands and is lost in the light (`GATE_ON`, `GATE_AT`, `GATE_IN` in `main.gd`). `door()` in `gate` and `hero` must stay the same.
+What always looks away from the eye is left out. A gable with columns, tried beside it, still read as a temple.
