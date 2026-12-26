@@ -3,6 +3,20 @@ A first-person, real-time, online co-op ROGUELITE dungeon RPG for phones, 1 to 4
 
 Asked for, in the player's words: "a coop multiplayer dungeon rpg with the graphics that sentence had, in godot"; then chosen by them: real-time action, online with a room code, classic RPG ground (classes, weapons, loot; no spell-combining system between players), first person. They dislike poor or boring prototypes, walls of text and rule pages.
 
+## THE LOOK CHANGED (added by the player; this section wins over everything below and above about looks)
+In their words: "In general I would like it in colour, extremely detailed, with 3D pixel graphics, and awesome pixel lighting that makes atmosphere, and slightly more serious monsters, Dark Souls style."
+
+So the four tones, the Bayer screen and SENTENCE's cartoon monsters are over for this game. What replaces them:
+
+- **Colour and detail in real pixels.** Real 3D drawn at a low resolution with hard pixels, but finer than before (about 560 to 640 art pixels across a phone in landscape). Every surface has a painted pixel texture at one common pixel density (about 32 to 48 texels a metre, nearest filtering, no blur, no shimmer): cracked masonry, wet flagstones, rust, chain mail, rotten cloth, bone, moss, old gold. Cold, desaturated ground colours; warmth only from fire; one rare strong colour per place.
+- **Light is the main actor.** Darkness is real. Torches, candles and embers throw warm, flickering light that falls off in visible pixel steps and catches edges through normal maps; cold moonlight comes in as shafts through broken windows with dust in it; shadows move; fog lies on the floor and swallows the far end; wet stone answers with glints and smeared reflections; bright things glow into the air around them. Light steps are few and clean (a painter's ramp with shifted hue: shadows cold, lights warm), never a smooth plastic gradient and never noisy.
+- **Places**: ruined gothic architecture with weight and height: ribbed vaults, tall windows, statues without faces, tombs, roots, hanging chains, tattered banners, piles of armour. Lonely, sad, beautiful.
+- **Monsters are serious**: tall, wrong, tired, dangerous. Armour, cloth, bone, ragged silhouettes that read at once against light. Slow threat, then sudden weight. No googly eyes, no jokes in their shape. What they DO in the game stays (hop and split, steal, charge, beam, roll, stamp, IT): only bodies change:
+  SLIME = the Bloat (a drowned heap of bodies in one skin that drags itself and lunges; splits into Crawlers). BATS = Wretches hanging under the vault. IMP = the Grave Robber, hooded, thin, with a sack. HOUND = the Flayed Hound. WATCHER = the Lantern Saint, robed, its head a burning eye in an iron cage. BOULDER = the Penitent, a giant in stone plates who curls up and rolls. CLERK = the Executioner, blindfolded, with a seal as large as a gravestone on a haft. IT = the King Below: crowned, vast, a mouth where the chest should be, dragging a robe sewn from the dead. New: the HOLLOW, a dead soldier with sword and shield, the common enemy of a corridor.
+- Our own designs and names in the game. The mood is that of Dark Souls; nothing of its characters, places, names, symbols or interface is copied.
+- The heroes stay skeletons, dignified: real armour, cloth, weight. Dry humour lives in the words, not in the shapes.
+- It must still run on a phone in a browser (gl_compatibility, no compute, few passes) and a fight must be readable at a glance: monsters are separated from the ground by rim light, value and warnings on the floor.
+
 ## World
 The four of you died down here yesterday. You are skeletons now, it is embarrassing, and the thing at the bottom of the dungeon is wearing your bodies. Go down and get them back. Dry, funny, short lines.
 
