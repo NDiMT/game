@@ -89,22 +89,27 @@ A round wall begins and ends somewhere: the kit puts that line where no opening 
 | `K.stair(n, w, rise=.2, run=.28, p, turn, down=, under=, cheeks=(True,True), arches=)` | from p up along -z; solid down to `down`, or flying, `under` thick | 60 a step |
 | `K.stair_round(r, w, a0, a1, y0, y1, down=|under=)` | round a drum, either way | |
 | `K.bridge(L, w, y, arch, thick, p, turn, torn=(x0, x1), rail='solid'|'bars'|None)` | along x; torn: between x0 and x1 it is only there under water | |
+| `K.oculus(r, p, turn)`, `K.swell(a0, a1, y, r0, r1, h, mat)`, `K.parapet(r, a0, a1, y, h=.34)` | a great round window; the hollow round under a walk; the low plain wall at its edge | 330, , |
 | `K.balcony(w, d, p)`, `K.bracket(out, h, w, p)`, `K.buttress(h, out, w, p)` | z out of the wall, p on the wall | 678, 40, 60 |
 | `K.basin(foot, y, rim=.5, deep=1.2, name='a', level=)` | with its pool's surface as node `pool_a` | |
 | `K.pool(name, foot, low, top, level)` | only the water, in a basin of your own | |
-| `K.lion(r, p, fall=h)`, `K.fall(h, w, p)` | a spout, falling water | 664 |
+| `K.lion(r, p, fall=h)`, `K.fall(h, w, p)` | a spout (blue: it is worked), falling water | 664 |
 | `K.statue(h, p, kind='veiled'|'jar'|'headless')`, `K.vase(h, p)` | | 1020, 814 |
+| `K.veiled(h, p)` | the great veiled woman for a niche (`veiled.npz`, made by `veiled.py` from the game's own `props/observer_veiled.glb`; `veiled_parts.py` parts her into veil, robe, skin: `koreveil`, `korerobe`, `koreskin`) | 3000 |
+| `K.garden(r, a0, a1, y, drop)` | a garden falling over a round edge | |
 | `K.tree(h, 'cypress'|'round'|'olive'|'palm', p)`, `K.bush(...)`, `K.hanging(w, drop, p)` | in pots; hanging: p at the edge's top, z out | 620-910 |
 | `K.flag(h, w, d, p, turn)`, `K.banner(w, h, p)`, `K.awning(w, d, p=)`, `K.curtain(w, h, p)` | bright and moving under the water, grey rags over it | |
 | `K.light_gate(w, h, p, four=False)` | the shining gate, its light baked about it; four: open to every side | 2930 |
 | `K.finial(h, p)`, `K.rubble([(x,y,z)..])` | | |
-| `K.raft(w, d, kind='cork'|'wood')` | its deck at y 0 | 1300, 2050 |
-| `K.lift(w, d, top=)` | floor at y 0, chains up; not drawn over `top` (the wheel) wherever it hangs | 1080 + chain |
-| `K.chain(y0, y1, p, top=)`, `K.wheel(r, w, p)`, `K.gantry(w, h, arm)` | | 53 a metre, 488, 700 |
+| `K.plate(w, d, thick, round_=False)` | the floor of whatever moves, at y 0: a pale deck in a broad blue lip, a blue ring where one stands | 700 |
+| `K.raft(w, d, kind='plate'|'wood')` | its deck at y 0 | 700, 2000 |
+| `K.lift(w, d, top=, arm=0)` | a plate on two rods from a yoke, floor at y 0, one chain up; not drawn over `top` (the wheel) wherever it hangs | 1080 + chain |
+| `K.chain(y0, y1, p, top=, bead=1)`, `K.wheel(r, w, p, spokes=6)`, `K.gantry(w, h, arm)` | one line, a bead a metre; an axle along x. The game turns a wheel about the `axis` of its node, by its `r` | 24 a metre, 490, 700 |
 | `K.portcullis(w, h, p)` | foot at p | 500 |
 
-Materials: `wall red saffron coral` (all the same pale stone over the sea), `marble floor trim deep white`, `roof rail pot` terracotta in both worlds, `tile tile2 ink ink2 ink3`,
-`wood wood2 bronze gold chain`, `glass dark leafdoor light`, `cloth cloth2 cloth3`, `leaf leaf2 flower`, `water`. Colours: `MATS` in kit.py.
+Materials: `wall red saffron coral` (over the sea all the great tower's stone, whose colour goes with the height: `fade`), `honey rose lilac` (stones of their own, for parts beside it), `tank tankdeep tankrim` (what keeps the sea),
+`marble floor trim deep niche white`, `roof rail pot` terracotta in both worlds, `way` (the opening of a door one can go in at), `tile tile2 ink ink2 ink3`, **`move` and `chain`: the one blue, only for what moves or can be worked**,
+`wood wood2 bronze gold chain`, `glass dark leafdoor light`, `cloth cloth2 cloth3`, `leaf leaf2 flower`, `water`. Colours: `MATS` in kit.py (its number beside the stone's colour: -1 the tower's stone by height, 0 a tint in the light, 1 a colour of its own).
 
 ## A moving node
 
@@ -132,7 +137,7 @@ As `live/sample_level.gd` (the shortest whole example; the game's own `tower.gd`
 | `follow` | 1: the light goes round with the eye, every side as well lit; 0: it stays in the world |
 | `foot` | Ione's soft shade: x, y, z, size |
 | `axis` | middle x, z of the building for the water running down, lines round, how much (0: none, cheaper) |
-| `fade` | from where to where the stone goes from its deeper foot to its paler top |
+| `fade` | x, y: from where to where the great tower's stone goes from its foot's rose sand by cream to its top's lilac white |
 
 `sea now mv wet_y run noise_t flow ex ev` come from common/wet as for every other shader. `pool.gdshader`: `stir` 0..1 widens its white hem while its water moves; UV.x is the distance to the rim; it reads the depth picture, as the sea does.
 The foam: `python3.11 tools/shore.py models/x.glb tex/shore_x.png <lowest> <highest>` (python3.11, then `--import`), after every change of outline. It draws the node
@@ -146,6 +151,7 @@ look.json: `[{"n":"a","sea":3,"deg":90,"cy":8,"size":26,"wet":5}]` (tshot: `ty` 
 ## What makes it good
 
 - One clear silhouette first: a wide foot, a middle set back, one tall slim thing off the middle, a crown. Look at it at 200 px wide.
-- Big plain faces; a cornice, a band and one or two fine places on each. No two storeys alike, each living colour once.
+- Big plain faces first; one idea a side (a blind arcade, a great niche, a round window, a garden), small things only at the doors. No two storeys alike, each living colour once.
+- What moves is blue and nothing else is: at 270 px wide one must see at once what goes with the sea. `K.use = {name: bits}` before the nodes are made (and `K._set(used=bits)` for what stands still) lets the blue of a thing sleep in the puzzles it is not for.
 - Turn it: a stair, a door or a balcony on every side. What is alive must differ from what is ruined in outline too, not only in colour.
 - Under 150k faces: rails and stairs cost most (`count.py`); `grid=.7` on what is always deep under.

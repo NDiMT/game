@@ -1,7 +1,7 @@
 extends SceneTree
 # The rules of the thumb, proven without drawing: godot --headless --fixed-fps 60 --path . -s tools/rules_check.gd   (also at 15 and 120)
 # Each case begins the level anew, plays real touches, and says what must be true at its end. Lengths are parts of the screen's height.
-var g; var x := 0.8; var y := 0.8; var bad := 0; var jump := 0.0
+var g; var x := 0.8; var y := 0.8; var bad := 0; var jump := 0.0; var gap := 0.0
 func _initialize() -> void: seed(7); _run.call_deferred()
 func H() -> float: return g.get_viewport().get_visible_rect().size.y
 func ev(kind: String, id := 77) -> void:
@@ -10,7 +10,7 @@ func ev(kind: String, id := 77) -> void:
 	else: e = InputEventScreenTouch.new(); e.pressed = kind == "down"; e.canceled = kind == "cancel"
 	e.index = id; e.position = p; g._unhandled_input(e)
 func wait(t: float) -> void:
-	var a: float = g.now; while g.now < a + t: var b: float = g.pl; await process_frame; jump = maxf(jump, absf(g.pl - b) / maxf(g.get_process_delta_time(), 0.001) if g.done else 0.0)
+	var a: float = g.now; while g.now < a + t: var b: float = g.pl; await process_frame; jump = maxf(jump, absf(g.pl - b) / maxf(g.get_process_delta_time(), 0.001) if g.done else 0.0); gap = maxf(gap, minf(absf(g.pos.y - g.FLOOR), absf(g.pos.y - g.pl)) if g.body.air >= 0.0 else 0.0)      # (gap: in a leap, how far she is ever from both the floor and the hand)
 func move(d: float, t: float) -> void:                                        # the finger goes up by d in t seconds
 	var a: float = g.now; var y0 := y; while g.now < a + t: await process_frame; y = y0 - d * clampf((g.now - a) / t, 0.0, 1.0); ev("drag")
 func aside(d: float, t: float) -> void:                                       # the finger goes to the right by d of the width
@@ -37,10 +37,11 @@ func _part1() -> void:
 	await anew(); await stroke(0.12, 0.12); await process_frame; await process_frame; s = g.want; await wait(0.12); say("after a flick the sea is at rest within 0.12 s", absf(g.sea - s) < 0.35, "%.2f from its place" % absf(g.sea - s))
 	await anew(); s = g.sea; await stroke(0.12, 1.2); await wait(0.3); say("a slow finger moves it just as far as itself", absf(g.sea - s - 0.12 * g.cam.size / 0.866 * 1.05) < 0.45, "%.2f" % (g.sea - s))
 	await anew(); await to(-0.4); y = 0.6; ev("down"); await move(0.0101, 0.2); ev("up"); await wait(0.7); say("let go near the balcony's level, it comes to rest there", absf(g.sea + 0.03) < 0.1)
-	await anew(); tap("hand"); await stroke(0.35, 0.9); await wait(1.0); say("told beforehand, she steps onto the hand as it passes, and it carries her", g.at == "hand" and g.deaths == 0 and g.pl > 4.0)
+	await anew(); tap("hand"); await stroke(0.35, 4.5); await wait(0.5); say("told beforehand, she steps onto the hand as it comes up, and it carries her", g.at == "hand" and g.deaths == 0 and g.pl > 3.0)
+	await anew(); tap("hand"); gap = 0.0; await stroke(0.35, 0.9); await wait(1.0); say("it rushes past: she stays, and goes in at her door", g.at == "door" and g.deaths == 0 and gap < 0.1, "gap %.2f" % gap)
 func _part2() -> void:
 	var s := 0.0
-	await anew(); await to(-0.03); tap("hand"); await wait(0.45); await stroke(0.35, 0.18); await wait(1.0); say("the sea shot up in the middle of her step: she comes down on the hand all the same", g.at == "hand" and g.deaths == 0 and g.pl > 5.0)
+	await anew(); await to(-0.03); tap("hand"); await wait(0.45); gap = 0.0; await stroke(0.35, 0.18); await wait(1.4); say("the sea shot up in the middle of her step: she is on the hand, or back; not lost, and does not fly", g.at in ["hand", "door"] and g.deaths == 0 and gap < 1.3, "gap %.2f" % gap)
 	await anew(); await to(-0.03); tap("hand"); await wait(0.1); await stroke(0.35, 0.18); await wait(1.4); say("shot up before her step: she turns back, or is on it; not lost", g.deaths == 0 and not g.way)
 	await on_hand(); await to(4.0); y = 0.3; ev("down"); await move(-0.5, 0.8); await wait(0.3); say("the hand let down under her: she is lost", g.deaths == 1); await wait(2.6); say("and back within 2.6 s", g.lost < 0.0)
 	await move(0.3, 0.8); await wait(0.2); say("the finger that never left the glass lifts the sea again", g.sea > -4.0)

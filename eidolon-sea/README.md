@@ -10,17 +10,30 @@ words and marks, stills. `woman.gd` and `tower.gd` say only what stands in the s
 anything** ("the water should not stop where Ione does something, it gets nailed"): no notch, no stop at the balcony, no waiting. What keeps her from
 being lost by it: where a door is beside her she goes in as the water comes and out again as it goes; told to go somewhere too early she waits at the
 edge and steps over as it comes level; under the water she holds out for 0.7 s; and when the finger is lifted close to where something floats level with her, the
-sea settles there. The first way the finger goes (18 px) says whether it is the sea or the eye. Let go, the eye glides on and rests at the nearest quarter.
+sea settles there. The first way the finger goes (18 px) says whether it is the sea or the eye. Let go, the eye glides on and rests at a quarter.
 **The sun** is whole and clear of the sea at every height ("the water should not look as if it swallows the sun"): it stands behind what she climbs and goes up before the sea.
 
-**Rocks and water lilies** (between two corners a tall stone would pass before the great woman as the eye turns: it is away, `aside` in `round.gdshaderinc`) (the owner: "a little richer round about, rocks, water lilies"): `tools/rocks.py <models> tools/rocks_woman.py` makes them for a level (few
-seconds, only numpy): faceted stones in her own colours that the sea covers and leaves, with moss and coral under it, small pools and foam
-found from each stone's own planes; lilies that float at every height, never on a stone or before her. `round.gd` puts them into a level.
+**One world goes round** (the owner: "design it much better, in the rotation especially it looks strange": things turned, but the sun, the sky, the water's pattern and the light stood still on the screen). Now all of it goes round with the eye:
+- *The sky* is one whole round of it (`tools/sky.py` -> `tex/sky.png`, `shaders/sky.gdshaderinc`): rose and lilac about the sun, violet, over against it the blue with the moon, coral. What is far goes into it by the same words, so nothing
+  pale is left standing where the sky has changed. The banks of cloud lie nearer than the sky and pass a little quicker (`R_SKY`, `R_BANK`, `R_HAZE`: how far off, in metres; `_far`). Each level says where its sun stands (`sun_by`).
+- *The water's* swell and light streaks lie in the world (eight ways, `waves()`), and the broken road of light always runs to the sun or the moon.
+- *The light* belongs to the world (`shaders/light.gdshaderinc`, `_light`, `SIDE`: where it stands for each way one looks, easing), so from each side forms have a light side and a shade side. What was painted by
+  another light, her pictures and the gate, has it turned by the ball it was painted with (`relit`).
+- *The finger* holds the world by its near side: a thing five metres before the axis stays under it (`GRIP`). Let go, it glides on, slower and slower, to a quarter of the round (`HEAVY`, `_glide`); a touch takes it at once wherever it is.
 
-**Round the drowned house** the same, with heights of its own: `python3 tools/rocks.py models tools/rocks_tower.py tower` (then `--import`; run it again whenever the house, `models/tower.json` or `tex/shore_tower.png`
-changes). One stack a puzzle at the picture's edge, its top a few metres over that puzzle's sea; low ones about the foot; fourteen groups of lilies that wander a little as the sea rises. The set says what the woman's
-has fixed (LO, HI, BOT, NH, SPLIT) and its APART, CLEAR, POSTS; `round.gd` `_near` reads them from the end of `rocks_tower.bin`: a stone that would stand before the house as the eye turns is let go, and so is a group of
-lilies before the house, a drowned raft or a bell, or where the words stand. The sea looks for stones only where in the picture they are (`crag`).
+**The movements** (the owner: "in the movements it looks strange"). `ione.gd` is her body over her two clips: a foot that stands stays where it stands, her steps are paced by the ground she covers, she leans into her way, looks toward where she
+means to go, gathers herself and leaps, loses her footing, sinks. What floats and hangs (`world.gd`, "what floats and hangs", class `Ride`) lives a few centimetres and degrees about the place the rules give it: it rides the sea's own swell (`swell()`
+must stay the same as `level()` in `common.gdshaderinc`), dips under her weight, lags and swings as it is moved, its wheels turned by its own rope. The rules know nothing of all this.
+
+**Columns and water lilies** (the owner: "a little richer round about, rocks, water lilies"; then "the water lilies must not look as if they fly"): `python3 tools/rocks.py models tools/rocks_woman.py` makes them (seconds, only numpy): two pieces of
+a round hall she stood in, slender fluted columns of her own pale stone, both behind her as the game begins (four pieces, with steps and stones, made a cage about her). **They go round with her and are right from every side by their places
+alone; nothing in it comes, goes or fades as the eye turns.** They stand at the bearings 186 and 270, midway between the corners the eye rests at (45, 135, 225, 315), within 4.9 m of the middle, so that the picture's side never cuts them; the lilies either near
+(within 5 m) or at the picture's foot (9.5 m and more), so that from no side one hangs in the pale air. Each floats at its own place for every height of the sea (`rocks.bin`), clear of stones, of her and of her hands. They lie IN the water
+by `lily_touch.gdshader`: the deep tone right round and under a leaf, a thin light line there, a flower's image, a ring now and then as the sea moves. **Never before a drowned wall**: there a lily seems to hang on it, whatever the water shows round it.
+The foam round the stones is the sea's own: `tools/shore.py` puts them into the same map as her, so after `rocks.py` run `python3 tools/shore.py models tex/shore.png`, then `--import`.
+
+**Round the drowned house** the same, with heights of its own: `python3 tools/rocks.py models tools/rocks_tower.py tower`, then `tools/shore.py` for the house, then `--import` (run them again whenever the house or
+`models/tower.json` changes). The house is nearly as broad as the picture, so nothing tall stands free there: three low columns at its foot, and lilies at the picture's sides over open water for each puzzle's bearing. `rocks.py` says when a lily is in the way of something, or two lie over each other.
 
 ## The drowned house (`tower.gd`, `tower.tscn`; the page's address with `#2`; `#2t3` at its third puzzle, `#2auto` plays itself; here `LEVEL=2`, `TRIAL=2`)
 
@@ -40,19 +53,25 @@ and a solver; `parity.py models/tower.json` asks game and solver the same in 150
 solver's own moves in the game. **After any change of a height, a way or a mover: `house.py`, then parity, then `-- auto`.**
 
 **How it is made.** `python3.11 tools/tower/house.py` (`quick`: rough shade; `json`: only what the game reads) builds the house with the kit (`tools/tower/kit.py`: masses with
-real openings, cornices, meanders, stairs, rails, columns, cranes and wheels, basins, rafts, bells; all colours and shade in the points, no textures) -> `models/tower.glb`,
+real openings, stairs, low walls, columns, wheels, basins, rafts, bells; all colours and shade in the points, no textures) -> `models/tower.glb`,
 `models/tower.json` (places, ways, movers, pools, the puzzles with their words), then `prove.py` writes each puzzle's shortest way and `help`: the next move from every state.
+**How it is to be read, 6 cm wide:** large bare walls; one light way winding up them; a terracotta brow over each door; and one blue, dry and under the sea, that is only what moves or can be worked (rafts, scales,
+floats, bells, chains, wheels, the pulls, the lions). Each part has its own stone: the great tower from rose sand by cream to a lilac white, the wing honey, the little tower rose, what keeps the sea lilac. Each lift and its float
+hang from the two sides of one great wheel (`pulley`), as broad as they stand apart. One idea a side: the veiled woman in her niche, the round window, the hanging garden, the cistern tower (plain below, one shallow blind arch near its top: tall ones broke into stripes under the water).
+**Only what the puzzle in hand needs is blue** (`USE` in `house.py`: a bit for each puzzle; 64 and more in uv.y of the blue faces; `wake` in `tower.gdshaderinc`, set in `tower.gd` `_more`): the rest sleeps in the stone's own grey, and wakes over
+a second as its puzzle begins; in the first far look and at the end all are awake. **A raft goes up a post** that stands on its stone arm, and the cap on the post is where it stops: seen before it is tried. The bell is tall and thin-rimmed, so that her head
+is seen under it. The veiled woman is the great woman's stone over the sea; under it her robe is red, her veil gold (`veiled_parts.py` says which face is what). The gate's terrace is cut back to the drum over the last stair: nothing hangs over her head.
 A thing said by bearing b (0 the +z way, 90 +x, the eye at home at 45), distance r and height y. `with K.whole():` is seen only under the water, `with K.ruin():` only over it. Then the foam:
 `python3.11 -I tools/shore.py models/tower.glb tex/shore_tower.png -2.5 30.5`, and `--import`. **A new `.glb` must be `importer="keep"` in its `.import` and in the preset's include filter.**
 
-**What helps the player.** The level opens on the whole house, then comes to her. At each new puzzle the eye looks at the door to reach, a ring on it and its words, then goes to where the
-puzzle is best seen; it follows her round the house; the finger always wins. One line says what there is to work with. Only who has been stuck for long (`wait`) is shown the next step.
+**What helps the player.** The level opens on the whole house, then comes to her. At each new puzzle the eye looks into the door to reach, a ring in its opening and its words, then goes to where the
+puzzle is best seen, she herself in plain sight (`bearing` of the trials: 45, 166, 218, 318, 98); it follows her round the house; the finger always wins, and the eye never leaves her once she has set out. At the second puzzle a stroke shows, once, that the house turns; after a loss the puzzle's line comes again, and help comes sooner. One line says what there is to work with. Only who has been stuck for long (`wait`) is shown the next step.
 
 **She is never lost from sight, and every touch answers** (a fresh player looked for her for 35 of their first 53 moves, and tapped ledges that kept silent): where a wall hides her she shows
-through it, pale (`shaders/ghost.gdshader`; the depth is asked at five heights of her, so a post before her does not do it), also while she walks inside the house; the doorway she stands in lights up; at a drowned
+through it, pale before a warm glow (`shaders/ghost.gdshader`; the depth is asked at ten heights of her, so a post before her does not do it), next to nothing while the house turns, also while she walks inside the house; deep under the sea the same glow is a small lamp behind her; a fine warm light at her edge parts her from the red walls (`shaders/edge.gdshader`); the doorway she stands in lights up; at a drowned
 door she stays in its light. Sent where she cannot go, the way shows in dots, in red what is missing of it (`_dots`: a ledge in ruins, a floor too high or low, a place under water). A small quiet light stands wherever she can step now, and comes as a floor comes level. A white ring about her
 fills as the water climbs on her and turns red when she cannot hold out longer; when she is lost one line says why (`_why`). What her hand works (the
-ring, the wheel) and the lion's mouth that it opens are the sea's green, and nothing else over the water is; a tap on the lion is a tap on its chain. No help comes while one is trying things: only after 7 s of
+ring, the wheel) and the lion's mouth that it opens are the blue of all that moves, and nothing else is; a tap on the lion is a tap on its chain. No help comes while one is trying things: only after 7 s of
 stillness (2.2 s for one who does as it shows).
 
 **Checks that play badly on purpose** (`tools/tower/play/`, each `LEVEL=2 NO_MUSIC=1 godot --headless --path . --fixed-fps 30 -s tools/tower/play/<name>.gd`): `monkey.gd` (`SEED=1`: a careless finger; it found twelve faults the
@@ -68,10 +87,15 @@ shouldn't behave like rubber"): it moves as the finger moves, 1.05 times as far 
 turns when the finger turns, and stays where it is left. (Its notch at the balcony is gone: see "The hand" above.)
 
 **To be lost** ("if I do something stupid Ione dies and it resets, for instance if the hand goes down again she falls into the water"):
-`slip` (on the hand, its palm under -0.32: it turns down and she slides off), `drown` (the sea to her breast on the balcony), `gap` (the
-hand leaves while she steps over). She falls, drops and rings, sinks and melts into the water (`lostp` in the sea's shader: dots, as she
+`slip` (on the hand: its palm begins to turn at 0.15, and under -0.10 (`TIPS`), or after half a second of slipping, she slides off), `drown` (the sea to her
+breast on the balcony). She steps on only while the palm lies above 0.08 (`FLAT`) and the sea is calm (under 3 m/s); a hand that rushes away before she has leapt far
+leaves her at the balcony's edge (`_misses`: she never flies after it), and at the edge or in her door she goes in as the sea comes. She falls, drops and rings, sinks and melts into the water (`lostp` in the sea's shader: dots, as she
 faded first, read as noise); the sea goes back by itself; she comes out of her door; 2.4 s from the fall to the next stroke.
 `tools/rules_check.gd` proves all this with real touches (`--fixed-fps 60`, `15`, `120`).
+
+**The drawn stroke is as long as the stroke that is wanted** (a player who copied it overshot for ever, up and down): `reach` is what is left to go, divided by how far the
+sea went the last time a finger did what was drawn (`takes`), and it never changes under a finger. `tools/copy_check.gd` (the same way of running; `COPY_PART=1`, `2`, `3`) is a
+player who only copies: strokes of 0.5 to 1.6 s, even and easing, from the start, after a loss and from behind her; each must reach the balcony and then the gate. `LEN=1.3` copies them longer.
 
 **The way** (2 strokes, 2 taps): up, her hand comes level with the balcony -> tap the hand -> up: it carries Ione to the gate -> tap the
 gate -> she goes into its light, and the great one opens her eyes.
@@ -106,16 +130,18 @@ her sides, cut off along their folds; her sides closed; the hands kept), `door.p
 three pictures; the belt one band; new cloth coloured by how it faces), `body.py` -> `models/great.glb`.
 
 **Whole from every side** (26/12, since the eye turns), in this order after `body.py`; each may be run again on its own work: `python3.11
-tools/built.py models/great.glb models/great.glb` takes the model's own balcony and door away and builds them anew, with the stair's 40 steps
+tools/built.py models/great.glb models/great.glb` takes the model's own balcony and door away and builds them anew, with the stair's 28 steps
 and the small door at her right hip, in the same places and sizes (the balcony's side toward her left hand had been torn and patched, the
-steps' edges were splinters). What it builds has its colours on its points: `COLOR_0` alpha 0, its rgb over the sea, `UV` and `UV2.y` under it
+steps' edges were splinters). The stair begins and ends somewhere: at its foot a small landing sinks into the folds (`FOOT`), at her back it comes to a landing with an
+arched door (`TOP`, `LAND`, `BACK`), and the wall under it goes back into the robe at both ends (`ends()`, once: its points are marked with `COLOR_0` red 0). What it builds has its colours on its points: `COLOR_0` alpha 0, its rgb over the sea, `UV` and `UV2.y` under it
 (`great.gdshader`). The rail is open toward her left hand, where Ione steps out (`OPEN`; `None` closes it). `python3.11 tools/calm.py
 models/great.glb tex tex` takes the specks and smears out of the skirt's pleats in the four pictures. Then `shore.py`, then `--import`.
 
 **Her arms** (the owner, of the first ones, bent by two bones: "the pose with the arms lowered looks completely unnatural"): `pose.py` says
 how an arm stands when its palm is at a height (at rest nearly straight, the palm to the thigh, the fingers softly bent; at the balcony
 the elbow at 60 degrees and the hand offered; at the top the hand bent over toward the temple, as one steadies a jar on the head); `cloth.py`
-hangs a real sleeve on it (cloth by its lengths and weight, 25 s) and brings its upper end onto her shoulder at every height, closed (`meet`); `arms.py` joins sleeve, forearm and Tripo's hand and shades them (5 s).
+hangs a real sleeve on it (cloth by its lengths and weight, 25 s) and brings its upper end onto her shoulder at every height, closed (`meet`); `arms.py` joins sleeve, forearm and Tripo's hand and shades them (5 s);
+`seam()` in it leads the sleeve over into her shoulder (the valley between filled a little, the ways it faces taken from her own).
 They run from what is kept in `../eidolon-demo/design/kore/src/` (`body.npz`, `hands.npz`, `hand_points.npz` in the place of `kore.npz`):
 `cloth.py body.npz l sl.npz`, the same for `r`, then `arms.py body.npz hands.npz hand_points.npz sl.npz sr.npz models`. The full mesh (2.5
 million points) is not kept: `thin.py`, `cut.py` and `paint.py` need it made or downloaded from Tripo again.

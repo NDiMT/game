@@ -20,21 +20,21 @@ HERE = os.path.dirname(os.path.abspath(__file__)); TAU = 2 * np.pi
 PLAIN, GLOW, LIGHT, CLOTH, LEAF, CHAIN, WATER = range(7)
 def h(c): return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
 MATS = [
-    # walls: over the sea all of the one stone, a breath apart; alive each its own colour
-    ('wall',   (h('ffffff'), 0),   h('f3dcc0'), PLAIN),      # cream plaster
-    ('red',    (h('fbeeee'), 0),   h('d2503c'), PLAIN),      # warm red
-    ('saffron',(h('fff6ee'), 0),   h('f0a83c'), PLAIN),
-    ('coral',  (h('fff4f0'), 0),   h('e8785c'), PLAIN),
-    ('marble', (h('ffffff'), 0),   h('fdf6ec'), PLAIN),      # white marble: trims, columns, steps
-    ('floor',  (h('ffffff'), 0),   h('f8e3c6'), PLAIN),      # what is walked on
-    ('trim',   (h('ffffff'), 0),   h('fff1d8'), PLAIN),      # cornices, frames
-    ('deep',   (h('d9c6d4'), 0),   h('8e2f3a'), PLAIN),      # backs of blind arches, insides
+    # walls: (own -1) the great tower's one stone, that goes with the height from a warm sand to a lilac white (tower.gdshaderinc); alive each storey its own colour
+    ('wall',   (h('ffffff'), -1),  h('f3dcc0'), PLAIN),      # cream plaster
+    ('red',    (h('ffffff'), -1),  h('d2503c'), PLAIN),      # warm red
+    ('saffron',(h('ffffff'), -1),  h('f0a83c'), PLAIN),
+    ('coral',  (h('ffffff'), -1),  h('e8785c'), PLAIN),
+    ('marble', (h('fdf4ea'), 0),   h('fdf6ec'), PLAIN),      # white marble: columns, steps
+    ('floor',  (h('fffaf0'), 0),   h('f8e3c6'), PLAIN),      # what is walked on: the lightest thing there is
+    ('trim',   (h('fcf1e6'), 0),   h('fff1d8'), PLAIN),      # the edges of the ways, frames
+    ('deep',   (h('c49db0'), 0),   h('8e2f3a'), PLAIN),      # backs of blind arches and niches
     # with a colour of their own over the sea too
-    ('roof',   (h('d9764f'), 1),   h('d8452f'), PLAIN),      # terracotta
-    ('tile',   (h('f0dcdc'), .25), h('1fa9ae'), PLAIN),      # glazed tiles: pale stone over the sea, turquoise under it
-    ('tile2',  (h('e6cfd6'), .25), h('16808f'), PLAIN),
-    ('ink',    (h('d2aeb4'), .55), h('a8262c'), PLAIN),      # painted lines of bands
-    ('ink2',   (h('dcbcbe'), .55), h('128a93'), PLAIN),
+    ('roof',   (h('dd7650'), 1),   h('d8452f'), PLAIN),      # terracotta: roofs, and nothing else
+    ('tile',   (h('d8cfe4'), 0),   h('1fa9ae'), PLAIN),      # glazed tiles: pale stone over the sea, turquoise under it
+    ('tile2',  (h('c9bdda'), 0),   h('16808f'), PLAIN),
+    ('ink',    (h('c98f86'), .55), h('a8262c'), PLAIN),      # painted lines of bands
+    ('ink2',   (h('a99ac6'), .55), h('128a93'), PLAIN),
     ('ink3',   (h('e6c8bc'), .55), h('f2b13c'), PLAIN),
     ('rail',   (h('c9694a'), 1),   h('c8402c'), PLAIN),      # hand rails, small terracotta things
     ('wood',   (h('b98a86'), .9),  h('a8623a'), PLAIN),
@@ -48,14 +48,27 @@ MATS = [
     ('cloth',  (h('b7a3b4'), 1),   h('d93f34'), CLOTH),      # flags, awnings, curtains
     ('cloth2', (h('c4b1be'), 1),   h('f7e6c8'), CLOTH),
     ('cloth3', (h('b0a0b8'), 1),   h('f0a62e'), CLOTH),
-    ('leaf',   (h('a7ab84'), .85), h('4f9a4d'), LEAF),
-    ('leaf2',  (h('93997a'), .85), h('2f7f5b'), LEAF),
+    ('leaf',   (h('a7b48c'), .85), h('4f9a4d'), LEAF),
+    ('leaf2',  (h('86997c'), .85), h('2f7f5b'), LEAF),
     ('flower', (h('e3c2c4'), .5),  h('ea5a86'), LEAF),
     ('pot',    (h('cf8268'), .8),  h('cf5a34'), PLAIN),
-    ('chain',  (h('8d7288'), 1),   h('b98330'), CHAIN),      # drawn only under the world height kept in uv.x
+    ('chain',  (h('4a75b8'), 1),   h('3a7edb'), CHAIN),      # what a moving thing hangs from, in its blue; drawn only under the world height kept in uv.x
     ('white',  (h('fffaf4'), .5),  h('ffffff'), PLAIN),      # statues
     ('water',  (h('cfeae8'), 1),   h('bff0ec'), WATER),      # a thread of falling water
-    ('pull',   (h('2b97a0'), 1),   h('14a9b2'), PLAIN),      # what her hand works: the sea's own green, on nothing else over the water
+    ('move',   (h('5887cc'), 1),   h('3b86e0'), PLAIN),      # THE accent: what moves or can be worked is this blue, dry and under the sea, and nothing else is
+    # parts beside the great tower, each its own stone of the family over the sea too
+    ('honey',  (h('f4cf98'), 0),   h('f0a83c'), PLAIN),
+    ('rose',   (h('eba898'), 0),   h('e8785c'), PLAIN),
+    ('lilac',  (h('d6cbe6'), 0),   h('f2c79c'), PLAIN),      # what keeps the sea: a cistern, its tower
+    ('tank',   (h('d6cbe6'), 0),   h('f3dcc0'), PLAIN),
+    ('tankdeep',(h('b9a3c4'), 0),  h('eab48a'), PLAIN),      # the backs of the cistern tower's tall arches
+    ('tankrim',(h('fcf1e6'), 0),   h('f6d3ac'), PLAIN),      # and their frames: under the water one calm tower
+    ('way',    (h('b5654f'), 1),   h('ffcf62'), GLOW),       # the opening of a door one can go in at: warmer than a window
+    ('niche',  (h('a27f9c'), 0),   h('9a3140'), PLAIN),      # the deep of a great niche
+    # the veiled woman: over the sea the great woman's own stone, under it her red robe, her gold veil, her skin
+    ('korerobe',(h('f0ccc2'), 0),  h('c8402c'), PLAIN),
+    ('koreveil',(h('f4d8d0'), 0),  h('eda63a'), PLAIN),
+    ('koreskin',(h('fbe6da'), 0),  h('eeb184'), PLAIN),
 ]
 ID = {m[0]: i for i, m in enumerate(MATS)}
 def write_palette(path):
@@ -210,7 +223,7 @@ CORNICE = ([(0, 0), (.05, 0), (.05, .06), (.13, .13), (.20, .16), (.20, .27), (0
 STRING = ([(0, 0), (.06, .02), (.06, .12), (0, .14)], [0, .02, .03, 0])
 PLINTH = ([(0, 0), (.12, 0), (.12, .28), (.05, .36), (0, .36)], [0, 0, .04, .03, 0])
 class Kit:
-    def __init__(s): s.parts = []; s.M = np.eye(4); s.fl = 0; s.tone = .3; s.lamps = []; s.cur = 'building'; s.nodes = {'building': np.zeros(3)}; s.pools = []; s.marks = {}; s.rng = np.random.default_rng(7); s.solid = True; s.props = {}
+    def __init__(s): s.parts = []; s.M = np.eye(4); s.fl = 0; s.tone = .3; s.lamps = []; s.cur = 'building'; s.nodes = {'building': np.zeros(3)}; s.pools = []; s.marks = {}; s.rng = np.random.default_rng(7); s.solid = True; s.props = {}; s.lean = None; s.use = {}; s.used = 0      # (use: which puzzles each moving thing is for, a bit for each; its blue faces keep it, 64 and more, in uv.y)
     # ---- where, what world, which node
     @contextmanager
     def at(s, p=(0, 0, 0), turn=0., tip=0., roll=0., scale=1.):
@@ -238,7 +251,7 @@ class Kit:
     @contextmanager
     def node(s, name, p=(0, 0, 0), turn=0., **props):
         """a thing that moves: all made within is a node of its own in the glb, its origin at p. props go to the json beside it"""
-        with s.at(p, turn): s.nodes[name] = s.M[:3, 3].copy(); s.props[name] = props; k = s.cur; s.cur = name; yield s; s.cur = k
+        with s.at(p, turn): s.nodes[name] = s.M[:3, 3].copy(); s.props[name] = props; k = s.cur, s.used; s.cur = name; s.used = s.use.get(name.split('_')[-1], 0); yield s; s.cur, s.used = k
     def lamp(s, p, r=2.2, k=1., n=None):
         """a warm light lying on what stands about p (baked): r how far it reaches, k how strong; n: only out of this side (in the frame)"""
         s.lamps.append(((s.M @ [*p, 1])[:3], r, k, None if n is None else unit(s.M[:3, :3] @ np.asarray(n, float)), s.cur))
@@ -250,6 +263,7 @@ class Kit:
     def add(s, P, N, F, mat, uv=None, a=None, occ=True):
         P, N, F = np.asarray(P, float).reshape(-1, 3), np.asarray(N, float).reshape(-1, 3), np.asarray(F, int)
         if not len(F): return
+        if s.used and mat in ('move', 'chain'): uv = np.zeros((len(P), 2)) + (0 if uv is None else uv); uv[:, 1] = 64 + s.used
         R = s.M[:3, :3]; P = P @ R.T + s.M[:3, 3]; N = unit(N @ np.linalg.inv(R)); q = P[F]; f = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); ok = np.linalg.norm(f, axis=1) > 1e-9; F, f = F[ok], f[ok]; w = (f * N[F].sum(1)).sum(1) < 0; F = F.copy(); F[w] = F[w][:, ::-1]
         n = len(P); s.parts.append(dict(P=P, N=N, F=F, m=np.full(n, ID[mat]), fl=np.full(n, s.fl), uv=np.zeros((n, 2)) if uv is None else np.broadcast_to(np.asarray(uv, float), (n, 2)).copy(), a=(np.full(n, s.tone) if a is None else np.broadcast_to(np.asarray(a, float).ravel() if np.size(a) > 1 else float(a), n).copy()), node=s.cur, occ=occ and s.solid))
     def lathe(s, prof, mat, r=0., m=20, seg=2, p=(0, 0, 0), ribs=0, rib=.06, a0=0., a1=360., a=None, d=9., smooth=False):
@@ -302,7 +316,7 @@ class Kit:
         k = max(5, m // 2 + 1); t = np.linspace(0, np.pi, k); u = np.linspace(0, TAU, m, endpoint=False); n = np.stack([np.sin(t)[None] * np.sin(u)[:, None], np.repeat(-np.cos(t)[None], m, 0), np.sin(t)[None] * np.cos(u)[:, None]], -1); s.add(np.array(p) + n * r * np.array(sq), n / np.array(sq), quads(m, k, True), mat, a=a)
     # ---- walls: a sheet over (u, v) of a side, with holes; d how deep behind the face
     def _lay(s, e, u, v, d, nu=0, nv=0, nd=-1., k=1.):
-        u, v, d = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float), np.asarray(d, float)); p = e.p(u, d); n2, t2 = e.nor(u), e.tan(u); nu, nv, nd = [np.broadcast_to(np.asarray(q, float), u.shape) for q in (nu, nv, nd)]
+        u, v, d = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float), np.asarray(d, float)); p = e.p(u, d if s.lean is None else d - s.lean(v)); n2, t2 = e.nor(u), e.tan(u); nu, nv, nd = [np.broadcast_to(np.asarray(q, float), u.shape) for q in (nu, nv, nd)]
         return np.stack([p[..., 0], v, p[..., 1]], -1), np.stack([t2[..., 0] * nu - n2[..., 0] * nd, nv, t2[..., 1] * nu - n2[..., 1] * nd], -1)
     def _sheet(s, e, U, V, mat, holes=(), out=None, d=0., flip=False, grid=.5):
         if holes:
@@ -316,6 +330,7 @@ class Kit:
         P, N = s._lay(e, u, v, d - o, 0, -g, -1.); s.add(P, -N if flip else N, F, mat)
     def _hole(s, e, o, y=None):                                                 # an opening's outline on its side, in (u, v)
         q, _ = outline(o); c = e.at(o['u']); return q + [c, o['y']], c
+    def _dense(s, q): return q if s.lean is None else np.concatenate([a + (b - a) * steps(0, 1, .3 / max(np.linalg.norm(b - a), .01))[:-1, None] for a, b in zip(q, np.roll(q, -1, 0))])      # in a wall that leans out, its long sides in short pieces
     def _open(s, e, o, thick=None):                                            # its reveals, its back, the band about it, what stands in it
         q, c = s._hole(e, o); D = thick if o['through'] and thick else o['depth']; arch = o['arch'] not in (False, None); n = len(q)
         lp = np.r_[q, q[:1]]; ds = steps(0, D, .28 if D < 1 else .4); mat = o['reveal'] or 'wall'
@@ -326,13 +341,14 @@ class Kit:
             elif j - i == 1: t = steps(0, 1, .45 / max(np.linalg.norm(w[1] - w[0]), .01)); w = w[0] + (w[1] - w[0]) * t[:, None]
             g = unit(np.gradient(w, axis=0)); nn = np.c_[-g[:, 1], g[:, 0]]; u, d = [k.T for k in np.meshgrid(w[:, 0], ds)]; v = np.repeat(w[:, 1][:, None], len(ds), 1); P, N = s._lay(e, u, v, d, nn[:, :1], nn[:, 1:], 0.); s.add(P, N, quads(len(w), len(ds)), 'floor' if i == 0 else mat)
         if o['back']:
-            z, F = fill(q, grid=.35 if o['back'] in ('deep', 'wall') else .5); P, N = s._lay(e, z[:, 0], z[:, 1], D); s.add(P, N, F, o['back'], uv=np.c_[(z[:, 0] - c) / o['w'] * 2, (z[:, 1] - o['y']) / o['h']])
+            z, F = fill(s._dense(q), grid=.35 if o['back'] in ('deep', 'wall') else .5); P, N = s._lay(e, z[:, 0], z[:, 1], D); s.add(P, N, F, o['back'], uv=np.c_[(z[:, 0] - c) / o['w'] * 2, (z[:, 1] - o['y']) / o['h']])
         w, hh = o['w'], o['h']; fr = o['frame']
         faces = [(e, 1)] if not (o['through'] and thick) else [(e, 1), (e, -1)]
         for _, sd in faces:                                                    # sd -1: on the far face
             if fr:
                 pr = np.array([(0, .04), (0, -o['out']), (fr, -o['out']), (fr, .04)]) if arch else np.array([(0, .04), (0, -o['out']), (fr, -o['out']), (fr, .04)]); sp, sn = soft(pr, [0, min(.02, fr * .3), min(.02, fr * .3), 0], seg=1)
                 way = np.r_[q[1:], q[:1]] if arch else q[[1, 2, 3, 0]]
+                if arch and s.lean: t = steps(0, 1, .08)[:, None]; way = np.r_[way[0] + (way[1] - way[0]) * t[:-1], way[1:-1], way[-2] + (way[-1] - way[-2]) * t[1:]]
                 if arch: g = np.r_[[(1., 0)], unit(np.gradient(way[1:-1], axis=0)) @ np.array([[0, -1.], [1, 0]]), [(-1., 0)]]; k = np.ones(len(way))
                 else: g = np.array([(1., 0), (1, 1), (-1, 1), (-1, 0)]); k = 1
                 hard = [0, 1, 2, 3] if not arch else None
@@ -369,11 +385,12 @@ class Kit:
         byside = {}
         for o in open: byside.setdefault(id(foot.side(o['side'])), []).append(o)
         for i, e in enumerate(E):
-            c0, c1 = bev * abs(e.t0), bev * abs(e.t1); mine = byside.get(id(e), []); U = e.U(grid, c0, e.L - c1); H = [s._hole(e, o)[0] for o in mine]; far = []
+            c0, c1 = bev * abs(e.t0), bev * abs(e.t1); mine = byside.get(id(e), []); U = e.U(grid, c0, e.L - c1); s.lean = out; H = [s._dense(s._hole(e, o)[0]) for o in mine]; far = []      # (openings lean out with their wall)
             for o in open:                                                      # a passage comes out on the far side
                 if o['through'] and not foot.ring and foot.segs[(E.index(foot.side(o['side'])) + n // 2) % n] is e: H.append(s._hole(e, {**o, 'u': -o['u']})[0])
-            s._sheet(e, U, V, mat, H, out, grid=grid)
+            s.lean = None; s._sheet(e, U, V, mat, H, out, grid=grid); s.lean = out
             for o in mine: s._open(e, o, thick=s._across(foot, e) if o['through'] else None)
+            s.lean = None
             if top or bev:
                 P, N = [], []
                 for q in ([1] if not bottom else [1, -1]):
@@ -455,6 +472,22 @@ class Kit:
                 for a, b, c, d in R: pp += [(j + a, b), (j + c, b), (j + c, d), (j + a, d)]; FF += [(k, k + 1, k + 2), (k, k + 2, k + 3)]; k += 4
                 for tr in T: pp += [(j + p[0], p[1]) for p in tr]; FF.append((k, k + 1, k + 2)); k += 3
             pp = np.array(pp); P, N = s._lay(e, L0 + pp[:, 0] * g, y + pp[:, 1] * h, -base - .012); s.add(P, N, FF, mat, occ=False)
+    def oculus(s, r=.8, p=(0, 0, 0), turn=0., mat='trim', back='glass', bars=True, out=.16):
+        """one great round window laid on a wall (z out of it, its middle at p): a deep round frame, a cross of stone in it"""
+        with s.at(p, turn), s.at((0, 0, 0), tip=90):
+            s.lathe([(r, -.35), (r + .20, -.35), (r + .20, out), (r, out)], mat, [0, 0, .04, .04], 36); s.lathe([(r, out), (r, -.35)], 'deep', m=36)
+            a = np.linspace(0, TAU, 29)[:-1]; P = np.r_[[(0, .012, 0)], np.c_[(r + .01) * np.sin(a), 0 * a + .012, (r + .01) * np.cos(a)]]; i = np.arange(28) + 1; s.add(P, np.tile([0, 1., 0], (29, 1)), np.c_[0 * i, i, np.roll(i, -1)], back, uv=np.c_[P[:, 0] / r, .5 - P[:, 2] / r / 2])
+            if bars: s.box(.09, .08, 2 * r, mat, (0, .01, 0), .02); s.box(2 * r, .08, .09, mat, (0, .01, 0), .02)
+    def swell(s, a0, a1, y, r0, r1, h=1.1, mat='wall', n=9):
+        """the hollow quarter round that carries a walk round a drum: from the wall (r0, h under y) up and out to r1 at y"""
+        t = np.linspace(0, np.pi / 2, n); q = np.c_[r0 + (r1 - r0) * (1 - np.cos(t)), y - h + h * np.sin(t)]; m = unit(np.c_[h * np.cos(t), -(r1 - r0) * np.sin(t)]); A = np.radians(steps(a0, a1, 8.)); S, C = np.sin(A)[:, None], np.cos(A)[:, None]; o = np.ones((len(A), 1))
+        s.add(np.stack([S * q[:, 0], o * q[:, 1], C * q[:, 0]], -1), np.stack([S * m[:, 0], o * m[:, 1], C * m[:, 0]], -1), quads(len(A), n), mat); V, F = fill(np.r_[q, [(r0 - .1, y), (r0 - .1, y - h)]], grid=.4)
+        for a, sg in ((A[0], -1), (A[-1], 1)): s.add(np.c_[V[:, 0] * np.sin(a), V[:, 1], V[:, 0] * np.cos(a)], np.tile([sg * np.cos(a), 0, -sg * np.sin(a)], (len(V), 1)), F, mat)
+    def parapet(s, r, a0, a1, y, h=.34, w=.15, mat='trim', posts=True):
+        """a low plain wall round an edge, a squat post at each end of it"""
+        s.lathe([(r - w / 2, y - .02), (r - w / 2, y + h), (r + w / 2, y + h), (r + w / 2, y - .02)][::-1], mat, [0, .035, .035, 0], max(2, int(np.ceil(abs(a1 - a0) / 7.5))), a0=a0, a1=a1)
+        for a in (a0, a1) if posts else ():
+            with s.at((r * np.sin(np.radians(a)), y, r * np.cos(np.radians(a))), a): s.box(.27, h + .16, .27, mat, (0, -.01, 0), .035, bottom=False)
     def crenels(s, foot, y, w=.42, h=.42, t=.26, gap=.40, mat='wall', cap='trim', inset=0., sides=None, every=None):
         """merlons along an edge, each with its little cap"""
         for i, e in enumerate(foot.segs):
@@ -543,7 +576,7 @@ class Kit:
             a = np.linspace(np.pi, 0, 11); X = np.c_[w / 2 * np.cos(a), h * np.sin(a)]; n = unit(np.c_[np.cos(a) * h, np.sin(a) * w / 2]); i = X - n * .07
             for l, sg in ((X, 1), (i, -1)): s.add(np.stack([np.repeat(l[:, :1], 2, 1), np.repeat(l[:, 1:], 2, 1), np.repeat([[0, d]], 11, 0)], -1), np.repeat(np.c_[n * sg, np.zeros(11)][:, None], 2, 1), quads(11, 2), mat)
             s.add(np.r_[np.c_[X, np.full(11, d)], np.c_[i, np.full(11, d)]], np.tile([0, 0, 1.], (22, 1)), quads(2, 11), mat)
-            for x in (-w / 2 + .10, w / 2 - .10): s.bracket(.3, .3, .09, p=(x, -.02, 0))
+            for x in (-w / 2 + .12, w / 2 - .12): s.bracket(.36, .34, .13, p=(x, -.02, 0))
     def bracket(s, out=.35, h=.4, w=.14, p=(0, 0, 0), mat='trim'):
         """a corbel under something that stands out; its top at p"""
         a = np.linspace(0, np.pi / 2, 7); c = np.c_[out * (1 - np.sin(a)) + .04, -h * np.cos(a)]; q = np.r_[[(0, 0), (out, 0), (out, -.09)], np.c_[.05 + (out - .05) * (1 - np.sin(a)), -.09 - (h - .09) * np.sin(a) * 1.0]][:], ; q = q[0]; q = np.r_[q, [(0, -h)]]; s.slab(q, w, mat, p)
@@ -728,12 +761,13 @@ class Kit:
         for e in f.segs: s._sheet(e, e.U(.5), steps(y0, y1, .5), mat)
         if floor: V, F = fill(foot.line(0, .4), holes, .4); s.add(np.c_[V[:, 0], np.full(len(V), y0), V[:, 1]], np.tile([0, 1., 0], (len(V), 1)), F, floor)
     def lion(s, r=.24, p=(0, 0, 0), mat='marble', fall=0.):
-        """a lion's head on a wall (z out), its mouth at p; fall: a thread of water from it so far down, in the living world and the stone one alike"""
-        with s.at(p):
-            with s.at((0, .05, 0), tip=90): s.lathe([(1.25 * r, -.02), (1.25 * r, .25 * r), (.7 * r, .55 * r), (0, .62 * r)], mat, [0, .02, .02, 0], 28, ribs=7, rib=.22)
-            s.ball(.62 * r, mat, (0, .10 * r + .05, .45 * r), (1, 1, .8), 10); s.box(.62 * r, .48 * r, .7 * r, mat, (0, -.42 * r + .05, .75 * r), .05); s.box(.40 * r, .10 * r, .30 * r, 'dark', (0, -.44 * r + .05, 1.0 * r), .01)
-            for x in (-1, 1): s.ball(.2 * r, mat, (x * .55 * r, .62 * r + .05, .35 * r), m=6); s.ball(.08 * r, 'dark', (x * .26 * r, .28 * r + .05, .90 * r), m=5)
-            if fall: s.fall(fall, .10, (0, -.35 * r, 1.05 * r))
+        """a lion's head in a round shield on a wall (z out), its mouth at p; fall: a thread of water from it so far down, in the living world and the stone one alike"""
+        with s.at(p), s.at((0, .30 * r, 0)):
+            with s.at((0, 0, 0), tip=90): s.lathe([(1.62 * r, -.03), (1.62 * r, .26 * r), (1.40 * r, .26 * r), (1.34 * r, .10 * r), (0, .10 * r)], 'trim', [0, .02, .02, .01, 0], 32); s.lathe([(1.14 * r, .08 * r), (1.12 * r, .26 * r), (.80 * r, .52 * r), (0, .60 * r)], mat, [0, .02, .02, 0], 40, ribs=10, rib=.16)
+            s.ball(.62 * r, mat, (0, .10 * r, .46 * r), (1, 1.02, .8), 14)
+            for x in (-1, 1): s.ball(.20 * r, mat, (x * .60 * r, .58 * r, .46 * r), m=8); s.ball(.27 * r, mat, (x * .19 * r, -.16 * r, .92 * r), (1, .9, .9), 10); s.ball(.085 * r, 'dark', (x * .27 * r, .26 * r, .885 * r), m=6)
+            s.box(.20 * r, .13 * r, .16 * r, 'dark', (0, -.05 * r, 1.12 * r), .01); s.ball(.17 * r, 'dark', (0, -.40 * r, .86 * r), (1.3, 1, .9), 8); s.ball(.22 * r, mat, (0, -.60 * r, .78 * r), (1.1, .7, .9), 8)
+            if fall: s.fall(fall, .10, (0, -.65 * r, 1.05 * r))
     def fall(s, h, w=.12, p=(0, 0, 0)):
         """a thread of falling water, h long"""
         t = np.linspace(0, 1, 9); z = .16 * np.sqrt(t); q = np.c_[0 * t, -h * t ** 1.25, z] + p; s.solid = False; s.tube(q, w * (.42 - .14 * t), 'water', 6, caps=False); s.solid = True
@@ -830,55 +864,66 @@ class Kit:
                 if kind == 'jar': s.vase(.30 * H, (0, y + .99 * H, 0), 'pot'); s.tube([(.12 * H, y + .74 * H, 0), (.20 * H, y + .88 * H, .02), (.10 * H, y + 1.07 * H, .02)], [.035 * H, .028 * H, .022 * H], mat, 6)
             if kind != 'jar': s.tube([(.125 * H, y + .74 * H, .01), (.15 * H, y + .60 * H, .04), (.05 * H, y + .55 * H, .125 * H)], [.036 * H, .032 * H, .022 * H], mat, 6)
             s.tube([(-.125 * H, y + .74 * H, .01), (-.155 * H, y + .60 * H, .03), (-.03 * H, y + .575 * H, .12 * H)], [.036 * H, .032 * H, .022 * H], mat, 6)
+    def veiled(s, h=3.6, p=(0, 0, 0), mat=('koreveil', 'korerobe', 'koreskin'), turn=0.):
+        """the great veiled woman, facing z, for a niche: standing, her hands together under the veil that falls to her feet (tools/tower/veiled.py makes her)"""
+        q = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'veiled.npz'))
+        with s.at(p, turn):
+            for i, m in enumerate(mat): s.add(q['P'] * h, q['N'], q['F'][q['L'] == i], m)
+    def garden(s, r, a0, a1, y, drop=1.4, flowers=7):
+        """a garden that falls over a round edge (r, at y, from bearing to bearing): soft round clumps, longest in the middle, a few great blossoms"""
+        g = s.rng; n = max(3, int(np.radians(a1 - a0) * r / .40)); s.solid = False; tips = []
+        for i in range(n):
+            u = (i + .5) / n; a = np.radians(a0 + u * (a1 - a0) + g.uniform(-1.5, 1.5)); L = drop * (.35 + .65 * np.sin(np.pi * u) ** .8) * (g.uniform(.55, .8) if i % 2 else g.uniform(.9, 1.05)); m = max(3, int(L / .33) + 2)
+            for j in range(m):
+                t = j / (m - 1); k = .30 * (1 - .55 * t) * g.uniform(.9, 1.1); d = r + (-.16 if j == 0 else .06 - .02 * t) + g.uniform(-.02, .02); h_ = y + (.30 if j == 0 else .10 - L * (t - 1 / (m - 1))); b = a + g.uniform(-.045, .045) * (j > 0); c = (d * np.sin(b), h_, d * np.cos(b)); s.ball(k, 'leaf2' if (i + j) % 3 == 0 else 'leaf', c, (1.15, .85, 1.05), 10, a=.10 + .5 * t); tips.append((c, k))
+        for i in g.choice(len(tips), min(flowers, len(tips)), replace=False): c, k = tips[i]; e = np.array([c[0], 0, c[2]]) / np.hypot(c[0], c[2]); s.ball(.085, 'flower', np.array(c) + e * k * .85 + [0, k * .4, 0], m=6, a=.2)
+        s.solid = True
     def balcony(s, w=1.6, d=.8, p=(0, 0, 0), rail='bars', y=0.):
         """a small balcony out of a wall (z out), its floor at p, on three corbels"""
         with s.at(p):
             f = rect(w, d + .1, 0, d / 2 - .05); s.mass(f, -.16, 0, 'trim', bottom=True, bev=.03, grid=.6); s.rail(f, 0, .55, rail, sides=['front', 'right', 'left'], inset=.09)
             for x in np.linspace(-w / 2 + .18, w / 2 - .18, 3 if w > 1.4 else 2): s.bracket(d * .75, .42, .15, (x, -.15, 0))
     # ---- what moves
-    def raft(s, w=1.7, d=1.7, kind='cork', p=(0, 0, 0)):
-        """a floating stage, its walking floor at y 0, a low rail at two sides: 'cork' a stone slab in a wreath of cork, 'wood' boards on barrels"""
+    def plate(s, w=1.4, d=1.4, thick=.34, round_=False, ring=True):
+        """the floor of whatever moves, at y 0: a pale deck in a broad blue lip, a blue ring on it where one stands"""
+        f = circ(w / 2) if round_ else rect(w, d, r=.16); g = f.grow(-.13); q = [(0, -thick), (.05, -thick * .75), (.05, .035), (-.13, .035), (-.13, -.02)]
+        s.course(f, 0., (q, [0, .05, .03, .02, 0]), 'move', step=.3); V, F = fill(f.line(0, .3), grid=0); s.add(np.c_[V[:, 0], np.full(len(V), -thick), V[:, 1]], np.tile([0, -1., 0], (len(V), 1)), F, 'move'); V, F = fill(g.line(-.01, .3), grid=.4); s.add(np.c_[V[:, 0], 0 * V[:, 0], V[:, 1]], np.tile([0, 1., 0], (len(V), 1)), F, 'floor')
+        if ring: s._inlay_ring(min(w, d) * .25, .055, .006, 'move')
+    def raft(s, w=1.4, d=1.4, kind='plate', p=(0, 0, 0)):
+        """a floating stage, its walking floor at y 0: 'plate' a square pale deck in a deep blue rim that swims, 'wood' boards on barrels"""
         with s.at(p):
-            if kind == 'cork':
-                s.mass(rect(w, d, r=.18), -.18, 0, 'trim', 'floor', bottom=True, bev=.03, grid=.45)
-                r = rect(w - .02, d - .02, r=.22); k = r.line(0, .26); s.tube(np.c_[k[:, 0], np.full(len(k), -.24), k[:, 1]], .15, 'wood', 6, closed=True)
-                for q in k[::3]: s.ball(.165, 'rail', (q[0], -.24, q[1]), (.5, 1.02, .5), 6)
-                s._inlay_ring(w * .27, .05, .004)
+            if kind == 'plate': s.plate(w, d, .42)
             else:
                 n = int(round(w / .28))
                 for i in range(n): s.box(w / n - .02, .08, d, 'wood' if i % 2 else 'wood2', (-w / 2 + (i + .5) * w / n, -.08, 0), .015)
                 for z in (-d / 2 + .25, d / 2 - .25): s.box(w * .98, .09, .14, 'wood2', (0, -.17, z), .02)
                 for x in (-w / 2 + .28, w / 2 - .28):
                     with s.at((x, -.33, 0), tip=90): s.lathe([(0, -d * .42), (.15, -d * .42), (.21, 0), (.15, d * .42), (0, d * .42)], 'wood', m=9)
-            for x in (-w / 2 + .10, w / 2 - .10):
-                for z in (-d / 2 + .16, d / 2 - .16): s.lathe([(.05, 0), (.04, .42)], 'wood2', m=6, p=(x, 0, z)); s.ball(.06, 'gold', (x, .45, z), m=6)
-                s.tube([(x, .36, -d / 2 + .16), (x, .32, 0), (x, .36, d / 2 - .16)], .03, 'rail', 6)
-    def _inlay_ring(s, r, w, y): a = np.linspace(0, TAU, 29); s.solid = False; s.add(np.stack([np.stack([q * np.sin(a), np.full(29, y), q * np.cos(a)], -1) for q in (r, r + w)]), np.tile([0, 1., 0], (58, 1)), quads(2, 29), 'ink', occ=False); s.solid = True
-    def lift(s, w=1.6, d=1.6, top=6., p=(0, 0, 0), chains=True, rail=True):
-        """a hanging platform, its floor at y 0; its chains go up and are drawn only under the height `top` over the frame it stands in at rest (where the wheel is)"""
+                for x in (-w / 2 + .10, w / 2 - .10):
+                    for z in (-d / 2 + .16, d / 2 - .16): s.lathe([(.05, 0), (.04, .42)], 'wood2', m=6, p=(x, 0, z)); s.ball(.06, 'gold', (x, .45, z), m=6)
+                    s.tube([(x, .36, -d / 2 + .16), (x, .32, 0), (x, .36, d / 2 - .16)], .03, 'rail', 6)
+    def _inlay_ring(s, r, w, y, mat='ink'): a = np.linspace(0, TAU, 29); s.solid = False; s.add(np.stack([np.stack([q * np.sin(a), np.full(29, y), q * np.cos(a)], -1) for q in (r, r + w)]), np.tile([0, 1., 0], (58, 1)), quads(2, 29), mat, occ=False); s.solid = True
+    def lift(s, w=1.4, d=1.4, top=6., p=(0, 0, 0), h=1.72, arm=0.):
+        """a scale: a square plate, floor at y 0, hung by two rods from a yoke; its chain goes up from the yoke's middle and is drawn only under the height `top` over the frame it stands in at rest
+        (where the wheel is). arm: the yoke runs on so far to its left, for something else to hang there"""
         with s.at(p):
-            s.mass(rect(w, d), -.16, 0, 'wood2', 'wood', bottom=True, bev=.03, grid=.5); s.box(w + .08, .10, .12, 'bronze', (0, -.14, d / 2), .02); s.box(w + .08, .10, .12, 'bronze', (0, -.14, -d / 2), .02); s._inlay_ring(w * .27, .05, .004)
-            X, Z = w / 2 - .08, d / 2 - .08
-            for x in (-X, X):
-                for z in (-Z, Z): s.tube([(x, 0, z), (0, 1.9, 0)], .022, 'bronze', 5) if chains else None
-                if rail: s.tube([(x, .5, -Z), (x, .5, Z)], .028, 'rail', 6); s.lathe([(.035, 0), (.035, .52)], 'bronze', m=6, p=(x, 0, -Z)); s.lathe([(.035, 0), (.035, .52)], 'bronze', m=6, p=(x, 0, Z))
-            if chains: s.ball(.12, 'bronze', (0, 1.92, 0), m=8); s.chain(1.95, max(top, 2.) + 8., top=top)
-    def chain(s, y0, y1, p=(0, 0, 0), top=None, link=.15, r=.045):
-        """a chain up from y0 to y1; top: the height in this frame over which it is not drawn (it goes over a wheel there), kept in the world: the chain may ride with its lift"""
-        n = max(1, int((y1 - y0) / link)); P, N, F = [], [], []; k = 0
-        for i in range(n):
-            y = y0 + (i + .5) * link; q = i % 2; hh = link * .64
-            for sx, sz in ((1, 0), (0, 1), (-1, 0), (0, -1)): w = (r if not q else r * .45, r * .45 if not q else r); P.append((sx * w[0], y, sz * w[1])); N.append((sx, 0, sz))
-            P += [(0, y + hh, 0), (0, y - hh, 0)]; N += [(0, 1, 0), (0, -1, 0)]
-            for j in range(4): F += [(k + j, k + (j + 1) % 4, k + 4), (k + j, k + (j + 1) % 4, k + 5)]
-            k += 6
-        w = (s.M @ [0, top if top is not None else 1e3, 0, 1])[1]; s.solid = False; s.add(np.array(P) + p, N, F, 'chain', uv=(w, 0), occ=False); s.solid = True
-    def wheel(s, r=.55, w=.22, p=(0, 0, 0), spokes=6, mat='bronze', turn=0.):
-        """a grooved wheel, its axle along x"""
+            s.plate(w, d, .22); X = w / 2 - .045
+            for x in (-X, X): s.lathe([(.045, 0), (.045, h)], 'move', m=8, p=(x, 0, 0)); s.ball(.085, 'move', (x, h, 0), m=8)
+            s.tube([(-X - arm, h, 0), (X, h, 0)], .055, 'move', 8); s.lathe([(.11, h - .06), (.13, h + .02), (.05, h + .16)], 'move', m=10)
+            s.chain(h + .10, max(top, 2.) + 8., top=top)
+    def chain(s, y0, y1, p=(0, 0, 0), top=None, bead=1.0, r=.042):
+        """what a moving thing hangs from, from y0 up to y1: one clear line with a bead on it at every metre, so it is seen to run; top: the height in this frame over which it is not drawn (it goes
+        over a wheel there), kept in the world: the chain may ride with its lift"""
+        w = (s.M @ [0, top if top is not None else 1e3, 0, 1])[1]; s.solid = False; a = np.linspace(0, TAU, 6, endpoint=False); n = np.c_[np.sin(a), 0 * a, np.cos(a)]
+        s.add(np.stack([n * r + [0, y, 0] for y in (y0, y1)]) + p, np.stack([n, n]), np.r_[quads(2, 6), [(5, 0, 11), (0, 6, 11)]], 'chain', uv=(w, 0), occ=False)
+        for y in np.arange(y0 + bead * .6, y1, bead) if bead else (): s.add(np.r_[n * r * 2.1 + [0, y, 0], [(0, y + r * 2.4, 0), (0, y - r * 2.4, 0)]] + p, np.r_[n, [(0, 1, 0), (0, -1, 0)]], [(i, (i + 1) % 6, 6 + j) for i in range(6) for j in (0, 1)], 'chain', uv=(w, 0), occ=False)
+        s.solid = True
+    def wheel(s, r=.55, w=.22, p=(0, 0, 0), spokes=6, mat='move', turn=0., rim=.13):
+        """a great plain wheel, its axle along x: a broad rim with a groove, a few stout spokes"""
         with s.at(p, turn, 0, 90):
-            pr = [(r - .10, -w / 2), (r, -w / 2), (r, -w / 4), (r - .07, 0), (r, w / 4), (r, w / 2), (r - .10, w / 2)]; s.lathe(pr, mat, m=22); s.lathe([(r - .10, w / 2), (r - .10, -w / 2)], mat, m=22); s.lathe([(0, -w * .75), (.11, -w * .75), (.11, w * .75), (0, w * .75)], mat, [0, .02, .02, 0], 10)
+            m = int(np.clip(24 * np.sqrt(r), 16, 34)); b = w / 2; s.lathe([(r - rim, -b), (r + .03, -b), (r + .03, -b * .45), (r - .03, 0), (r + .03, b * .45), (r + .03, b), (r - rim, b)], mat, [0, .025, 0, 0, 0, .025, 0], m); s.lathe([(r - rim, b), (r - rim, -b)], mat, m=m); k = .10 + .07 * r; s.lathe([(0, -b * 1.25), (k, -b * 1.25), (k, b * 1.25), (0, b * 1.25)], mat, [0, .03, .03, 0], 14)
             for i in range(spokes):
-                with s.at((0, 0, 0), i * 360 / spokes): s.box(.07, w * .4, r - .12, mat, (0, -w * .2, r / 2), 0)
+                with s.at((0, 0, 0), i * 360 / spokes): s.box(.05 + .05 * r, w * .55, r - rim + .02, mat, (0, -w * .275, (r - rim) / 2), 0)
     def gantry(s, w=2., h=2.4, arm=1.2, p=(0, 0, 0), mat='wood2', r=.42, chainlen=0.):
         """a crane on an edge: two posts, a beam reaching out along z with the wheel at its end; returns where the chain hangs (z)"""
         with s.at(p):

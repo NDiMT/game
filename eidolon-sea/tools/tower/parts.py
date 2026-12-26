@@ -38,6 +38,9 @@ with cell(4, 4):
     with K.node('lift', (0, .4, 0)): K.lift(top=2.6)
 with cell(5, 4): K.wall(rect(2.2, .4), .1, 0, .1); K.mass(rect(1.9, .5), 0, 2.4, 'wall', open=[passage('front', 0, 0, 1.1, 1.9)]); K.portcullis(1.05, 1.9, (0, .3, 0))
 with cell(1, 5): K.light_gate()
+with cell(0, 5): m = K.mass(circ(1.2), 0, 2.6, 'wall'); K.swell(-60, 60, 1.0, 1.16, 1.75, .7); K.mass(pie(1.8, -61, 61, 1.1), .98, 1.2, 'trim', bottom=True); K.parapet(1.68, -58, 58, 1.2, h=.26); K.garden(1.2, 80, 170, 2.6, 1.2)
+with cell(2, 5): K.mass(rect(2.2, .8, 0, -.8), 0, 2.9, 'honey', open=[opening('front', 0, .2, 1.1, 2.3, back='niche', depth=.6, inside=lambda k: k.veiled(1.9))])
+with cell(4, 5): K.mass(rect(2.2, .5, 0, -.8), 0, 2.2, 'lilac'); K.oculus(.6, (0, 1.2, -.55))
 with cell(3, 5):
     for i, k in enumerate(('key', 'wave', 'check', 'tooth', 'dots')):
         with K.at((0, 0, -.9 + i * .45)): m = K.mass(rect(5., .3), 0, .5 + (4 - i) * .4, 'wall', top='floor'); m.band(.08 + (4 - i) * .4, kind=k, h=.34, mat=('ink', 'ink2', 'ink3', 'ink', 'ink2')[i])

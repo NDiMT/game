@@ -23,6 +23,7 @@ class Arm:                                                                    # 
 		for i in n: u[i] = Vector2(kd[i], 0); u2[i] = Vector2(i % W, i >> 10)
 		for i in range(0, ix.size(), 3): var t := ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t
 		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = u; ar[Mesh.ARRAY_TEX_UV2] = u2; ar[Mesh.ARRAY_INDEX] = ix; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); var g := MeshInstance3D.new(); g.mesh = me; g.material_override = m; g.custom_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24)); return g
+	func spot(k: String, h: float) -> Vector3: var x := (clampf(h, low, top) - low) / (top - low) * (at.size() - 1); var i := mini(int(x), at.size() - 2); return at[i][k].lerp(at[i + 1][k], x - i)      # where the rules have it, with the palm just so high
 	func pose(h: float) -> void:
 		var x := (clampf(h, low, top) - low) / (top - low) * (at.size() - 1); var i := mini(int(x), at.size() - 2); var t := x - i; var a: Dictionary = at[i]; var b: Dictionary = at[i + 1]
 		S = a.S.lerp(b.S, t); e = a.e.lerp(b.e, t); w = a.w.lerp(b.w, t); palm = a.palm.lerp(b.palm, t); tip = a.tip.lerp(b.tip, t); side = a.side.lerp(b.side, t); cuff = a.cuff.lerp(b.cuff, t); nail = a.nail.lerp(b.nail, t); heel = a.heel.lerp(b.heel, t)
@@ -43,39 +44,54 @@ func _build() -> void:
 func _on() -> void:                                                          # she is awake: on to the great building
 	if FileAccess.file_exists("res://models/tower.glb"): get_tree().change_scene_to_file("res://tower.tscn")
 	else: super()
-func _begin() -> void: at = "balcony"; home = "door"; again = ""; title.text = "Wake her."; sea_m.set_shader_parameter("shore_t", load("res://tex/shore.png"))
-func _carry(_dt: float) -> void:                                              # her hands float on the sea
+func _begin() -> void: froths = true; at = "balcony"; home = "door"; again = ""; title.text = "Wake her."; sea_m.set_shader_parameter("shore_t", load("res://tex/shore.png"))
+var rl := Ride.new(); var rr := Ride.new(); var hp: Vector3; var hs: Vector3; var ht: Vector3      # (palm, side and tip of her hand as the rules have them; L.palm is where it is seen)
+func _float(q: Ride, m: Arm, y: float, dt: float) -> float:                    # how a hand is seen to float: it rides the swell, lags a little behind the sea as it goes fast and swings back as it stops, gives under Ione; at the end of its way it comes to rest softly. (It is the whole arm that moves so: its poses are ready for every height)
+	var j := q.moved(y, dt); if (y <= m.low or y >= m.top) and absf(j) > 0.4: q.v.y += clampf(-j * 0.05, -0.30, 0.30)
+	var afloat := smoothstep(0.35, 0.0, absf(y - sea - LIFT)) if not done else 0.0; q.go(Vector3(0, afloat * swell(Vector2(m.palm.x, m.palm.z)) * 0.8 - 0.10 * q.run - 0.045 * q.on + soft(sea + LIFT, m.low, m.top) * float(not done), 0), 6.0, 0.36, dt); return y + clampf(q.x.y, -0.22, 0.22)
+func _carry(dt: float) -> void:                                              # her hands float on the sea
 	if not done: pl = clampf(sea + LIFT, L.low, L.top); pr = clampf(sea + LIFT, R.low, R.top)
-	L.pose(pl); R.pose(pr); great.set_shader_parameter("arm", PackedVector3Array([L.S, L.e, L.w, R.S, R.e, R.w]))
+	hp = L.spot("palm", pl); hs = L.spot("side", pl); ht = L.spot("tip", pl); _misses(dt); rl.on = move_toward(rl.on, 1.0 if bears == "hand" else 0.0, dt * 5.0); L.pose(_float(rl, L, pl, dt)); R.pose(_float(rr, R, pr, dt)); great.set_shader_parameter("arm", PackedVector3Array([L.S, L.e, L.w, R.S, R.e, R.w]))
 func place(n: String) -> Vector3:
 	match n:
 		"balcony": return Vector3(1.24, FLOOR, MID)
-		"door": return Vector3(0.62, FLOOR, MID)
-		"hand": return L.palm
+		"door": return Vector3(0.36, FLOOR - 0.06, MID)      # (far enough in that her head is within the robe, not over the arch)
+		"hand": return hp
 		"gate": return GATE_AT
 	return GATE_IN
 func spots() -> Array: return ["balcony", "hand", "gate"]
 func near(n: String) -> Array: return [L.palm + Vector3(0, 0.5, 0), L.tip] if n == "hand" else [place(n) + Vector3(0, 0.5, 0)]
 func nexts(n: String) -> Array: return {"door": ["balcony"], "balcony": ["hand", "door"], "hand": ["balcony", "gate"], "gate": ["in"]}.get(n, [])
 func shelter(n: String) -> bool: return n == "door"
-func open(a: String, b: String) -> bool:                                      # onto her hand and off it only while it lies level with the floor
-	if a != "hand" and b != "hand": return (a + b) in ["doorbalcony", "balconydoor", "gatein"]
-	var o := b if a == "hand" else a; return absf(pl - FLOOR) < STEP if o == "balcony" else pl > TOP - STEP
+func open(a: String, b: String) -> bool:                                      # onto her hand and off it only while it lies level with the floor, its palm still flat, and does not rush past; out of the door only when the balcony is dry
+	if a != "hand" and b != "hand": return (a + b) in ["balconydoor", "gatein"] or (a + b == "doorbalcony" and sea < FLOOR + 0.25)
+	var o := b if a == "hand" else a; return pl > FLAT and pl < FLOOR + STEP and absf(sv) < 3.0 if o == "balcony" else pl > TOP - STEP
 func road(a: String, b: String) -> Array:                                     # her way, read anew each moment: it goes with the hand; one stretch of it is the step over the water
 	if a != "hand" and b != "hand": return [place(a), place(b)]
-	var o := b if a == "hand" else a; var r := [place(o), Vector3(1.24, FLOOR, MID - 0.50), L.side, L.palm] if o == "balcony" else [GATE_AT, GATE_ON, L.tip.lerp(L.palm, 0.2), L.palm]
+	var edge := Vector3(1.24, FLOOR, MID - 0.50); var o := b if a == "hand" else a; var r := [place(o), edge, hs.lerp(edge, miss), hp] if o == "balcony" else [GATE_AT, GATE_ON, ht.lerp(hp, 0.2), hp]
 	if a == "hand": r.reverse()
 	return r
+func bearer(a: String, b: String, i: int) -> String: return "hand" if ((a == "hand" and i < 2) or (b == "hand" and i > 1)) and miss == 0.0 else ""
+func rests(n: String) -> String: return "hand" if n == "hand" else ""
+func ride(m: String, _p: Vector3) -> Vector3: return L.palm - hp if m == "hand" else Vector3.ZERO
+func alight(_m: String, _p: Vector3, k: float) -> void: rl.v.y -= 0.42 * k
+func thinks() -> Vector3: return GATE_AT + Vector3(0, 0.8, 0) if at == "hand" else (L.palm if at == "balcony" else NOWHERE)
 func hop(a: String, b: String) -> int: return 1 if a == "hand" or b == "hand" else -1
-func on_hand() -> bool: return at == "hand" if not way else (way_from == "hand" and (way_i == 0 or waits())) or (way_to == "hand" and way_i == 2)
+func on_hand() -> bool: return at == "hand" if not way else (way_from == "hand" and (way_i == 0 or waits())) or (way_to == "hand" and way_i == 2 and miss == 0.0)
 func _came(n: String) -> void:
 	if n == "gate": trip = ["in"]
 func _pace_of(to: String, i: int) -> float: return 0.8 if to == "in" else super(to, i)
+const FLAT := 0.08; const TIPS := -0.10      # her palm, by its height: down to FLAT it lies level enough to step on; from there it turns down, under TIPS nobody stands on it
+var slid := 0.0; var miss := 0.0
+func _misses(dt: float) -> void:                                              # the hand gone from under her leap before she is half way over: she comes down on the edge she left
+	var over := way and way_from + way_to == "balconyhand" and way_i > 0; var goes := over and way_i == 1 and way_u > 0.0 and way_u < 0.65 and (absf(pl - FLOOR) > 0.9 or pl < TIPS); miss = minf(miss + dt * 6.0, 1.0) if goes or miss > 0.0 else 0.0
+	if miss > 0.0 and way_i == 2: way_i = 1; way_u = 0.0; miss = 0.0; tail = []
+	if not over: miss = 0.0
 func _under() -> String:
-	var slip := smoothstep(0.12, -0.32, pl) if on_hand() else 0.0; lean = lerpf(lean, slip * (0.34 + 0.07 * sin(now * 11.0)), 0.2); axis = Vector3(0, 0, -1)
-	return "slip" if on_hand() and pl < -0.32 else ""
+	var slip := smoothstep(0.15, TIPS, pl) if on_hand() else 0.0; slid = maxf(0.0, slid + get_process_delta_time() * (slip - 0.3)); body.fear = slip; axis = Vector3(0, 0, -1); lean = lerpf(lean, slip * (0.10 + 0.13 * sin(now * 5.5)), 1.0 - exp(-get_process_delta_time() * 10.0)); seen += Vector3(sin(yaw), -0.15, cos(yaw)) * 0.26 * slip * slip      # the palm turns down under her: her arms go out, her feet slide toward its edge
+	return "slip" if on_hand() and (pl < TIPS or slid > 0.5) else ""
 func _face() -> float: return 0.75 if held else 1.15 if at == "balcony" else (0.7 if pl < 5.0 else -1.2)
-func _meets() -> Array: return [FLOOR - LIFT] if at in ["balcony", "door"] else []
+func _meets() -> Array: return [FLOOR - LIFT] if at in ["balcony", "door"] or (at == "hand" and pl < 0.15) else []
 func _centre() -> float: var u := clampf((sea + 1.6) / 9.6, 0.0, 1.0); return lerpf(lerpf(0.35, 5.6, u * u * (3.0 - 2.0 * u) * 0.5 + u * 0.5), 5.9, smoothstep(0.0, 1.0, zoom))
 func _back_again() -> void: pl = L.low; yaw = PI * 0.5; trip = ["balcony"]; trip_t = 0.0
 
@@ -83,24 +99,32 @@ func _more() -> void:
 	sea_m.set_shader_parameter("sunk", smoothstep(0.02, 0.12, absf(pl - clampf(sea + LIFT, L.low, L.top))) * smoothstep(6.8, 7.4, sea))
 	sea_m.set_shader_parameter("bare", Vector4(R.S.x, 0.0, R.S.z, 0.7 * smoothstep(4.45, 4.95, sea) * smoothstep(5.75, 5.35, sea)) if sea > 3.0 else Vector4(R.palm.x, 0.0, R.palm.z, 0.6 * smoothstep(0.9, 0.3, absf(sea - R.palm.y))))      # thin foam about a small thing just going under: the top of her shoulder, her free hand
 	drip_m.set_shader_parameter("em", PackedVector3Array([L.nail, L.cuff, L.heel, R.nail, R.cuff, R.heel, Vector3(1.64, 0.08, 0.46), Vector3(1.63, 0.08, -0.45), Vector3(1.22, 0.08, 0.47), Vector3(-2.35, 4.26, 0.84)]))      # what the drops fall from: her nails, cuffs and hands' heels, the balcony's corners, her veil's hem
-	var into := clampf((GATE_AT - pos).dot((GATE_AT - GATE_IN).normalized()), 0.0, 1.1) if pos.y > 8.3 else 0.0; var gl := smoothstep(0.08, 0.92, into); hero_m.set_shader_parameter("glow", gl); gate.set_shader_parameter("lit", 1.0 + 0.25 * gl); great.set_shader_parameter("wake", wake)
+	var into := clampf((GATE_AT - seen).dot((GATE_AT - GATE_IN).normalized()), 0.0, 1.1) if pos.y > 8.3 else 0.0; var gl := smoothstep(0.08, 0.92, into); hero_m.set_shader_parameter("glow", gl); gate.set_shader_parameter("lit", 1.0 + 0.25 * gl); great.set_shader_parameter("wake", wake)
 	stones.give(self)      # ROCKS
-	for m in [great, gate, L.m, R.m]: m.set_shader_parameter("flow", flow); m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.42 if lost < 0.0 else 0.01))
+	for m in [great, gate, L.m, R.m]: m.set_shader_parameter("flow", flow); m.set_shader_parameter("foot", Vector4(seen.x, seen.y, seen.z, 0.42 if lost < 0.0 else 0.01))
 
 func _sea_end(dt: float) -> void: sea = lerpf(sea, TOP + 0.15 + 0.03 * sin(now * 0.9), 1.0 - exp(-dt * 1.6))
 func _finish(dt: float) -> void:
-	if not done and at == "in": done = true; held = false; end_t = 0.0; hero.visible = false; print("SEA end")
+	if not done and at == "in": done = true; held = false; end_t = 0.0; hero.visible = false; mode = 0; eye_to = turn + wrapf(-turn, -PI, PI); print("SEA end")
 	if not done: return
 	end_t += dt; var t := end_t; if t > 12.8 and not auto: set_process(false); _on.call_deferred(); return      # and by itself on to the next
-	clear = smoothstep(0.4, 3.0, t); zoom = clampf((t - 0.5) / 4.5, 0.0, 1.0); wake = smoothstep(2.2, 2.9, t); turn = lerp_angle(turn, 0.0, 1.0 - exp(-dt * 1.2)); tv = 0.0
-	pl = lerpf(pl, 7.35, smoothstep(0.2, 3.0, t))                              # awake, she moves by herself: her hand comes down beside her face
+	clear = smoothstep(0.4, 3.0, t); zoom = clampf((t - 0.5) / 4.5, 0.0, 1.0); wake = smoothstep(2.2, 2.9, t)
+	pl += clampf((7.35 - pl) * (1.0 - exp(-dt * 3.0 * smoothstep(0.2, 2.4, t))), -4.0 * dt, 4.0 * dt)                              # awake, she moves by herself: her hand comes down beside her face
 	if t > 5.6 and t < 5.95: wake = 1.0 - sin((t - 5.6) / 0.35 * PI)
 	white.modulate.a = smoothstep(8.0, 10.0, t) * 0.97; logo.modulate.a = smoothstep(9.4, 10.6, t)
+var takes := 1.08; var drawn := 0.0; var from := 0.0                          # how far the sea goes for a stroke copied from the one that is drawn: at first for an easy finger; then as this finger did it, hasty or long
+func _press(p: Vector2) -> void: super(p); from = want; drawn = reach - 18.0 / view().y if mark_k > 0.5 and mark_what in ["up", "down"] else 0.0
+func _release(p: Vector2) -> void:
+	if held and mode == 1 and drawn > 0.0: takes = clampf(absf(want - from) * 0.866 / cam.size / drawn, 1.0, 2.4)
+	super(p)
+func _why() -> String: return "The sea went over her head." if how == "drown" else "Her hand went down."
 func _next() -> Array:
-	if at in ["balcony", "door"] and way: return ["Drag up", "up"] if sea < FLOOR - LIFT else ["Drag down", "down"]      # (she waits at the edge for the hand)
+	if absf(wrapf(turn - 0.87, -PI, PI)) > 1.85 and not (at == "hand" and open("hand", "gate")): return ["Drag sideways", "round"] if idle > 0.3 and mode != 2 and absf(tv) < 0.2 else ["", ""]      # (from behind her neither the hand nor Ione is seen)
+	if not held or mark_k < 0.05: reach = clampf(absf((top if at == "hand" else FLOOR - LIFT) - sea) * 0.866 / cam.size / takes + 18.0 / view().y, 0.032, 0.30)      # the stroke that is drawn is as long as it must be: copied, it brings the sea where it is to be (18: so far the finger goes before it takes the sea)
+	if at in ["balcony", "door"] and way: return ["", ""] if absf(sea - FLOOR + LIFT) < STEP else ["Drag up", "up"] if sea < FLOOR - LIFT else ["Drag down", "down"]      # (she waits at the edge for the hand)
 	if at in ["balcony", "door"]:
 		if sea > FLOOR - LIFT + STEP: return ["Drag down", "down"] if idle > 0.7 else ["", ""]
-		if open("balcony", "hand"): return ["Tap her hand", "tap:hand"] if absf(sv) < 5.0 or hint.ends_with("tap:hand") else ["", ""]
+		if open("balcony", "hand"): return ["Tap her hand", "tap:hand"]
 		return ["Drag up", "up"] if idle > (0.3 if not taught.has("hand") else 2.5) else ["", ""]
 	if at == "hand":
 		if open("hand", "gate"): return ["Tap the gate", "tap:gate"]

@@ -15,7 +15,7 @@ func _run() -> void:
 			elif m.begins_with("tap"): g.call_to(m.split(" ")[1]); await still()
 			else: g._drain(g.at); await wait(1.3)
 		for q in c:
-			await anew(t); g.at = q[1]; g.want = q[2]; g.sea = q[2]; await wait(0.4); g.full = q[3].duplicate(); g.at = q[1]; g.new_t = -99.0; g.since = -99.0; g.idle = 99.0; await wait(3.0); var h: String = g.hint; var v: Vector2 = g.view(); var s0: float = g.sea; var x := v.x * 0.8; var y0 := 0.87 * v.y; var y1: float = (0.87 - g.reach) * v.y
+			await anew(t); g.at = q[1]; g.want = q[2]; g.sea = q[2]; await wait(0.4); g.full = q[3].duplicate(); g.at = q[1]; g.new_t = -99.0; g.rounded = true; g.since = -99.0; g.idle = 99.0; await wait(3.0); var h: String = g.hint; var v: Vector2 = g.view(); var s0: float = g.sea; var x := v.x * 0.8; var y0 := 0.87 * v.y; var y1: float = (0.87 - g.reach) * v.y
 			if h == "down": var z := y0; y0 = y1; y1 = z
 			ev("down", Vector2(x, y0)); var a: float = g.now; while g.now < a + 1.25: await process_frame; ev("drag", Vector2(x, lerpf(y0, y1, smoothstep(0.0, 1.0, (g.now - a) / 1.25))))
 			ev("up", Vector2(x, y1)); var peak: float = g.sea; await wait(2.0); print("STROKE trial %d at %s, wants [%s], hint [%s]: sea %.1f -> %.1f, %s %s" % [t + 1, q[1], q[0], h, s0, peak, "LOST" if g.deaths > 0 else "ok", g.how])

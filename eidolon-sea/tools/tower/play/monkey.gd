@@ -26,7 +26,7 @@ func see() -> void:                                                            #
 	if g.waits(): deep = maxf(deep, g.water(g.place(g.way_from)) - g.road(g.way_from, g.way_to)[g.way_i].y)
 	if g.waits() and absf(g.pos.y - g.road(g.way_from, g.way_to)[g.way_i].y) > 0.3: once("HANGS IN THE AIR waiting %s>%s" % [g.way_from, g.way_to], st())
 	dead_t = dead_t + dt if deep > 1.0 and not safe else 0.0
-	if dead_t > 1.2: once("ALIVE UNDER at " + g.at + (" waiting for " + g.way_to if g.waits() else ""), st())
+	if dead_t > g.hold_s + 0.5: once("ALIVE UNDER at " + g.at + (" waiting for " + g.way_to if g.waits() else ""), st())
 	if g.way:
 		quiet = 0.0
 		var r: Array = g.road(g.way_from, g.way_to); var hp: int = g.hop(g.way_from, g.way_to)

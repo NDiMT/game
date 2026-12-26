@@ -1,42 +1,32 @@
-# what stands and floats round the great woman (read by rocks.py). A group of stones: G(corner, sx, sy, top, radius, others...), each other one (to the right,
-# toward the eye, how much higher, radius, more) from the first. Lilies: (corner, sx, v toward the eye, the pads' radii, what blooms on each: w c r a flower,
-# white, cream, rose; b B a bud)
-PIECES = []; GROUPS = []; _n = [100]
-def G(k, sx, sy, t, r, *more, **kw):                                          # fam: what lives on it under the water: 0 moss and sea-grass, 1 coral, 2 lilac
-    v = vat(sy, t); fam = kw.get('fam', 0); base = math.radians(-45 - 90 * k); _n[0] += 1; PIECES.append(Piece(spot(k, sx, v), t, r, _n[0], turn=base + kw.pop('turn', 0.3), **kw))
-    for q in more: _n[0] += 1; o = dict(q[4]) if len(q) > 4 else {}; PIECES.append(Piece(spot(k, sx + q[0], v + q[1]), t + q[2], q[3], _n[0], turn=base + o.pop('turn', 0.1), fam=fam, **o))
-# (turn and at: 0 looks to the right in that corner's picture, 1.57 toward the eye)
-LOW = dict(lean=(12, 24), cham=3, tilt=7.0); SLAB = dict(long=1.45, cham=1, tilt=4.0)
-# at each corner of the picture's foot one hill of stones, stepping down from the edge toward the open water: a large one that stands out of the highest sea, a middle one, two small
-G(0, -6.15, -4.0,  8.9, 1.0, (0.5, 0.4, -2.3, 1.15, dict(at=1.1, cut=0.35, **SLAB)), (1.25, 1.5, -4.6, 1.2, dict(turn=0.5, **SLAB)), (3.0, -2.2, -8.4, 0.75, dict(turn=0.4, long=1.2, lean=(8, 16))), cut=0.4, at=0.5)
-G(1,  6.0, -4.1,  9.0, 1.05, (-0.6, 0.5, -2.7, 1.25, dict(at=2.2, cut=0.35, **SLAB)), (-1.5, 0.0, -5.6, 1.1, dict(turn=0.8, **SLAB)), (-2.5, -3.2, -9.0, 0.7, LOW), cut=0.4, at=2.6)
-G(2, -6.0, -4.0,  8.8, 1.05, (0.6, 0.3, -2.6, 1.2, dict(turn=0.6, **SLAB)), (1.5, 0.2, -5.4, 1.15, dict(at=1.0, cut=0.35, **SLAB)), (2.5, -3.0, -8.8, 0.7, LOW), cut=0.35, at=0.7, fam=1)
-G(3,  6.1, -4.0,  9.0, 1.05, (-0.6, 0.4, -2.2, 1.2, dict(turn=0.7, **SLAB)), (-1.4, 0.2, -4.7, 1.2, dict(at=2.0, cut=0.35, **SLAB)), (-2.4, -1.6, -7.8, 0.8, dict(turn=0.3, **SLAB)), cut=0.4, at=2.4)
-# round her, midway between the corners, low: seen from every side, now before her at the edge, now behind her in the pale air. Some are tables with a pool
-G(0,  4.75, -8.9, -3.9, 1.15, (-1.25, 1.3, -1.0, 0.55, LOW), (1.5, 0.6, 1.5, 0.8, dict(cut=0.5, at=2.6)), top='pool', n=7, long=1.2, lean=(10, 18))      # low in the corner: the finger that shows the way up is drawn over the water above it, the words left of it
-G(1,  5.2, -5.3, -3.2, 0.9, (0.9, 1.3, -1.3, 0.55, LOW), fam=1, **SLAB)
-G(2,  5.1, -4.6, -2.2, 1.1, (1.2, 1.6, 1.3, 0.85, dict(cut=0.5, at=2.6)), top='pool', n=7, long=1.15, lean=(7, 13))
-G(3,  5.2, -5.4, -3.4, 0.95, (-0.8, 1.4, -1.0, 0.5, dict(top='tuft', **LOW)), cut=0.4, at=1.4, long=1.3)
-# far ones, low and pale behind her; from the other side the small group at the other lower corner
-G(0, -4.5, 3.4, -2.2, 0.95, (-1.3, -0.7, -1.2, 0.6, LOW), **SLAB)
-G(1,  4.1, 3.0, -2.4, 0.9, (1.2, -0.8, -0.8, 0.6, LOW), **SLAB)
-G(2, -4.5, 0.5, -4.6, 1.0, (-1.2, -0.8, 0.7, 0.55, LOW), **SLAB)
-G(3,  4.2, 2.6, -2.8, 0.95, (1.2, -0.9, -0.9, 0.6, LOW), fam=1, **SLAB)
+# what stands and floats round the great woman (read by rocks.py)
+# SHE STANDS IN WHAT IS LEFT OF A ROUND HALL: two orders of slender columns, one on the other, of her own pale stone, their lower beam at 1.6, the upper order broken. Only two pieces of it stand, both behind her as the game begins,
+# at her left (bearing 270) and at her right (186): so before her there is only the water, and from every corner something stands behind and beside her; they go straight down into the deep. Four pieces, with steps and stones about their feet, were too many: she stood in a cage.
+RO, LOW, UP = 4.34, 1.62, 8.3
+def beam(b, a0, a1, top, n=0.4): slab(spot(b, (a0 + a1) / 2, RO), top, 0.42, abs(a1 - a0) / 2, 0.36, -math.radians(b), num=n, paint=0.25)
+def low(b, a, top=None, broken=None, n=0.2): column(spot(b, a, RO), LOW - 0.42 if top is None else top, 0.37, num=n, broken=broken, drum=2.0, slim=0.012, n=16, at=(-4.75,))      # (it goes on down, so that deep under the sea no end of it is seen)
+def high(b, a, top=None, broken=None, n=0.5): column(spot(b, a, RO), UP - 0.42 if top is None else top, 0.31, foot=LOW - 0.02, num=n, broken=broken, drum=2.1, slim=0.010, n=16)
+# a pair, of the upper order only two stumps: whole to the top it went before her as the eye turned, like a door across her
+low(270, -0.72, n=0.2); low(270, 0.72, n=0.6); beam(270, -1.20, 1.20, LOW); high(270, -0.72, 6.0, (-0.16, 0.14), n=0.3); high(270, 0.72, 3.5, (0.16, -0.14), n=0.7)
+# one with a stump of the upper order on it
+low(186, 0.66, n=0.9); beam(186, 0.10, 1.22, LOW, n=0.1); high(186, 0.66, 3.0, (-0.16, 0.18), n=0.2)
 
-for k in range(4):
-    f = (1, -1, 1, -1)[k]                                                     # (the hill stands at the left, the right, the left, the right)
-    GROUPS += [(k, 4.4 if k == 0 else f * 2.6, 4.6 if k == 0 else 10.9, (0.95, 0.70, 0.54, 0.42, 0.60), ('r', '', 'b', '', '')), (k, -f * 3.7, 13.6, (0.86, 0.62, 0.46), ('w', '', 'b')),
-               (k, f * 3.6, 18.4, (0.92, 0.68, 0.52, 0.44), ('c', '', 'B', '')), (k, 2.8 if k == 1 else -f * 3.5, 23.4, (0.84, 0.60, 0.46), ('r', 'b')), (k, 9.6, 10.5, (0.8, 0.6, 0.45, 0.6), ('r', '', 'b'))]
+# three near lilies lie close about the one column
+NEAR = [('p', 0.32, tuple(spot(186, -0.85, 4.48))), ('w', 0.20, tuple(spot(186, -0.22, 4.62))), ('p', 0.16, tuple(spot(186, -0.40, 4.05)))]
+LINE = lambda Y: np.interp(Y, [-6, -4, -1, 2.6, 5, 8.6], [9.6, 10.6, 12.6, 14.2, 14.9, 15.6])      # so that they stay between the picture's foot and the sea's middle as it rises; they hardly move over the water
+drift(45, -3.7, 0, ('p', 1.0, 0, 0), ('p', 0.60, 1.55, -0.55), ('r', 0.40, 0.45, 0.80), ('p', 0.44, -0.5, 0.95), ('p', 0.28, 1.75, 0.35), ('p', 0.17, 2.35, 0.0), ('b', 0.15, 1.2, -0.95))
+drift(45, 2.95, -1.0, ('p', 0.40, 0, 0), ('p', 0.19, -0.68, 0.25))      # (the finger that shows the way goes up at the right edge: clear of it)
+drift(135, 3.7, 0, ('p', 0.80, 0, 0), ('p', 0.46, -1.25, 0.4), ('w', 0.36, -0.7, -0.5), ('p', 0.26, -1.8, -0.1), ('p', 0.16, -2.2, 0.35))
+drift(135, -4.1, -1.8, ('p', 0.34, 0, 0), ('p', 0.17, 0.55, 0.3))
+drift(225, -3.6, 0.5, ('p', 0.72, 0, 0), ('p', 0.50, 1.25, 0.35), ('r', 0.38, 0.6, -0.55), ('p', 0.22, 1.9, -0.05))
+drift(225, 3.6, -1.2, ('p', 0.55, 0, 0), ('p', 0.30, 0.85, 0.35), ('b', 0.14, -0.55, 0.5))
+drift(315, 3.7, 0, ('p', 1.05, 0, 0), ('p', 0.6, -1.5, -0.35), ('w', 0.40, -0.95, 0.62), ('p', 0.3, -2.2, 0.2), ('p', 0.17, -2.7, -0.2))
+drift(315, -4.0, 0.6, ('p', 0.40, 0, 0))
 
-# the lilies keep off her: a metre from where the sea meets her, out of the way of her left hand, and never before her as she is seen under the water from any of the four corners
+# the lilies near her keep off her: from where the sea meets her, and out of the way of her left hand
 from PIL import Image
-_t = np.asarray(Image.open(M + '/../tex/shore.png').convert('RGB'))[..., 0].astype(float) / 255; _t = (1.8 * _t - 0.3) / (1 - np.minimum(_t, 0.99)); _t = np.stack([_t[l // 8 * 96:l // 8 * 96 + 96, l % 8 * 96:l % 8 * 96 + 96] for l in range(64)])
+_t = np.asarray(Image.open(M + '/../tex/shore.png').convert('RGB')).astype(float) / 255; _t = _t[..., 2 if _t[..., 2].any() else 0]; _t = (1.8 * _t - 0.3) / (1 - np.minimum(_t, 0.99)); _t = np.stack([_t[l // 8 * 96:l // 8 * 96 + 96, l % 8 * 96:l % 8 * 96 + 96] for l in range(64)])      # (blue: without the stones)
 def her(Q, Y):
     q = Q / 0.15 + 47.5; c = np.clip(q, 0, 94.99); l = np.clip((Y + 6.0) * 4.31507, 0, 62.99).astype(int); i = c.astype(int); f = c - i; a = lambda dx, dz: _t[l, i[:, 1] + dz, i[:, 0] + dx]
     return (a(0, 0) * (1 - f[:, 0]) + a(1, 0) * f[:, 0]) * (1 - f[:, 1]) + (a(0, 1) * (1 - f[:, 0]) + a(1, 1) * f[:, 0]) * f[:, 1] + 0.15 * np.linalg.norm(q - c, axis=1)
 def KEEP(Q, Y, r):
-    e = 0.2; d = her(Q, Y); n = np.stack([her(Q + [e, 0], Y) - her(Q - [e, 0], Y), her(Q + [0, e], Y) - her(Q - [0, e], Y)], 1); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]; Q = Q + n * np.maximum(r + 1.0 - d, 0)[:, None]
-    c, h = np.array([2.3, -0.2]), np.array([2.4, 2.9]); w = Q - c; o = h + r + 0.2 + 1.1 * np.clip((Y - 6.0) / 2.0, 0, 1)[:, None] - np.abs(w); m = o.min(1) > 0; j = o.argmin(1); a = np.arange(len(Q)); Q = Q.copy(); Q[a, j] += np.where(m, np.sign(w[a, j] + 1e-9) * o[a, j], 0)
-    for k in range(4):
-        R, T = axes(k); hx = R @ [-0.60, -0.06]; x = Q @ R - hx; v = Q @ T; end = 1.73 * np.minimum(Y + 9.9, 13.0); hw = 2.3 + 1.5 * np.clip(v / (1.74 * (Y + 9.9)), 0, 1) + r + 0.15; Q = Q + R * (np.where((v > 0) & (v < end), np.sign(x + 1e-9) * np.maximum(hw - np.abs(x), 0), 0))[:, None]
-    return Q
+    e = 0.2; d = her(Q, Y); n = np.stack([her(Q + [e, 0], Y) - her(Q - [e, 0], Y), her(Q + [0, e], Y) - her(Q - [0, e], Y)], 1); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]; return Q + n * np.maximum(r + 0.45 - d, 0)[:, None]

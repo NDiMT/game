@@ -8,12 +8,12 @@ const INK := Color(0.36, 0.27, 0.42); const LIFT := 0.30; const WADE := 0.95; co
 var rest := -5.7; var top := 7.9; var home_sea := -5.7; var home := ""; var size := 22.6; var mid := Vector2.ZERO      # how low and high the sea goes; where it returns to and where she comes out again when she is lost; the picture's height; the axis of what stands in it
 var sea := -5.7; var sv := 0.0; var now := 0.0; var mv := 0.0; var want := -5.7; var stir := 0.0; var run := 0.0; var wet_y := -5.7; var flow := 0.0
 var held := false; var mode := 0; var y0 := 0.0; var x0 := 0.0; var press_at := Vector2.ZERO; var moved := 0.0; var heard := 0.0; var pull := 0.0; var spin := 0.0; var quick := 0.0; var let_go := 9.0
-var cam: Camera3D; var turn := 0.0; var tv := 0.0; var swirl := 0.0; var ty := 0.0; var zoom := 0.0; var px := 0.02; var mats := []; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D; var sea_sh := "sea"; var snap := true; var shy := 0.45; var eye_to := NAN; var ex := Vector2(0.70711, -0.70711); var ev := Vector2(0.70711, 0.70711)
-var hero: Node3D; var hero_m: ShaderMaterial; var hap: AnimationPlayer; var hk := 1.0; var at := ""; var pos := Vector3.ZERO; var yaw := 0.0; var speed := 0.0; var look := 0.0; var lean := 0.0; var axis := Vector3(0, 0, -1)
+var cam: Camera3D; var turn := 0.0; var tv := 0.0; var ty := 0.0; var zoom := 0.0; var px := 0.02; var mats := []; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D; var sea_sh := "sea"; var snap := true; var shy := 0.45; var eye_to := NAN; var ex := Vector2(0.70711, -0.70711); var ev := Vector2(0.70711, 0.70711)
+var hero: Node3D; var hero_m: ShaderMaterial; var edge: ShaderMaterial; var body: RefCounted; var hk := 1.0; var at := ""; var pos := Vector3.ZERO; var yaw := 0.0; var speed := 0.0; var look := 0.0; var lean := 0.0; var axis := Vector3(0, 0, -1)
 var way := false; var way_i := 0; var way_u := 0.0; var way_from := ""; var way_to := ""; var trip := []; var trip_t := 0.0; var hid := ""; var breath := 0.0
 var done := false; var end_t := 0.0; var clear := 0.0; var idle := 0.0; var taught := {}; var ring := Vector4(0, 0, -1, 0); var poke := Vector3(0, 0, -1)
 var lost := -1.0; var vel := Vector3.ZERO; var wet := -1.0; var drops := Vector4(0, 0, 0, -1); var deaths := 0; var gone := 0.0; var how := ""
-var ui: CanvasLayer; var title: Label; var line: Label; var white: ColorRect; var logo: Label; var mark: Control; var mark_k := 0.0; var mark_t := 0.0; var mark_what := ""; var line_k := 0.0; var line_to := ""; var hint := ""; var music: AudioStreamPlayer
+var hold_s := 0.7; var ui: CanvasLayer; var title: Label; var line: Label; var white: ColorRect; var logo: Label; var mark: Control; var mark_k := 0.0; var mark_t := 0.0; var mark_what := ""; var line_k := 0.0; var line_to := ""; var hint := ""; var music: AudioStreamPlayer
 var auto := false; var play := ""; var shot_dir := ""; var beat := 0; var beat_t := 0.0; var fr := []; var was := 0.0; var tq := 2.0; var fixed: bool = Engine.get_meta("pace_fixed", false); var qk: float = Engine.get_meta("pace", 1.0); var qp := 1.0
 
 # ---- what a level says
@@ -47,7 +47,9 @@ func hides(_n: String) -> bool: return true                                   # 
 func _auto(_dt: float) -> void: pass
 func sun_by() -> Vector3: return Vector3(-0.4, 7.6, -0.1)                     # the sun stands behind this
 
-func mat(sh: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); m.set_shader_parameter("noise_t", load("res://tex/noise.png")); mats.append(m); return m
+func mat(sh: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); for t in ["noise", "ball", "sky"]: m.set_shader_parameter(t + "_t", load("res://tex/%s.png" % t))
+	mats.append(m); return m
 func meshes(n: Node) -> Array: return n.find_children("*", "MeshInstance3D", true, false)
 func model(file: String) -> Node3D: var st := GLTFState.new(); var doc := GLTFDocument.new(); doc.append_from_buffer(FileAccess.get_file_as_bytes(file), "", st); var b := doc.generate_scene(st); add_child(b); return b
 
@@ -56,10 +58,10 @@ func _ready() -> void:
 	if _elsewhere(): return
 	shot_dir = OS.get_environment("SHOT_DIR"); cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 170.0; add_child(cam); cam.current = true
 	_build(); sea = home_sea; want = sea; wet_y = sea
-	hero = (load("res://hero/ione.glb") as PackedScene).instantiate(); add_child(hero); hero_m = mat("hero"); var box := AABB()
+	hero = (load("res://hero/ione.glb") as PackedScene).instantiate(); add_child(hero); hero_m = mat("hero"); edge = mat("edge"); hero_m.next_pass = edge; var box := AABB()
 	for g in meshes(hero): g.material_override = hero_m; box = box.merge(g.get_aabb())
-	hk = 1.36 / maxf(box.size.y, 0.1); hap = hero.find_child("AnimationPlayer", true, false); for n in ["walk", "idle"]: hap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-	hap.play("idle"); _water(); _hud(); _carry(0.0); _begin(); pos = place(at); yaw = _face(); _eye(0.0)
+	hk = 1.36 / maxf(box.size.y, 0.1); body = preload("res://ione.gd").new(); body.make(hero, hk)
+	_water(); _hud(); _carry(0.0); _begin(); pos = place(at); seen = pos; yaw = _face(); _eye(0.0)
 	if not OS.has_feature("web"):
 		music = AudioStreamPlayer.new(); music.stream = load("res://music/still_sea.ogg"); music.volume_db = -30.0; add_child(music)
 		if OS.get_environment("NO_MUSIC") == "": music.play(); create_tween().tween_property(music, "volume_db", -5.0, 4.0)
@@ -88,30 +90,68 @@ func _label(p: int, wgt: int) -> Label:
 	var l := Label.new(); var f := FontVariation.new(); f.base_font = load("res://fonts/CormorantGaramond-Variable.ttf"); f.variation_opentype = {"wght": wgt}; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", p); l.add_theme_color_override("font_color", INK); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(l); return l
 var reach := 0.21; var under: TextureRect; var dusk := 0.0                                        # a breath of deeper water under the words, where a level is pale there
 func _hud() -> void:
-	ui = CanvasLayer.new(); add_child(ui); title = _label(66, 520); title.modulate.a = 0.0; var gr := Gradient.new(); gr.set_color(0, Color(0.10, 0.30, 0.42, 0.0)); gr.set_color(1, Color(0.10, 0.30, 0.42, 0.62)); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 64
-	under = TextureRect.new(); under.texture = gt; under.stretch_mode = TextureRect.STRETCH_SCALE; under.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; under.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.modulate.a = 0.0; ui.add_child(under); line = _label(48, 640); line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; line.add_theme_color_override("font_color", Color.WHITE); line.modulate.a = 0.0
+	ui = CanvasLayer.new(); add_child(ui); title = _label(66, 520); title.modulate.a = 0.0; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, 0.16, 0.46, 1.0]); gr.colors = PackedColorArray([Color(0.09, 0.44, 0.62, 0.0), Color(0.09, 0.44, 0.62, 0.05), Color(0.09, 0.44, 0.62, 0.40), Color(0.09, 0.42, 0.60, 0.50)]); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 64
+	under = TextureRect.new(); under.texture = gt; under.stretch_mode = TextureRect.STRETCH_SCALE; under.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; under.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.modulate.a = 0.0; ui.add_child(under); line = _label(50, 680); line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; line.add_theme_color_override("font_color", Color.WHITE); line.add_theme_color_override("font_shadow_color", Color(0.04, 0.20, 0.32, 0.50)); line.add_theme_constant_override("shadow_offset_x", 0); line.add_theme_constant_override("shadow_offset_y", 2); line.add_theme_constant_override("shadow_outline_size", 12); line.modulate.a = 0.0
 	mark = Control.new(); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(mark); mark.draw.connect(_draw_mark)
 	white = ColorRect.new(); white.color = Color(1.0, 0.965, 0.93); white.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(white); logo = _label(92, 420); logo.text = "EIDOLON"; logo.modulate.a = 0.0
 	create_tween().tween_property(white, "modulate:a", 0.0, 2.0).set_trans(Tween.TRANS_SINE); var t := create_tween(); t.tween_interval(1.1); t.tween_property(title, "modulate:a", 1.0, 1.3)
 func view() -> Vector2: return get_viewport().get_visible_rect().size
 func _layout() -> void:
-	var s := view(); title.position = Vector2(0, s.y * lerpf(0.038, 0.016, smoothstep(0.48, 0.56, s.x / s.y))); title.size = Vector2(s.x, 90); line.position = Vector2(0, s.y * 0.905 - 60.0); line.size = Vector2(s.x, 118); under.position = Vector2(0, s.y * 0.78); under.size = Vector2(s.x, s.y * 0.22); white.size = s; logo.position = Vector2(0, s.y * 0.40); logo.size = Vector2(s.x, 120)
+	var s := view(); title.position = Vector2(0, s.y * lerpf(0.038, 0.016, smoothstep(0.48, 0.56, s.x / s.y))); title.size = Vector2(s.x, 90); line.position = Vector2(0, s.y * 0.905 - 60.0); line.size = Vector2(s.x, 118); under.position = Vector2(0, s.y * 0.75); under.size = Vector2(s.x, s.y * 0.25); white.size = s; logo.position = Vector2(0, s.y * 0.40); logo.size = Vector2(s.x, 120)
 
-# ---- the eye
+# ---- the eye: it goes round one still world. All that is far goes by with it as far things do, the sun and the moon in their places in the sky; the light goes round too (_light)
+const GRIP := 5.0                                                              # the finger holds the world by its near side, so many metres before the axis: there a thing stays under the finger
+const HEAVY := 1.0                                                            # let go, it glides on for about so long, slower and slower
+var owed := 0.0; var g_from := 0.0; var g_way := 0.0; var g_v := 0.0; var g_t := -1.0; var g_T := 1.0; var g_to := NAN; var g_last := 0.0; var turning := false; var g_off := 0.0      # what of the finger's way the eye has still to go; a glide: from where, how far, how fast at first, its time; where it is g_to; where it was last
+func _glide(to: float, v: float, T: float) -> void: g_from = turn; g_way = to - turn; g_v = v; g_T = T; g_t = 0.0      # one unbroken motion, with the speed it has now, to rest just there
+func _turns(dt: float) -> void:
+	if absf(turn - g_last) > 0.0001: g_t = -1.0; owed = 0.0                        # (someone else has set it)
+	if mode == 2:
+		var a := owed * (1.0 - exp(-dt * 34.0)); owed -= a; turn += a; tv = lerpf(tv, a / maxf(dt, 0.004), 1.0 - exp(-dt * 16.0)); g_t = -1.0; g_to = NAN; turning = true
+	elif not is_nan(eye_to):                                                    # by itself: it sets out softly, takes its time by the way there is to go, and comes in softly
+		if g_t < 0.0 or g_to != eye_to: g_to = eye_to; turning = false; owed = 0.0; _glide(eye_to, tv, clampf(0.9 + 0.95 * sqrt(absf(eye_to - turn)), 0.9, 2.6))
+	elif turning:                                                               # let go: on where it was going, and near one of its four corners into that corner
+		turning = false; g_to = NAN; var fast := clampf(tv, -9.0, 9.0); tv = clampf(tv, -4.5, 4.5); var to := turn + owed + tv * HEAVY / 2.3; owed = 0.0; var q := roundf(to / (PI * 0.5)) * PI * 0.5
+		if snap: to = q if absf(tv) < 0.8 or (q - turn) / tv > 0.2 else q + signf(tv) * PI * 0.5      # (never one it is all but past, or it would have to stop short or come back: on to the next)
+		_glide(to, fast, HEAVY if absf(fast) < 0.25 else clampf(2.3 * (to - turn) / fast, 0.46, 1.5))      # (from the finger's own speed, however quick: no jerk as it lifts)
+	if g_t >= 0.0 and mode != 2:
+		g_t = minf(g_t + dt, g_T); var u := g_t / g_T; var u2 := u * u; var u3 := u2 * u
+		turn = g_from + g_way * u3 * (10.0 - 15.0 * u + 6.0 * u2) + g_v * g_T * (u - u3 * (6.0 - 8.0 * u + 3.0 * u2)); tv = g_way / g_T * 30.0 * u2 * (1.0 - u) * (1.0 - u) + g_v * (1.0 - u2 * (18.0 - 32.0 * u + 15.0 * u2))
+		if u >= 1.0: g_t = -1.0; tv = 0.0; eye_to = NAN
+	elif mode != 2: tv *= exp(-dt * 5.0)
+	g_last = turn; g_off += (smoothstep(0.15, 1.7, absf(tv)) - g_off) * (1.0 - exp(-dt * (3.2 if absf(tv) > 0.4 else 2.2)))
 func _eye(dt: float) -> void:
-	if mode != 2:                                                              # let go, it glides on a little and comes to rest; near one of its four corners, in it
-		turn += tv * dt; tv *= exp(-dt * 5.0); var q := roundf(turn / (PI * 0.5)) * PI * 0.5
-		if not is_nan(eye_to): tv = lerpf(tv, clampf((eye_to - turn) * 2.2, -1.5, 1.5), 1.0 - exp(-dt * 6.0)); if absf(eye_to - turn) < 0.01: eye_to = NAN
-		elif snap and absf(q - turn) < 0.26: turn += (q - turn) * (1.0 - exp(-dt * 3.0 * smoothstep(0.6, 0.0, absf(tv))))
-	swirl += (clampf(absf(tv) * 0.9, 0.0, 1.0) - swirl) * minf(1.0, dt * 6.0)
-	var s := view(); var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 0.513 * size / asp), maxf(13.2, 8.0 / asp), z); ty += (0.022 * sin(now * 0.35) - ty) * minf(1.0, dt * 2.0)
+	_turns(dt)
+	var s := view(); var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 0.513 * size / asp), maxf(13.2, 8.0 / asp), z) * (1.0 + 0.03 * g_off); ty += (0.022 * sin(now * 0.35) - ty) * minf(1.0, dt * 2.0)
 	var th := PI * 0.25 + turn + ty; var B := Basis(Vector3.UP, th) * Basis(Vector3.RIGHT, -PI / 6.0); cam.size = h; cam.global_transform = Transform3D(B, B.z * 75.0 + B.y * _centre()); ex = Vector2(cos(th), -sin(th)); ev = Vector2(sin(th), cos(th)); block.rotation.y = th
-	px = h / maxf(s.y, 1.0) * (s.y / maxf(get_window().size.y, 1.0)); sea_m.set_shader_parameter("px_u", px)
-	# the sun: whole, always clear of the sea. It stands behind what she climbs; as the sea comes up it goes up before it. The sea is lost in the air on this side of it
-	var over := -cam.global_transform.origin.dot(B.y); var r := lerpf(2.1, 1.55, z); var fl := 0.866 * sea + 0.5 * FAR.y * 0.80 + over; var c := cam.unproject_position(sun_by()) / s; var y := (0.5 - c.y) * h; var lo := fl + r + 0.25; y = lo + 0.5 * (y - lo + sqrt((y - lo) * (y - lo) + 0.5)); var hi := h * 0.5 - r - 0.3; y = hi - 0.5 * (hi - y + sqrt((hi - y) * (hi - y) + 0.1)); c = Vector2(c.x + (0.58 + 0.9 * sin(turn)) / (h * asp), 0.5 - y / h)
+	px = h / maxf(s.y, 1.0) * (s.y / maxf(get_window().size.y, 1.0)); sea_m.set_shader_parameter("px_u", px); _far(h, asp, z); _light()
+# what is far: a thing at such a distance goes by so many metres of the picture as the eye goes round
+const R_SKY := 16.0; const R_BANK := 11.5; const R_HAZE := 9.0
+const FAR := Vector2(-0.5, 15.0)                                               # behind its axis the sea begins to be lost in the air, and is lost
+func _far(h: float, asp: float, z: float) -> void:
+	# the sun: whole, always clear of the sea. At home it stands behind what she climbs; as the sea comes up it goes up before it. Over against it in the sky, the moon. The sea is lost in the air on this side of both
+	var k := maxf(h / 23.5, 1.0); var sky := R_SKY * k      # (seen from further off, the picture wider, the sky is no smaller: it is too far away)
+	var by := sun_by(); var phi := turn + ty; var x := Vector2(by.x, by.z).dot(ex) + 0.58; var w := phi + x / sky; var a := wrapf(w, -PI, PI); var moon := absf(a) > PI * 0.5; if moon: a = wrapf(a + PI, -PI, PI)
+	var over := -cam.global_transform.origin.dot(cam.global_basis.y); var r := lerpf(2.1, 1.55, z); var fl := 0.866 * sea + 0.5 * FAR.y * 0.80 + over; var y := by.y * 0.866 - 0.5 * Vector2(by.x, by.z).dot(ev) + over; var lo := fl + r + 0.25; y = lo + 0.5 * (y - lo + sqrt((y - lo) * (y - lo) + 0.5)); var hi := h * 0.5 - r - 0.3; y = hi - 0.5 * (hi - y + sqrt((hi - y) * (hi - y) + 0.1))
+	var c := Vector2(0.5 + a * sky / (h * asp), 0.5 - y / h)
 	for m in [back_m, sea_m]: m.set_shader_parameter("sun", c); m.set_shader_parameter("sun_r", r / (h * asp))
 	back_m.set_shader_parameter("far_v", 0.5 - (0.866 * sea + 3.25 + over) / h); back_m.set_shader_parameter("u_h", h); sea_m.set_shader_parameter("far_l", FAR)
-const FAR := Vector2(-0.5, 15.0)                                               # behind its axis the sea begins to be lost in the air, and is lost
+	var night := 0.5 - 0.5 * cos(w)                                            # 0 toward the sun, 1 toward the moon
+	tell = {"pan": Vector4(fposmod(0.5 - w / TAU, 1.0), fposmod(0.5 - w / TAU + now * 0.0004, 1.0), 1.0 / (TAU * sky), 1.0 / (TAU * R_BANK * k)), "hz_x": phi * R_HAZE, "sky_k": k,
+		"orb": Vector4(0.965, 0.968, 0.985, 0.20) if moon else Vector4(1.0, 0.95, 0.865, 0.24), "orb_l": Vector3(0.93, 0.945, 1.0) if moon else Vector3(1.0, 0.925, 0.83),
+		"sea_c": Vector3(1, 1, 1).lerp(Vector3(0.94, 0.965, 1.03), night), "beam": Vector2(sin(PI * 1.25 - x / sky), cos(PI * 1.25 - x / sky))}
+var tell := {}
+# where the light stands, by how far the eye has gone round (degrees; the angle to the right of the way to the eye; how fast it changes): with the world, but it hurries where it would fall straight from before or from behind,
+# so at each corner it stands clearly to one side: on the right at home and with the sun away to the right, on the left toward the moon and with the sun away to the left
+const SIDE := [[0, 82, -0.35], [90, 30, -0.6], [145, 2, -0.9], [180, -56, -1.0], [200, -66, -0.35], [288, -84, -0.6], [324, -180, -3.6], [360, -278, -0.35]]
+func _light() -> void:
+	var d := fposmod(rad_to_deg(turn + ty), 360.0); var i := 0
+	while d > SIDE[i + 1][0]: i += 1
+	var a: Array = SIDE[i]; var b: Array = SIDE[i + 1]; var L: float = b[0] - a[0]; var u: float = (d - a[0]) / L; var k := deg_to_rad(a[1] + (b[1] - a[1]) * u * u * (3.0 - 2.0 * u) + L * u * (1.0 - u) * (a[2] * (1.0 - u) - b[2] * u))
+	var night := 0.5 - 0.5 * cos(turn); var n := absf(wrapf(deg_to_rad(d), -PI, PI)); tell.key = ex * sin(k) + ev * cos(k); tell.lit_c = Vector3.ONE.lerp(Vector3(1.02, 1.0, 0.955), night); tell.dim_c = Vector3.ONE.lerp(Vector3(0.93, 0.95, 1.05), night)
+	tell.back_c = Vector3(0.05, 0.07, 0.11) * smoothstep(0.1, 0.9, -cos(k) + 0.45 * night)
+	tell.side_k = smoothstep(0.12, 0.75, 0.5 - 0.5 * cos(turn - 0.6)); tell.moon_k = lerpf(0.35, 0.9, smoothstep(0.0, 0.95, -cos(k)))
+	tell.ball_u = fposmod((deg_to_rad(d) + k - PI * 0.25 - deg_to_rad(37.0) * smoothstep(1.75, 0.0, n)) / TAU, 1.0)      # (her pictures were painted by a light that stands a little more before her)
 
 # ---- the finger
 const NONE := -(1 << 40)
@@ -168,6 +208,8 @@ func _marked(n: String) -> void: call_to(n)
 func near(n: String) -> Array: return [place(n) + Vector3(0, 0.5, 0)]           # the points by which a tap finds a place
 func call_to(n: String) -> void:                                              # she sets out for it: over what is open, and waits where it is not yet
 	hid = ""; taught[n] = true
+	var on := route(way_from, n) if waits() else []
+	if on.size() > 0 and on[0] == way_to: trip = on.slice(1); trip_t = 0.0; _asked(); return      # (a second tap on what she waits for: she goes on waiting)
 	if waits() and back_ok(): _turn_back()
 	trip = route(way_to if way else at, n); trip_t = 0.0; if not way and trip.size() > 0 and not open(at, trip[0]): look = 1.5
 func route(a: String, b: String) -> Array:                                     # the shortest way, over ways open now if there is one, else over any
@@ -186,8 +228,7 @@ func route(a: String, b: String) -> Array:                                     #
 # ---- each moment
 func _process(dt: float) -> void:
 	_pace(dt * 1000.0); dt = minf(dt, 0.25); now += dt; idle += dt; let_go += dt; _layout(); if auto: _auto(dt)
-	if spin != 0.0: var a := -spin / view().x * 2.3; spin = 0.0; turn += a; tv = lerpf(tv, a / maxf(dt, 0.004), 1.0 - exp(-dt * 14.0))
-	elif mode == 2: tv *= exp(-dt * 12.0)
+	if spin != 0.0: owed -= spin * cam.size / view().y / GRIP; spin = 0.0
 	_sea_moves(dt); _carry(dt); _finish(dt); _small(dt); _eye(dt); _teach(dt); block.position.y = sea
 	if ring.z >= 0.0: ring.z = ring.z + dt if ring.z < 4.0 else -1.0
 	if drops.w >= 0.0: drops.w = drops.w + dt if drops.w < 1.2 else -1.0
@@ -207,74 +248,157 @@ func _sea_moves(dt: float) -> void:                                           # 
 	stir = maxf(minf(mv * 1.4, 1.0), stir - dt * 0.35); run += (clampf(sv / 5.0, -1.0, 1.0) - run) * minf(1.0, dt * 6.0); wet_y = maxf(sea, wet_y - (wet_y - sea + 0.556) * (1.0 - exp(-0.45 * dt))); flow = fmod(flow + dt * (0.5 + 0.45 * minf(wet_y - sea, 5.0)) * smoothstep(0.0, 0.3, wet_y - sea), 256.0)      # the way the sea goes; how high the stone is still wet from it: it dries from the top
 func _give() -> void:
 	for m in mats: m.set_shader_parameter("sea", sea); m.set_shader_parameter("now", now); m.set_shader_parameter("mv", mv); m.set_shader_parameter("wet_y", wet_y); m.set_shader_parameter("run", run); m.set_shader_parameter("ex", ex); m.set_shader_parameter("ev", ev)
+	for k in tell: var v = tell[k]; for m in mats: m.set_shader_parameter(k, v)
 	var rt: Vector4 = sea_m.get_shader_parameter("rip_t"); var ri := rt.max_axis_index(); if rt[ri] < now - 3.0 or rt[ri] > now: rt = Vector4(now - 0.3, now - 1.05, now - 1.8, now - 2.55); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", Vector4.ONE * (0.30 + 0.70 * mv))      # (after a leap of time, as in a still: as if the sea had moved so all along)
 	elif now - rt[ri] > lerpf(2.6, 0.75, smoothstep(0.05, 0.5, mv)): var rk: Vector4 = sea_m.get_shader_parameter("rip_k"); ri = rt.min_axis_index(); rt[ri] = now; rk[ri] = 0.30 + 0.70 * minf(mv * 1.5, 1.0); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", rk)      # a ring leaves what stands there: often while the sea moves, now and then while it is still
-	sea_m.set_shader_parameter("stir", stir); sea_m.set_shader_parameter("ring", ring); sea_m.set_shader_parameter("clear_k", clear); sea_m.set_shader_parameter("swirl", swirl); sea_m.set_shader_parameter("lostp", Vector4(pos.x, pos.y + 0.62, pos.z, gone if lost >= 0.0 and hero.visible else 0.0)); back_m.set_shader_parameter("warm", clear); _more()
+	sea_m.set_shader_parameter("stir", stir); sea_m.set_shader_parameter("ring", ring); sea_m.set_shader_parameter("clear_k", clear); sea_m.set_shader_parameter("lostp", Vector4(seen.x, seen.y + 0.62, seen.z, gone if lost >= 0.0 and hero.visible and not froths else 0.0)); hero_m.set_shader_parameter("melt", gone if lost >= 0.0 and froths else 0.0); back_m.set_shader_parameter("warm", clear); _more()
 
-# ---- Ione
+# ---- what floats and hangs, as it is drawn: the rules have it just where the sea says; what is seen lives a few centimetres and degrees about that
+func swell(p: Vector2) -> float: return (0.045 + 0.05 * mv) * (sin(p.x * 0.95 + now * 0.8) + 0.8 * sin(p.y * 1.25 - now * 0.65 + 1.3) + 0.5 * sin((p.x + p.y) * 0.55 + now * 0.45))      # the sea's own swell there: level() of common.gdshaderinc, to be kept the same
+func heave(p: Vector2) -> Vector3:                                             # and how it slopes there: along x, its height, along z
+	var a := p.x * 0.95 + now * 0.8; var b := p.y * 1.25 - now * 0.65 + 1.3; var c := (p.x + p.y) * 0.55 + now * 0.45; var k := 0.045 + 0.05 * mv; var m := 0.275 * cos(c)
+	return Vector3(0.95 * cos(a) + m, sin(a) + 0.8 * sin(b) + 0.5 * sin(c), cos(b) + m) * k
+class Ride:                                                                   # x: how it slopes along x, how far it stands from its height, how it slopes along z; s: how far aside it hangs; on: her weight on it, and where
+	var x := Vector3.ZERO; var v := Vector3.ZERO; var s := Vector2.ZERO; var sv := Vector2.ZERO; var y := NAN; var vy := 0.0; var run := 0.0; var on := 0.0; var at := Vector2.ZERO
+	func go(to: Vector3, f: float, z: float, dt: float) -> void: var h := dt * f * f; var q := 1.0 + 2.0 * dt * z * f; var d := 1.0 / (q + dt * h); var n := (x * q + v * dt + to * dt * h) * d; v = (v + (to - x) * h) * d; x = n
+	func hang(to: Vector2, f: float, z: float, dt: float) -> void: var h := dt * f * f; var q := 1.0 + 2.0 * dt * z * f; var d := 1.0 / (q + dt * h); var n := (s * q + sv * dt + to * dt * h) * d; sv = (sv + (to - s) * h) * d; s = n
+	func moved(ny: float, dt: float) -> float:                                   # its height now; what comes back is how suddenly it was set going or stopped
+		if is_nan(y) or dt <= 0.0: y = ny; return 0.0
+		var n := clampf((ny - y) / dt, -12.0, 12.0) if absf(ny - y) < 3.0 else 0.0; var j := n - vy; y = ny; vy = n; run += (clampf(vy / 5.0, -1.0, 1.0) - run) * (1.0 - exp(-dt * 7.0)); return j
+	func hit(p: Vector2, k: float) -> void: v += Vector3(p.x * 0.55, -0.30, p.y * 0.55) * k      # she comes down on it, p from its middle
+	func tilt() -> Basis: var a := Vector3(-x.z, 0, x.x); return Basis(a.normalized(), minf(a.length(), 0.07)) if a.length() > 0.00001 else Basis()
+	func over(p: Vector2) -> float: return x.y + x.x * p.x + x.z * p.y
+static func smin(a: float, c: float, k: float) -> float: return 0.5 * (a + c - sqrt((a - c) * (a - c) + k * k))
+func soft(a: float, lo: float, hi: float) -> float: return -smin(-smin(a, hi, 0.13), -lo, 0.13) - clampf(a, lo, hi)      # it comes to the end of its way softly, not dead
+
+# ---- Ione. `pos` is what the rules read: she goes along the straight stretches of the way. What is seen of her, `seen`, rounds its corners, and rides what she stands on; her body is ione.gd's
+const NOWHERE := Vector3(0, -999, 0)
+var seen := Vector3.ZERO; var tail := []; var spare := 0.0; var trod := Vector3.ZERO; var was_y := 0.0; var rise := 0.0; var rise_on := false; var yv := 0.0; var leap_y := 0.0; var bears := ""; var here := 1.0; var on_way := 0.0; var off := Vector3.ZERO; var laid := Vector3.RIGHT; var from_run := false; var froths := false; var busy := 0.0; var aside := Vector3.ZERO; var stepped := Vector3.ZERO      # (busy: she does something where she stands, and goes on only after; aside: a step she takes for it; froths: where there is a wall or a deck behind her in the water she goes to foam, not into the open sea's own colour; off: which way she fell; laid: the axis about which the water lays her back, seen from the eye)
+func bearer(_a: String, _b: String, _i: int) -> String: return ""              # what the i-th point of a road lies on, if it floats or hangs
+func rests(_n: String) -> String: return ""                                    # and what a place lies on
+func ride(_m: String, _p: Vector3) -> Vector3: return Vector3.ZERO              # how far a point on it is seen from where the rules have it
+func slopes(_m: String) -> Vector2: return Vector2.ZERO                       # how it slopes now
+func alight(_m: String, _p: Vector3, _k: float) -> void: pass                   # she comes down on it
+func thinks() -> Vector3: return NOWHERE                                       # what she looks at, now and then, as she stands
+func dark() -> Color: return Color(0.33, 0.24, 0.38)                           # the colour of the doorway she comes out of
 func _go(a: String, b: String) -> void: way = true; way_from = a; way_to = b; way_i = 0; way_u = 0.0; idle = 0.0
 func _door_by(n: String) -> String:                                           # a door she can reach from here at once
 	for m in nexts(n):
 		if shelter(m) and open(n, m): return m
 	return ""
 func waits() -> bool: return way and way_u == 0.0 and jumps(way_from, way_to, way_i) and not open(way_from, way_to)      # she stands at the edge, ready, till what she is to step onto comes
-func _turn_back() -> void: var n := way_from; way_from = way_to; way_to = n; way_i = road(way_from, way_to).size() - 1 - way_i; way_u = 0.0
+func _turn_back() -> void: var n := way_from; way_from = way_to; way_to = n; way_i = road(way_from, way_to).size() - 1 - way_i; way_u = 0.0; tail = []
+func _line(r: Array) -> Array:                                                 # the way with what lies before and after it, if she passes through: [points, the number of the first of r, does she stop at its end, does she leap from it]
+	var e := r.duplicate(); var o := 0; var stop := true; var hops := false
+	if tail.size() > 0: e = tail + e; o = tail.size()
+	for k in range(way_i + 1, r.size() - 1):
+		if jumps(way_from, way_to, k): return [e.slice(0, k + o + 1), o, not open(way_from, way_to), open(way_from, way_to)]
+	if trip.size() > 0 and trip[0] != way_to and open(way_to, trip[0]):
+		var f := way_to; stop = false; var far := 0.0
+		for g in trip:
+			if far > 1.2: break
+			if g == f or not open(f, g): stop = true; break
+			var n := road(f, g); var f0 := f; f = g; stop = true
+			for k in n.size() - 1:
+				if jumps(f0, g, k): far = 9.0; stop = false; hops = true; break
+				far += n[k].distance_to(n[k + 1]); e.append(n[k + 1])
+	return [e, o, stop, hops]
+func _left(e: Array, i: int, p: Vector3) -> float:                              # how far it is along it to its end
+	var l: float = p.distance_to(e[i + 1]); for k in range(i + 1, e.size() - 1): l += e[k].distance_to(e[k + 1])
+	return l
+static func _along(e: Array, i: int, p: Vector3, d: float) -> Vector3:         # the point a way further (d) along it than p, which lies on its stretch i
+	while d >= 0.0:
+		var l: float = p.distance_to(e[i + 1]); if d <= l or i + 2 >= e.size(): return p.move_toward(e[i + 1], d)
+		d -= l; i += 1; p = e[i]
+	d = -d
+	while true:
+		var l: float = p.distance_to(e[i]); if d <= l or i == 0: return p.move_toward(e[i], d)
+		d -= l; p = e[i]; i -= 1
+	return p
 func _small(dt: float) -> void:
 	if lost >= 0.0: _lost(dt); return
-	var deep := water(pos) - pos.y; trip_t += dt
+	var deep := water(pos) - pos.y; trip_t += dt; var was_yaw := yaw; var facing := yaw; var keen := 6.0; var climb := 0.0; body.air = -1.0
 	if waits() and back_ok() and (trip_t > 9.0 or (deep > shy and _door_by(way_from) != "")): trip = []; _turn_back()
 	if not way and not done and at != "in":
 		var d := _door_by(at)
 		if deep > shy and not shelter(at) and d != "": hid = at; trip = []; _go(at, d)      # the sea comes: she goes in at the door
 		elif hid != "" and water(place(hid)) < place(hid).y + 0.2 and open(at, hid): trip = [hid]; hid = ""      # and comes out again when it has gone
-		if not way and trip.size() > 0:
+		if not way and trip.size() > 0 and busy <= 0.0:
 			if trip[0] == at: trip.pop_front()
 			elif open(at, trip[0]) or to_edge(at, trip[0]): _go(at, trip.pop_front())
 			elif trip_t > 9.0: trip = []
 	if way:
-		var r := road(way_from, way_to)
-		var wait := waits()
-		var leap := jumps(way_from, way_to, way_i); var a: Vector3 = r[way_i]; var b: Vector3 = r[way_i + 1]; var d := b - a; var len := maxf(d.length(), 0.01); speed = move_toward(speed, _pace_of(way_to, way_i), dt * 7.0)
-		if wait: speed = 0.0
-		else: way_u += (speed * dt / len) if not leap else dt / clampf(Vector2(d.x, d.z).length() / 1.75 * 0.75, 0.26, 0.6)
-		if Vector2(d.x, d.z).length() > 0.02 and not wait: yaw = lerp_angle(yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 9.0))
-		var u := clampf(way_u, 0.0, 1.0); pos = a.lerp(b, u)
-		if leap and not wait: pos.y = maxf(lerpf(a.y, b.y, smoothstep(0.0, 0.6, u)), b.y - 1.2 * (1.0 - u)) + (0.13 * minf(len, 1.5) + 0.06) * 4.0 * u * (1.0 - u)      # wherever it has gone meanwhile, she comes down on it
-		if way_u >= 1.0:
-			way_i += 1; way_u = 0.0
-			if way_i >= r.size() - 1: way = false; at = way_to; idle = 0.0; pos = place(at); print("SEA at %s" % at); _came(at)
-		if wait:
-			if hap.current_animation == "walk": hap.speed_scale = 1.0; hap.play("idle", 0.3)
+		var r := road(way_from, way_to); var wait := waits(); var leaps := jumps(way_from, way_to, way_i); var a: Vector3 = r[way_i]; var b: Vector3 = r[way_i + 1]; var d := b - a; var len := maxf(d.length(), 0.01); var flat := Vector2(d.x, d.z).length(); var u := clampf(way_u, 0.0, 1.0)
+		pos = a.lerp(b, u); facing = atan2(d.x, d.z) if flat > 0.02 else yaw; keen = 12.0; bears = bearer(way_from, way_to, way_i if u < 0.5 else way_i + 1); body.ahead = 9.0
+		if wait: speed = move_toward(speed, 0.0, dt * 9.0); on_way = 0.0; tail = []
+		elif leaps:                                                                # a small gathering, a true arc, and down on it wherever it has gone meanwhile
+			var air := clampf(flat / 2.1, 0.30, 0.56); if way_u == 0.0: leap_y = a.y; body.leap(); from_run = speed > 0.7
+			var gather := 0.09 if from_run else 0.15; var g := gather / (air + gather)
+			way_u += dt / (air + gather); u = clampf(way_u, 0.0, 1.0); var f := clampf((u - g) / (1.0 - g), 0.0, 1.0)
+			if f <= 0.0: leap_y = a.y; body.fear = 0.0; body.knees = lerpf(body.knees, 0.075, 1.0 - exp(-dt * 22.0)); body.kv = 0.0
+			else: body.air = f
+			var h := 0.15 + 0.10 * minf(flat, 1.5) + 0.25 * absf(b.y - leap_y); pos = a.lerp(b, 0.10 * (u / g if from_run else smoothstep(0.0, 1.0, u / g)) if f <= 0.0 else 0.10 + 0.90 * f)
+			pos.y = a.y if f <= 0.0 else maxf(lerpf(leap_y, b.y, f), b.y - 1.2 * (1.0 - f)) + 4.0 * h * f * (1.0 - f); speed = lerpf(speed, flat / air, 1.0 - exp(-dt * 9.0)); seen = pos + ride(bearer(way_from, way_to, way_i), pos).lerp(ride(bearer(way_from, way_to, way_i + 1), pos), f); bears = "" if f > 0.0 else bears; tail = []; on_way = 0.0
 		else:
-			if hap.current_animation != "walk": hap.play("walk", 0.2)
-			hap.speed_scale = maxf(speed, 1.0) / (0.81 * hk) * (0.35 if leap else 1.0)
+			var q := _line(r); var e: Array = q[0]; var i: int = way_i + q[1]; var rush := maxf(_pace_of(way_to, way_i), 3.4 if deep > shy and not shelter(way_to) and hid == "" else 0.0); var left := _left(e, i, pos); body.ahead = left if q[2] else 9.0
+			var off := absf(angle_difference(yaw, facing)); var go := rush * (1.0 - 0.85 * smoothstep(0.6, 2.0, off)) if rush < 3.0 else rush      # turned the other way, she turns first
+			if hid == "" and q[2] and rush < 3.0: go = minf(go, sqrt(2.0 * 5.5 * left) + 0.18)                  # and stops softly
+			if q[3] and rush < 3.0 and left < 0.28: go = minf(go, lerpf(1.1, rush, left / 0.28)); body.knees = lerpf(body.knees, 0.045, 1.0 - exp(-dt * 14.0)); body.kv = 0.0      # her last step before a leap is shorter and lower
+			speed = move_toward(speed, go, dt * (12.0 if go < speed else maxf(6.0, rush * 2.6))); var m := speed * dt; way_u += (m + spare) / len; spare = 0.0; u = clampf(way_u, 0.0, 1.0); pos = a.lerp(b, u); on_way += m; if rush < 5.0: body.ground(m)
+			# the corners rounded: the mean of the way a little before and after her, less of it near where she sets out, leaps or stops
+			left = _left(e, i, pos); var c := minf(minf(0.36, on_way), left); var x := (way_u - u) * len; seen = Vector3.ZERO; for k in 7: seen += _along(e, i, pos, x + c * (k - 3) / 3.5) * (4 - absi(k - 3)) / 16.0
+			var on := _along(e, i, pos, minf(0.22, left)) - _along(e, i, pos, -minf(0.12, on_way)); var ol := Vector2(on.x, on.z).length(); if ol > 0.03: facing = atan2(on.x, on.z); climb = clampf(on.y / ol, -1.2, 1.2)
+			seen += ride(bearer(way_from, way_to, way_i), seen).lerp(ride(bearer(way_from, way_to, way_i + 1), seen), u)
+		if wait: seen = pos + ride(bears, pos)
+		if way_u >= 1.0:
+			if leaps: _alight(b, bearer(way_from, way_to, way_i + 1), Vector3(d.x, 0, d.z) / maxf(flat, 0.01))
+			way_i += 1; var more := (way_u - 1.0) * len; way_u = 0.0
+			if way_i >= r.size() - 1: tail = [] if leaps else (tail + r.slice(0, -1)).slice(-4); spare = more if not leaps else 0.0; way = false; at = way_to; idle = 0.0; pos = place(at); print("SEA at %s" % at); _came(at)
+			elif not leaps and not jumps(way_from, way_to, way_i): way_u = clampf(more / maxf(b.distance_to(r[way_i + 1]), 0.01), 0.0, 0.9)
 	else:
-		pos = place(at); speed = 0.0; if hap.current_animation == "walk": hap.speed_scale = 1.0; hap.play("idle", 0.3)
-		look = maxf(0.0, look - dt); yaw = lerp_angle(yaw, _face() + 0.5 * sin(now * 14.0) * clampf(look - 1.0, 0.0, 0.5), 1.0 - exp(-dt * 3.0))
-	_stand(); if done or at == "in": return
-	var safe := shelter(way_to) if way else shelter(at); breath = breath + dt if deep > WADE + 0.03 and not safe else maxf(0.0, breath - 2.0 * dt); hero.visible = not (safe and not way and deep > 0.3 and hides(at))
-	var u := _under(); if u != "": _lose(u, Vector3(sin(yaw), 0, cos(yaw)))
-	elif breath > 0.7: _lose("drown", Vector3(pos.x - mid.x, 0, pos.z - mid.y).normalized())
+		var st := (aside - stepped).length(); stepped = aside; if st > 0.001: body.ground(st)
+		pos = place(at); bears = rests(at); seen = pos + ride(bears, pos) + aside; speed = st / maxf(dt, 0.004); on_way = 0.0; tail = []; spare = 0.0
+		look = maxf(0.0, look - dt); facing = _face() + 0.5 * sin(now * 9.0) * clampf(look - 1.0, 0.0, 0.5); keen = 3.6 if busy <= 0.0 else 9.0
+	# she turns as one with weight does: into it and out of it, never at once
+	var ho := dt * keen * keen; var hq := 1.0 + 2.0 * dt * keen; var hd := 1.0 / (hq + dt * ho); var dy := angle_difference(yaw, facing); yv = clampf((yv + dy * ho) * hd, -8.0, 8.0); yaw = wrapf(yaw + yv * dt, -PI, PI)
+	_look(facing); body.speed = speed; body.turning = angle_difference(was_yaw, yaw) / maxf(dt, 0.004); body.fear = 0.0; body.fall = 0.0; body.sink = 0.0
+	var u2 := "" if done or at == "in" else _under(); var bs := seen - ride(bears, pos); body.moved = bs - trod if bears == "" else Vector3(bs.x - trod.x, 0.0, bs.z - trod.z); trod = bs; body.climb = climb; body.rock = slopes(bears) if not way else Vector2.ZERO
+	var vy := (seen.y - was_y) / maxf(dt, 0.004); if not way and rise_on: body.kv += clampf((vy - rise) * 0.045, -0.12, 0.22)      # what bears her starts up or stops: her knees take it
+	rise = vy; rise_on = not way; was_y = seen.y; _stand(); body.pose(dt); if done or at == "in": return
+	var safe := shelter(way_to) if way else shelter(at); breath = breath + dt if deep > WADE + 0.03 and not safe and body.air < 0.0 else maxf(0.0, breath - 2.0 * dt)
+	var din := 0.0; for n in [way_from, way_to] if way else [at]: if shelter(n) and hides(n): var p := place(n); din = maxf(din, 1.0 - smoothstep(0.12, 0.62, Vector2(p.x - seen.x, p.z - seen.z).length()))      # she comes out of a doorway's dark and goes into it, never through a wall
+	here = move_toward(here, 1.0 - din, dt * 4.0); hero.visible = here > 0.02; hero_m.set_shader_parameter("dim", Vector4(dark().r, dark().g, dark().b, 1.0 - smoothstep(0.0, 1.0, here))); var gl: Variant = hero_m.get_shader_parameter("glow"); edge.set_shader_parameter("k", 0.0 if lost >= 0.0 else smoothstep(0.4, 1.0, here) * smoothstep(0.5, 0.0, gl if gl else 0.0))      # (glow: she goes into the gate's light)
+	if u2 != "": _lose(u2, Vector3(sin(yaw), 0, cos(yaw)))
+	elif breath > hold_s: _lose("drown", Vector3(pos.x - mid.x, 0, pos.z - mid.y).normalized())
+func _alight(p: Vector3, m: String, d: Vector3) -> void:                        # she comes down: her knees give, and so does what she comes down on; the sea makes a ring about it
+	body.land(1.15); speed = minf(speed, 0.85); on_way = 0.0
+	if m != "": alight(m, p - d * 0.25, 1.0); if ring.z < 0.0 or ring.z > 1.0: ring = Vector4(p.x, p.z, 0.0, 0.25)
+func _look(facing: float) -> void:                                             # her head goes first where she is going; standing, she looks now and then at what she thinks of
+	var g := Vector2(clampf(angle_difference(yaw, facing) * 0.9, -0.9, 0.9), 0.0); var p := thinks()
+	if not way and p != NOWHERE: var d := p - seen - Vector3(0, 1.2, 0); var k := smoothstep(-0.25, 0.35, sin(now * 0.62 + 0.4)); var s := angle_difference(yaw, atan2(d.x, d.z)); if absf(s) < 2.0: g = g.lerp(Vector2(clampf(s, -1.05, 1.05), clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.55, 0.65)), k)
+	body.gaze = g
 func _pace_of(to: String, _i: int) -> float: return 1.75 if hid == "" else 3.4 if shelter(to) else 1.75
 func _came(_n: String) -> void: pass
 func _stand() -> void:
-	var c := Vector3(0, 0.62, 0) * clampf(lost, 0.0, 1.0); var q := Basis(axis, lean); hero.global_transform = Transform3D(q * Basis(Vector3.UP, yaw - PI * 0.5).scaled(Vector3.ONE * hk), pos + c - q * c)
+	var c := Vector3(0, 0.62, 0) * clampf(lost, 0.0, 1.0); var q := Basis(axis, lean); hero.global_transform = Transform3D(q * Basis(Vector3.UP, yaw - PI * 0.5).scaled(Vector3.ONE * hk), seen + c - q * c)
 
 func _lose(k: String, d: Vector3) -> void:                                    # she is lost: she falls, the sea takes her
-	how = k; lost = 0.0; wet = 0.0 if k == "drown" else -1.0; mode = 0; trip = []; hid = ""; breath = 0.0; want = sea; way = false; deaths += 1; axis = Vector3.UP.cross(d).normalized(); vel = d * (1.5 if k != "drown" else 0.9) + Vector3(0, 1.5 if k != "drown" else 0.7, 0); hap.play("walk", 0.1); hap.speed_scale = 2.4 if k != "drown" else 0.7; print("SEA lost %s" % k)
-	if k == "drown": ring = Vector4(pos.x, pos.z, 0.0, 0.5)
-func _lost(dt: float) -> void:
+	edge.set_shader_parameter("k", 0.0); how = k; lost = 0.0; wet = 0.0 if k == "drown" else -1.0; mode = 0; trip = []; hid = ""; breath = 0.0; want = sea; way = false; deaths += 1; axis = Vector3.UP.cross(d).normalized(); pos = seen; var e := cam.global_transform.basis.z; e.y = 0.0; laid = (axis - e.normalized() * (2.2 if d.dot(cam.global_transform.basis.x) > 0.0 else -2.2)).normalized(); off = (d * 0.6 + Vector3(pos.x - mid.x, 0, pos.z - mid.y).normalized()).normalized(); tail = []; body.air = -1.0; body.speed = 0.0; body.turning = 0.0; body.gaze = Vector2(0, 0.25); yv = 0.0
+	vel = d * 0.75 + Vector3(0, 0.55, 0) if k != "drown" else d * 0.25; print("SEA lost %s" % k); if k == "drown": ring = Vector4(pos.x, pos.z, 0.0, 0.5)
+func _lost(dt: float) -> void:                                                 # her feet go from under her, she falls with her arms open, leaning back; the water takes her speed, then she sinks slowly, laid back in it, and is gone
 	lost += dt; if wet >= 0.0: wet += dt
 	if lost > 3.0 and wet < 0.0: wet = 0.3; vel = Vector3.ZERO                 # (fallen on dry stone, the sea is not under her)
+	var d := off; var dr := how == "drown"
 	if wet < 1.1:
-		var mid3 := pos + Vector3(0, 0.62 * clampf(lost, 0.0, 1.0), 0); var dr := how == "drown"
-		if wet < 0.0 and sea > mid3.y - 0.12 and vel.y < 0.0: wet = 0.0; ring = Vector4(mid3.x, mid3.z, 0.0, 0.5); drops = Vector4(mid3.x, sea, mid3.z, 0.0); hap.speed_scale = 0.5
-		if wet >= 0.0: vel = vel.lerp((axis.cross(Vector3.UP) * 2.4 + Vector3(0, 1.5, 0)) if dr and wet < 0.45 else Vector3(0.35, -2.4, -0.1), 1.0 - exp(-dt * (9.0 if dr else 6.0)))
-		else: vel.y -= 8.5 * dt
-		pos += vel * dt; lean = move_toward(lean, 0.6 if dr else 1.0, dt * 1.7); gone = smoothstep(0.35, 1.05, wet); _stand()
+		if wet < 0.0 and sea > pos.y + 0.18 and vel.y < 0.0: wet = 0.0; ring = Vector4(pos.x, pos.z, 0.0, 0.5); drops = Vector4(pos.x, sea, pos.z, 0.0)
+		if wet >= 0.0: vel = vel.lerp(d * 0.35 + Vector3(0, 0.55, 0) if dr and wet < 0.35 else d * 0.55 + Vector3(0, -1.05 if d != Vector3.ZERO else 0.1, 0), 1.0 - exp(-dt * (5.0 if dr else 6.5)))
+		else: vel.y -= 8.0 * dt
+		pos += vel * dt; seen = pos; if wet >= 0.0: axis = axis.lerp(laid, 1.0 - exp(-dt * 5.0)).normalized()
+		lean = lerpf(lean, -1.05 if wet >= 0.0 else -0.30, 1.0 - exp(-dt * (2.4 if wet >= 0.0 else 4.0))); gone = smoothstep(0.35, 1.05, wet)
+		body.fear = 0.0; body.fall = smoothstep(0.0, 0.30 if not dr else 0.55, lost); body.sink = smoothstep(0.0, 0.8, wet); _stand(); body.pose(dt)
 	else:
 		hero.visible = false
-		if absf(sea - home_sea) < 0.25: lost = -1.0; wet = -1.0; gone = 0.0; lean = 0.0; hero.visible = true; at = home; pos = place(home); want = home_sea; speed = 0.0; _back_again(); _stand(); print("SEA again")
+		if absf(sea - home_sea) < 0.25: lost = -1.0; wet = -1.0; gone = 0.0; lean = 0.0; hero.visible = true; at = home; pos = place(home); seen = pos; want = home_sea; speed = 0.0; here = 0.0; body.fall = 0.0; body.knees = 0.0; body.kv = 0.0; body.gz = Vector2.ZERO; body.held = [false, false]; body.slack = [Vector3.ZERO, Vector3.ZERO]; trod = pos; was_y = pos.y; body.sink = 0.0; body.fear = 0.0; body.w = 0.0; _back_again(); body.pose(0.01); _stand(); hero.visible = false; print("SEA again")
 
 # ---- what to do next, shown only while it is new or she waits
 func _teach(dt: float) -> void:
@@ -288,33 +412,47 @@ func _teach(dt: float) -> void:
 		if line_k <= 0.0: line_to = say; line.text = say
 	else: line_k = move_toward(line_k, 1.0 if say != "" else 0.0, dt * 2.4)
 	line.modulate.a = line_k; under.modulate.a = 0.0 if done else line_k * dusk; line.add_theme_color_override("font_color", INK if done else Color.WHITE)
-	mark_k = move_toward(mark_k, 1.0 if mk != "" else 0.0, dt * 2.6); if mk != "" and mark_what != mk: mark_t = 0.0; mark_what = mk
+	mark_k = move_toward(mark_k, 1.0 if mk != "" else 0.0, dt * 2.6)
+	if mk != "" and mark_what != mk:
+		if mark_what.begins_with("tap ") and mark_k > 0.05: left = mark_k; left_at = spot_of(mark_what.substr(4))
+		mark_t = 0.0; mark_what = mk
 	if poke.z >= 0.0: poke.z = poke.z + dt if poke.z < 0.5 else -1.0
 	mark_t += dt; mark.queue_redraw()
 
 var again := "Again"
 func _why() -> String: return ""                                            # what took her
+func _asked() -> void: pass                                                  # she is sent again where she already waits to go
 func spot_of(n: String) -> Vector3: return place(n) + Vector3(0, 0.12, 0)      # where a mark for it is drawn
+func sight(_n: String) -> float: return 1.0                                   # and how much of it
+# the marks breathe, they never blink: each comes up out of nothing, sends one ring off quick and then ever slower, and rests before the next
+var ask := 0.0; var ask_at := Vector3.ZERO; var left_at := Vector3.ZERO; var left := 0.0      # the ring where she waits to go; the mark that has just been done with, going out where it was
+func _disc(p: Vector3, flat: float, t: float, k: float) -> void:
+	if k <= 0.01: return
+	var c := Color(1, 1, 1); var f := fmod(t, 2.6); var u := clampf((f - 0.35) / 1.75, 0.0, 1.0); var e := 1.0 - pow(1.0 - u, 3.0); var up := smoothstep(0.0, 0.45, t); var b := sin(PI * clampf(f / 0.7, 0.0, 1.0))      # it swells a little, and the ring goes off as it sinks back
+	mark.draw_set_transform(cam.unproject_position(p), 0.0, Vector2(1.0, flat)); if u > 0.0: mark.draw_arc(Vector2.ZERO, lerpf(17.0, 68.0, e), 0.0, TAU, 56, Color(c, 0.9 * (1.0 - smoothstep(0.25, 1.0, u)) * k), lerpf(5.5, 2.5, e), true)
+	mark.draw_circle(Vector2.ZERO, 17.0 * (up * (1.0 + 0.25 * sin(PI * up)) + 0.10 * b) * (0.6 + 0.4 * k), Color(c, 0.78 * k), true, -1.0, true); mark.draw_set_transform(Vector2.ZERO)
 func _draw_mark() -> void:
-	var s := view(); var c := Color(1, 1, 1)
+	var s := view(); var c := Color(1, 1, 1); var dt := minf(get_process_delta_time(), 0.1)
 	if breath > 0.05 and lost < 0.0:                                           # the sea stands over her: how long she can still hold out
-		var hp := cam.unproject_position(pos + Vector3(0, 0.7, 0)); mark.draw_arc(hp, 46.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - breath / 0.7), 48, Color(0.95, 0.27, 0.17), 6.0, true)
+		var hp := cam.unproject_position(seen + Vector3(0, 0.7, 0)); mark.draw_arc(hp, lerpf(52.0, 46.0, smoothstep(0.05, 0.2, breath)), -PI * 0.5, -PI * 0.5 + TAU * (1.0 - breath / hold_s), 48, Color(0.95, 0.27, 0.17, smoothstep(0.05, 0.15, breath)), 6.0, true)
 	if drops.w >= 0.0:                                                          # the drops she throws up as the sea takes her
 		var o := cam.unproject_position(Vector3(drops.x, drops.y, drops.z)); var k := s.y / cam.size; var t := drops.w
 		for i in 11: var h := fposmod(sin(i * 12.9) * 43.7, 1.0); var ang := i * 2.399; var v := Vector2(cos(ang) * (0.7 + 0.9 * h), -(2.6 + 2.2 * h)); var q := Vector2(cos(ang) * 0.2, 0) + v * t + Vector2(0, 5.2 * t * t); if q.y < 0.25 * absf(sin(ang)): mark.draw_circle(o + q * k, k * (0.035 + 0.04 * h) * (1.0 - 0.5 * t), Color(c, 0.9 * (1.0 - smoothstep(0.55, 1.1, t))), true, -1.0, true)
-	if poke.z >= 0.0: mark.draw_arc(Vector2(poke.x, poke.y), lerpf(12.0, 46.0, poke.z / 0.5), 0.0, TAU, 40, Color(c, 0.75 * (1.0 - poke.z / 0.5)), 2.5, true)
-	var aim: String = trip[-1] if trip.size() > 0 else way_to; if ((trip.size() > 0 and not way) or waits()) and lost < 0.0 and not (mark_k > 0.1 and mark_what.ends_with(aim)):      # where she waits to go
-		var w := cam.unproject_position(place(aim) + Vector3(0, 0.12, 0)); mark.draw_set_transform(w, 0.0, Vector2(1.0, 0.5)); mark.draw_arc(Vector2.ZERO, 26.0 + 4.0 * sin(now * 4.0), 0.0, TAU, 40, Color(c, 0.55), 3.0, true); mark.draw_set_transform(Vector2.ZERO)
+	if poke.z >= 0.0: var u := 1.0 - pow(1.0 - poke.z / 0.5, 2.6); mark.draw_arc(Vector2(poke.x, poke.y), lerpf(10.0, 46.0, u), 0.0, TAU, 40, Color(c, 0.8 * (1.0 - u)), lerpf(4.0, 1.5, u), true)
+	var aim: String = trip[-1] if trip.size() > 0 else way_to; var on := ((trip.size() > 0 and not way) or waits()) and lost < 0.0 and not (mark_k > 0.1 and mark_what.ends_with(aim)); if on: ask_at = place(aim) + Vector3(0, 0.12, 0)      # where she waits to go
+	ask = move_toward(ask, 1.0 if on else 0.0, dt * 3.5); if ask > 0.0: mark.draw_set_transform(cam.unproject_position(ask_at), 0.0, Vector2(1.0, 0.5)); mark.draw_arc(Vector2.ZERO, lerpf(14.0, 27.0, smoothstep(0.0, 1.0, ask)) + 2.5 * sin(now * 2.2), 0.0, TAU, 40, Color(c, 0.55 * ask), 3.0, true); mark.draw_set_transform(Vector2.ZERO)
+	left = move_toward(left, 0.0, dt * 4.0); if left > 0.0: _disc(left_at, 0.5, 2.5, smoothstep(0.0, 1.0, left))
 	if mark_k <= 0.0: return
-	if mark_what in ["up", "down", "round"]:
-		var t := fmod(mark_t, 3.4); var u := smoothstep(0.25, 1.5, t); var a := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(2.7, 3.2, t)) * mark_k * (0.5 if held else 1.0); var x := s.x * 0.5 + minf(s.x * 0.38, s.y * 0.21); var p0 := Vector2(x, s.y * 0.87); var p1 := Vector2(x, s.y * (0.87 - reach))
+	var kk := smoothstep(0.0, 1.0, mark_k)
+	if mark_what in ["up", "down", "round"]:                                    # a finger: it comes down, presses, draws slowly off and slowly in, rests, and lifts away
+		var t := fmod(mark_t, 3.8); var u := smoothstep(0.55, 2.05, t); u = lerpf(u, u * u * (3.0 - 2.0 * u), 0.35); var tail_u := smoothstep(0.95, 2.6, t); var a := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(2.65, 3.1, t)) * kk * (0.5 if held else 1.0); var x := s.x * 0.5 + minf(s.x * 0.38, s.y * 0.21); var p0 := Vector2(x, s.y * 0.87); var p1 := Vector2(x, s.y * (0.87 - reach))
 		if mark_what == "down": var q := p0; p0 = p1; p1 = q
 		if mark_what == "round": p0 = Vector2(s.x * 0.76, s.y * 0.85); p1 = Vector2(s.x * 0.26, s.y * 0.85)
-		var y := p0.lerp(p1, u)
-		for i in 30: var q := i / 29.0; mark.draw_circle(p0.lerp(y, q), 13.0 * q + 2.0, Color(c, 0.13 * a * q))
-		mark.draw_circle(y, 28.0, Color(c, 0.6 * a), true, -1.0, true); mark.draw_arc(y, 42.0, 0.0, TAU, 48, Color(c, 0.9 * a), 3.5, true)
+		var y := p0.lerp(p1, u); var y0 := p0.lerp(p1, tail_u * 0.92); var press := smoothstep(0.15, 0.5, t) * (1.0 - smoothstep(2.5, 2.95, t))
+		if y.distance_to(y0) > 2.0: for i in 30: var q := i / 29.0; mark.draw_circle(y0.lerp(y, q), 13.0 * q + 2.0, Color(c, 0.13 * a * q))
+		mark.draw_circle(y, lerpf(35.0, 27.0, press), Color(c, lerpf(0.35, 0.65, press) * a), true, -1.0, true); mark.draw_arc(y, lerpf(56.0, 41.0, press), 0.0, TAU, 48, Color(c, 0.9 * press * a), 3.5, true)
 	else:
-		var p := cam.unproject_position(spot_of(mark_what.substr(4))); var t := fmod(mark_t, 1.7) / 1.7; mark.draw_set_transform(p, 0.0, Vector2(1.0, 0.5 if spot_of(mark_what.substr(4)).y - place(mark_what.substr(4)).y < 0.3 else 1.0)); mark.draw_arc(Vector2.ZERO, lerpf(20.0, 70.0, t), 0.0, TAU, 56, Color(c, (1.0 - t) * mark_k), 5.0, true); mark.draw_circle(Vector2.ZERO, 17.0, Color(c, 0.75 * mark_k), true, -1.0, true); mark.draw_set_transform(Vector2.ZERO)
+		var n := mark_what.substr(4); var p := spot_of(n); _disc(p, 0.5 if p.y - place(n).y < 0.3 else 1.0, mark_t, kk * sight(n))
 
 # full sharpness, lowered only when it truly helps; the page then gives a smaller canvas (never scaling_3d_scale: in a browser the sea loses its depth with it)
 func _pace(ms: float) -> void:
@@ -333,7 +471,8 @@ func _stills() -> void:
 	set_process(false); white.visible = false; title.visible = false
 	for q in JSON.parse_string(OS.get_environment("LOOK")):
 		sea = q.get("sea", rest); want = sea; at = q.get("at", at); clear = q.get("clear", 0.0); zoom = q.get("zoom", 0.0); now = q.get("t", 5.0); turn = q.get("turn", 0.0); _pose(q)
-		_layout(); _carry(0.0); pos = Vector3(q.p[0], q.p[1], q.p[2]) if q.has("p") else place(at); yaw = q.get("yaw", 0.8); mv = q.get("mv", 0.0); wet_y = q.get("wet", sea); flow = q.get("flow", 0.0); stir = q.get("stir", minf(mv * 1.4, 1.0)); run = q.get("run", 0.0); _eye(0.0); _stand(); hap.seek(0.5, true); block.position.y = sea; _give()
+		_layout(); _carry(0.0); pos = Vector3(q.p[0], q.p[1], q.p[2]) if q.has("p") else place(at); seen = pos; yaw = q.get("yaw", 0.8); mv = q.get("mv", 0.0); wet_y = q.get("wet", sea); flow = q.get("flow", 0.0); stir = q.get("stir", minf(mv * 1.4, 1.0)); run = q.get("run", 0.0); _eye(0.0); body.t = now; body.pose(0.5); _stand(); block.position.y = sea; _give()
+		line.text = q.get("say", ""); line.modulate.a = 1.0; under.modulate.a = dusk if line.text != "" else 0.0
 		for i in 3: await get_tree().process_frame
 		await _shot(q.n)
 	get_tree().quit()

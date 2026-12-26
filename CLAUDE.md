@@ -2022,6 +2022,20 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     and got no answer from places not yet ready. So: she shows through walls, her doorway lights, dots show the way she was sent and in red what is missing, handles are the sea's green, help only after stillness; a small quiet light on every
     place she can step to now, a ring about her that fills as the water climbs on her, and one line that says why she was lost. A second
     building, the House of Four Towers, is designed and proven for a later level (`eidolon-demo/design/sea/four_towers/`).
+  - **Designed anew in all it does, 26/12** (the owner, of the two levels: "it's not bad, but it must be designed much better: in the rotation especially it looks strange, in the
+    movements, the lilies must not look as if they fly; design everything much better"). What came of it, to be kept in every new sea level:
+    - **One world goes round** (`world.gd` `_far`, `shaders/sky.gdshaderinc`, `light.gdshaderinc`): the sky is a painting all round (`tools/sky.py` → `tex/sky.png`), the sun on one side
+      and the moon over against it, the clouds, the water's marks, its glitter and the light on the stone all turn with the eye, each by its own distance. Before, sky and sun stood still
+      while the house spun on the spot. The house's face is lit from every side; a flick goes on at the finger's own speed and comes to rest softly.
+    - **A lily lies only on open water**: none may ever stand in the picture over a wall that is under the sea (that is what read as flying), nor on such a wall's edge, where it comes and goes half seen. In level 2
+      they lie beside and behind the house, their places found by a search over the house's own depth, each drift whole at its puzzle's bearing at every height of the sea (`tools/rocks_tower.py`); the shader takes away
+      what the turning brings over a wall (`OPEN_WATER`, how deep a wall is still seen: `open_d`). Ruined columns stand on the sea's floor, coral under it.
+    - **Only the machines of the puzzle in hand are blue**, the others sleep in the stone's own grey (`wake`); each puzzle is seen from its own bearing (45, 166, 218, 318, 98).
+    - **Weight**: Ione's body in `ione.gd` (leans, looks, takes a breath before a leap, knees as she lands), rafts and lifts lag and settle, the chain and the wheel are really pulled.
+    - The drawn finger shows the stroke at the length this thumb really needs (`reach`); `tools/copy_check.gd` proves that whoever copies it exactly comes to the gate.
+    - Small things that read as faults at once: a one-frame flash as she passes a post, her outline left as a paper cut-out when she is lost, a second tap that sends her back, marks drawn over her, a sun hidden
+      behind the house in the first picture. Fresh reviewers with film strips (many frames a second) find these; stills do not.
+    - Merge several helpers' work by `git` clones of one working copy, never by hand; then rebuild rocks → foam maps → `--import`, and run every check again.
   - **Tripo V3 from this machine**: `tripo` CLI 0.11.6 on `openapi.tripo3d.ai` (files from `openapi-dl.data.tripo3d.com`), the key put in by
     the environment's network secret, the CLI given a placeholder. Prices: picture 15-25, `image-to-model` H3.5 detailed 65, P2 110 (its
     textures came torn), `model texture` with another picture 20. 2,645 credits left on 24/12 (385 spent on her).

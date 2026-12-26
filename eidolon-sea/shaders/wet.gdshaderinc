@@ -10,7 +10,7 @@ vec3 wetted(vec3 c, vec3 n, vec3 p, float lv, vec2 q, float lanes, float k, floa
 	}
 	float a = n2(vec2(s * 0.9 + 3.0, y * 0.55)) - 0.5, w = smoothstep(0.0, 0.45 + 0.42 * d, wet_y - y + a * min(d, 1.6) * 0.5 + 0.5 * halo * min(d, 1.0)) * smoothstep(0.0, 0.5, d);
 	c = mix(c, c * mix(c, vec3(1.0), 0.55) * vec3(0.885, 0.88, 0.94), 0.9 * w);
-	float e = max(dot(n, vec3(0.775, 0.598, 0.205)), 0.0), f = 1.0 - max(dot(n, EYE), 0.0); e *= e; e *= e; e *= e; e *= e;
+	float e = max(dot(n, vec3(dot(key, vec2(0.493, -0.630)), 0.598, dot(key, vec2(0.630, 0.493)))), 0.0), f = 1.0 - max(dot(n, EYE), 0.0); e *= e; e *= e; e *= e; e *= e;
 	c = mix(c, vec3(1.0, 0.985, 0.95), w * (0.20 * e + 0.38 * e * e) * on * gloss); c = mix(c, vec3(0.86, 0.93, 0.95), w * 0.40 * f * f * f * on);
 	c *= 1.0 - 0.13 * halo; c = mix(c, vec3(0.80, 0.92, 0.93), 0.30 * core); c = mix(c, vec3(0.985, 1.0, 0.995), 0.36 * shine);      // a line of water: the sea's own tint in it, a thin light along it
 	return lip(c, p, lv);
