@@ -1,16 +1,56 @@
-# The sea game in its new look (Godot 4.5.1, Compatibility)
+# The sea game (Godot 4.5.1, Compatibility)
 
-One great woman of stone in the sea. The first level, from start to end.
+Two levels: **the great woman** (simple, as the owner wants the first) and **the drowned house** (five puzzles up one great building).
+
+**The files.** `world.gd` is what every level shares: the sea and the thumb, the eye that turns, Ione (her ways, how she is lost and comes back), the
+words and marks, stills. `woman.gd` and `tower.gd` say only what stands in the sea, what floats, which ways there are. One sea for all:
+`shaders/sea.gdshaderinc` (`sea.gdshader` the woman's, `sea_tower.gdshader` a building's), its foam from a map made by `tools/shore.py`.
+
+**The hand** (the owner, 26/12): up and down the sea, sideways the eye ("the camera should turn too"), a tap sends Ione. **The sea never stops for
+anything** ("the water should not stop where Ione does something, it gets nailed"): no notch, no stop at the balcony, no waiting. What keeps her from
+being lost by it: where a door is beside her she goes in as the water comes and out again as it goes; told to go somewhere too early she waits at the
+edge and steps over as it comes level; under the water she holds out for 0.7 s; and when the finger is lifted close to where something floats level with her, the
+sea settles there. The first way the finger goes (18 px) says whether it is the sea or the eye. Let go, the eye glides on and rests at the nearest quarter.
+**The sun** is whole and clear of the sea at every height ("the water should not look as if it swallows the sun"): it stands behind what she climbs and goes up before the sea.
+
+**Rocks and water lilies** (the owner: "a little richer round about, rocks, water lilies"): `tools/rocks.py <models> tools/rocks_woman.py` makes them for a level (few
+seconds, only numpy): faceted stones in her own colours that the sea covers and leaves, with moss and coral under it, small pools and foam
+found from each stone's own planes; lilies that float at every height, never on a stone or before her. `round.gd` puts them into a level.
+
+## The drowned house (`tower.gd`, `tower.tscn`; the page's address with `#2`; `#2t3` at its third puzzle, `#2auto` plays itself; here `LEVEL=2`, `TRIAL=2`)
+
+**The logic.** What the sea covers is whole again, what it leaves is a ruin. What floats goes with it; what hangs from a float over a wheel goes the other way; a cistern
+keeps the sea that came over its rim until its chain is pulled; under a bell there is air. Over her head the sea drowns her, but not behind a door.
+
+| | the door to reach | what stops her | what one sees at last |
+|---|---|---|---|
+| 1 the raft | above the broken step | the raft stops at its foot | the raft stops, the sea does not: with it at her waist the step is whole |
+| 2 the two scales | up where the lift hangs | it comes to her walk only when that is six metres under | meet it half way, on the raft, and let the ebb carry her up |
+| 3 the cistern | the arch right above her | no raft, and the lift hangs from the cistern, not from the sea | full it holds the lift down for her; emptied it throws her up, and the sea is free to stand over the bridge |
+| 4 the bell | the door in the broken gallery | when the gallery is whole the bell is at its lowest | let it take her down: a door opens beside it under six metres of sea, straight through the house to the raft |
+| 5 the whole house | the gate | its last stair is whole only with the whole house under the sea | the way to the roof is down, to the lowest door, while the sea closes over everything |
+
+3, 5, 6, 8 and 8 moves, each proven, from every state she can come to there is a way on, and as one house no way passes a door by. `tools/tower/rules.py` are the rules
+and a solver; `parity.py models/tower.json` asks game and solver the same in 1500 random states (they must agree); `-- auto` plays the
+solver's own moves in the game. **After any change of a height, a way or a mover: `house.py`, then parity, then `-- auto`.**
+
+**How it is made.** `python3.11 tools/tower/house.py` (`quick`: rough shade; `json`: only what the game reads) builds the house with the kit (`tools/tower/kit.py`: masses with
+real openings, cornices, meanders, stairs, rails, columns, cranes and wheels, basins, rafts, bells; all colours and shade in the points, no textures) -> `models/tower.glb`,
+`models/tower.json` (places, ways, movers, pools, the puzzles with their words), then `prove.py` writes each puzzle's shortest way and `help`: the next move from every state.
+A thing said by bearing b (0 the +z way, 90 +x, the eye at home at 45), distance r and height y. `with K.whole():` is seen only under the water, `with K.ruin():` only over it. Then the foam:
+`python3.11 -I tools/shore.py models/tower.glb tex/shore_tower.png -2.5 30.5`, and `--import`. **A new `.glb` must be `importer="keep"` in its `.import` and in the preset's include filter.**
+
+**What helps the player.** The level opens on the whole house, then comes to her. At each new puzzle the eye looks at the door to reach, a ring on it and its words, then goes to where the
+puzzle is best seen; it follows her round the house; the finger always wins. One line says what there is to work with. Only who has been stuck for long (`wait`) is shown the next step.
+
+## The great woman
 
 **The logic, in three lines.** To wake her Ione must go in at the gate on her head. The great one's hands float on the sea, up and
 down, and Ione can stand on one. If the sea goes over Ione, or the hand goes down under her, she is lost in the water.
 
 **The sea is the thumb's** (the owner, 26/12: "I shouldn't have to take my finger all the way up", "I'd like some control of the water, it
-shouldn't behave like rubber"): it moves as the finger moves, 1.8 times as far on the screen (`KEEN`; the whole way is about a third of
-the screen), at once and without a spring (`SWIFT`; at rest 0.12 s after a flick), turns when the finger turns, and stays where it is left. One stroke never passes the
-balcony's floor: it stops there, level with the hand, and a ring opens at Ione's feet; to go on, a new stroke. Over her feet it rises slowly and
-only while the finger pushes, and it waits while she steps over to the hand: so nobody loses her by doing what the screen says. With Ione on the hand nothing
-stops it on the way down: under the balcony's level it goes slower, she leans, and then she falls.
+shouldn't behave like rubber"): it moves as the finger moves, 1.05 times as far for a slow one, 2.1 for a quick one, at once and without a spring (`SWIFT`),
+turns when the finger turns, and stays where it is left. (Its notch at the balcony is gone: see "The hand" above.)
 
 **To be lost** ("if I do something stupid Ione dies and it resets, for instance if the hand goes down again she falls into the water"):
 `slip` (on the hand, its palm under -0.32: it turns down and she slides off), `drown` (the sea to her breast on the balcony), `gap` (the
@@ -21,7 +61,7 @@ faded first, read as noise); the sea goes back by itself; she comes out of her d
 **The way** (2 strokes, 2 taps): up, her hand comes level with the balcony -> tap the hand -> up: it carries Ione to the gate -> tap the
 gate -> she goes into its light, and the great one opens her eyes.
 
-- `main.gd` everything; `Arm` only looks up, by the palm's height, the arm made ready for it (`models/arm_l.bin`, `arm_r.bin`: every
+- `woman.gd`; `Arm` only looks up, by the palm's height, the arm made ready for it (`models/arm_l.bin`, `arm_r.bin`: every
   point of sleeve, forearm and hand at 40 and 20 heights, read by the shader from two small pictures; `arms.json`: the joints).
 - `shaders/`: `arm` (coloured by the way each point faces, from `tex/ball.png`, taken from her own robe and skin), `great` (stone over the
   sea, alive under it), `gate`, `sea`, `back` (sky, sun), `hero` (Ione; at the gate its light takes her).
@@ -67,5 +107,5 @@ chosen stills. **Web**: `tools/deploy.sh <version> <site worktree>`; check with 
 `tools/untemple.py <great.glb with the temple> models/great.glb` takes Tripo's small temple off her; `tools/gate.py models/great.glb
 models/gate.glb` (python3.11, seconds) makes the gate: one arch under a red curved roof on three low round steps, a real way in, its light
 white low in the middle and golden at the jambs, spilling on the floor; all colours, shade and light are in its points. It prints where
-Ione lands, stands and is lost in the light (`GATE_ON`, `GATE_AT`, `GATE_IN` in `main.gd`). `door()` in `gate` and `hero` must stay the same.
+Ione lands, stands and is lost in the light (`GATE_ON`, `GATE_AT`, `GATE_IN` in `woman.gd`). `door()` in `gate` and `hero` must stay the same.
 What always looks away from the eye is left out. A gable with columns, tried beside it, still read as a temple.

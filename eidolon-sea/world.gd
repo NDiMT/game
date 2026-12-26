@@ -65,6 +65,7 @@ func _elsewhere() -> bool:                                                    # 
 	if Engine.has_meta("begun"): play = Engine.get_meta("play", play); auto = play != ""; return false
 	var h: String = str(JavaScriptBridge.eval("location.hash")) if OS.has_feature("web") else "#" + OS.get_environment("LEVEL"); Engine.set_meta("begun", true)
 	if h.contains("auto"): Engine.set_meta("play", "auto"); play = "auto"; auto = true
+	if h.contains("t"): var t := h.get_slice("t", h.get_slice_count("t") - 1).to_int(); if t > 0: Engine.set_meta("trial", t - 1)      # (#2t3: at its third puzzle)
 	if not h.contains("2") or get_tree().current_scene != self or not ResourceLoader.exists("res://tower.tscn") or scene_file_path.ends_with("tower.tscn"): return false
 	set_process(false); set_process_unhandled_input(false); get_tree().change_scene_to_file.call_deferred("res://tower.tscn"); return true
 

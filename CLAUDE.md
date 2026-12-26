@@ -2007,6 +2007,17 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   - **The owner, 24/12: "remember the water puzzle must have logic too"**: every sea puzzle must be sayable in three plain lines
     (goal, what stops you, what you have). Here: cover her eyes; the sea never rises over Ione's feet; her hands float on
     the sea, up and down (since 26/12; before, they stayed as stone where it was let go). Harder ones come from stops (what holds one floating thing while others go on up).
+  - **The owner's six points of 26/12 (evening)**: "yes, go on to the harder puzzles, and let it not be only statues, great buildings; and the water should
+    not stop where Ione does something, it gets nailed; the camera should turn too; and in general make the round about a little richer, rocks, water lilies; and
+    the water should not look as if it swallows the sun". So: the sea never stops for anything (no notch; she goes in at a door beside her, waits at an
+    edge, holds out 0.7 s under it); a finger sideways turns the eye all round; the sun whole and clear at every height; faceted rocks and lilies
+    (`tools/rocks.py`, `round.gd`); the gate on her head seen from every side. The first level stays simple.
+  - **The second level, the drowned house** (`eidolon-sea/tower.gd`, `#2` after the address, `#2t3` at its third puzzle): one great round house, five
+    puzzles up it (3, 5, 6, 8, 8 moves), each opening the way to the next: a raft that stops while the sea does not, a lift hung from a float, a cistern
+    that keeps the sea, a bell of air, the way up that goes down. Proven by `tools/tower/rules.py` on the built house itself, the same rules in the game
+    (`parity.py`), from every state there is a way on. One law for the look and the rules: what the sea covers is whole, what it leaves is a
+    ruin. Built by `tools/tower/house.py` with our own kit (`kit.py`; Greek: columns, pediments, meanders, terracotta; no onion domes). Its README table says each puzzle's three lines.
+    Three designers made three whole boards at once and the best was built: cheap and far better than one alone.
   - **Tripo V3 from this machine**: `tripo` CLI 0.11.6 on `openapi.tripo3d.ai` (files from `openapi-dl.data.tripo3d.com`), the key put in by
     the environment's network secret, the CLI given a placeholder. Prices: picture 15-25, `image-to-model` H3.5 detailed 65, P2 110 (its
     textures came torn), `model texture` with another picture 20. 2,645 credits left on 24/12 (385 spent on her).

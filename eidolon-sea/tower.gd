@@ -40,7 +40,7 @@ func _more() -> void:                                                         # 
 	sea_m.set_shader_parameter("raft", fl)
 	for m in stone: m.set_shader_parameter("pool_y", y); m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.4) if hero.visible else Vector4(0, -99, 0, 0.4)); m.set_shader_parameter("lit", 1.0)
 func _begin() -> void:
-	var t := OS.get_environment("TRIAL").to_int(); at = trials[t].start; _reach(t); turn = eye_to; sea = home_sea; want = sea; cy = _high(); title.text = "The drowned house"; dusk = 1.0; var tw := create_tween(); tw.tween_interval(6.0); tw.tween_property(title, "modulate:a", 0.0, 1.6); far = 1.0 if t == 0 and shot_dir == "" else 0.0
+	var t: int = clampi(Engine.get_meta("trial", OS.get_environment("TRIAL").to_int()), 0, trials.size() - 1); at = trials[t].start; _reach(t); turn = eye_to; sea = home_sea; want = sea; cy = _high(); title.text = "The drowned house"; dusk = 1.0; var tw := create_tween(); tw.tween_interval(6.0); tw.tween_property(title, "modulate:a", 0.0, 1.6); far = 1.0 if t == 0 and shot_dir == "" else 0.0
 	sea_m.set_shader_parameter("shore_t", load("res://tex/shore_tower.png")); var f: Array = J.foam; sea_m.set_shader_parameter("map", Vector4(f[0], f[1], f[2], f[3])); sea_m.set_shader_parameter("body", Vector4(5.6, -10.5, -11.5, 1.15)); sea_m.set_shader_parameter("mid", mid)
 func _pose(q: Dictionary) -> void:
 	if q.has("b"): turn = deg_to_rad(q.b - 45.0)
