@@ -30,7 +30,7 @@ var ground := true
 var safe := Vector3.ZERO                                       # where he stood before he fell
 var held := {}                                                 # swallowed: {by: monster id, t: s left}
 var unseen := 0.0                                              # s in which no monster cares
-var halo := false                                              # the next blow misses
+var halo := 0.0                                                # s in which the next blow misses
 var rising := 0.0                                              # s of a skull in a circle that raises
 var passed := {}                                               # whom this dodge has gone through already
 var dealt_by := {}                                             # what of mine did how much, for the end and for tests
@@ -87,7 +87,7 @@ func tick(dt: float) -> void:
 	yaw = wrapf(yaw - l.x, -PI, PI); pitch = clampf(pitch + l.y, -1.4, 1.4)
 	if waiting: _watch(dt); return
 	if skull: _lie(dt); return
-	unseen = maxf(0.0, unseen - dt); _mercy = maxf(0.0, _mercy - dt); guard = maxf(0.0, guard - dt * 2.0); kit.tick(dt)
+	unseen = maxf(0.0, unseen - dt); halo = maxf(0.0, halo - dt); _mercy = maxf(0.0, _mercy - dt); guard = maxf(0.0, guard - dt * 2.0); kit.tick(dt)
 	if not held.is_empty(): _in_mouth(dt); return
 	if not _fly.is_empty(): _flying(dt)
 	else: _walk(dt)
@@ -204,7 +204,7 @@ func hurt(dmg: float, from: Vector3, deep := false, who: Node = null, shot := {}
 	if not alive() or play.phase == "over" or (who and who.doomed): return false
 	if not deep:
 		if safe_now(): play.feel.emit("miss", 1.0); return false
-		if halo: halo = false; play.flash("block", eye(), from, 1.0, true); play.feel.emit("block", 0.6); return false
+		if halo > 0.0: halo = 0.0; play.flash("block", eye(), from, 1.0, true); play.feel.emit("block", 0.6); return false
 		if arts.block(from, who, shot, dmg): return true
 	dmg *= 1.0 - minf(0.6, kit.s("hide")); if _mercy > 0.0 and not deep: dmg *= 0.5
 	if dmg <= 0.0: return false

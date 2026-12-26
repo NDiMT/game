@@ -67,7 +67,7 @@ const ALL := {
 	"sixshields": {"for": "knight", "rare": 3, "name": "Six Shields", "text": "Your shield never comes back. You have six."},
 	"secondsword": {"for": "knight", "rare": 3, "lock": 30, "name": "Second Sword", "text": "No shield. Two swords. A storm of cuts instead.", "add": {"haste": 0.25}},
 	"heavyheart": {"for": "knight", "rare": 1, "name": "Heavy Heart", "text": "Much more life. You dodge half as far.", "add": {"life": 0.4, "dodge": -0.45}},
-	"ironjaw": {"for": "knight", "rare": 1, "name": "Iron Jaw", "text": "Every blow you block heals you.", "on": {"block": {"heal": 6}}},
+	"ironjaw": {"for": "knight", "rare": 1, "name": "Iron Jaw", "text": "Every blow you block heals you.", "on": {"block": {"heal": 8}}},
 	"grudge": {"for": "knight", "rare": 1, "name": "Grudge", "text": "Hurt you, and your next blow hurts more.", "on": {"hurt": {"next": 0.7}}},
 	"nailcrown": {"for": "knight", "rare": 0, "name": "Crown of Nails", "text": "Whoever hurts you regrets it.", "on": {"hurt": {"nova": [2.8, 20, 0]}}},
 	"hood": {"for": "knight", "rare": 2, "name": "Headsman's Hood", "text": "You hit the stunned half as hard again.", "vs": {"stun": 0.55}},
@@ -131,7 +131,7 @@ const ALL := {
 const WEAPONS := {
 	"sword": {"for": "knight", "name": "Sword", "text": "Three cuts. The third means it.", "every": 0.46, "at": 0.13, "reach": 2.7, "arc": 46.0, "dmg": 18.0, "third": 1.7, "act": "swing"},
 	"mace": {"for": "knight", "name": "Mace", "text": "Slow. They fly. The third stuns.", "every": 0.78, "at": 0.24, "reach": 2.6, "arc": 48.0, "dmg": 32.0, "third": 1.5, "act": "heavy", "bits": T.HEAVY, "lock": 4},
-	"spear": {"for": "knight", "name": "Spear", "text": "Long and narrow. Goes through a queue.", "every": 0.5, "at": 0.12, "reach": 4.3, "arc": 9.0, "dmg": 21.0, "third": 1.6, "act": "poke", "lock": 9},
+	"spear": {"for": "knight", "name": "Spear", "text": "Long and narrow. Goes through a queue.", "every": 0.5, "at": 0.12, "reach": 4.3, "arc": 9.0, "dmg": 23.0, "third": 1.6, "act": "poke", "lock": 9},
 	"flail": {"for": "knight", "name": "Flail", "text": "Hits everybody around. Not very hard.", "every": 0.62, "at": 0.2, "reach": 3.1, "arc": 125.0, "dmg": 16.0, "third": 1.6, "act": "swing2", "lock": 16},
 	"bow": {"for": "ranger", "name": "Bow", "text": "Tap: quick. Hold: through everybody.", "every": 0.38, "dmg": 16.0, "speed": 36.0, "draw": 0.55, "full": 3.3, "pierce": 4},
 	"crossbow": {"for": "ranger", "name": "Crossbow", "text": "One heavy bolt at a time. Goes through two.", "every": 0.92, "dmg": 47.0, "speed": 48.0, "pierce": 1, "lock": 4},
@@ -141,10 +141,10 @@ const WEAPONS := {
 	"staff": {"for": "mage", "name": "Staff", "text": "Slow orbs that burst.", "every": 0.74, "dmg": 33.0, "speed": 17.0, "splash": 1.8, "lock": 4},
 	"tome": {"for": "mage", "name": "Tome", "text": "Read aloud. It never misses, up close.", "every": 0.14, "dmg": 7.2, "beam": 8.5, "lock": 9},
 	"skulls": {"for": "mage", "name": "Two Skulls", "text": "They find their own way. They complain.", "every": 0.6, "dmg": 15.2, "speed": 15.0, "home": 5.0, "count": 2, "lock": 16},
-	"censer": {"for": "cleric", "name": "Censer", "text": "Swings wide and throws embers.", "every": 0.56, "at": 0.16, "reach": 2.9, "arc": 62.0, "dmg": 15.5, "embers": 3, "ember": 6.0},
-	"bell": {"for": "cleric", "name": "Hand Bell", "text": "Rings around whoever it hits. Slows them.", "every": 0.8, "at": 0.22, "reach": 2.7, "arc": 45.0, "dmg": 22.0, "embers": 0, "ring": 2.4, "lock": 4},
-	"candlestick": {"for": "cleric", "name": "Candlestick", "text": "Long, narrow, and on fire.", "every": 0.5, "at": 0.13, "reach": 3.9, "arc": 12.0, "dmg": 15.0, "embers": 1, "ember": 8.0, "bits": T.FIRE, "lock": 9},
-	"beads": {"for": "cleric", "name": "Prayer Beads", "text": "Thrown one by one. They find the way.", "every": 0.36, "dmg": 11.0, "speed": 21.0, "home": 3.0, "lock": 16}}
+	"censer": {"for": "cleric", "name": "Censer", "text": "Swings wide and throws embers.", "every": 0.56, "at": 0.16, "reach": 2.9, "arc": 62.0, "dmg": 14.5, "embers": 3, "ember": 5.5},
+	"bell": {"for": "cleric", "name": "Hand Bell", "text": "Rings around whoever it hits. Slows them.", "every": 0.8, "at": 0.22, "reach": 2.7, "arc": 45.0, "dmg": 20.0, "embers": 0, "ring": 2.4, "lock": 4},
+	"candlestick": {"for": "cleric", "name": "Candlestick", "text": "Long, narrow, and on fire.", "every": 0.5, "at": 0.13, "reach": 3.9, "arc": 12.0, "dmg": 14.0, "embers": 1, "ember": 7.5, "bits": T.FIRE, "lock": 9},
+	"beads": {"for": "cleric", "name": "Prayer Beads", "text": "Thrown one by one. They find the way.", "every": 0.36, "dmg": 10.2, "speed": 21.0, "home": 3.0, "lock": 16}}
 const FIRST := {"knight": "sword", "ranger": "bow", "mage": "wand", "cleric": "censer"}
 const PREFIX := {"fire": "Burning", "frost": "Frozen", "spark": "Crackling", "rot": "Rotten", "-": ""}
 

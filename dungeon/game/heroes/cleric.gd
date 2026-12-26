@@ -37,7 +37,7 @@ func flash_light(from: Vector3, floor_: Vector3) -> void:        # everybody who
 
 func dodged(_dir: Vector3) -> void:
 	if kit.has("lefton"): play.cast("fire", me.p, 1.7 * kit.area(), 4.0, "", 5.0, 0)
-	if kit.has("halo"): me.halo = true
+	if kit.has("halo"): me.halo = 2.5
 	if kit.has("mercy"): me.heal(4.0)
 func dodging(_dt: float) -> void:
 	if not kit.has("mercy"): return

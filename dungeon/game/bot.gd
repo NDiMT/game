@@ -12,6 +12,8 @@ var _past := []                                                # [clock, {id: [p
 var _seen := {}
 var _t := 0.0
 var _err := Vector2.ZERO
+var _idle := 0.0                                               # s in which nobody lost anything: a tomb may stand between
+var _all := 0.0
 var _wait := 0.0                                               # s until it has read the cards
 var _stuck := 0.0
 var _last := Vector3.ZERO
@@ -86,13 +88,16 @@ func _fight(input: Node, m: Dictionary, dt: float) -> void:
 	if _far():
 		var want := 6.5 if me.kit.weapon.get("range", 99.0) > 12.0 and not me.kit.weapon.has("beam") else reach * 0.7
 		if m.kind in ["it", "clerk"]: want = maxf(want, 8.0) if reach > 10.0 else want
-		if not sees or far > want + 4.0: _walk(input, m.p, 0.5, dt)
+		if _idle > 5.0: want = 2.5                                        # nothing comes of standing here: closer
+		if not sees or far > minf(want + 4.0, reach) or _idle > 5.0 and far > want: _walk(input, m.p, 0.5, dt)
 		else:
 			var y := -1.0 if far < want - 1.5 else 0.6 if far > want + 1.5 else 0.0
 			input.move = Vector2(_side * 0.85, y).limit_length(1.0); _mind_the_edge(input)
 	elif far > reach * 0.85 + m.r or not sees: _walk(input, m.p, 0.3, dt)
 	else: input.move = Vector2(_side * 0.5, 0.0 if far > 1.4 else -0.4); _mind_the_edge(input)
 	var on: bool = sees and by < (0.16 + m.r / maxf(far, 1.0)) and far - m.r < reach + (0.2 if not _far() else 0.0)
+	var all: float = _seen.values().reduce(func(a, s): return a + s.hp, 0.0)
+	_idle = 0.0 if absf(all - _all) > 0.5 else _idle + dt; _all = all
 	_attack(input, on, far, dt); _skills(input, m, far, by, sees)
 
 func _attack(input: Node, on: bool, far: float, dt: float) -> void:

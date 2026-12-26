@@ -26,7 +26,7 @@ const RULES := ["", "armoured", "splitting", "thieving", "loud"]
 
 const HERO := {"life": 100.0, "speed": 5.2, "r": 0.34, "eye": 1.56, "skull_eye": 0.2, "dodge": 0.26, "dodge_speed": 12.5, "dodge_wait": 0.95}
 const CLASSES := ["knight", "ranger", "mage", "cleric"]
-const LIFE := {"knight": 144.0, "ranger": 118.0, "mage": 118.0, "cleric": 100.0}
+const LIFE := {"knight": 150.0, "ranger": 118.0, "mage": 118.0, "cleric": 100.0}
 const SWORD := {"every": 0.44, "at": 0.13, "reach": 2.5, "arc": 42.0, "dmg": 22.0}
 const UNAWARE := 2.5                                            # how much more a blow hurts who has not seen you
 const CROWD := 1.95                                             # so many times what game/run.gd writes comes when one plays alone
@@ -52,5 +52,5 @@ const ELEMENTS := {"fire": FIRE, "frost": FROST, "spark": SPARK, "rot": ROT}
 const ON := {"burns": 1, "slow": 2, "ice": 4, "rot": 8, "held": 16, "sees": 32, "bag": 64}
 
 ## How much harder it gets: with the friends, along a floor, with the floors
-static func tougher(players: int, at: int, floor_: int) -> float: return (1.0 + 0.95 * (players - 1)) * (1.0 + 0.07 * (at - 1)) * (1.0 + 0.8 * floor_)
-static func harder(at: int, floor_: int, players := 1) -> float: return (1.0 + 0.28 * (players - 1)) * 0.86 * (1.0 + 0.025 * (at - 1)) * (1.0 + 0.35 * floor_)
+static func tougher(players: int, at: int, floor_: int) -> float: return (1.0 + 0.95 * (players - 1) + 0.08 * (players - 1) * (players - 2)) * (1.0 + 0.07 * (at - 1)) * (1.0 + 0.8 * floor_)
+static func harder(at: int, floor_: int, players := 1) -> float: return (1.0 + 0.28 * (players - 1) + 0.05 * (players - 1) * (players - 2)) * 0.86 * (1.0 + 0.025 * (at - 1)) * (1.0 + 0.35 * floor_)
