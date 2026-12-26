@@ -15,8 +15,8 @@ sea settles there. The first way the finger goes (18 px) says whether it is the 
 
 **One world goes round** (the owner: "design it much better, in the rotation especially it looks strange": things turned, but the sun, the sky, the water's pattern and the light stood still on the screen). Now all of it goes round with the eye:
 - *The sky* is one whole round of it (`tools/sky.py` -> `tex/sky.png`, `shaders/sky.gdshaderinc`): rose and lilac about the sun, violet, over against it the blue with the moon, coral. What is far goes into it by the same words, so nothing
-  pale is left standing where the sky has changed. The banks of cloud lie nearer than the sky and pass a little quicker (`R_SKY`, `R_BANK`, `R_HAZE`: how far off, in metres; `_far`). Each level says where its sun stands (`sun_by`).
-- *The water's* swell and light streaks lie in the world (eight ways, `waves()`), and the broken road of light always runs to the sun or the moon.
+  pale is left standing where the sky has changed. The banks of cloud lie nearer than the sky and pass a little quicker (`R_SKY`, `R_BANK`: how far off, in metres; `_far`). Each level says where its sun stands (`sun_by`).
+- *The water's* pattern lies in the world: one picture without a seam (`tools/water.py` → `tex/water.png`, 21 m a piece: a wide net of light, as on a still clear sea, over large soft tones, all ways alike), drifting 3 cm a second. It only turns: **no shard, streak or spark of the water that is there from one side and not from another** (the owner, 26/12: things that appear and vanish are annoying). The sheen of the sun or the moon is one broad light under it, never broken into bits.
 - *The light* belongs to the world (`shaders/light.gdshaderinc`, `_light`, `SIDE`: where it stands for each way one looks, easing), so from each side forms have a light side and a shade side. What was painted by
   another light, her pictures and the gate, has it turned by the ball it was painted with (`relit`).
 - *The finger* holds the world by its near side: a thing five metres before the axis stays under it (`GRIP`). Let go, it glides on, slower and slower, to a quarter of the round (`HEAVY`, `_glide`); a touch takes it at once wherever it is.
@@ -25,15 +25,19 @@ sea settles there. The first way the finger goes (18 px) says whether it is the 
 means to go, gathers herself and leaps, loses her footing, sinks. What floats and hangs (`world.gd`, "what floats and hangs", class `Ride`) lives a few centimetres and degrees about the place the rules give it: it rides the sea's own swell (`swell()`
 must stay the same as `level()` in `common.gdshaderinc`), dips under her weight, lags and swings as it is moved, its wheels turned by its own rope. The rules know nothing of all this.
 
-**Columns and water lilies** (the owner: "a little richer round about, rocks, water lilies"; then "the water lilies must not look as if they fly"): `python3 tools/rocks.py models tools/rocks_woman.py` makes them (seconds, only numpy): two pieces of
-a round hall she stood in, slender fluted columns of her own pale stone, both behind her as the game begins (four pieces, with steps and stones, made a cage about her). **They go round with her and are right from every side by their places
-alone; no stone comes, goes or fades as the eye turns, and a lily only where the turning brings it before a drowned wall.** They stand at the bearings 186 and 270, midway between the corners the eye rests at (45, 135, 225, 315), within 4.9 m of the middle, so that the picture's side never cuts them; the lilies lie
-over open water only, whole at their own corner at every height of the sea: some low in the picture, where her robe is lost in the deep, some up beside her past the columns; over her drowned robe they seemed to fly. Each floats at its own place for every height of the sea (`rocks.bin`), clear of stones, of her and of her hands. They lie IN the water
-by `lily_touch.gdshader`: the deep tone right round and under a leaf, a thin light line there, a flower's image, a ring now and then as the sea moves. **Never before a drowned wall**: there a lily seems to hang on it, whatever the water shows round it.
+**Steady things** (the owner, 26/12: "bro, water lilies appear and disappear, it is annoying; it wants steadier things"). Lilies floated, so each had to go away wherever the turning brought it before a drowned wall: that is what came and went. They are gone from
+both levels, and **nothing in this game may fade in or out because the eye turns**: what stands round about is stone on the sea's floor or far off with the sky, there at every bearing and every height of the sea; only the water covers it.
+- *Near* (`python3 tools/rocks.py models tools/rocks_woman.py`, seconds, only numpy): she stands on what is left of one round temple. Two pieces of its colonnade, slender fluted columns of her own pale stone, are both behind her as the game begins (bearings 186 and 270, midway between the
+corners the eye rests at); its round floor of three steps lies whole under the water, her hem on it, paved, so its joints turn with the world (open in the middle and plain it read as a swimming ring, and seemed not to turn at all); one shaft fallen over the stump of another. All within 5.12 m of the middle, so that the picture's
+side never cuts them, and all that is new under -2.6, where her arms never come. More stumps made a fence of them, before her windows and her door.
+- *Far*, in the first level alone (`python3.11 tools/isles.py` -> `tex/isles.png`, then `--import`; `isles` in `world.gd`): four small isles, one for each corner the eye rests at (a round temple, a stair to two columns, a veiled statue, what is left of a colonnade), as far off as the sky, so they go by with the sun and never come nearer
+to it; more of them only flitted by. No red roof on them: only her gate is a gate. They are models seen by the game's own eye, from 30 degrees above, lit from where the sun stands for that bearing. The haze where the sea is lost stands still in the world (`haze()` in `common.gdshaderinc`; `isles.py` has the same sum), and each isle's foot is
+set in it by its own height there (`UP`, `DOWN`): it stands in the sea, never over it, and drowns a little as the sea comes up.
+- *The words* stay till what they say is done (`shown`, `_long` in `woman.gd`): a look round, or a stroke that is not yet enough, neither takes them away nor brings them again. The deeper blue at the foot of the drowned house goes with the sea alone (`_deep`), never over dry stone; there the words' own shadow is deeper (`_dry`).
+- *The eye* is still when no finger moves it (it swayed a degree or so by itself).
 The foam round the stones is the sea's own: `tools/shore.py` puts them into the same map as her, so after `rocks.py` run `python3 tools/shore.py models tex/shore.png`, then `--import`.
 
-**Round the drowned house** the same, with heights of its own: `python3 tools/rocks.py models tools/rocks_tower.py tower`, then `tools/shore.py` for the house, then `--import` (run them again whenever the house or
-`models/tower.json` changes). The house is nearly as broad as the picture, so nothing tall stands free there: three low columns at its foot, and lilies at the picture's sides over open water for each puzzle's bearing. `rocks.py` says when a lily is in the way of something, or two lie over each other.
+**Round the drowned house**: `python3 tools/rocks.py models tools/rocks_tower.py tower`, then `tools/shore.py` for the house, then `--import` (run them again whenever the house or `models/tower.json` changes). The house is nearly as broad as the picture, so nothing tall stands free there: three low columns at its foot, and no far isles (tried: behind the house and its machines they only came and went, and slid up and down with the sea).
 
 ## The drowned house (`tower.gd`, `tower.tscn`; the page's address with `#2`; `#2t3` at its third puzzle, `#2auto` plays itself; here `LEVEL=2`, `TRIAL=2`)
 
@@ -110,8 +114,8 @@ gate -> she goes into its light, and the great one opens her eyes.
   and lost through rose and mauve. The sun rises with it. Of three made side by side, the calmest. The blur's four neighbours share their
   looks by `dFdx`: a browser takes these roughly, so what comes out is held between nothing and white (else: white dots at her edge).
 - **That it is water** (the owner, 26/12, of the first seamless sea, which read as mist: "can we make it a little clearer that it goes in
-  and out of water?"). On the sea: a soft swell lying flat, its slopes taking the sky or the deep; the sun's broken road; a white hem of
-  foam where the water meets her, a paler lace beside it, rings that leave her while it moves (`rip_t`, `rip_k`), all livelier for some
+  and out of water?"). On the sea: a wide soft net of light over large quiet tones, lying in the world; the sun's sheen; a white hem of
+  foam where the water meets her, a paler lace beside it, rings that leave her while it moves (`rip_t`, `rip_k`; none while it is still), all livelier for some
   3 s after (`stir`). On her: `wet.gdshaderinc`, the stone wet from the sea up to `wet_y`, drying from the top, a few lines of water in the folds
   (none on her face or breast: tears, seams), a dark lip at the water; `drip.gdshader`, drops from cuffs, fingers, balcony and veil,
   a small ring where each lands. Under the water she sways and is seen a little raised, nothing of it at the line. **Nothing of the water's light ever lies over her under it.**

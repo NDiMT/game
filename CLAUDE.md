@@ -2035,6 +2035,11 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     - The drawn finger shows the stroke at the length this thumb really needs (`reach`); `tools/copy_check.gd` proves that whoever copies it exactly comes to the gate.
     - Small things that read as faults at once: a one-frame flash as she passes a post, her outline left as a paper cut-out when she is lost, a second tap that sends her back, marks drawn over her, a sun hidden
       behind the house in the first picture. Fresh reviewers with film strips (many frames a second) find these; stills do not.
+    - **Nothing may come and go because the eye turns** (the owner, 26/12, of the water lilies: "bro, water lilies appear and disappear, it is annoying; it wants steadier things"). The lilies are out of both levels (the lily rule above is kept for the record): what floats must be hidden
+      somewhere on the round, and that is what he saw. What stands about is stone on the sea's floor, or far off with the sky, there at every bearing; only the water covers it. Level 1: she stands on a paved round floor under the water, two pieces of a colonnade, one fallen shaft
+      (`tools/rocks_woman.py`), and four far isles in the haze, one for each corner the eye rests at (`tools/isles.py` → `tex/isles.png`); level 2 none (behind the house they only flitted by). The water's pattern is one still picture fixed to the world (`tools/water.py`), no streaks that
+      face the eye; the haze stands still in the world; the eye does not sway by itself; a hint stays till it is done (`shown` in `woman.gd`). Turned down on the way: a ring of floor open in the middle (it read as a swimming ring, and without joints it seemed not to turn), seven isles, a red
+      roof on a far one (a second gate), a blue veil always at the foot (it dirtied dry stone), a strong net of light (a swimming pool).
     - Merge several helpers' work by `git` clones of one working copy, never by hand; then rebuild rocks → foam maps → `--import`, and run every check again.
   - **Tripo V3 from this machine**: `tripo` CLI 0.11.6 on `openapi.tripo3d.ai` (files from `openapi-dl.data.tripo3d.com`), the key put in by
     the environment's network secret, the CLI given a placeholder. Prices: picture 15-25, `image-to-model` H3.5 detailed 65, P2 110 (its

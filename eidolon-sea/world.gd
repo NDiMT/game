@@ -5,7 +5,7 @@ extends Node3D
 # World: y up; the eye looks down 30 degrees, at home from the corner between x and z. `-- auto` plays a level; LOOK takes stills.
 
 const INK := Color(0.36, 0.27, 0.42); const LIFT := 0.30; const WADE := 0.95; const STEP := 0.60; const SWIFT := 22.0
-var rest := -5.7; var top := 7.9; var home_sea := -5.7; var home := ""; var size := 22.6; var mid := Vector2.ZERO      # how low and high the sea goes; where it returns to and where she comes out again when she is lost; the picture's height; the axis of what stands in it
+var rest := -5.7; var top := 7.9; var home_sea := -5.7; var home := ""; var size := 22.6; var isles := true; var mid := Vector2.ZERO      # how low and high the sea goes; where it returns to and where she comes out again when she is lost; the picture's height; the axis of what stands in it
 var sea := -5.7; var sv := 0.0; var now := 0.0; var mv := 0.0; var want := -5.7; var stir := 0.0; var run := 0.0; var wet_y := -5.7; var flow := 0.0
 var held := false; var mode := 0; var y0 := 0.0; var x0 := 0.0; var press_at := Vector2.ZERO; var moved := 0.0; var heard := 0.0; var pull := 0.0; var spin := 0.0; var quick := 0.0; var let_go := 9.0
 var cam: Camera3D; var turn := 0.0; var tv := 0.0; var ty := 0.0; var zoom := 0.0; var px := 0.02; var mats := []; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D; var sea_sh := "sea"; var snap := true; var shy := 0.45; var eye_to := NAN; var ex := Vector2(0.70711, -0.70711); var ev := Vector2(0.70711, 0.70711)
@@ -83,12 +83,13 @@ func _water() -> void:                                                        # 
 	for i in n: for j in n: v.append(Vector3(V[i], 0, V[j]))
 	for i in n - 1: for j in n - 1: var a := i * n + j; if V[j] > -34.0: ix.append_array([a, a + n, a + 1, a + 1, a + n, a + n + 1])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
-	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat(sea_sh); sea_m.set_shader_parameter("rip_t", Vector4.ONE * -99.0); sea_m.set_shader_parameter("rip_k", Vector4.ZERO); sea_m.set_shader_parameter("mid", mid); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 4, 180)); add_child(block)
-	back_m = mat("back"); var bq := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(80, 80); bq.mesh = qm; bq.material_override = back_m; cam.add_child(bq); bq.position = Vector3(0, 0, -160)
+	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat(sea_sh); sea_m.set_shader_parameter("water_t", load("res://tex/water.png")); sea_m.set_shader_parameter("rip_t", Vector4.ONE * -99.0); sea_m.set_shader_parameter("rip_k", Vector4.ZERO); sea_m.set_shader_parameter("mid", mid); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 4, 180)); add_child(block)
+	back_m = mat("back"); if isles: back_m.set_shader_parameter("isles_t", load("res://tex/isles.png"))
+	var bq := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(80, 80); bq.mesh = qm; bq.material_override = back_m; cam.add_child(bq); bq.position = Vector3(0, 0, -160)
 
 func _label(p: int, wgt: int) -> Label:
 	var l := Label.new(); var f := FontVariation.new(); f.base_font = load("res://fonts/CormorantGaramond-Variable.ttf"); f.variation_opentype = {"wght": wgt}; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", p); l.add_theme_color_override("font_color", INK); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(l); return l
-var reach := 0.21; var under: TextureRect; var dusk := 0.0                                        # a breath of deeper water under the words, where a level is pale there
+var reach := 0.21; var under: TextureRect; var dusk := 0.0                                        # a breath of deeper water at the foot, for the words, where a level is pale there: it goes with the sea alone, _deep (come and gone with each line, a quarter of the picture flashed)
 func _hud() -> void:
 	ui = CanvasLayer.new(); add_child(ui); title = _label(66, 520); title.modulate.a = 0.0; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, 0.16, 0.46, 1.0]); gr.colors = PackedColorArray([Color(0.09, 0.44, 0.62, 0.0), Color(0.09, 0.44, 0.62, 0.05), Color(0.09, 0.44, 0.62, 0.40), Color(0.09, 0.42, 0.60, 0.50)]); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 64
 	under = TextureRect.new(); under.texture = gt; under.stretch_mode = TextureRect.STRETCH_SCALE; under.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; under.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.modulate.a = 0.0; ui.add_child(under); line = _label(50, 680); line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; line.add_theme_color_override("font_color", Color.WHITE); line.add_theme_color_override("font_shadow_color", Color(0.04, 0.20, 0.32, 0.50)); line.add_theme_constant_override("shadow_offset_x", 0); line.add_theme_constant_override("shadow_offset_y", 2); line.add_theme_constant_override("shadow_outline_size", 12); line.modulate.a = 0.0
@@ -122,11 +123,11 @@ func _turns(dt: float) -> void:
 	g_last = turn; g_off += (smoothstep(0.15, 1.7, absf(tv)) - g_off) * (1.0 - exp(-dt * (3.2 if absf(tv) > 0.4 else 2.2)))
 func _eye(dt: float) -> void:
 	_turns(dt)
-	var s := view(); var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 0.513 * size / asp), maxf(13.2, 8.0 / asp), z) * (1.0 + 0.03 * g_off); ty += (0.022 * sin(now * 0.35) - ty) * minf(1.0, dt * 2.0)
+	var s := view(); var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 0.513 * size / asp), maxf(13.2, 8.0 / asp), z) * (1.0 + 0.03 * g_off); ty = 0.0
 	var th := PI * 0.25 + turn + ty; var B := Basis(Vector3.UP, th) * Basis(Vector3.RIGHT, -PI / 6.0); cam.size = h; cam.global_transform = Transform3D(B, B.z * 75.0 + B.y * _centre()); ex = Vector2(cos(th), -sin(th)); ev = Vector2(sin(th), cos(th)); block.rotation.y = th
 	px = h / maxf(s.y, 1.0) * (s.y / maxf(get_window().size.y, 1.0)); sea_m.set_shader_parameter("px_u", px); _far(h, asp, z); _light()
 # what is far: a thing at such a distance goes by so many metres of the picture as the eye goes round
-const R_SKY := 16.0; const R_BANK := 11.5; const R_HAZE := 9.0
+const R_SKY := 16.0; const R_BANK := 11.5
 const FAR := Vector2(-0.5, 15.0)                                               # behind its axis the sea begins to be lost in the air, and is lost
 func _far(h: float, asp: float, z: float) -> void:
 	# the sun: whole, always clear of the sea. At home it stands behind what she climbs; as the sea comes up it goes up before it. Over against it in the sky, the moon. The sea is lost in the air on this side of both
@@ -136,14 +137,15 @@ func _far(h: float, asp: float, z: float) -> void:
 	var c := Vector2(0.5 + a * sky / (h * asp), 0.5 - y / h)
 	for m in [back_m, sea_m]: m.set_shader_parameter("sun", c); m.set_shader_parameter("sun_r", r / (h * asp))
 	back_m.set_shader_parameter("far_v", 0.5 - (0.866 * sea + 3.25 + over) / h); back_m.set_shader_parameter("u_h", h); sea_m.set_shader_parameter("far_l", FAR)
+	if isles: var ik := k * r / 2.1; back_m.set_shader_parameter("isle", Vector2(ik, 0.35 + 0.11 * (sea - rest) + clampf(0.866 * sea + 3.25 + over + 4.8 * ik - 0.5 * h, 0.0, 3.0)))      # the far isles, as far as the sun: always so far beside it, no larger as the eye comes near. They drown a little as the sea comes up, their rocks first
 	var night := 0.5 - 0.5 * cos(w)                                            # 0 toward the sun, 1 toward the moon
-	tell = {"pan": Vector4(fposmod(0.5 - w / TAU, 1.0), fposmod(0.5 - w / TAU + now * 0.0004, 1.0), 1.0 / (TAU * sky), 1.0 / (TAU * R_BANK * k)), "hz_x": phi * R_HAZE, "sky_k": k,
+	tell = {"pan": Vector4(fposmod(0.5 - w / TAU, 1.0), fposmod(0.5 - w / TAU + now * 0.0004, 1.0), 1.0 / (TAU * sky), 1.0 / (TAU * R_BANK * k)), "hz_x": -fposmod(w, TAU) * R_SKY, "hz_k": 1.0 / k, "sky_k": k,
 		"orb": Vector4(0.965, 0.968, 0.985, 0.20) if moon else Vector4(1.0, 0.95, 0.865, 0.24), "orb_l": Vector3(0.93, 0.945, 1.0) if moon else Vector3(1.0, 0.925, 0.83),
-		"sea_c": Vector3(1, 1, 1).lerp(Vector3(0.94, 0.965, 1.03), night), "beam": Vector2(sin(PI * 1.25 - x / sky), cos(PI * 1.25 - x / sky))}
+		"sea_c": Vector3(1, 1, 1).lerp(Vector3(0.94, 0.965, 1.03), night)}
 var tell := {}
 # where the light stands, by how far the eye has gone round (degrees; the angle to the right of the way to the eye; how fast it changes): with the world, but it hurries where it would fall straight from before or from behind,
 # so at each corner it stands clearly to one side: on the right at home and with the sun away to the right, on the left toward the moon and with the sun away to the left
-const SIDE := [[0, 82, -0.35], [90, 30, -0.6], [145, 2, -0.9], [180, -56, -1.0], [200, -66, -0.35], [288, -84, -0.6], [324, -180, -3.6], [360, -278, -0.35]]
+const SIDE := [[0, 82, -1.1], [90, 30, -0.6], [145, 2, -0.9], [180, -56, -1.0], [200, -64, -0.35], [255, -82, -0.7], [314, -180, -2.45], [360, -278, -1.1]]
 func _light() -> void:
 	var d := fposmod(rad_to_deg(turn + ty), 360.0); var i := 0
 	while d > SIDE[i + 1][0]: i += 1
@@ -249,8 +251,8 @@ func _sea_moves(dt: float) -> void:                                           # 
 func _give() -> void:
 	for m in mats: m.set_shader_parameter("sea", sea); m.set_shader_parameter("now", now); m.set_shader_parameter("mv", mv); m.set_shader_parameter("wet_y", wet_y); m.set_shader_parameter("run", run); m.set_shader_parameter("ex", ex); m.set_shader_parameter("ev", ev)
 	for k in tell: var v = tell[k]; for m in mats: m.set_shader_parameter(k, v)
-	var rt: Vector4 = sea_m.get_shader_parameter("rip_t"); var ri := rt.max_axis_index(); if rt[ri] < now - 3.0 or rt[ri] > now: rt = Vector4(now - 0.3, now - 1.05, now - 1.8, now - 2.55); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", Vector4.ONE * (0.30 + 0.70 * mv))      # (after a leap of time, as in a still: as if the sea had moved so all along)
-	elif now - rt[ri] > lerpf(2.6, 0.75, smoothstep(0.05, 0.5, mv)): var rk: Vector4 = sea_m.get_shader_parameter("rip_k"); ri = rt.min_axis_index(); rt[ri] = now; rk[ri] = 0.30 + 0.70 * minf(mv * 1.5, 1.0); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", rk)      # a ring leaves what stands there: often while the sea moves, now and then while it is still
+	var rt: Vector4 = sea_m.get_shader_parameter("rip_t"); var ri := rt.max_axis_index(); if rt[ri] < now - 3.0 or rt[ri] > now: rt = Vector4(now - 0.3, now - 1.05, now - 1.8, now - 2.55); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", Vector4.ONE * mv)      # (after a leap of time, as in a still: as if the sea had moved so all along)
+	elif mv > 0.05 and now - rt[ri] > lerpf(1.5, 0.9, smoothstep(0.05, 0.5, mv)): var rk: Vector4 = sea_m.get_shader_parameter("rip_k"); ri = rt.min_axis_index(); rt[ri] = now; rk[ri] = smoothstep(0.03, 0.36, mv); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", rk)      # a ring leaves what stands there now and again while the sea moves; none while it is still
 	sea_m.set_shader_parameter("stir", stir); sea_m.set_shader_parameter("ring", ring); sea_m.set_shader_parameter("clear_k", clear); sea_m.set_shader_parameter("lostp", Vector4(seen.x, seen.y + 0.62, seen.z, gone if lost >= 0.0 and hero.visible and not froths else 0.0)); hero_m.set_shader_parameter("melt", gone if lost >= 0.0 and froths else 0.0); back_m.set_shader_parameter("warm", clear); _more()
 
 # ---- what floats and hangs, as it is drawn: the rules have it just where the sea says; what is seen lives a few centimetres and degrees about that
@@ -401,6 +403,11 @@ func _lost(dt: float) -> void:                                                 #
 		if absf(sea - home_sea) < 0.25: lost = -1.0; wet = -1.0; gone = 0.0; lean = 0.0; hero.visible = true; at = home; pos = place(home); seen = pos; want = home_sea; speed = 0.0; here = 0.0; body.fall = 0.0; body.knees = 0.0; body.kv = 0.0; body.gz = Vector2.ZERO; body.held = [false, false]; body.slack = [Vector3.ZERO, Vector3.ZERO]; trod = pos; was_y = pos.y; body.sink = 0.0; body.fear = 0.0; body.w = 0.0; _back_again(); body.pose(0.01); _stand(); hero.visible = false; print("SEA again")
 
 # ---- what to do next, shown only while it is new or she waits
+func _deep() -> float: return 0.0 if done else dusk * (1.0 - smoothstep(0.62, 0.90, 0.5 + (cam.position.dot(cam.global_basis.y) - sea * 0.866) / cam.size))      # the deeper water at the foot goes with the sea, never with the words, and never lies on dry stone
+var dried := 0.0
+func _dry() -> void:                                                          # over dry pale stone the words' own shadow is deeper and wider
+	var q := snappedf(1.0 - under.modulate.a / dusk, 0.1) if dusk > 0.0 and not done else 0.0; if q == dried: return
+	dried = q; line.add_theme_color_override("font_shadow_color", Color(0.04, 0.20, 0.32, 0.50).lerp(Color(0.20, 0.16, 0.36, 0.72), q)); line.add_theme_constant_override("shadow_outline_size", roundi(lerpf(12.0, 20.0, q)))
 func _teach(dt: float) -> void:
 	var say := ""; var mk := ""; var s := view()
 	if done: say = again if end_t > 11.5 else ""
@@ -411,7 +418,7 @@ func _teach(dt: float) -> void:
 		line_k = move_toward(line_k, 0.0, dt * 6.0)
 		if line_k <= 0.0: line_to = say; line.text = say
 	else: line_k = move_toward(line_k, 1.0 if say != "" else 0.0, dt * 2.4)
-	line.modulate.a = line_k; under.modulate.a = 0.0 if done else line_k * dusk; line.add_theme_color_override("font_color", INK if done else Color.WHITE)
+	line.modulate.a = line_k; under.modulate.a = _deep(); line.add_theme_color_override("font_color", INK if done else Color.WHITE); _dry()
 	mark_k = move_toward(mark_k, 1.0 if mk != "" else 0.0, dt * 2.6)
 	if mk != "" and mark_what != mk:
 		if mark_what.begins_with("tap ") and mark_k > 0.05: left = mark_k; left_at = spot_of(mark_what.substr(4))
@@ -472,7 +479,7 @@ func _stills() -> void:
 	for q in JSON.parse_string(OS.get_environment("LOOK")):
 		sea = q.get("sea", rest); want = sea; at = q.get("at", at); clear = q.get("clear", 0.0); zoom = q.get("zoom", 0.0); now = q.get("t", 5.0); turn = q.get("turn", 0.0); _pose(q)
 		_layout(); _carry(0.0); pos = Vector3(q.p[0], q.p[1], q.p[2]) if q.has("p") else place(at); seen = pos; yaw = q.get("yaw", 0.8); mv = q.get("mv", 0.0); wet_y = q.get("wet", sea); flow = q.get("flow", 0.0); stir = q.get("stir", minf(mv * 1.4, 1.0)); run = q.get("run", 0.0); _eye(0.0); body.t = now; body.pose(0.5); _stand(); block.position.y = sea; _give()
-		line.text = q.get("say", ""); line.modulate.a = 1.0; under.modulate.a = dusk if line.text != "" else 0.0
+		line.text = q.get("say", ""); line.modulate.a = 1.0; under.modulate.a = _deep(); _dry()
 		for i in 3: await get_tree().process_frame
 		await _shot(q.n)
 	get_tree().quit()

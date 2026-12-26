@@ -7,7 +7,7 @@ var J: Dictionary; var pools := {}; var movers := {}; var places := {}; var ways
 
 func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _build() -> void:
-	J = JSON.parse_string(FileAccess.get_file_as_string("res://models/tower.json")); rest = J.sea[0]; top = J.sea[1]; home_sea = J.sea[2]; size = J.get("size", 24.0); mid = Vector2.ZERO
+	J = JSON.parse_string(FileAccess.get_file_as_string("res://models/tower.json")); isles = false; rest = J.sea[0]; top = J.sea[1]; home_sea = J.sea[2]; size = J.get("size", 24.0); mid = Vector2.ZERO
 	pools = J.pools; places = J.places; trials = J.trials
 	for p in pools: full[p] = false; kept[p] = float(pools[p].bottom); over[p] = 0.0
 	for w in J.ways: ways[w.a + ">" + w.b] = [w, false]; ways[w.b + ">" + w.a] = [w, true]; for q in [[w.a, w.b], [w.b, w.a]]: adj.get_or_add(q[0], []).append(q[1])
@@ -41,7 +41,7 @@ func _more() -> void:                                                         # 
 		nodes["pool_" + p].position.y = h - 0.14; nodes["pool_" + p].visible = on and sea < h; nodes["spout_" + p].visible = on and not full[p]; i += 1
 	var fl := []; for m in movers:
 		var g: Node3D = nodes[m]; var d: Dictionary = movers[m].d; _seat(m, g)
-		if d.kind == "float" and d.get("pool") == null and absf(movers[m].y - sea - LIFT) < 0.02 and fl.size() < 6: var hs := 0.72 if m.begins_with("raft") else 0.40; fl.append(Vector4(g.position.x, g.position.z, hs, hs))
+		if d.kind == "float" and d.get("pool") == null and absf(movers[m].y - sea - LIFT) < 0.60 and fl.size() < 6: fl.append(Vector4(g.position.x, g.position.z, 0.72 if m.begins_with("raft") else 0.40, smoothstep(0.02, 0.60, absf(movers[m].y - sea - LIFT))))      # (last: how far the water has left it, or gone over it: its foam closes softly)
 	while fl.size() < 6: fl.append(Vector4.ZERO)
 	for w in wheels: w[0].transform.basis = Basis(w[1], (movers[w[2]].y + rides[w[2]].x.y) / w[3])      # (about its own axle, wherever it looks)
 	var w := -1.0 if done or far > 0.75 else float(trial); if w != wake.y: wake = Vector3(wake.y, w, 0.0)      # ASLEEP: only what this puzzle needs is blue; in the first far look, and at the end, all
@@ -49,7 +49,7 @@ func _more() -> void:                                                         # 
 	for p in tug: var pl: Node3D = nodes["pull_" + p]; var k: float = tug[p]; pl.position.y = (movers.lift3.y + rides.lift3.x.y if p == "cistern3" else 26.1) - (0.32 * smoothstep(0.0, 0.40, k) * (1.0 - smoothstep(0.60, 1.0, k)) if p == "cistern3" else 0.0)      # she pulls: down with her weight, and slowly back
 	if valve: var ax := Vector3(sin(deg_to_rad(168.0)), 0, cos(deg_to_rad(168.0))); var o := ax * 0.12 + Vector3(0, 1.12, 0); valve.transform = Transform3D(Basis(ax, -TAU * 0.4 * smoothstep(0.0, 0.7, tug.basin5)), o) * Transform3D(Basis(), -o)      # (about the way it faces, her side of it down; two of its five spokes on: it ends as it began)
 	inside = move_toward(inside, 1.0 if way and ways[way_from + ">" + way_to][0].has("inside") and minf(pos.distance_to(place(way_from)), pos.distance_to(place(way_to))) > 0.25 else 0.0, minf(get_process_delta_time(), 0.1) * 6.0)      # going in, her light comes over her before she herself is gone, and coming out she is there under it
-	var dt := minf(get_process_delta_time(), 0.1); calm = 0.0 if absf(tv) > 0.6 and is_nan(eye_to) else calm + dt; var vt := 0.0 if lost >= 0.0 or done else 0.12 if calm < 0.12 else 1.0; veil = move_toward(veil, vt, dt * (6.0 if vt < veil else 3.0)); lamp.position = seen + Vector3(0, 0.66, 0); var deep := smoothstep(1.8, 4.5, water(seen) - seen.y)
+	var dt := minf(get_process_delta_time(), 0.1); calm = 0.0 if absf(tv) > 0.12 and is_nan(eye_to) else calm + dt; var vt := 0.0 if lost >= 0.0 or done else 0.12 if calm < 0.20 else 1.0; veil = move_toward(veil, vt, dt * (6.0 if lost >= 0.0 or done else 3.5 if vt < veil else 2.2)); lamp.position = seen + Vector3(0, 0.66, 0); var deep := smoothstep(1.8, 4.5, water(seen) - seen.y)
 	hero_m.set_shader_parameter("inside", inside)
 	for g in [ghost, lamp.material_override, edge]: g.set_shader_parameter("inside", inside); g.set_shader_parameter("at", seen); g.set_shader_parameter("ghost", smoothstep(0.0, 1.0, veil)); g.set_shader_parameter("deep", deep)
 	sea_m.set_shader_parameter("raft", fl); stones.give(self)      # ROCKS
@@ -272,10 +272,10 @@ func _dots(a: String, b: String) -> Array:
 	return out
 var near_k := {}                                                                # where she can step now, from where she stands: a small quiet light, that comes as it comes level; and how high the water stands about her, a ring that fills
 func _here(k: float) -> void:
-	var on := []; if not way and at != "in" and trip.is_empty(): on = nexts(at).filter(func(n): return open(at, n) and not (mark_k > 0.2 and mark_what == "tap " + n))
-	for n in nexts(at) if at != "in" else []: near_k[n] = move_toward(near_k.get(n, 0.0), 1.0 if n in on else 0.0, minf(get_process_delta_time(), 0.1) * 3.0)
+	var on := []; if not way and at != "in" and trip.is_empty(): on = nexts(at).filter(func(n): return open(at, n) and not hidden(place(n)) and not (mark_k > 0.2 and mark_what == "tap " + n))
+	for n in on: if not near_k.has(n): near_k[n] = 0.0
 	for n in near_k:
-		var u: float = near_k[n]; if u <= 0.0 or n not in nexts(at) or hidden(place(n)): continue
+		var u: float = move_toward(near_k[n], 1.0 if n in on else 0.0, minf(get_process_delta_time(), 0.1) * 3.0); near_k[n] = u; if u <= 0.0: continue      # (it goes as softly as it came, behind the house too)
 		var up := spot_of(n).y - place(n).y > 0.3; mark.draw_set_transform(cam.unproject_position(spot_of(n)), 0.0, Vector2(1.0, 1.0 if up else 0.5)); var e := smoothstep(0.0, 1.0, u); var r := k * 0.13 * (e + 0.55 * sin(PI * e)); mark.draw_circle(Vector2.ZERO, r + 3.0, Color(0.30, 0.16, 0.30, 0.30 * u), true, -1.0, true); mark.draw_circle(Vector2.ZERO, r, Color(1, 1, 1, 0.85 * u), true, -1.0, true)
 	mark.draw_set_transform(Vector2.ZERO)
 	var f := clampf((water(pos) - pos.y) / (WADE + 0.03), 0.0, 1.0); if f > 0.35 and breath <= 0.05 and not shelter(way_to if way else at): mark.draw_arc(cam.unproject_position(seen + Vector3(0, 0.7, 0)), 46.0, -PI * 0.5, -PI * 0.5 + TAU * f, 48, Color(1, 1, 1, 0.85 * smoothstep(0.35, 0.6, f)), 5.0, true)

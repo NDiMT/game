@@ -118,17 +118,23 @@ func _release(p: Vector2) -> void:
 	if held and mode == 1 and drawn > 0.0: takes = clampf(absf(want - from) * 0.866 / cam.size / drawn, 1.0, 2.4)
 	super(p)
 func _why() -> String: return "The sea went over her head." if how == "drown" else "Her hand went down."
+var shown := ["", ""]                                                         # what the screen says now. It stays till it is done: a look round, or a stroke that is not yet enough, neither takes it away nor brings it again
 func _next() -> Array:
-	if absf(wrapf(turn - 0.87, -PI, PI)) > 1.85 and not (at == "hand" and open("hand", "gate")): return ["Drag sideways", "round"] if idle > 0.3 and mode != 2 and absf(tv) < 0.2 else ["", ""]      # (from behind her neither the hand nor Ione is seen)
+	if mode != 2 and absf(tv) < 0.2 or shown[1] == "round" and not _behind(): shown = _tell()
+	return shown
+func _behind() -> bool: return absf(wrapf(turn - 0.87, -PI, PI)) > 1.85         # from there neither the hand nor Ione is seen
+func _long(t: float, what: String) -> bool: return idle > t or shown[1] == what
+func _tell() -> Array:
+	if _behind() and not (at == "hand" and open("hand", "gate")): return ["Drag sideways", "round"] if _long(0.3, "round") else ["", ""]
 	if not held or mark_k < 0.05: reach = clampf(absf((top if at == "hand" else FLOOR - LIFT) - sea) * 0.866 / cam.size / takes + 18.0 / view().y, 0.032, 0.30)      # the stroke that is drawn is as long as it must be: copied, it brings the sea where it is to be (18: so far the finger goes before it takes the sea)
 	if at in ["balcony", "door"] and way: return ["", ""] if absf(sea - FLOOR + LIFT) < STEP else ["Drag up", "up"] if sea < FLOOR - LIFT else ["Drag down", "down"]      # (she waits at the edge for the hand)
 	if at in ["balcony", "door"]:
-		if sea > FLOOR - LIFT + STEP: return ["Drag down", "down"] if idle > 0.7 else ["", ""]
+		if sea > FLOOR - LIFT + STEP: return ["Drag down", "down"] if _long(0.7, "down") else ["", ""]
 		if open("balcony", "hand"): return ["Tap her hand", "tap:hand"]
-		return ["Drag up", "up"] if idle > (0.3 if not taught.has("hand") else 2.5) else ["", ""]
+		return ["Drag up", "up"] if _long(0.3 if not taught.has("hand") else 2.5, "up") else ["", ""]
 	if at == "hand":
 		if open("hand", "gate"): return ["Tap the gate", "tap:gate"]
-		if idle > (0.3 if not taught.has("gate") else 2.5): return ["Drag up", "up"]
+		if _long(0.3 if not taught.has("gate") else 2.5, "up"): return ["Drag up", "up"]
 	return ["", ""]
 func _teach(dt: float) -> void: super(dt); title.modulate.a = move_toward(title.modulate.a, 0.0 if (at != "balcony" and at != "door") or done else title.modulate.a, dt * 1.2)
 func _pose(q: Dictionary) -> void: wake = q.get("wake", 0.0)
