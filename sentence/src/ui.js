@@ -163,7 +163,10 @@ function tile(t,o){o=o||{};var d=word(t),s=split(t),k=d.kind,tag=o.tag||"span";
 function btn(a,t,o){o=o||{};return '<button type="button" class="btn '+(o.c||"")+'" data-a="'+a+'" data-p="'+(/big/.test(o.c||"")?"big":"btn")+(o.off?":off":"")+'"'+(o.off?" disabled":"")+">"+t+"</button>";}
 function ibtn(a,i,lab){return '<button type="button" class="ibtn" data-a="'+a+'" aria-label="'+esc(lab)+'">'+ic(i)+"</button>";}
 function box(){return {w:app.clientWidth||390,h:app.clientHeight||844};}
-function rel(el){var a=app.getBoundingClientRect(),r=el.getBoundingClientRect();return {x:r.left-a.left,y:r.top-a.top,w:r.width,h:r.height};}
+/* one drawn pixel (2 css px) is always a whole number of screen pixels: 2.625 dpr gives 5, not 5.25 */
+var ZF=1;function snap(){var d=2*(window.devicePixelRatio||1),k=Math.max(1,Math.floor(d+.3)),z;while(k>2&&k>d*.6&&innerHeight*d/k<600)k--;z=k/d;app.style.zoom=Math.abs(z-1)<.002?"":z;
+  var p=document.createElement("i");p.style.cssText="position:absolute;width:100px;height:1px;visibility:hidden";app.appendChild(p);ZF=p.getBoundingClientRect().width/100||1;p.remove();}
+function rel(el){var a=app.getBoundingClientRect(),r=el.getBoundingClientRect();return {x:(r.left-a.left)/ZF,y:(r.top-a.top)/ZF,w:r.width/ZF,h:r.height/ZF};}
 function say2(t){live.textContent=t;}
 
 /* sound: audio.js may be missing or call things differently; never let it break the game */
@@ -181,8 +184,8 @@ var ST=window.Stage?Stage.create(cvs,{pixel:2,palette:pal}):{ok:false},noop=func
 if(!ST.ok)cvs.className="off";
 var stKey="",stH=0,frameM="full",frameO={top:0,bot:0};
 function stage(room,cre,grow){var k=room+"|"+cre+"|"+(grow||0);if(k===stKey)return;stKey=k;ST.set(room,cre||"",{grow:grow||0,seed:1});}
-function stageH(h){h=Math.round(h);if(h!==stH){stH=h;cvs.style.height=h+"px";}}
-function pixel(){var b=box(),p=b.w*b.h>1100000?4:b.w>700?3:2;ST.pixel(p);cvs._px=p;}
+function stageH(h){h=Math.round(h);if(h!==stH){stH=h;if(ST.height)ST.height(h);else cvs.style.height=h+"px";}}
+function pixel(){var b=box(),p=b.w*b.h>1100000?4:b.w>700?3:2;ST.pixel(p);}
 /* the creature always stands clear of whatever the interface puts above and below it */
 ST.frame(function(w,h){var p=cvs._px||2,H=h*p,W3=w*p,t=frameO.top,b=frameO.bot,free=Math.max(80,H-t-b),tall=frameO.tall||2.45,wide=frameO.wide||2.5;
   var wpp=Math.max(tall/free,wide/W3);var spare=free-tall/wpp;return [wpp*H,-(b+spare*(frameO.mid===undefined?0:frameO.mid))*wpp+(frameO.y0||0),-(frameO.x||0)*wpp,0];});
@@ -480,8 +483,8 @@ function drawActs(){var el=$(".acts",ui);if(!el)return;var p=lastPrev,ok=!!(p&&p
   if(!ok)$$(".pips i",el).forEach(function(e){if(!e.className){e.style.background="var(--c2)";}e.style.outlineColor="var(--c2)";});}
 /* thread the matching initials together, straight across the paper */
 function thread(){var el=$(".line",ui);if(!el)return;var old=$(".thread",el);if(old)old.remove();var p=lastPrev;if(!p||!p.letters||!p.letters.length)return;
-  var r0=el.getBoundingClientRect(),w=Math.ceil(r0.width/U),h=Math.ceil(r0.height/U)+6,P=Px(w,h);
-  p.letters.forEach(function(l,gi){var pts=$$(".w .ini",el).filter(function(e){return e.textContent===l.l;}).map(function(e){var r=e.getBoundingClientRect(),o=e.offsetParent;return {x:(r.left-r0.left+r.width/2)/U,y:(o.getBoundingClientRect().top-r0.top)/U+o.offsetHeight/U-6,t:(o.getBoundingClientRect().top-r0.top)/U};});
+  var r0=el.getBoundingClientRect(),w=Math.ceil(r0.width/(U*ZF)),h=Math.ceil(r0.height/(U*ZF))+6,P=Px(w,h);
+  p.letters.forEach(function(l,gi){var pts=$$(".w .ini",el).filter(function(e){return e.textContent===l.l;}).map(function(e){var r=e.getBoundingClientRect(),o=e.offsetParent;return {x:(r.left-r0.left+r.width/2)/(U*ZF),y:(o.getBoundingClientRect().top-r0.top)/(U*ZF)+o.offsetHeight/U-6,t:(o.getBoundingClientRect().top-r0.top)/(U*ZF)};});
     for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i],y=a.y+5+gi*3,seg=Math.abs(a.y-b.y)<4?[[a.x,a.y-1],[a.x,y],[b.x,y],[b.x,b.y-1]]:[[a.x,a.y-1],[a.x,y],[b.x,y],[b.x,b.t+1]];
       [[5,3],[3,0]].forEach(function(q){for(var k=0;k<3;k++)P.line(seg[k][0],seg[k][1],seg[k+1][0],seg[k+1][1],q[0],q[1]);});}});
   var c=P.c;c.className="thread";c.style.cssText="left:0;top:0;width:"+w*U+"px;height:"+h*U+"px";el.appendChild(c);}
@@ -693,12 +696,12 @@ document.addEventListener("keydown",function(e){if(e.ctrlKey||e.metaKey||e.altKe
   if(screen==="choose"&&/^Arrow(Left|Right)$/.test(k)){var c=Object.keys(CH),j=c.indexOf(pick);run("ch:"+c[(j+(k==="ArrowRight"?1:3))%4]);return;}
   if(k==="Enter"&&(document.activeElement===document.body||!document.activeElement)){var b=$(".btn.big:not([disabled])",ui)||$(".btn[data-a=enter]",ui);if(b){e.preventDefault();b.click();}}
 });
-var rz=0,lw=0,lh=0;function resized(){var b=box();if(b.w===lw&&b.h===lh)return;lw=b.w;lh=b.h;pixel();if(!screen)return;clearTimeout(rz);rz=setTimeout(function re(){if(busy){rz=setTimeout(re,200);return;}if(screen==="intro"){stageH(box().h);return;}var f=foeSeen;hn=-1;hintEl.innerHTML="";show(screen);foeSeen=f;hints();},120);}
+var rz=0,lw=0,lh=0;function resized(){snap();var b=box();if(b.w===lw&&b.h===lh)return;lw=b.w;lh=b.h;pixel();if(!screen)return;clearTimeout(rz);rz=setTimeout(function re(){if(busy){rz=setTimeout(re,200);return;}if(screen==="intro"){stageH(box().h);return;}var f=foeSeen;hn=-1;hintEl.innerHTML="";show(screen);foeSeen=f;hints();},120);}
 window.addEventListener("resize",resized);
 
 /* ================= 9 start ================= */
 window.__sen={tileW:tileW,get state(){return S;},act:act,get busy(){return busy;},get screen(){return screen;},get line(){return line.slice();},load:function(s){S=s;sync();line=[];sel=-1;return go(s.phase);},stage:ST};
-function boot(){lw=box().w;lh=box().h;pixel();floorPal(0);if(!E.newRun){ui.innerHTML='<section class="moment"><p class="quote">The words have not arrived.</p><div class="grow"></div></section>';return;}show("title");}
+function boot(){snap();lw=box().w;lh=box().h;pixel();floorPal(0);if(!E.newRun){ui.innerHTML='<section class="moment"><p class="quote">The words have not arrived.</p><div class="grow"></div></section>';return;}show("title");}
 boot();
 if(document.fonts&&document.fonts.ready){var fw=function(){mzC={};if(!busy&&screen&&screen!=="intro"){if(screen==="fight"&&$(".fight",ui))drawFight();else paintAll();}};document.fonts.ready.then(fw);
   try{Promise.all([document.fonts.load('30px "Jersey 10"'),document.fonts.load('48px "Jacquard 24"')]).then(fw,noop);}catch(e){}}
