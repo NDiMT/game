@@ -139,7 +139,7 @@ models/great.glb tex tex` takes the specks and smears out of the skirt's pleats 
 **Since 26/12, evening**: `built.py` also closes the five small windows of the stair's wall with flat dark panes, flush, their sides led 10 cm into the wall (the foam broke into splinters in the open niches);
 fills her right side where the model's own arm had been cut away, round as her left side is (`shoulder.py`: `Form`), and evens the light along the veil's edge (`Edge`). `ends()` and `fill()` work once: to change any of it, start from the
 `great.glb` of before them (`git show 320479d:models/great.glb`) and write over `models/great.glb`. `python3.11 tools/hem.py models/great.glb <pictures> tex` then makes the edge of the veil on the robe clean in the four pictures, over the sea
-and under it, and takes the treads' pale dots off the wall round the stair's end; always from the pictures without it (`git show e5d9fad:tex/stone.webp` and so on), never on its own work. Then `arms.py`, `shore.py`, `--import`.
+and under it, and takes the treads' pale dots off the wall round the stair's end; always from the pictures without it (`git show e5d9fad:tex/stone.webp`, `alive`, `open`, `shade`), never on its own work; `built.py` too reads those, so lay them in `tex/` first. The order: those pictures, `built.py`, `hem.py`, `arms.py`, `shore.py`, `--import`.
 
 **Her arms** (the owner, of the first ones, bent by two bones: "the pose with the arms lowered looks completely unnatural"): `pose.py` says
 how an arm stands when its palm is at a height (at rest nearly straight, the palm to the thigh, the fingers softly bent; at the balcony
