@@ -31,7 +31,7 @@ with cell(4, 3):
     for i, q in enumerate(('cypress', 'round', 'olive')): K.tree(1.8, q, ((i - 1) * .9, 0, 0))
 with cell(5, 3): K.tree(2.2, 'palm'); K.vase(.8, (.9, 0, .4)); K.bush(p=(-.8, 0, .5), flowers=5)
 with cell(0, 4): K.flag(2.2, turn=45); K.mass(rect(1.2, 1.2, .3, -.6), 0, 1.1, 'wall'); K.hanging(1.1, 1.0, (.3, 1.12, .02))
-with cell(1, 4): K.mass(rect(2.2, .4, 0, -.6), 0, 2., 'wall', open=[door('front', 0, 0, .8, 1.5)]); K.awning(1.6, .9, p=(0, 1.9, -.4)); 
+with cell(1, 4): K.mass(rect(2.2, .8, 0, -.8), 0, 2., 'wall', open=[door('front', 0, 0, .8, 1.5)]); K.awning(1.6, .9, p=(0, 1.9, -.4))
 with cell(2, 4): K.mass(rect(2.0, .5, 0, -.8), 0, 2.4, 'wall'); K.balcony(1.5, .8, (0, 1.4, -.55)); K.buttress(2.0, .6, .5, (-1.1, 0, -.55))
 with cell(3, 4): K.gantry(h=1.8, arm=.9); K.wheel(.5, p=(1.1, .5, .3))
 with cell(4, 4):
@@ -41,5 +41,5 @@ with cell(1, 5): K.light_gate()
 with cell(3, 5):
     for i, k in enumerate(('key', 'wave', 'check', 'tooth', 'dots')):
         with K.at((0, 0, -.9 + i * .45)): m = K.mass(rect(5., .3), 0, .5 + (4 - i) * .4, 'wall', top='floor'); m.band(.08 + (4 - i) * .4, kind=k, h=.34, mat=('ink', 'ink2', 'ink3', 'ink', 'ink2')[i])
-with cell(5, 5): K.wall(arc(1.2, -80, 80), .25, 0, 1.4, open=[passage('front' if False else 0, a, 0, .6, 1.1, frame=.06) for a in (-45, 0, 45)]); K.rubble([(0, 0, 0), (.3, 0, .5), (-.4, 0, .3)])
+with cell(5, 5): K.wall(arc(1.2, -80, 80), .25, 0, 1.4, open=[passage(0, a, 0, .6, 1.1, frame=.06) for a in (-45, 0, 45)]); K.rubble([(0, 0, 0), (.3, 0, .5), (-.4, 0, .3)])
 K.save('models/parts.glb')

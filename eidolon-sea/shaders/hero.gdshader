@@ -6,8 +6,9 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float glow = 0.0;      // at the gate she goes into its light
 varying vec3 wn; varying vec3 wp;
 void vertex() { wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-vec3 door(vec3 p, float k) {      // the gate's light as it is seen behind her: the same in gate.gdshader
-	vec2 q = vec2(dot(p, vec3(-0.7936, 0.0000, 0.7936)) - 0.5342, dot(p, vec3(-0.6166, 1.0000, -0.2004)) - 8.8684) - vec2(0.16, 0.50);
+vec3 door(vec3 p, float k) {      // the light, by where the eye, wherever it goes round, sees a point in the opening (across, up from its foot), so no edge of what holds it shows: white low in the middle of what is seen of it, golden toward the jambs and the top (tools/gate.py prints its ways and its foot). The same in gate.gdshader
+	vec3 a = vec3(0.9511, 0.0, 0.3090), b = vec3(-0.3090, 0.0, 0.9511), r = p - vec3(-0.6527, 8.4700, 0.0203); float f = max(dot(EYE, a), 0.45), n = dot(r, a) / f, s = clamp(dot(EYE, b) / f, -1.1, 1.1);
+	vec2 q = vec2(dot(r, b) - n * dot(EYE, b), r.y - n * 0.5) - vec2(0.314 * s, 0.50);
 	return mix(vec3(1.0, 0.985, 0.91), vec3(1.0, 0.84, 0.56), smoothstep(0.45, 1.35, length(q / vec2(0.46, q.y > 0.0 ? 1.10 : 0.80)) / (1.0 + 1.3 * (k - 1.0))));
 }
 void fragment() {

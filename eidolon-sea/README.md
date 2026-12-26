@@ -90,10 +90,17 @@ out of the skirt, made larger, set under her belt, its side toward her left hand
 her sides, cut off along their folds; her sides closed; the hands kept), `door.py` (a clean arch), `uv.py`, `ao.py`, `paint.py` (the
 three pictures; the belt one band; new cloth coloured by how it faces), `body.py` -> `models/great.glb`.
 
+**Whole from every side** (26/12, since the eye turns), in this order after `body.py`; each may be run again on its own work: `python3.11
+tools/built.py models/great.glb models/great.glb` takes the model's own balcony and door away and builds them anew, with the stair's 40 steps
+and the small door at her right hip, in the same places and sizes (the balcony's side toward her left hand had been torn and patched, the
+steps' edges were splinters). What it builds has its colours on its points: `COLOR_0` alpha 0, its rgb over the sea, `UV` and `UV2.y` under it
+(`great.gdshader`). The rail is open toward her left hand, where Ione steps out (`OPEN`; `None` closes it). `python3.11 tools/calm.py
+models/great.glb tex tex` takes the specks and smears out of the skirt's pleats in the four pictures. Then `shore.py`, then `--import`.
+
 **Her arms** (the owner, of the first ones, bent by two bones: "the pose with the arms lowered looks completely unnatural"): `pose.py` says
 how an arm stands when its palm is at a height (at rest nearly straight, the palm to the thigh, the fingers softly bent; at the balcony
 the elbow at 60 degrees and the hand offered; at the top the hand bent over toward the temple, as one steadies a jar on the head); `cloth.py`
-hangs a real sleeve on it (cloth by its lengths and weight, 25 s); `arms.py` joins sleeve, forearm and Tripo's hand and shades them (5 s).
+hangs a real sleeve on it (cloth by its lengths and weight, 25 s) and brings its upper end onto her shoulder at every height, closed (`meet`); `arms.py` joins sleeve, forearm and Tripo's hand and shades them (5 s).
 They run from what is kept in `../eidolon-demo/design/kore/src/` (`body.npz`, `hands.npz`, `hand_points.npz` in the place of `kore.npz`):
 `cloth.py body.npz l sl.npz`, the same for `r`, then `arms.py body.npz hands.npz hand_points.npz sl.npz sr.npz models`. The full mesh (2.5
 million points) is not kept: `thin.py`, `cut.py` and `paint.py` need it made or downloaded from Tripo again.
@@ -108,4 +115,5 @@ chosen stills. **Web**: `tools/deploy.sh <version> <site worktree>`; check with 
 models/gate.glb` (python3.11, seconds) makes the gate: one arch under a red curved roof on three low round steps, a real way in, its light
 white low in the middle and golden at the jambs, spilling on the floor; all colours, shade and light are in its points. It prints where
 Ione lands, stands and is lost in the light (`GATE_ON`, `GATE_AT`, `GATE_IN` in `woman.gd`). `door()` in `gate` and `hero` must stay the same.
-What always looks away from the eye is left out. A gable with columns, tried beside it, still read as a temple.
+It is whole all round since the eye turns: behind the arch a round apse under a red half dome, with three lit windows; blind arches on the
+piers' sides. `door()` goes by `EYE`, so the light is right wherever it is seen from. A gable with columns, tried beside it, still read as a temple.

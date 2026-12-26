@@ -119,9 +119,16 @@ class Flat:                                                                    #
     def tan(s, u): return np.broadcast_to(s.t, np.shape(u) + (2,))
     def U(s, g, a=None, b=None): return steps(0 if a is None else a, s.L if b is None else b, g)
     def back(s): q = Flat(s.b, s.a); q.t0, q.t1 = -s.t1, -s.t0; return q
+    def at(s, u): return s.L / 2 + u
 class Arc:                                                                     # a round side, from angle a0 to a1; its hollow side when a1 < a0
     round = True
-    def __init__(s, c, r, a0, a1): s.c, s.r, s.a0, s.a1 = np.asarray(c, float), r, np.radians(a0), np.radians(a1); s.s = 1 if a1 > a0 else -1; s.L = r * abs(s.a1 - s.a0); s.t0 = s.t1 = 0.
+    def __init__(s, c, r, a0, a1, zero=None): s.c, s.r, s.a0, s.a1 = np.asarray(c, float), r, np.radians(a0), np.radians(a1); s.s = 1 if a1 > a0 else -1; s.L = r * abs(s.a1 - s.a0); s.t0 = s.t1 = 0.; s.full = abs(abs(a1 - a0) - 360) < 1e-6; s.zero = (s.a0 + s.a1) / 2 if zero is None else zero
+    def at(s, u): v = (np.radians(u) + s.zero - s.a0) * s.r * s.s; return v % s.L if s.full else v      # degrees from its middle (any turn of them on a whole circle), as metres along it
+    def seam(s, need):                                                          # the same whole circle, begun where none of the openings (degrees, half their width) is cut by its beginning
+        need = [(np.degrees(np.radians(u) + s.zero), h) for u, h in need]; clear = lambda a: min([abs((a - u + 180) % 360 - 180) - h for u, h in need] + [180.])
+        a0 = np.degrees(s.a0); best = a0 if clear(a0) > 0 else max((a0 + k * 3. for k in range(120)), key=clear)
+        if clear(best) <= 0: print('kit: a round wall so full of openings that one is cut by its seam, at', round(best % 360), 'degrees')
+        return s if best == a0 else Arc(s.c, s.r, best, best + 360. * s.s, s.zero)
     def ang(s, u): return s.a0 + s.s * np.asarray(u, float) / s.r
     def p(s, u, d): a = s.ang(u); return s.c + (s.r - s.s * np.asarray(d, float))[..., None] * np.stack([np.sin(a), np.cos(a)], -1)
     def nor(s, u): a = s.ang(u); return s.s * np.stack([np.sin(a), np.cos(a)], -1)
@@ -237,7 +244,7 @@ class Kit:
     def mark(s, name, p=(0, 0, 0), **q): s.marks[name] = dict(at=[round(float(v), 3) for v in (s.M @ [*p, 1])[:3]], **q)      # a place the game wants to know
     def on(s, foot, side, u, y, out=0.):
         """a frame on a side of an outline: x along it, z out of it"""
-        e = foot.side(side); v = e.L / 2 + (np.radians(u) * e.r * e.s if e.round else u); p = e.p(np.array(v), np.array(-out)); n = e.nor(np.array(v)); return s.at((p[0], y, p[1]), np.degrees(np.arctan2(n[0], n[1])))
+        e = foot.side(side); v = e.at(u); p = e.p(np.array(v), np.array(-out)); n = e.nor(np.array(v)); return s.at((p[0], y, p[1]), np.degrees(np.arctan2(n[0], n[1])))
     # ---- laying points
     def add(s, P, N, F, mat, uv=None, a=None, occ=True):
         P, N, F = np.asarray(P, float).reshape(-1, 3), np.asarray(N, float).reshape(-1, 3), np.asarray(F, int)
@@ -276,12 +283,12 @@ class Kit:
                     if not bottom and i == 1 and sg < 0: continue
                     for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1)): c = np.zeros(3); c += n * sg * hn + u * a_ * (hu - b) + v * b_ * (hv - b); P.append(c + [0, Y, 0]); N.append(n * sg); idx[(i, sg, tuple((np.sign(c)).astype(int)))] = len(P) - 1
                     F += [(k, k + 1, k + 2), (k, k + 2, k + 3)]; k += 4
-            for sx in (1, -1):
+            for sx in (1, -1) if b > 1e-4 else ():
                 for sy in (1, -1):
                     for sz in (1, -1):
                         q = [idx.get((i, (sx, sy, sz)[i], (sx, sy, sz))) for i in range(3)]
                         if None not in q: F.append(tuple(q))
-            for i, j, l in ((0, 1, 2), (1, 2, 0), (0, 2, 1)):                    # the cut along each edge between faces i and j, running along l
+            for i, j, l in ((0, 1, 2), (1, 2, 0), (0, 2, 1)) if b > 1e-4 else ():                    # the cut along each edge between faces i and j, running along l
                 for si in (1, -1):
                     for sj in (1, -1):
                         c = np.zeros(3, int); c[i], c[j] = si, sj; e = []
@@ -307,7 +314,7 @@ class Kit:
         if out and not e.round: L = U[-1] - U[0]; w = (u - U[0]) / L; u = u - (1 - w) * o * e.t0 + w * o * e.t1
         P, N = s._lay(e, u, v, d - o, 0, -g, -1.); s.add(P, -N if flip else N, F, mat)
     def _hole(s, e, o, y=None):                                                 # an opening's outline on its side, in (u, v)
-        q, _ = outline(o); c = e.L / 2 + (np.radians(o['u']) * e.r * e.s if e.round else o['u']); return q + [c, o['y']], c
+        q, _ = outline(o); c = e.at(o['u']); return q + [c, o['y']], c
     def _open(s, e, o, thick=None):                                            # its reveals, its back, the band about it, what stands in it
         q, c = s._hole(e, o); D = thick if o['through'] and thick else o['depth']; arch = o['arch'] not in (False, None); n = len(q)
         lp = np.r_[q, q[:1]]; ds = steps(0, D, .28 if D < 1 else .4); mat = o['reveal'] or 'wall'
@@ -356,7 +363,7 @@ class Kit:
         s.ball(.05, 'gold', (w * .13, o['h'] * .42, z + .05), m=6)
     def mass(s, foot, y0, y1, mat='wall', top='floor', open=(), bev=.045, bottom=False, holes=(), grid=.5, out=None):
         """a solid thing over an outline: its walls with openings, its top a floor (None: open); holes: outlines cut out of the top; out(y): how far the wall stands out at a height (a flaring foot, a leaning wall)"""
-        E = foot.segs; n = len(E); V = steps(y0, y1 - bev, grid); lay = []
+        own = foot; foot = s._seamed(foot, open); E = foot.segs; n = len(E); V = steps(y0, y1 - bev, grid)
         if bottom: V = steps(y0 + bev, y1 - bev, grid)
         byside = {}
         for o in open: byside.setdefault(id(foot.side(o['side'])), []).append(o)
@@ -379,11 +386,12 @@ class Kit:
         o_ = float(out(np.array([y1]))[0]) if out else 0.
         for q, y, m in ([(1, y1, top)] if top else []) + ([(-1, y0, mat)] if bottom else []):
             d = bev - (o_ if q > 0 else (float(out(np.array([y0]))[0]) if out else 0.)); z, F = fill(foot.line(d, grid), [w.line(0, grid) if isinstance(w, Foot) else w for w in holes], grid); s.add(np.c_[z[:, 0], np.full(len(z), y), z[:, 1]], np.tile([0., q, 0], (len(z), 1)), F, m)
-        return Mass(s, foot, y0, y1)
+        return Mass(s, own, y0, y1)
+    def _seamed(s, foot, open): return Foot([foot.segs[0].seam([(o['u'], np.degrees((o['w'] / 2 + o['frame'] + .12) / foot.segs[0].r)) for o in open])], True, foot.names) if foot.ring and open else foot
     def _across(s, foot, e): i = foot.segs.index(e); f = foot.segs[(i + len(foot.segs) // 2) % len(foot.segs)]; return abs((f.a - e.a) @ e.n)
     def wall(s, foot, t, y0, y1, mat='wall', top='trim', open=(), bev=.035, grid=.5, inner=None, bottom=False):
         """a wall of thickness t along an outline, set inward from it; both faces, its top, its ends; openings go through it (passage) or not"""
-        E = foot.segs; n = len(E); V = steps(y0, y1 - bev, grid); byside = {}
+        own = foot; foot = s._seamed(foot, open); E = foot.segs; n = len(E); V = steps(y0, y1 - bev, grid); byside = {}
         for o in open: byside.setdefault(id(foot.side(o['side'])), []).append(o)
         for i, e in enumerate(E):
             c0, c1 = (bev * abs(e.t0) if e.t0 or (not foot.closed and i == 0) else 0), (bev * abs(e.t1) if e.t1 else 0); mine = byside.get(id(e), []); U = e.U(grid, c0, e.L - c1); H = [s._hole(e, o)[0] for o in mine]; s._sheet(e, U, V, mat, H)
@@ -401,7 +409,7 @@ class Kit:
             if not foot.closed:                                                # its ends
                 for j, u, q in ((0, 0., -1), (n - 1, e.L, 1)):
                     if i == j: dd = steps(0, t, .4); DD, VV = np.meshgrid(dd, np.r_[V, y1], indexing='ij'); P, N = s._lay(e, np.full(DD.shape, u), VV, DD, q, 0, 0); s.add(P, N, quads(len(dd), len(V) + 1), mat)
-        return Mass(s, foot, y0, y1)
+        return Mass(s, own, y0, y1)
     # ---- what runs along a wall
     def course(s, foot, y, prof=CORNICE, mat='trim', k=1., sides=None, base=0., step=.6):
         """a moulded band round an outline; prof: ((out, up) .. from the wall and back to it, how each corner is rounded); sides: only some; base: the wall's own standing out there"""
@@ -441,7 +449,7 @@ class Kit:
                 for j in range(len(q) - 1): T += [[A[j], B[j], A[j + 1]], [A[j + 1], B[j], B[j + 1]]]
                 R = [(0, 0, 1, .09)]
             pp, FF = [], []; k = 0
-            if e.round: R = [(a + (c - a) * i / m, b, a + (c - a) * (i + 1) / m, d) for a, b, c, d in R for m in [max(1, int(np.ceil((c - a) * g / np.sqrt(.05 * e.r) - .1)))] for i in range(m)]      # (on a round wall its lines bend with it)
+            if e.round: R = [(a + (c - a) * i / m, b, a + (c - a) * (i + 1) / m, d) for a, b, c, d in R for m in [max(1, int(np.ceil((c - a) * g / np.sqrt(.032 * e.r) - .05)))] for i in range(m)]      # (on a round wall its lines bend with it)
             for j in range(n):
                 for a, b, c, d in R: pp += [(j + a, b), (j + c, b), (j + c, d), (j + a, d)]; FF += [(k, k + 1, k + 2), (k, k + 2, k + 3)]; k += 4
                 for tr in T: pp += [(j + p[0], p[1]) for p in tr]; FF.append((k, k + 1, k + 2)); k += 3
@@ -463,12 +471,12 @@ class Kit:
             if b - a < .3: continue
             U = e.U(.6, a, b) if e.round else np.array([a, b]); D = lambda x: np.full(len(U), inset + x)
             for y0, y1, w, m in ([(h - .08, h, .075, cap), (.05, .12, .05, mat)] if kind != 'solid' else [(-.02, h - .07, .075, mat), (h - .07, h, .11, cap)]):      # each a bar along the line
-                pr = np.array([(-w, y0), (-w, y1), (w, y1), (w, y0)]); P0, N0 = soft(pr, .015, True, seg=1); u, _ = np.meshgrid(U, P0[:, 0], indexing='ij'); P, N = s._lay(e, u, (y + P0[:, 1])[None], (inset + P0[:, 0])[None], 0, -N0[:, 1][None], -N0[:, 0][None]); F = quads(len(P0), len(U), True); F = F // len(U) + (F % len(U)) * len(P0); s.add(P, N, F, m)
+                pr = np.array([(-w, y0), (-w, y1), (w, y1), (w, y0)]); P0, N0 = soft(pr, .015 if m == cap or kind == 'solid' else 0, True, seg=1); u, _ = np.meshgrid(U, P0[:, 0], indexing='ij'); P, N = s._lay(e, u, (y + P0[:, 1])[None], (inset + P0[:, 0])[None], 0, -N0[:, 1][None], -N0[:, 0][None]); F = quads(len(P0), len(U), True); F = F // len(U) + (F % len(U)) * len(P0); s.add(P, N, F, m)
                 for u_, sg in ((U[0], -1), (U[-1], 1)):
                     if not foot.ring: P, N = s._lay(e, np.full(4, u_), y + pr[:, 1], inset + pr[:, 0], sg, 0, 0); s.add(P, N, [(0, 1, 2), (0, 2, 3)], m)
             np_ = max(1, int(round((b - a) / post)))
             for j in range(np_ + (0 if foot.ring else 1)):
-                with s.at(*s._frame(e, a + (b - a) * j / np_, y, inset)): s.box(.20, h + .05, .20, mat, (0, -.01, 0), .025, bottom=False); s.box(.25, .06, .25, mat, (0, h + .03, 0), .02)
+                with s.at(*s._frame(e, a + (b - a) * j / np_, y, inset)): s.box(.20, h + .05, .20, mat, (0, -.01, 0), 0, bottom=False); s.box(.25, .06, .25, mat, (0, h + .03, 0), .02)
             if kind != 'solid':
                 n = max(1, int((b - a) / gap))
                 for j in range(n):
@@ -666,13 +674,13 @@ class Kit:
         """a bridge along x, its middle at p, its deck at y there, an arch under it rising so far (0: flat). torn=(x0, x1): what lies between is gone over the sea ('whole'), its two torn
         ends seen only there ('ruin'): courses of stone that step back in calm, clean edges. rail: 'solid', 'bars', 'turned' or None"""
         rng = np.random.default_rng(seed); X = L / 2; W = w / 2; k_ = lambda x: np.sqrt(np.clip(1 - (np.asarray(x, float) / X) ** 2 * .98, 0, 1)); bot = lambda x: -thick - arch * (1 - k_(x)); low = -thick - arch
-        lanes = np.linspace(-W, W, 4 if torn else 2); jag = {q: rng.permutation([-.24, .02, .26]) for q in torn or ()}
+        lanes = np.linspace(-W, W, 4 if torn else 2); jag = {q: rng.permutation([-.24, .02, .26]) * min(1., (X - abs(q)) / .9) for q in torn or ()}      # (a short bank tears less deep)
         def line(c, sd, k):                                                     # one torn edge from the deck down: each course steps back toward the bank (sd: where the bank lies)
-            x, y0, q = c + jag[c][k], 0., [(c + jag[c][k], 0.)]
+            x, y0, q = c + jag[c][k], 0., [(c + jag[c][k], 0.)]; st = min(.24, max(0., abs(sd * X - x) - .14) / 3)
             for h_ in (.22, .30, .34, .4, .5, .6, .8, 1., 1.):
                 b = float(bot(x))
                 if y0 - h_ < b + .10: q.append((x, b)); return q
-                y0 -= h_; q += [(x, y0), (x + sd * .24, y0)]; x += sd * .24
+                y0 -= h_; m = min(st, max(0., abs(sd * X - x) - .12)); q += [(x, y0), (x + sd * m, y0)]; x += sd * m
             return q + [(x, float(bot(x)))]
         def solid(x0, x1, k, c0=None, c1=None):                                 # a lane of it between two banks or edges
             A = line(c0, 1, k) if c0 is not None and c0 == torn[1] else line(c0, -1, k) if c0 is not None else [(x0, 0.), (x0, float(bot(x0)))]
@@ -692,7 +700,7 @@ class Kit:
                 for sd in (-1, 1):
                     k = 0 if sd < 0 else -1; cut = lambda c, more: c + jag[c][k] + (-1 if c == torn[0] else 1) * more; line2 = lambda m: Foot([Flat((cut(x0, m) if torn and x0 in jag else x0, sd * W), (cut(x1, m) if torn and x1 in jag else x1, sd * W))] if sd > 0 else [Flat((cut(x1, m) if torn and x1 in jag else x1, sd * W), (cut(x0, m) if torn and x0 in jag else x0, sd * W))], False)
                     with s._set(fl=1 if fl else s.fl):
-                        if rail == 'solid': f = line2(.30 + .12 * sd); s.wall(f, .16, -.02, .42, mat, 'trim'); s.course(f, .40, ([(0, 0), (.04, 0), (.04, .07), (0, .07)], [0, .01, .015, 0]), 'trim', sides=[0])
+                        if rail == 'solid': f = line2(.30 + .12 * sd); s.wall(f, .16, -.02, .47, mat, 'trim'); s.course(f, .365, ([(0, 0), (.04, 0), (.04, .07), (0, .07)], [0, .01, .015, 0]), 'trim', sides=[0])
                         elif rail: s.rail(line2(.30 + .12 * sd), 0., kind=rail)
                         s.course(line2(.03), -.20, STRING, 'trim', sides=[0])
     def rubble(s, pts, mat='trim', r=.22, seed=1):
@@ -832,7 +840,7 @@ class Kit:
         with s.at(p):
             if kind == 'cork':
                 s.mass(rect(w, d, r=.18), -.18, 0, 'trim', 'floor', bottom=True, bev=.03, grid=.45)
-                r = rect(w - .02, d - .02, r=.22); k = r.line(0, .22); s.tube(np.c_[k[:, 0], np.full(len(k), -.24), k[:, 1]], .15, 'wood', 7, closed=True)
+                r = rect(w - .02, d - .02, r=.22); k = r.line(0, .26); s.tube(np.c_[k[:, 0], np.full(len(k), -.24), k[:, 1]], .15, 'wood', 6, closed=True)
                 for q in k[::3]: s.ball(.165, 'rail', (q[0], -.24, q[1]), (.5, 1.02, .5), 6)
                 s._inlay_ring(w * .27, .05, .004)
             else:
@@ -867,9 +875,9 @@ class Kit:
     def wheel(s, r=.55, w=.22, p=(0, 0, 0), spokes=6, mat='bronze', turn=0.):
         """a grooved wheel, its axle along x"""
         with s.at(p, turn, 0, 90):
-            pr = [(r - .10, -w / 2), (r, -w / 2), (r, -w / 4), (r - .07, 0), (r, w / 4), (r, w / 2), (r - .10, w / 2)]; s.lathe(pr, mat, [0, .015, .01, .02, .01, .015, 0], 26); s.lathe([(r - .10, w / 2), (r - .10, -w / 2)], mat, m=26); s.lathe([(0, -w * .75), (.11, -w * .75), (.11, w * .75), (0, w * .75)], mat, [0, .02, .02, 0], 10)
+            pr = [(r - .10, -w / 2), (r, -w / 2), (r, -w / 4), (r - .07, 0), (r, w / 4), (r, w / 2), (r - .10, w / 2)]; s.lathe(pr, mat, m=22); s.lathe([(r - .10, w / 2), (r - .10, -w / 2)], mat, m=22); s.lathe([(0, -w * .75), (.11, -w * .75), (.11, w * .75), (0, w * .75)], mat, [0, .02, .02, 0], 10)
             for i in range(spokes):
-                with s.at((0, 0, 0), i * 360 / spokes): s.box(.07, w * .4, r - .12, mat, (0, -w * .2, r / 2), .015)
+                with s.at((0, 0, 0), i * 360 / spokes): s.box(.07, w * .4, r - .12, mat, (0, -w * .2, r / 2), 0)
     def gantry(s, w=2., h=2.4, arm=1.2, p=(0, 0, 0), mat='wood2', r=.42, chainlen=0.):
         """a crane on an edge: two posts, a beam reaching out along z with the wheel at its end; returns where the chain hangs (z)"""
         with s.at(p):

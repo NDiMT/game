@@ -64,8 +64,29 @@ def calm(X,p,n=10):                                                             
     f=(p['w']-p['e'])/np.linalg.norm(p['w']-p['e']); up_k=sm((f[1]-.10)/.6); k=(.92*up_k*sm((tt*L-PZ.L1+.7)/.8))[:,None,None]; X=X+k*(lay(p,1-.40*np.clip((f[1]-.05)/.75,0,1),up_k)-X)      # on a raised forearm it lies plainly, no fold turned over
     for _ in range(10): k=sm((tt-.80)/.2)[:,None,None]; X=X+k*(.5*X+.25*(np.roll(X,1,1)+np.roll(X,-1,1))-X)      # its mouth a soft round
     cap(X,p['S'],p['e'],.58,.45); cap(X,p['e'],p['w'],.45,.40); X=outside(X,.05)
-    # under her arm and at the shoulder the cloth runs on into her robe: no gap between the two
+    return X
+def start(X):                                                                              # (what the way down begins from: drawn in point by point, as the sleeve once was)
     c=((X-lo)/G-.5).reshape(-1,3).T; s=map_coordinates(sd,c,order=1,mode='nearest').reshape(nt,na); g=np.stack([map_coordinates(gr[...,j],c,order=1,mode='nearest') for j in range(3)],1); g/=np.linalg.norm(g,axis=1)[:,None]+1e-6; w=((1-sm((tt*L-1.0)/1.1))*sm((tt*L-.12)/.45))[:,None]*sm((.46-s)/.30) if a=='r' else (1-sm((tt*L-1.5)/1.0))[:,None]*sm((.75-s)/.30); return X-g.reshape(nt,na,3)*((s+(.10 if a=='r' else .22))*w)[...,None]
+from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
+sc_=rs.EmbreeScene(); TriangleMesh(sc_,T.astype(np.float32)); wx,wy=np.arange(-2.4,.8,.05),np.arange(2.4,6.6,.05); q=np.stack([*np.meshgrid(wx,wy,indexing='ij'),np.full((len(wx),len(wy)),PZ.MID+sg*3.5)],-1).reshape(-1,3).astype(np.float32); W_=gaussian_filter((3.5-np.asarray(sc_.run(q,np.tile(np.array([0,0,-sg],np.float32),(len(q),1)),query='DISTANCE'))).clip(.6,2.2).reshape(len(wx),len(wy)),1.2)
+wall=lambda x,y:map_coordinates(W_,np.array([(x-wx[0])/.05,(y-wy[0])/.05]),order=1,mode='nearest')      # how far out from her middle her side stands, met from outside
+CAP=9                                                                                      # the shoulder's round top, over the first ring
+def meet(X,p):
+    # at the shoulder and under her arm the cloth runs on into her robe, right from every side: the sleeve stays one round tube with a round top, only its inner side goes in, no gap and no crease
+    u=(p['e']-p['S'])/np.linalg.norm(p['e']-p['S']); c0=X[0].mean(0); D=np.stack([c0+(X[0]-c0)*np.cos(t)-u*R[0]*np.sin(t)*.92 for t in np.linspace(np.pi/2*.9995,0,CAP+1)[:-1]]); inw=np.array([0,0,-sg*1.]); Y=np.concatenate([D,X]); lt=np.r_[np.zeros(CAP),tt*L]
+    q=sm((lt-.12)/.45) if a=='r' else np.zeros(len(lt))
+    if a=='l': Y=Y+inw*(IN_*(1-sm(lt/2.2)))[:,None,None]                                    # (her left side is the fuller one: there the whole tube stands further in)
+    ct=np.concatenate([np.repeat(Y[CAP:CAP+1].mean(1),CAP,0),Y[CAP:].mean(1)])[:,None]; dx=(Y-ct)[...,0]; Y[...,0]-=dx.clip(0)*(FR*(1-sm((lt-.3)/1.3)))[:,None]                     # its front is drawn in at the shoulder: further on her collar falls away and there is nothing for it to lie on
+    di=(Y-ct)@inw; o=(Y[...,2]-PZ.MID)*sg; k=sm((di+.05)/.30)*((1-q)*(1-sm((lt-1.3)/1.1)))[:,None]
+    Y[...,2]=PZ.MID+sg*(o+k*(np.minimum(o,(wall(Y[...,0],Y[...,1])-.15).clip(.88))-o))          # the inner half is laid sideways just within her wall
+    if a=='r':                                                                             # lower down it goes in point by point, as her side does
+        c=((Y-lo)/G-.5).reshape(-1,3).T; s=map_coordinates(sd,c,order=1,mode='nearest').reshape(Y.shape[:2]); g=np.stack([map_coordinates(gr[...,j],c,order=1,mode='nearest') for j in range(3)],1); g/=np.linalg.norm(g,axis=1)[:,None]+1e-6; w=((1-sm((lt-1.0)/1.1))*q)[:,None]*sm((.46-s)/.30); Y=Y-g.reshape(Y.shape)*((s+.10)*w)[...,None]
+    if a=='l': X=start(X); c0=X[0].mean(0); Z=np.concatenate([np.stack([c0+(X[0]-c0)*np.cos(t)-u*R[0]*np.sin(t)*.92 for t in np.linspace(np.pi/2*.9995,0,CAP+1)[:-1]]),X]); k=sm((-u[1]-.25)/.45); f_=(1-sm((lt-.5)/.9))[:,None,None]
+    if a=='l':
+        for _ in range(14): M=Z.copy(); M[1:-1]=.5*Z[1:-1]+.25*(Z[2:]+Z[:-2]); M=.5*M+.25*(np.roll(M,1,1)+np.roll(M,-1,1)); Z=Z+(M-Z)*f_
+        Y=Y*k+Z*(1-k)      # (an arm held out has no inner side: there it is drawn in all round)
+    return Y
+IN_=.34; FR=.42 if a=='l' else .16
 def run(hs,X,sub,first):
     V=np.zeros_like(X); out=[]; p0=None
     for j,h in enumerate(hs):
@@ -73,8 +94,8 @@ def run(hs,X,sub,first):
         for s in range(m):
             hh=h if j==0 else hs[j-1]+(h-hs[j-1])*min((s+1)/(sub*.7),1); p=PZ.pose(a,hh,P)
             V=(V+np.array([0,-.018,0]))*.90; sp=np.linalg.norm(V,axis=-1,keepdims=True); V*=np.minimum(1,.16/np.maximum(sp,1e-9)); Xo=X.copy(); X=solve(X+V,p,7); V=X-Xo
-        out.append(calm(X.copy(),p))
-    return out,X
+        q=calm(X.copy(),p); out.append(meet(q,p)); st=q if j==0 else st
+    return out,st
 H=np.linspace(PZ.K[a][0][0],PZ.K[a][-1][0],40 if a=='l' else 20); mid=len(H)*(4 if a=='l' else 9)//10; m0=int(np.argmin(abs(H-2.2)))
-A0=lay(PZ.pose(a,H[m0],P)); up_,_=run(H[m0:],A0,34,150); dn,_=run(H[m0::-1],up_[0].copy(),34,40); O=np.array(dn[:0:-1]+up_); print(O.shape,len(H),'%.0f s'%(time.time()-t0))
-np.savez(sys.argv[3],X=O,H=H,R=R,L=L)
+A0=lay(PZ.pose(a,H[m0],P)); up_,st=run(H[m0:],A0,34,150); dn,_=run(H[m0::-1],start(st),34,40); O=np.array(dn[:0:-1]+up_); C_=O[:,:CAP]; O=O[:,CAP:]; print(O.shape,len(H),'%.0f s'%(time.time()-t0))
+np.savez(sys.argv[3],X=O,H=H,R=R,L=L,C=C_)

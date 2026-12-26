@@ -49,10 +49,10 @@ def build(a,sl):
     def add(n,F): nonlocal at; Fo.append(F+at); at+=n
     flip=sg>0
     G=grid(nd+nt,na); add((nd+nt)*na,G); I=grid(ni,na)[:,::-1]; add(ni*na,I); i=np.arange(na); q=(i+1)%na; e1=(nd+nt-1)*na; e2=(nd+nt)*na+(ni-1)*na; rim=at; add(2*na,np.r_[np.c_[i,i+na,q],np.c_[q,i+na,q+na]]); add(nf*nb,grid(nf,nb)); add(len(HV),HF); kind=np.r_[np.zeros((nd+nt)*na+ni*na+2*na),np.ones(nf*nb+len(HV))]; F=np.concatenate(Fo); fr=[]; J=[]
-    for h,X in zip(H,Xs):
+    for h,X,D in zip(H,Xs,sl['C']):
         p=PZ.pose(a,h,P0); u=(p['e']-p['S'])/np.linalg.norm(p['e']-p['S']); f=(p['w']-p['e'])/np.linalg.norm(p['w']-p['e'])
-        n=nrm(X); s=np.sign(np.einsum('ijk,ijk->',n[4:12],X[4:12]-X[4:12].mean(1,keepdims=True))); n*=s; ph=np.linspace(np.pi/2*.98,0,nd+1)[:-1]; c0=X[0].mean(0); r0=X[0]-c0; D=np.stack([c0+r0*np.cos(t)-u*R[0]*np.sin(t)*.92 for t in ph]); T=.028*sm((np.arange(nt)/(nt-1)-.3)/.2)[:,None,None]
-        tn=np.arange(nt)/(nt-1); th_=np.arange(na)/na*2*np.pi; fo=((.045*sm((tn-.22)/.45)+.030*sm((tn-.68)/.32))[:,None]*(.55*np.cos(5*th_+.7)[None]+.35*np.cos(8*th_[None]+2.3+1.5*tn[:,None])+.25*np.cos(3*th_-1)[None]+.75))[...,None]*n*(1-.65*float(sm(((p['w']-p['e'])[1]/np.linalg.norm(p['w']-p['e'])-.1)/.6))); OU=np.concatenate([D,X+n*T+fo]); no=nrm(OU); no*=np.sign((no[nd+4]*(OU[nd+4]-OU[nd+4].mean(0))).sum()); IN=X[-ni:]-n[-ni:]*T[-ni:]*1.3+fo[-ni:]; nn=-n[-ni:]; ed=OU[-1]-OU[-2]; ed/=np.linalg.norm(ed,axis=1)[:,None]; RM=np.stack([OU[-1]+ed*.012,IN[-1]+ed*.012])
+        n=nrm(X); s=np.sign(np.einsum('ijk,ijk->',n[4:12],X[4:12]-X[4:12].mean(1,keepdims=True))); n*=s; T=.028*sm((np.arange(nt)/(nt-1)-.3)/.2)[:,None,None]
+        tn=np.arange(nt)/(nt-1); th_=np.arange(na)/na*2*np.pi; fo=((.045*sm((tn-.22)/.45)+.030*sm((tn-.68)/.32))[:,None]*(.55*np.cos(5*th_+.7)[None]+.35*np.cos(8*th_[None]+2.3+1.5*tn[:,None])+.25*np.cos(3*th_-1)[None]+.75))[...,None]*n*(1-.65*float(sm(((p['w']-p['e'])[1]/np.linalg.norm(p['w']-p['e'])-.1)/.6))); OU=np.concatenate([D,X+n*T+fo]); no=nrm(OU); no*=np.sign((no[nd+4]*(OU[nd+4]-OU[nd+4].mean(0))).sum()); t_=no[3].mean(0); t_/=np.linalg.norm(t_); no[:3]=no[:3]*np.array([0,.2,.6])[:,None,None]+t_*np.array([1,.8,.4])[:,None,None]; IN=X[-ni:]-n[-ni:]*T[-ni:]*1.3+fo[-ni:]; nn=-n[-ni:]; ed=OU[-1]-OU[-2]; ed/=np.linalg.norm(ed,axis=1)[:,None]; RM=np.stack([OU[-1]+ed*.012,IN[-1]+ed*.012])
         # forearm: from the elbow to the hand's own edge
         CV,CN=curl(HV,HN,p['curl'],sg); g_=p['B'].T@f; CV,CN=bend(CV,CN,g_,c); w1=bend(W0,W0,g_,c)[0]@p['B'].T+p['w']; ax=np.linspace(0,1,nf); cw=w1.mean(0); v=w1-cw; v-=np.outer(v@f,f); FA=[]
         for t in ax[:-1]:
