@@ -125,7 +125,7 @@ broken(-26, -4, 28.2, seed=17, r1=RO); K.rail(arc(RO, -114, -27), 28.2, .5, inse
 for b in (-105, -88, -71, -54, -37, 66):
     with at(b, R - .03, 27.86): K.bracket(.95, .9, .2)
 H = K.mass(circ(1.45), 28.2, 30.6, 'wall', open=[door('front', -42, 28.2, .86, 1.8, leaf=None, back='glass', depth=.4, frame=.12), win(120, 28.8, .38, .9), win(-120, 28.8, .38, .9), win(170, 28.8, .38, .9)], grid=.4); H.band(29.98, kind='tooth', mat='ink3', ground='deep', h=.30)
-K.stair_round(1.45, .98, 0, 92, 28.2, 30.6, down=0, side='trim', rise=.20)
+K.stair_round(1.45, .98, 0, 92, 28.2, 30.6, down=28.2, side='trim', rise=.20)
 K.lathe([(1.43, 30.05), (1.55, 30.12), (1.88, 30.36)], 'trim', .04, 34); V = K.mass(circ(2.02), 30.34, 30.6, 'trim', bottom=True); K.rail(arc(2.02, 122, 415), 30.6, .5, inset=.11, ends=(.05, .05), gap=.2)
 with K.at((0, 30.6, 0), 42): K.light_gate(1.1, 2.7, steps_=1)
 pots([(-60, 2.75, 28.2, 1.3, 'cypress'), (-85, 2.75, 28.2, 1.1, 'round')])
@@ -175,7 +175,7 @@ with at(226, 2.1, W3 - .35): K.box(.12, .12, 2.4, 'wood2', (0, 0, 1.2), .02)
 with K.node('pull_basin5', P(168, 3.05, 26.1), 168): K.lathe([(.09, 0), (.05, .06), (.045, 1.0), (.07, 1.05)], 'bronze', m=8); K.wheel(.30, .08, (0, 1.12, .10), 5, 'gold', 90)
 for n, p, t in (('cistern3', (-5.30, 16.9, 0), -90), ('basin5', (0, 23.4, -5.30), 180)):      # the lions' mouths: where the water leaves (its thread is drawn only while it runs)
     with K.at(p, t): K.lion(.26)
-    with K.node('spout_' + n, p, t): K.fall(26., .16, (0, -.05, .22))
+    with K.node('spout_' + n, p, t): K.fall(26., .24, (0, -.05, .22))
 KIT = json.load(open('models/tower.json'))['kit'] if 'json' in sys.argv else (K.save('models/tower.glb', **(dict(rays=32, rounds=1) if Q else {})), json.load(open('models/tower.json')))[1]      # ('json': only what the game reads)
 
 # ================================================================ what the game reads
@@ -209,8 +209,8 @@ ways = [
     dict(a='bell5', b='low5', pts=[]), dict(a='low5', b='head5', inside=True, pts=[P(215, 1.8, 21.1)] + ring(230, 480, 21.6, 27.8, 1.2) + [P(-42, .9, 28.2)]),
     dict(a='head5', b='gate', ruin=28.0, pts=[P(-42, 1.9, 28.2)] + ring(-34, -26, 28.2, n=1, r=2.3) + ring(-15, -3, 28.2, n=1, r=2.2) + ring(4, 90, 28.3, 30.6, 1.95) + [P(80, 1.35, 30.6), P(52, 1.15, 30.6)], ruined=[2, 4])]
 # each puzzle: its name, from where to where, the height the sea has when she begins it anew, the eye's bearing, how the door is pointed out, what there is to work with, how long before one who is stuck is helped
-tr = [("The raft", 'door0', 'door1', -1.0, 55, "Climb to the next door.", "The raft rides the sea.", 14), ("The two scales", 'door1', 'door2', 5.4, 160, "The next door.", "As one goes up, the other comes down.", 40),
-      ("The cistern", 'door2', 'door3', 11.6, 235, "The arch above.", "The cistern keeps the sea. Its chain lets it go.", 50), ("The bell", 'door3', 'door4', 18.4, 330, "The door in the gallery.", "Under the bell there is air.", 50), ("The whole house", 'door4', 'gate', 22.4, 190, "The gate.", "All of it, now.", 50)]
+tr = [("The raft", 'door0', 'door1', -1.0, 55, "Climb to the next door.", "What the sea covers\nis whole again.", 14), ("The two scales", 'door1', 'door2', 5.4, 160, "The next door.", "As one goes up,\nthe other comes down.", 40),
+      ("The cistern", 'door2', 'door3', 11.6, 235, "The arch above.", "The cistern keeps the sea.\nIts chain lets it go.", 50), ("The bell", 'door3', 'door4', 18.4, 330, "The door in the gallery.", "Under the bell there is air.", 50), ("The whole house", 'door4', 'gate', 22.4, 190, "The gate.", "The way up may go down.", 50)]
 J = dict(name='The Drowned House', sea=[-2.0, 30.0, -1.0], size=22.0, sea_end=30.35, foam=[-2.5, 3.84848, 127, 16], start='door0', goal='gate', core=2.0, sluices={n: q['sluice'] for n, q in places.items() if 'sluice' in q},
     pools=dict(cistern3=dict(rim=18.9, bottom=16.1, rect=[-5.0, -.8, -3.5, .8]), basin5=dict(rim=25.2, bottom=23.0, rect=[-.7, -5.0, .7, -3.4])),
     movers=dict(raft1=dict(kind='float', low=.5, top=4.6), raft2=dict(kind='float', low=6.4, top=9.4), float2=dict(kind='float', low=6.8, top=13.0), lift2=dict(kind='counter', of='float2', low=6.4, top=12.6), float3=dict(kind='float', pool='cistern3', low=16.4, top=19.2), lift3=dict(kind='counter', of='float3', low=12.6, top=15.4),

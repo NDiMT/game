@@ -420,14 +420,15 @@ class Kit:
             if e.L < .5: continue
             for j in range(n):
                 with s.at(*s._frame(e, (j + .5) * e.L / n, y, -base)): 
-                    X, Z = w / 2, out; s.add([(-X, 0, 0), (X, 0, 0), (X, h, 0), (-X, h, 0), (-X, 0, Z), (X, 0, Z), (X, h, Z), (-X, h, Z)] + [(-X, 0, Z), (-X, h, Z), (-X, h, 0), (-X, 0, 0), (X, 0, Z), (X, h, Z), (X, h, 0), (X, 0, 0), (-X, 0, 0), (X, 0, 0), (X, 0, Z), (-X, 0, Z)], [(0, 0, 1)] * 8 + [(-1, 0, 0)] * 4 + [(1, 0, 0)] * 4 + [(0, -1, 0)] * 4, [(4, 5, 6), (4, 6, 7), (8, 9, 10), (8, 10, 11), (12, 13, 14), (12, 14, 15), (16, 17, 18), (16, 18, 19)], mat)
+                    X, Z, B = w / 2, out, -.03; q = [(-X, 0, Z), (X, 0, Z), (X, h, Z), (-X, h, Z), (-X, 0, Z), (-X, h, Z), (-X, h, B), (-X, 0, B), (X, 0, Z), (X, h, Z), (X, h, B), (X, 0, B), (-X, 0, B), (X, 0, B), (X, 0, Z), (-X, 0, Z), (-X, h, B), (X, h, B), (X, h, Z), (-X, h, Z)]
+                    s.add(q, [n_ for n_ in ((0, 0, 1), (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0)) for _ in range(4)], [(a + u, a + v, a + w_) for a in range(0, 20, 4) for u, v, w_ in ((0, 1, 2), (0, 2, 3))], mat)
     def band(s, foot, y, h=.42, kind='key', mat='ink', ground=None, unit_=None, sides=None, base=0., thick=.13):
         """a painted band: 'key' a running meander, 'wave', 'check', 'tooth' (triangles), 'dots', 'line'; ground: a coat of colour under it"""
         for i, e in enumerate(foot.segs):
             if sides is not None and i not in [foot.names.get(q, q) if isinstance(q, str) else q for q in sides]: continue
             if e.L < .3: continue
             L0, L1 = -base * e.t0, e.L + base * e.t1; L = L1 - L0; U = {'key': 1.18, 'wave': 1.0, 'check': 1.0, 'tooth': .9, 'dots': .9, 'line': 2}[kind] * h if unit_ is None else unit_; n = max(1, int(round(L / U))); g = L / n
-            if ground: u = e.U(.6, 0, e.L) if e.round else np.linspace(L0, L1, max(2, int(L / .6) + 1)); a, b = np.meshgrid(u, [y, y + h], indexing='ij'); P, N = s._lay(e, a, b, -base - .006); s.add(P, N, quads(len(u), 2), ground, occ=False)
+            if ground: u = e.U(max(.10, np.sqrt(.03 * e.r)), 0, e.L) if e.round else np.linspace(L0, L1, max(2, int(L / .6) + 1)); a, b = np.meshgrid(u, [y, y + h], indexing='ij'); P, N = s._lay(e, a, b, -base - .006); s.add(P, N, quads(len(u), 2), ground, occ=False)
             R = []; T = []; t = thick * h
             if kind == 'key':                                                  # in tenths of the band: the line runs along the foot, climbs, turns in on itself
                 w = 1 / 7.; m = [(0, 0, 7, 1), (0, 1, 1, 6), (1, 6, 5, 7) , (4, 3, 5, 6), (2, 3, 4, 4)]; m = [(0, 0, 1, 7), (1, 6, 6, 7), (5, 2, 6, 6), (3, 2, 5, 3), (3, 3, 4, 5)] + [(1, 0, 7, 1)]; R = [(a * w, b * w, c * w, d * w) for a, b, c, d in m]
@@ -440,6 +441,7 @@ class Kit:
                 for j in range(len(q) - 1): T += [[A[j], B[j], A[j + 1]], [A[j + 1], B[j], B[j + 1]]]
                 R = [(0, 0, 1, .09)]
             pp, FF = [], []; k = 0
+            if e.round: R = [(a + (c - a) * i / m, b, a + (c - a) * (i + 1) / m, d) for a, b, c, d in R for m in [max(1, int(np.ceil((c - a) * g / np.sqrt(.05 * e.r) - .1)))] for i in range(m)]      # (on a round wall its lines bend with it)
             for j in range(n):
                 for a, b, c, d in R: pp += [(j + a, b), (j + c, b), (j + c, d), (j + a, d)]; FF += [(k, k + 1, k + 2), (k, k + 2, k + 3)]; k += 4
                 for tr in T: pp += [(j + p[0], p[1]) for p in tr]; FF.append((k, k + 1, k + 2)); k += 3
@@ -522,7 +524,7 @@ class Kit:
             for i in range(4): 
                 a, b = np.array(A[i], float), np.array(A[(i + 1) % 4], float)
                 if kind == 'gable' and i in (0, 2): m_ = np.array([0, h, a[2]]); [s._strip(q0, q1, thick, mat, (0, 0, np.sign(a[2]))) for q0, q1 in ((a, m_), (m_, b))]
-                else: s._strip(a, b, thick, mat, unit(np.cross(b - a, [0, -1., 0])))
+                else: s._strip(a, b, thick, mat, unit(np.cross(b - a, [0, 1., 0])))
             hips = [(A[0], T[0]), (A[1], T[0]), (A[2], T[1]), (A[3], T[1])] if kind == 'hip' else []
             for a, b in hips + ([(T[0], T[1])] if rdg > 0 else []): s.tube([a, b], .055, mat, m=6)
     def _strip(s, a, b, t, mat, n): s.add([a, b, np.array(b) - [0, t, 0], np.array(a) - [0, t, 0]], np.tile(np.asarray(n, float), (4, 1)), [(0, 1, 2), (0, 2, 3)], mat)
@@ -590,7 +592,7 @@ class Kit:
             for i in range(n):                                                   # under each arch, and between them
                 cx = -L / 2 + (i + .5) * w; s.add(np.stack([np.repeat((cx + R * np.cos(a))[:, None], 2, 1), np.repeat((h + R * np.sin(a))[:, None], 2, 1), np.repeat([[-t / 2, t / 2]], 13, 0)], -1), np.repeat(np.c_[-np.cos(a), -np.sin(a), 0 * a][:, None], 2, 1), quads(13, 2), mat)
                 k = np.array([(0, .04), (0, -.04), (.09, -.04), (.09, .04)]); sp, sn = soft(k, [0, .015, .015, 0], seg=1)
-                for sg in (1, -1): s.add(np.stack([cx + (R + sp[:, 0][None]) * np.cos(a)[:, None], h + (R + sp[:, 0][None]) * np.sin(a)[:, None], np.repeat(sg * (t / 2 - sp[:, 1])[None], 13, 0)], -1), np.stack([-sn[:, 0][None] * np.cos(a)[:, None], -sn[:, 0][None] * np.sin(a)[:, None], np.repeat(sg * sn[:, 1][None], 13, 0)], -1), quads(13, len(sp)), 'trim')
+                for sg in (1, -1): s.add(np.stack([cx + (R + sp[:, 0][None]) * np.cos(a)[:, None], h + (R + sp[:, 0][None]) * np.sin(a)[:, None], np.repeat(sg * (t / 2 - sp[:, 1])[None], 13, 0)], -1), np.stack([sn[:, 0][None] * np.cos(a)[:, None], sn[:, 0][None] * np.sin(a)[:, None], np.repeat(-sg * sn[:, 1][None], 13, 0)], -1), quads(13, len(sp)), 'trim')
             for x0, x1 in [(-L / 2 - e, -L / 2 + (.5 * w - R))] + [(-L / 2 + i * w - (.5 * w - R), -L / 2 + i * w + (.5 * w - R)) for i in range(1, n)] + [(L / 2 - (.5 * w - R), L / 2 + e)]: s.add([(x0, h, -t / 2), (x1, h, -t / 2), (x1, h, t / 2), (x0, h, t / 2)], [(0, -1, 0)] * 4, [(0, 1, 2), (0, 2, 3)], mat)
             for x, sg in ((-L / 2 - e, -1), (L / 2 + e, 1)): s.add([(x, h, -t / 2), (x, h, t / 2), (x, H, t / 2), (x, H, -t / 2)], [(sg, 0, 0)] * 4, [(0, 1, 2), (0, 2, 3)], mat)
             f = rect(L + 2 * e, t); X = steps(-L / 2 - e, L / 2 + e, .8); s.add(np.stack([np.repeat(X[:, None], 2, 1), np.full((len(X), 2), H), np.repeat([[-t / 2, t / 2]], len(X), 0)], -1), np.tile([0, 1., 0], (2 * len(X), 1)), quads(len(X), 2), 'floor')
@@ -608,7 +610,7 @@ class Kit:
             for d, sg in ((0., 1), (t, -1)): P, N = s._lay(e, V[:, 0], V[:, 1], d); s.add(P, N * sg, F, mat)
             for i in range(n):
                 c = (i + .5) * e.L / n; k = r / (r - t / 2); u, d = np.meshgrid(c + R * k * np.cos(b), [0, t], indexing='ij'); P, N = s._lay(e, u, np.repeat((h + R * np.sin(b))[:, None], 2, 1), d, -np.cos(b)[:, None], -np.sin(b)[:, None], 0); s.add(P, N, quads(13, 2), mat)
-                sp, sn = soft([(0, .04), (0, -.04), (.08, -.04), (.08, .04)], [0, .015, .015, 0], seg=1); C, S = np.cos(b)[:, None], np.sin(b)[:, None]; P, N = s._lay(e, c + (R * k + sp[:, 0][None]) * C, h + (R + sp[:, 0][None]) * S, sp[:, 1][None], -sn[:, 0][None] * C, -sn[:, 0][None] * S, -sn[:, 1][None]); s.add(P, N, quads(13, len(sp)), 'trim')
+                sp, sn = soft([(0, .04), (0, -.04), (.08, -.04), (.08, .04)], [0, .015, .015, 0], seg=1); C, S = np.cos(b)[:, None], np.sin(b)[:, None]; P, N = s._lay(e, c + (R * k + sp[:, 0][None]) * C, h + (R + sp[:, 0][None]) * S, sp[:, 1][None], sn[:, 0][None] * C, sn[:, 0][None] * S, sn[:, 1][None]); s.add(P, N, quads(13, len(sp)), 'trim')
                 u0, u1 = i * e.L / n - (e.L / n / 2 - R * k), i * e.L / n + (e.L / n / 2 - R * k); u, d = np.meshgrid(np.linspace(u0, u1, 3), [0, t], indexing='ij'); P, N = s._lay(e, u, np.full(u.shape, h), d, 0, -1, 0); s.add(P, N, quads(3, 2), mat)
             u, d = np.meshgrid(U, [0, t], indexing='ij'); P, N = s._lay(e, u, np.full(u.shape, H), d, 0, 1, 0); s.add(P, N, quads(len(U), 2), 'floor')
             if cornice: s.course(circ(r), H - .20, CORNICE, k=.8)
@@ -660,55 +662,39 @@ class Kit:
             if under is not None: s.add(np.stack([pt(q, aa, lo) for q in (I, X)]), np.tile([0, -1., 0], (2 * m, 1)), quads(2, m), side)
         return n
     # ---- bridges, whole or torn
-    def bridge(s, L, w=1.4, y=0., arch=1.2, thick=.45, p=(0, 0, 0), turn=0., torn=None, rail='solid', mat='wall', piers=None, seed=3):
-        """a bridge along x, its middle at p, its deck at y=0 there, an arch under it rising so far. torn=(x0, x1): what lies between is gone over the sea ('whole'), its two torn ends
-        seen only there ('ruin'); its stones break in calm steps"""
-        rng = np.random.default_rng(seed); X = L / 2; W = w / 2; bot = lambda x: -thick - arch * (1 - np.sqrt(np.clip(1 - (x / X) ** 2 * .98, 0, 1))) if arch else np.full(np.shape(x), -thick)
-        low = -thick - (arch * (1 - np.sqrt(.02)) if arch else 0)
-        def tear(x, sg):                                                        # the torn edge: at each height and across, stepped stones
-            hs = np.r_[0., np.sort(-rng.uniform(.25, .4, 1)), low * .55, low - .1]; return x
-        cuts = [(-X, X, 0)] if not torn else [(-X, torn[0], 0), (torn[0], torn[1], 1), (torn[1], X, 0)]
-        lanes = np.linspace(-W, W, 4); jag = {}
-        if torn:
-            for q in torn: jag[q] = rng.permutation([-.26, .0, .24]) + rng.uniform(-.05, .05, 3)
-        lay = [(0., -.20), (-.20, None)]                                          # two layers of stone: the deck's, the vault's; the lower is torn further back
-        with s.at(p, turn):
-            for x0, x1, fl in cuts:
-                with s._set(fl=1 if fl else s.fl):
-                    for li, (t0, t1) in enumerate(lay):
-                        for k in range(3):
-                            z0, z1 = lanes[k], lanes[k + 1]; J = lambda x, side: x + (jag[x][k] + (0 if li == 0 else side * .30) if torn and x in jag else 0)
-                            a, b = J(x0, -1 if x0 in jag else 0), J(x1, 1 if x1 in jag else 0)
-                            if torn and x0 in jag: a = x0 + jag[x0][k] + (.30 if fl == 0 else 0) * 0 + (0 if li == 0 else (.30 if x0 == torn[1] else -.30))
-                            if torn and x1 in jag: b = x1 + jag[x1][k] + (0 if li == 0 else (.30 if x1 == torn[1] else -.30))
-                            U = steps(a, b, .4); n = len(U); lo = (bot(U) if t1 is None else np.full(n, t1)); up = np.full(n, t0)
-                            if li == 0: s.add(np.stack([np.stack([U, up, np.full(n, z)], -1) for z in (z0, z1)]), np.tile([0, 1., 0], (2 * n, 1)), quads(2, n), 'floor')
-                            if li == 1: g = np.gradient(lo, U) if n > 1 else 0 * U; s.add(np.stack([np.stack([U, lo, np.full(n, z)], -1) for z in (z0, z1)]), np.tile(np.stack([g, -np.ones(n), 0 * U], -1), (2, 1)), quads(2, n), mat)
-                            for z, sd, on in ((z0, -1, k == 0), (z1, 1, k == 2)):
-                                if on: s.add(np.stack([np.stack([U, v, np.full(n, z)], -1) for v in (lo, up)]), np.tile([0, 0, sd], (2 * n, 1)), quads(2, n), mat)
-                            if not fl and torn:                                 # the torn faces, over the sea only: the end of each stone, its bared side, its bared top or foot
-                                with s.ruin():
-                                    for x, e, sd in ((x0, a, -1), (x1, b, 1)):
-                                        if x not in jag: continue
-                                        lb = float(bot(np.array([e]))[0]) if t1 is None else t1; s.add([(e, lb, z0), (e, lb, z1), (e, t0, z1), (e, t0, z0)], [(sd, 0, 0)] * 4, [(0, 1, 2), (0, 2, 3)], 'deep' if li else 'trim')
-                                        ext = e - sd * .9
-                                        for z, zd, on in ((z0, -1, k > 0), (z1, 1, k < 2)):
-                                            if on: lb2 = float(bot(np.array([ext]))[0]) if t1 is None else t1; s.add([(e, lb, z), (ext, lb2, z), (ext, t0, z), (e, t0, z)], [(0, 0, zd)] * 4, [(0, 1, 2), (0, 2, 3)], 'trim' if li == 0 else 'deep')
-                                        if li == 0: s.add([(e, t1, z0), (ext, t1, z0), (ext, t1, z1), (e, t1, z1)], [(0, -1, 0)] * 4, [(0, 1, 2), (0, 2, 3)], 'deep')
-                                        else: s.add([(e, t0, z0), (ext, t0, z0), (ext, t0, z1), (e, t0, z1)], [(0, 1, 0)] * 4, [(0, 1, 2), (0, 2, 3)], 'trim')
-                    if rail:
-                        for sd in (-1, 1):
-                            a, b = x0 + (.38 if torn and x0 in jag and not fl else (-.34 if torn and x0 in jag else 0)), x1 - (.55 if torn and x1 in jag and not fl else (-.52 if torn and x1 in jag else 0))
-                            if torn and x0 in jag: a = x0 + (.42 + .1 * sd)
-                            if torn and x1 in jag: b = x1 - (.42 - .1 * sd)
-                            f = Foot([Flat((a, sd * W), (b, sd * W))] if sd > 0 else [Flat((b, sd * W), (a, sd * W))], False)
-                            if rail == 'solid': s.wall(f, .16, -.02, .42, mat, 'trim'); s.course(f, .40, ([(0, 0), (.04, 0), (.04, .07), (0, .07)], [0, .01, .015, 0]), 'trim', sides=[0])
-                            else: s.rail(f, 0., kind=rail)
-                    if not fl or not torn: pass
-            for z, sd in ((-W, -1), (W, 1)):                                    # a string along its edge
-                for x0, x1, fl in cuts:
+    def bridge(s, L, w=1.4, y=0., arch=1.2, thick=.45, p=(0, 0, 0), turn=0., torn=None, rail='solid', mat='wall', piers=None, seed=3, floor='floor'):
+        """a bridge along x, its middle at p, its deck at y there, an arch under it rising so far (0: flat). torn=(x0, x1): what lies between is gone over the sea ('whole'), its two torn
+        ends seen only there ('ruin'): courses of stone that step back in calm, clean edges. rail: 'solid', 'bars', 'turned' or None"""
+        rng = np.random.default_rng(seed); X = L / 2; W = w / 2; k_ = lambda x: np.sqrt(np.clip(1 - (np.asarray(x, float) / X) ** 2 * .98, 0, 1)); bot = lambda x: -thick - arch * (1 - k_(x)); low = -thick - arch
+        lanes = np.linspace(-W, W, 4 if torn else 2); jag = {q: rng.permutation([-.24, .02, .26]) for q in torn or ()}
+        def line(c, sd, k):                                                     # one torn edge from the deck down: each course steps back toward the bank (sd: where the bank lies)
+            x, y0, q = c + jag[c][k], 0., [(c + jag[c][k], 0.)]
+            for h_ in (.22, .30, .34, .4, .5, .6, .8, 1., 1.):
+                b = float(bot(x))
+                if y0 - h_ < b + .10: q.append((x, b)); return q
+                y0 -= h_; q += [(x, y0), (x + sd * .24, y0)]; x += sd * .24
+            return q + [(x, float(bot(x)))]
+        def solid(x0, x1, k, c0=None, c1=None):                                 # a lane of it between two banks or edges
+            A = line(c0, 1, k) if c0 is not None and c0 == torn[1] else line(c0, -1, k) if c0 is not None else [(x0, 0.), (x0, float(bot(x0)))]
+            B = line(c1, -1, k) if c1 is not None and c1 == torn[0] else line(c1, 1, k) if c1 is not None else [(x1, 0.), (x1, float(bot(x1)))]
+            u = steps(A[-1][0], B[-1][0], .3)[1:-1]; q = np.array(A + [(a, float(bot(a))) for a in u] + B[::-1]); q = q[np.r_[True, np.linalg.norm(np.diff(q, axis=0), axis=1) > 1e-6]]; n = len(q); V, F = fill(q, grid=.45); z0, z1 = lanes[k], lanes[k + 1]
+            for z, sg in ((z0, -1), (z1, 1)): s.add(np.c_[V, np.full(len(V), z)], np.tile([0, 0, sg], (len(V), 1)), F, mat if (z in (lanes[0], lanes[-1])) else 'trim')
+            e = unit(np.roll(q, -1, 0) - q); nn = np.c_[e[:, 1], -e[:, 0]] * np.sign(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1])); na, nb = len(A), len(B)
+            for i in range(n):
+                j = (i + 1) % n; so = na - 1 <= i < n - nb; m_ = floor if i == n - 1 else mat if so else 'trim'; g = lambda i_, o: unit(nn[i_] + nn[o]) if so and abs(nn[i_] @ nn[o]) > .8 else nn[i_]; a, b = g(i, i - 1), g(i, j); U = steps(0, 1, .45 / max(np.linalg.norm(q[j] - q[i]), .45)); Z = steps(z0, z1, .5); P_ = q[i] + (q[j] - q[i]) * U[:, None]; N_ = a + (b - a) * U[:, None]
+                s.add(np.stack([np.c_[P_, np.full(len(U), z)] for z in Z]), np.stack([np.c_[N_, 0 * U]] * len(Z)), quads(len(Z), len(U)), m_)
+        with s.at(p, turn), s.at((0, y, 0)):
+            for k in range(len(lanes) - 1):
+                if not torn: solid(-X, X, k); continue
+                with s._set(fl=s.fl or 0): solid(-X, None, k, None, torn[0]); solid(None, X, k, torn[1], None)
+                with s.whole(): solid(None, None, k, torn[0], torn[1])
+            for x0, x1, fl in ([(-X, X, 0)] if not torn else [(-X, torn[0], 0), (torn[0], torn[1], 1), (torn[1], X, 0)]):      # its rails, and a string along its edge
+                for sd in (-1, 1):
+                    k = 0 if sd < 0 else -1; cut = lambda c, more: c + jag[c][k] + (-1 if c == torn[0] else 1) * more; line2 = lambda m: Foot([Flat((cut(x0, m) if torn and x0 in jag else x0, sd * W), (cut(x1, m) if torn and x1 in jag else x1, sd * W))] if sd > 0 else [Flat((cut(x1, m) if torn and x1 in jag else x1, sd * W), (cut(x0, m) if torn and x0 in jag else x0, sd * W))], False)
                     with s._set(fl=1 if fl else s.fl):
-                        a, b = x0 + (.3 if torn and x0 in jag else 0), x1 - (.3 if torn and x1 in jag else 0); f = Foot([Flat((a, z), (b, z))] if sd > 0 else [Flat((b, z), (a, z))], False); s.course(f, -.24, STRING, 'trim', sides=[0])
+                        if rail == 'solid': f = line2(.30 + .12 * sd); s.wall(f, .16, -.02, .42, mat, 'trim'); s.course(f, .40, ([(0, 0), (.04, 0), (.04, .07), (0, .07)], [0, .01, .015, 0]), 'trim', sides=[0])
+                        elif rail: s.rail(line2(.30 + .12 * sd), 0., kind=rail)
+                        s.course(line2(.03), -.20, STRING, 'trim', sides=[0])
     def rubble(s, pts, mat='trim', r=.22, seed=1):
         """a few fallen squared stones"""
         rng = np.random.default_rng(seed)
@@ -724,7 +710,7 @@ class Kit:
     def pool(s, name, foot, low, top, level=None):
         """water within an outline: a flat surface, a node of its own (material 'pool'), and an entry in the json: its box in the world, floor, rim, first level. The box follows the world's
         axes: lay pools square to them, or make them round"""
-        q = foot.line(0, .3); e = foot.grow(-.45) if min(np.ptp(q, 0)) > 1.4 else None; V, F = fill(q, grid=.3); d = near(q, V); L = top if level is None else level; W = (np.c_[q[:, 0], np.full(len(q), low), q[:, 1], np.ones(len(q))] @ s.M.T)[:, :3]
+        q = foot.line(0, .3); V, F = fill(q, grid=.3, extra=foot.line(.17, .3)); d = near(q, V); L = top if level is None else level; W = (np.c_[q[:, 0], np.full(len(q), low), q[:, 1], np.ones(len(q))] @ s.M.T)[:, :3]
         with s.node('pool_' + name, (0, L, 0)): s.solid = False; s.add(np.c_[V[:, 0], np.zeros(len(V)), V[:, 1]], np.tile([0, 1., 0], (len(V), 1)), F, 'water', uv=np.c_[d, np.zeros(len(V))]); s.solid = True
         s.pools.append(dict(name=name, box=[round(float(v), 3) for v in (W[:, 0].min(), W[:, 2].min(), W[:, 0].max(), W[:, 2].max())], low=round(float(low + s.M[1, 3]), 3), top=round(float(top + s.M[1, 3]), 3), level=round(float(L + s.M[1, 3]), 3), round=bool(foot.ring)))
     def shaft(s, foot, y0, y1, mat='wall', floor=None, holes=()):
@@ -803,20 +789,19 @@ class Kit:
         r = s.rng
         for i in range(n): x = (i + .5) / n - .5; s.ball(h * r.uniform(.42, .6), mat if i % 2 else 'leaf2', (p[0] + x * w, p[1] + h * .36, p[2] + r.uniform(-.06, .06)), (1.1, .9, 1), 8, a=.2)
         for i in range(flowers): s.ball(.055, 'flower', (p[0] + r.uniform(-.5, .5) * w, p[1] + h * r.uniform(.6, .85), p[2] + r.uniform(.05, .22)), m=5, a=.3)
-    def hanging(s, w=1.2, drop=1.2, p=(0, 0, 0), n=None, mat='leaf', flowers=6, out=.07):
-        """ivy that falls over an edge at p (z out of the wall): strands of small leaves, longest in the middle, a low hedge along the edge"""
-        r = s.rng; n = n or max(4, int(w / .13)); P, N, F, A, C = [], [], [], [], []; k = 0
+    def hanging(s, w=1.2, drop=1.2, p=(0, 0, 0), n=None, mat='leaf', flowers=5, out=.05):
+        """ivy that falls over an edge at p (z out of the wall): strands of pointed leaves, one to the left, one to the right, longest in the middle, the wall seen between them; a low hedge along the edge"""
+        r = s.rng; n = n or max(3, int(round(w / .20))); s.solid = False
         with s.at(p):
             for i in range(n):
-                x = ((i + .5) / n - .5) * w; L = drop * (.40 + .60 * np.cos(x / w * 2.6)) * r.uniform(.55, 1.1); m = max(3, int(L / .085)); x += r.uniform(-.03, .03)
+                x0 = ((i + .5) / n - .5) * w; L = drop * (.30 + .70 * np.cos(x0 / w * 2.7)) * (r.uniform(.55, .85) if i % 2 else r.uniform(.9, 1.)); m = max(3, int(L / .115)); P, N, F, A = [], [], [], []; k = 0; wob = r.uniform(0, 6)
                 for j in range(m):
-                    t = (j + .5) / m; y = -L * t + .05; z = out * (1 - .4 * t) + r.uniform(0, .05); sg = 1 if j % 2 else -1; l = .135 * (1 - .45 * t) * r.uniform(.8, 1.2); c = np.array([x + sg * .025 + .035 * np.sin(4 * t + i), y, z]); d = unit([sg * .62, -.75, .25]); e = unit(np.cross(d, [0, .25, 1.])); nn = unit(np.cross(e, d)); nn = nn if nn[2] > 0 else -nn
-                    P += [c, c + d * l * .5 + e * l * .40, c + d * l * 1.1, c + d * l * .5 - e * l * .40]; N += [unit(nn + [0, .5, 0])] * 4; F += [(k, k + 1, k + 2), (k, k + 2, k + 3)]; C.append((i + j // 3) % 3 == 0); A += [t * .5] * 4; k += 4
-            P, N, F, A, C = map(np.array, (P, N, F, A, C)); s.solid = False
-            for on, m_ in ((C, 'leaf2'), (~C, mat)): f = F.reshape(-1, 2, 3)[on].reshape(-1, 3); s.add(P, N, f, m_, a=A)
+                    t = (j + .5) / m; sd = 1 if j % 2 else -1; c = np.array([x0 + .035 * np.sin(4 * t + wob), .10 - L * t, out + .03 * (1 - t)]); q = 1 - .45 * t; a = np.radians(38 + 10 * np.sin(j * 2.1 + wob)) * sd; e, f = np.array([np.sin(a), -np.cos(a), 0]), np.array([np.cos(a), np.sin(a), 0]); l, h = .235 * q, .088 * q; o = np.array([0, 0, 1.])
+                    P += [c - .02 * e, c + .45 * l * e + h * f + .01 * o, c + l * e + .035 * o, c + .45 * l * e - h * f + .01 * o, c + .42 * l * e + .05 * o]; N += [unit([0, .8, .6]), unit(.7 * f + [0, .25, .7]), unit(.4 * e + [0, 0, .9]), unit(-.7 * f + [0, .25, .7]), unit([0, .3, 1])]; F += [(k + 4, k + u, k + (u + 1) % 4) for u in range(4)]; A += [t * .5] * 5; k += 5
+                s.add(P, N, F, 'leaf2' if i % 3 == 1 else mat, a=A)
             s.solid = True
-            for i in range(flowers): s.ball(.05, 'flower', (r.uniform(-.42, .42) * w, -r.uniform(0, .4) * drop, out + .06), m=5, a=.3)
-            s.bush(w * .95, .24, (0, .0, -.02), max(3, int(w * 5)))
+            for i in range(flowers): x = r.uniform(-.40, .40); s.ball(.05, 'flower', (x * w, -r.uniform(.05, .45) * drop * np.cos(x * 2.7), out + .08), m=5, a=.3)
+            s.bush(w * .95, .24, (0, .0, -.02), max(3, int(w * 4)))
     def vase(s, h=.8, p=(0, 0, 0), mat='pot', band='ink'):
         """an amphora"""
         s.lathe(np.array([(0, 0), (.13, 0), (.12, .05), (.07, .09), (.20, .30), (.265, .52), (.22, .70), (.10, .80), (.09, .92), (.14, 1.), (.10, 1.), (.07, .93)]) * h, mat, m=14, smooth=24, p=p); s.lathe(np.array([(.248, .43), (.268, .52), (.255, .60)]) * h, band, m=14, smooth=4, p=(p[0], p[1], p[2]))
@@ -846,9 +831,9 @@ class Kit:
         """a floating stage, its walking floor at y 0, a low rail at two sides: 'cork' a stone slab in a wreath of cork, 'wood' boards on barrels"""
         with s.at(p):
             if kind == 'cork':
-                s.mass(rect(w, d, r=.18), -.18, 0, 'trim', 'floor', bottom=True, bev=.03, grid=.45); s.band(rect(w - .5, d - .5), 0, kind='line') if False else None
+                s.mass(rect(w, d, r=.18), -.18, 0, 'trim', 'floor', bottom=True, bev=.03, grid=.45)
                 r = rect(w - .02, d - .02, r=.22); k = r.line(0, .22); s.tube(np.c_[k[:, 0], np.full(len(k), -.24), k[:, 1]], .15, 'wood', 7, closed=True)
-                for q in k[::3]: s.ball(.165, 'cloth2' if False else 'rail', (q[0], -.24, q[1]), (.5, 1.02, .5), 6)
+                for q in k[::3]: s.ball(.165, 'rail', (q[0], -.24, q[1]), (.5, 1.02, .5), 6)
                 s._inlay_ring(w * .27, .05, .004)
             else:
                 n = int(round(w / .28))
@@ -900,31 +885,45 @@ class Kit:
             for i in range(n):
                 x = -w / 2 + (i + .5) * w / n; s.box(.06, h - .14, .06, mat, (x, .14, 0), .012); s.lathe([(0, 0), (.05, .15)], mat, m=4, p=(x, 0, 0))
             for y in np.arange(.4, h, .42): s.box(w, .055, .045, mat, (0, y, .012), .01)
-    def light_gate(s, w=1.1, h=2.7, t=.55, p=(0, 0, 0), roof='roof', steps_=3, pier=.34, four=False, finial=.62):
+    def light_gate(s, w=1.1, h=2.7, t=.55, p=(0, 0, 0), roof='roof', steps_=3, pier=.34, four=False, finial=.62, r=None):
         """the shining gate, full of light, on round low steps, under a curved roof: one arch, seen through from both sides, or four=True, an arch to every side under two crossing roofs"""
         with s.at(p):
-            W = w / 2 + pier; t = 2 * W if four else t; r0 = 1.30 + (w - 1.1) * .5 + (.45 if four else 0)
+            W = w / 2 + pier; t = 2 * W if four else t; r0 = r or 1.30 + (w - 1.1) * .5 + (.45 if four else 0)
             for i in range(steps_): s.mass(circ(r0 + .20 * (steps_ - 1 - i)), i * .13 - .02, (i + 1) * .13, 'marble', 'floor', bev=.03, grid=.35)
             y = steps_ * .13; R = w / 2; a = np.linspace(0, np.pi, 19); spr = h - R; O = W + .03; T = t / 2 + .13; o = passage('front', 0, 0, w, h, frame=.10, out=.05, key=True)
-            for ang in ((0, 90) if four else (0,)):
+            if four:                                                            # a small square house of light, an arch in each side, under a curved tent of tiles
+                top = h + .30; m = s.mass(rect(2 * W, 2 * W), y, y + top, 'marble', 'trim', open=[{**passage(k, 0, y, w, h, frame=.10, out=.05, key=True), 'depth': .18, 'through': False, 'back': None} for k in ('front', 'right', 'back', 'left')], grid=.3); m.cornice(k=.75); z = outline(o)[0]; V2, F2 = fill(z, grid=.3)
+                for k in range(4):
+                    with s.at((0, y, 0), 90 * k): s.add(np.c_[V2 * [.999, .999], np.full(len(V2), W - .175)], np.tile([0, 0, 1], (len(V2), 1)), F2, 'light', uv=np.c_[V2[:, 0] / w * 2, V2[:, 1] / h], occ=False); s.lamp((0, .55, W - .1), 2.6, .95, (0, 0, 1)); s.lamp((0, 1.5, W + .15), 1.0, .5)
+                    with s.at((0, y, 0), 90 * k): s.box(pier + .14, .12, pier + .14, 'trim', (W - pier / 2 + .03, spr - .12, W - pier / 2 + .03), .025); s.box(pier + .10, .16, pier + .10, 'trim', (W - pier / 2 + .02, 0, W - pier / 2 + .02), .025, bottom=False)
+                s.tent(2 * W + .30, 1.25 * W + .35, (0, y + top, 0), roof); s.finial(finial, (0, y + top + 1.25 * W + .33, 0)) if finial else None; return y
+            for ang in (0,):
                 with s.at((0, y, 0), ang):
-                    q = np.array([(-W, 0), (-R, 0)] + [(R * np.cos(b), spr + R * np.sin(b)) for b in a[::-1]] + [(R, 0), (W, 0), (W, spr)] + [(W * np.cos(b), spr + W * np.sin(b)) for b in a[1:-1]] + [(-W, spr)]); V, F = fill(q, grid=.22); e = Flat((-W, t / 2), (W, t / 2)); D = .16 if four else t / 2 - .02
+                    q = np.array([(-W, 0), (-R, 0)] + [(R * np.cos(b), spr + R * np.sin(b)) for b in a[::-1]] + [(R, 0), (W, 0), (W, spr)] + [(W * np.cos(b), spr + W * np.sin(b)) for b in a[1:-1]] + [(-W, spr)]); V, F = fill(q, grid=.22); e = Flat((-W, t / 2), (W, t / 2)); D = t / 2 - .02
                     for sg, tr in ((1, 0), (-1, 180)):
                         s.add(np.c_[V, np.full(len(V), sg * t / 2)], np.tile([0, 0, sg], (len(V), 1)), F, 'marble')
                         with s.at((0, 0, 0), tr):
                             s._open(e, {**o, 'depth': D, 'through': False, 'back': None}); z = outline(o)[0] * [.999, .999]; V2, F2 = fill(z, grid=.3); s.add(np.c_[V2, np.full(len(V2), t / 2 - D + .005)], np.tile([0, 0, 1], (len(V2), 1)), F2, 'light', uv=np.c_[V2[:, 0] / w * 2, V2[:, 1] / h], occ=False); s.lamp((0, .55, t / 2 - .1), 2.6, .95, (0, 0, 1)); s.lamp((0, 1.5, t / 2 + .15), 1.0, .5)
-                    if not four:
-                        for sg in (1, -1): Y = steps(0, spr, .4); Z = steps(-t / 2, t / 2, .3); dd, yy = np.meshgrid(Z, Y, indexing='ij'); s.add(np.stack([np.full(dd.shape, sg * W), yy, dd], -1), np.tile([sg, 0, 0], (dd.size, 1)), quads(len(Z), len(Y)), 'marble')
+                    for sg in (1, -1): Y = steps(0, spr, .4); Z = steps(-t / 2, t / 2, .3); dd, yy = np.meshgrid(Z, Y, indexing='ij'); s.add(np.stack([np.full(dd.shape, sg * W), yy, dd], -1), np.tile([sg, 0, 0], (dd.size, 1)), quads(len(Z), len(Y)), 'marble')
                     c, z = np.cos(a)[:, None], np.sin(a)[:, None]
                     for m_, prof, r in ((roof, [(0, -T), (0, T), (.13, T), (.13, -T)], [.02, .02, .045, .045]), ('trim', [(-.07, .06 - T), (-.07, T - .06), (.01, T - .06), (.01, .06 - T)], .01)):
                         sp, sn = soft(prof, r, True, seg=2, d=.5); mid = np.mean(prof, 0); sn = sn * np.sign(((sp - mid) * sn).sum()); s.add(np.stack([(O + sp[:, 0][None]) * c, spr + (O + sp[:, 0][None]) * z, np.repeat(sp[:, 1][None], 19, 0)], -1), np.stack([sn[:, 0][None] * c, sn[:, 0][None] * z, np.repeat(sn[:, 1][None], 19, 0)], -1), _wrapq(19, len(sp)), m_)
                         for j_, sg in ((0, -1), (18, -1)): V3, F3 = fill(np.array(prof, float), grid=0); s.add(np.c_[(O + V3[:, 0]) * np.cos(a[j_]), np.full(len(V3), spr), V3[:, 1]], np.tile([0, -1., 0], (len(V3), 1)), F3, m_)
             with s.at((0, y, 0)):
                 for sx in (1, -1):
-                    for sz in ((1, -1) if four else (0,)):
-                        d = pier if four else t; z = sz * (t / 2 - pier / 2); s.box(pier + .14, .13, d + .14, 'trim', (sx * (W - pier / 2 + .02), spr - .13, z + sz * .02), .025); s.box(pier + .10, .16, d + .10, 'trim', (sx * (W - pier / 2 + .02), 0, z + sz * .02), .025, bottom=False)
+                    for sz in (0,):
+                        d = t; z = sz * (t / 2 - pier / 2); s.box(pier + .14, .13, d + .14, 'trim', (sx * (W - pier / 2 + .02), spr - .13, z + sz * .02), .025); s.box(pier + .10, .16, d + .10, 'trim', (sx * (W - pier / 2 + .02), 0, z + sz * .02), .025, bottom=False)
                 if finial: s.finial(finial, (0, spr + O + .11, 0))
         return y
+    def tent(s, w, h=1.2, p=(0, 0, 0), mat='roof', d=None, thick=.10, sag=.55, lip=True):
+        """a tiled tent roof over a square w wide (d deep): its four sides sweep up to a point; its hips a soft round line"""
+        d = d or w; n = 9; t = np.linspace(0, 1, n); r = 1 - t; f = (1 - r ** (1 + sag)) * .0 + t ** (1 + sag) * .72 + t * .28; pr = np.c_[r, f * h]
+        with s.at(p):
+            for k in range(4):
+                a, b = (w / 2, d / 2) if k % 2 == 0 else (d / 2, w / 2)          # half along the edge, half toward it
+                with s.at((0, 0, 0), 90 * k):
+                    X = np.stack([np.outer(pr[:, 0] * a, U_ := np.linspace(-1, 1, 5)), np.repeat(pr[:, 1:2], 5, 1), np.repeat(pr[:, :1] * b, 5, 1)], -1); g = np.gradient(pr, axis=0); m = unit(np.c_[0 * t, -g[:, 0] * b, g[:, 1]] * [1, 1, 1]); s.add(X, np.repeat(m[:, None], 5, 1), quads(n, 5), mat); s.add([(-a, 0, b), (a, 0, b), (a, -thick, b), (-a, -thick, b)], [(0, 0, 1.)] * 4, [(0, 1, 2), (0, 2, 3)], mat); s.add([(-a, -thick, b), (a, -thick, b), (0, -thick, 0)], [(0, -1., 0)] * 3, [(0, 1, 2)], 'trim')
+                    s.tube(np.c_[pr[:, 0] * a, pr[:, 1] + .01, pr[:, 0] * b][:-1], np.linspace(.06, .035, n - 1), mat, 5)
     def ragged(s, foot, t, y0, y1, keep=.35, stone=.55, seed=2, mat='wall', top='trim'):
         """a free wall whose top the ages took: over the sea it ends in calm steps of stone, no lower than keep of its height; under it, it is whole"""
         rng = np.random.default_rng(seed)
@@ -935,7 +934,7 @@ class Kit:
                 for a, b, h_ in zip(U[:-1], U[1:], hs):
                     if h_ < y1 - y0 - .02: s.wall(foot.part(k, a, b), t, y0 + max(h_, .3), y1, mat, top, bev=.02)
     # ---- shade, and all of it into a glb
-    def bake(s, thin=.045, least=.10, rays=96, rounds=3, near_=.75, far_=3.6, say=True):
+    def bake(s, thin=.07, least=.11, rays=96, rounds=3, near_=.75, far_=3.6, say=True):
         """soft shade in both worlds; where it bends, faces are cut finer; what lies buried in the building is left out"""
         from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
         P = []; k = 0; cat = {q: [] for q in ('P', 'N', 'F', 'm', 'fl', 'uv', 'a', 'node', 'occ')}; names = list(s.nodes)
@@ -953,25 +952,27 @@ class Kit:
             for w, bad in (('stone', 1), ('alive', 2)):
                 ok = c['occ'][F[:, 0]] & (c['fl'][F[:, 0]] != bad) & (c['node'][F[:, 0]] == nd)
                 if ok.any(): t = c['P'][F[ok]].astype(np.float32); g = rs.EmbreeScene(); TriangleMesh(g, t); sc[nd, w] = (g, np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]))
-        def look(p, n, nd, occ, w):                                            # how open, and whether it lies inside something
+        def look(p, n, nd, occ, w, D=D):                                            # how open, and whether it lies inside something
             o = np.ones(len(p)); b = np.zeros(len(p))
             for k in np.unique(nd):
                 if (k, w) not in sc: continue
                 g, gn = sc[k, w]; I = np.nonzero(nd == k)[0]; N = n[I]; h_ = np.where(np.abs(N[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]); X = unit(np.cross(h_, N)); Y = np.cross(N, X); A = (p[I] + N * np.where(occ[I], *OFF)[:, None]).astype(np.float32); t = np.zeros(len(I)); inn = np.zeros(len(I))
                 for d in D:
                     v = (X * d[0] + Y * d[1] + N * d[2]).astype(np.float32); r = g.run(A, v, output=1); hit = r['primID'] >= 0; f = np.where(hit, r['tfar'], 1e3); t += .55 * np.clip(1 - f / near_, 0, 1) + .45 * np.clip(1 - f / far_, 0, 1); inn[hit] += (gn[r['primID'][hit]] * v[hit]).sum(1) > 0
-                o[I] = 1 - t / rays; b[I] = inn / rays
+                o[I] = 1 - t / len(D); b[I] = inn / len(D)
             return o, b
-        def shade(P, N, nd, occ, fl):
+        def shade(P, N, nd, occ, fl, **k):
             a = np.ones((len(P), 2)); b = np.zeros((len(P), 2))
-            for j, (w, bad) in enumerate((('stone', 1), ('alive', 2))): i = np.nonzero(fl != bad)[0]; a[i, j], b[i, j] = look(P[i], N[i], nd[i], occ[i], w)
+            for j, (w, bad) in enumerate((('stone', 1), ('alive', 2))): i = np.nonzero(fl != bad)[0]; a[i, j], b[i, j] = look(P[i], N[i], nd[i], occ[i], w, **k)
             a[fl == 1, 0], b[fl == 1, 0] = a[fl == 1, 1], b[fl == 1, 1]; a[fl == 2, 1], b[fl == 2, 1] = a[fl == 2, 0], b[fl == 2, 0]; return a, b
         S, B = shade(c['P'], c['N'], c['node'], c['occ'], c['fl'])
         def drop(F):                                                           # a face goes only if its ends and its middle lie buried
             i = np.nonzero((B > .42).all(1)[F].all(1))[0]
             if not len(i): return F
             q = F[i]; k = q[:, 0]; ok = np.zeros(len(F), bool); b = np.ones(len(i), bool)
-            for w in ((1, 1, 1), (4, 1, 1), (1, 4, 1), (1, 1, 4)): w = np.array(w) / sum(w); b &= (shade((c['P'][q] * w[None, :, None]).sum(1), unit(c['N'][q].sum(1)), c['node'][k], c['occ'][k], c['fl'][k])[1] > .42).all(1)
+            for w in [(x, y, 7 - x - y) for x in range(8) for y in range(8 - x) if max(x, y, 7 - x - y) < 7]:
+                w = np.array(w) / 7; I = np.nonzero(b)[0]
+                if len(I): b[I] = (shade((c['P'][q[I]] * w[None, :, None]).sum(1), unit(c['N'][q[I]].sum(1)), c['node'][k[I]], c['occ'][k[I]], c['fl'][k[I]], D=D[::4])[1] > .42).all(1)
             ok[i[b]] = True; return F[~ok]
         for rd in range(rounds):                                               # where the shade at the middle of an edge is not what lies between its ends, the edge is cut
             F = drop(F); e = np.sort(np.r_[F[:, :2], F[:, 1:], F[:, [2, 0]]], 1); E, j = np.unique(e, axis=0, return_inverse=True); j = j.ravel(); L = np.linalg.norm(c['P'][E[:, 0]] - c['P'][E[:, 1]], axis=1); ok = (L > 2 * least) & np.isin(c['m'][E[:, 0]], [m for m in range(len(MATS)) if MATS[m][3] in (PLAIN,)]) & c['occ'][E[:, 0]]

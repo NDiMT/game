@@ -28,12 +28,13 @@ class Arm:                                                                    # 
 		S = a.S.lerp(b.S, t); e = a.e.lerp(b.e, t); w = a.w.lerp(b.w, t); palm = a.palm.lerp(b.palm, t); tip = a.tip.lerp(b.tip, t); side = a.side.lerp(b.side, t); cuff = a.cuff.lerp(b.cuff, t); nail = a.nail.lerp(b.nail, t); heel = a.heel.lerp(b.heel, t)
 		m.set_shader_parameter("f0", i); m.set_shader_parameter("f1", i + 1); m.set_shader_parameter("ft", t); m.set_shader_parameter("e0", a.e); m.set_shader_parameter("e1", b.e)
 
-var L := Arm.new(); var R := Arm.new(); var pl := -1.25; var pr := -1.25; var great: ShaderMaterial; var gate: ShaderMaterial; var drip_m: ShaderMaterial; var wake := 0.0
+var L := Arm.new(); var R := Arm.new(); var pl := -1.25; var pr := -1.25; var great: ShaderMaterial; var gate: ShaderMaterial; var drip_m: ShaderMaterial; var wake := 0.0; var stones: Node3D
 
 func _build() -> void:
 	mid = Vector2(-0.6, -0.07); var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/arms.json"))
 	var b := model("res://models/great.glb"); great = mat("great"); for n in ["stone", "alive", "open", "shade"]: great.set_shader_parameter(n + "_t", load("res://tex/%s.webp" % n))
 	for g in meshes(b): g.material_override = great; g.custom_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24))
+	stones = preload("res://round.gd").new(); add_child(stones); stones.make(self)      # ROCKS
 	b = model("res://models/gate.glb"); gate = mat("gate"); for g in meshes(b): g.material_override = gate
 	for q in [[L, "l"], [R, "r"]]: var am := mat("arm"); am.set_shader_parameter("ball_t", load("res://tex/ball.png")); add_child(q[0].make(J[q[1]], "res://models/arm_%s.bin" % q[1], am))
 	pl = L.low; pr = R.low; top = L.top - LIFT
@@ -83,6 +84,7 @@ func _more() -> void:
 	sea_m.set_shader_parameter("bare", Vector4(R.S.x, 0.0, R.S.z, 0.7 * smoothstep(4.45, 4.95, sea) * smoothstep(5.75, 5.35, sea)) if sea > 3.0 else Vector4(R.palm.x, 0.0, R.palm.z, 0.6 * smoothstep(0.9, 0.3, absf(sea - R.palm.y))))      # thin foam about a small thing just going under: the top of her shoulder, her free hand
 	drip_m.set_shader_parameter("em", PackedVector3Array([L.nail, L.cuff, L.heel, R.nail, R.cuff, R.heel, Vector3(1.64, 0.08, 0.46), Vector3(1.63, 0.08, -0.45), Vector3(1.22, 0.08, 0.47), Vector3(-2.35, 4.26, 0.84)]))      # what the drops fall from: her nails, cuffs and hands' heels, the balcony's corners, her veil's hem
 	var into := clampf((GATE_AT - pos).dot((GATE_AT - GATE_IN).normalized()), 0.0, 1.1) if pos.y > 8.3 else 0.0; var gl := smoothstep(0.08, 0.92, into); hero_m.set_shader_parameter("glow", gl); gate.set_shader_parameter("lit", 1.0 + 0.25 * gl); great.set_shader_parameter("wake", wake)
+	stones.give(self)      # ROCKS
 	for m in [great, gate, L.m, R.m]: m.set_shader_parameter("flow", flow); m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.42 if lost < 0.0 else 0.01))
 
 func _sea_end(dt: float) -> void: sea = lerpf(sea, TOP + 0.15 + 0.03 * sin(now * 0.9), 1.0 - exp(-dt * 1.6))

@@ -40,7 +40,7 @@ func _more() -> void:                                                         # 
 	sea_m.set_shader_parameter("raft", fl)
 	for m in stone: m.set_shader_parameter("pool_y", y); m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.4) if hero.visible else Vector4(0, -99, 0, 0.4)); m.set_shader_parameter("lit", 1.0)
 func _begin() -> void:
-	var t := OS.get_environment("TRIAL").to_int(); at = trials[t].start; _reach(t); turn = eye_to; sea = home_sea; want = sea; cy = _high(); title.text = "The drowned house"; far = 1.0 if t == 0 and shot_dir == "" else 0.0
+	var t := OS.get_environment("TRIAL").to_int(); at = trials[t].start; _reach(t); turn = eye_to; sea = home_sea; want = sea; cy = _high(); title.text = "The drowned house"; dusk = 1.0; var tw := create_tween(); tw.tween_interval(6.0); tw.tween_property(title, "modulate:a", 0.0, 1.6); far = 1.0 if t == 0 and shot_dir == "" else 0.0
 	sea_m.set_shader_parameter("shore_t", load("res://tex/shore_tower.png")); var f: Array = J.foam; sea_m.set_shader_parameter("map", Vector4(f[0], f[1], f[2], f[3])); sea_m.set_shader_parameter("body", Vector4(5.6, -10.5, -11.5, 1.15)); sea_m.set_shader_parameter("mid", mid)
 func _pose(q: Dictionary) -> void:
 	if q.has("b"): turn = deg_to_rad(q.b - 45.0)
@@ -78,7 +78,7 @@ func shelter(n: String) -> bool: return places[n].get("door", false)
 func open(a: String, b: String) -> bool:
 	if not ways.has(a + ">" + b): return false
 	var w: Dictionary = ways[a + ">" + b][0]; var pa: Dictionary = places[a]; var pb: Dictionary = places[b]
-	if (pa.has("on") or pb.has("on")) and pa.get("on") != pb.get("on") and absf(place(a).y - place(b).y) > STEP + 0.001: return false
+	if (pa.has("on") or pb.has("on")) and pa.get("on") != pb.get("on") and absf(place(a).y - place(b).y) > STEP + 0.05: return false
 	if w.has("ruin"): var v := stands(w.get("pool")); if v < w.ruin - 0.05 or v > w.ruin + WADE + 0.04: return false
 	for h in w.get("deep", []): if sea > h + WADE: return false
 	for g in (w.gate if w.get("gate") is Array else [w.gate] if w.has("gate") else []): var y: float = movers[g.of].y; if y < g.get("min", -99.0) or y > g.get("max", 99.0): return false
@@ -133,7 +133,7 @@ func _process(dt: float) -> void:
 	super(dt); if way and not was_way: _follow()
 	if not shown and now - new_t > 4.6 and mode != 2: shown = true; if not way: look_to(trials[trial].bearing)
 	was_way = way
-func _eye(dt: float) -> void: var c := cy; var u := smoothstep(0.0, 1.0, far); size = lerpf(SIZE, 40.0, u); cy = lerpf(c, 14.6, u); super(dt); cy = c
+func _eye(dt: float) -> void: var c := cy; var u := smoothstep(0.0, 1.0, far); size = lerpf(SIZE, 40.0 if not done else 31.0, u); cy = lerpf(c, 14.6 if not done else 17.5, u); super(dt); cy = c
 const SIZE := 22.0
 func _follow() -> void:                                                       # she goes round the house, out of sight: the eye goes with her
 	var p := place(way_to); var off := absf(wrapf(atan2(p.x, p.z) - PI * 0.25 - turn, -PI, PI)); if off > 1.15: look_to(rad_to_deg(atan2(p.x, p.z)))
@@ -171,9 +171,9 @@ func _auto(dt: float) -> void:
 	beat_t += dt
 	if step < 0:
 		if beat_t < 2.6: return
-		for t in range(trial, trials.size()): moves.append_array(trials[t].solution)
+		for t in range(trial, trial + 1 if OS.has_environment("ONLY") else trials.size()): moves.append_array(trials[t].solution)
 		step = 0; beat_t = 0.0
-	if done: if end_t > 13.0: get_tree().quit()
+	if done and end_t > 13.0 or (step >= moves.size() and not done and beat_t > 3.0): get_tree().quit()
 	if done or step >= moves.size() or lost >= 0.0: return
 	var m: PackedStringArray = moves[step].split(" "); var ok := false
 	if m[0] == "sea":

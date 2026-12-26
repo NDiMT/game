@@ -59,7 +59,7 @@ func _ready() -> void:
 	if not OS.has_feature("web"):
 		music = AudioStreamPlayer.new(); music.stream = load("res://music/still_sea.ogg"); music.volume_db = -30.0; add_child(music)
 		if OS.get_environment("NO_MUSIC") == "": music.play(); create_tween().tween_property(music, "volume_db", -5.0, 4.0)
-	print("SEA ready"); if OS.get_environment("LOOK") != "": _stills()
+	_layout(); _give(); print("SEA ready"); if OS.get_environment("LOOK") != "": _stills()
 
 func _elsewhere() -> bool:                                                    # for the tests: an address ending in #2 begins at the second level, #2auto plays it by itself; on a desktop LEVEL=2
 	if Engine.has_meta("begun"): play = Engine.get_meta("play", play); auto = play != ""; return false
@@ -70,25 +70,27 @@ func _elsewhere() -> bool:                                                    # 
 
 func _water() -> void:                                                        # one sheet of water, square to the eye: fine in the middle, where the small waves meet what stands there, wider and wider away; it runs off every screen
 	var X := PackedFloat32Array(); var V := PackedFloat32Array(); var q := 0.0; var st := 0.34
-	while q < 46.0: X.append(q); st *= 1.0 if q < 6.0 else 1.28; q += st
-	X.append(46.0); for i in range(X.size() - 1, 0, -1): V.append(-X[i])
+	while q < 84.0: X.append(q); st *= 1.0 if q < 6.0 else 1.28; q += st
+	X.append(84.0); for i in range(X.size() - 1, 0, -1): V.append(-X[i])
 	V.append_array(X); var n := V.size(); var v := PackedVector3Array(); var ix := PackedInt32Array()
 	for i in n: for j in n: v.append(Vector3(V[i], 0, V[j]))
 	for i in n - 1: for j in n - 1: var a := i * n + j; if V[j] > -34.0: ix.append_array([a, a + n, a + 1, a + 1, a + n, a + n + 1])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
-	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat(sea_sh); sea_m.set_shader_parameter("rip_t", Vector4.ONE * -99.0); sea_m.set_shader_parameter("rip_k", Vector4.ZERO); sea_m.set_shader_parameter("mid", mid); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-70, -2, -70), Vector3(140, 4, 140)); add_child(block)
+	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat(sea_sh); sea_m.set_shader_parameter("rip_t", Vector4.ONE * -99.0); sea_m.set_shader_parameter("rip_k", Vector4.ZERO); sea_m.set_shader_parameter("mid", mid); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 4, 180)); add_child(block)
 	back_m = mat("back"); var bq := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(80, 80); bq.mesh = qm; bq.material_override = back_m; cam.add_child(bq); bq.position = Vector3(0, 0, -160)
 
 func _label(p: int, wgt: int) -> Label:
 	var l := Label.new(); var f := FontVariation.new(); f.base_font = load("res://fonts/CormorantGaramond-Variable.ttf"); f.variation_opentype = {"wght": wgt}; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", p); l.add_theme_color_override("font_color", INK); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(l); return l
+var under: TextureRect; var dusk := 0.0                                        # a breath of deeper water under the words, where a level is pale there
 func _hud() -> void:
-	ui = CanvasLayer.new(); add_child(ui); title = _label(66, 520); title.modulate.a = 0.0; line = _label(48, 640); line.add_theme_color_override("font_color", Color.WHITE); line.modulate.a = 0.0
+	ui = CanvasLayer.new(); add_child(ui); title = _label(66, 520); title.modulate.a = 0.0; var gr := Gradient.new(); gr.set_color(0, Color(0.10, 0.30, 0.42, 0.0)); gr.set_color(1, Color(0.10, 0.30, 0.42, 0.62)); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 64
+	under = TextureRect.new(); under.texture = gt; under.stretch_mode = TextureRect.STRETCH_SCALE; under.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; under.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.modulate.a = 0.0; ui.add_child(under); line = _label(48, 640); line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; line.add_theme_color_override("font_color", Color.WHITE); line.modulate.a = 0.0
 	mark = Control.new(); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(mark); mark.draw.connect(_draw_mark)
 	white = ColorRect.new(); white.color = Color(1.0, 0.965, 0.93); white.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(white); logo = _label(92, 420); logo.text = "EIDOLON"; logo.modulate.a = 0.0
 	create_tween().tween_property(white, "modulate:a", 0.0, 2.0).set_trans(Tween.TRANS_SINE); var t := create_tween(); t.tween_interval(1.1); t.tween_property(title, "modulate:a", 1.0, 1.3)
 func view() -> Vector2: return get_viewport().get_visible_rect().size
 func _layout() -> void:
-	var s := view(); title.position = Vector2(0, s.y * lerpf(0.038, 0.016, smoothstep(0.48, 0.56, s.x / s.y))); title.size = Vector2(s.x, 90); line.position = Vector2(0, s.y * 0.905); line.size = Vector2(s.x, 66); white.size = s; logo.position = Vector2(0, s.y * 0.40); logo.size = Vector2(s.x, 120)
+	var s := view(); title.position = Vector2(0, s.y * lerpf(0.038, 0.016, smoothstep(0.48, 0.56, s.x / s.y))); title.size = Vector2(s.x, 90); line.position = Vector2(0, s.y * 0.905 - 60.0); line.size = Vector2(s.x, 118); under.position = Vector2(0, s.y * 0.78); under.size = Vector2(s.x, s.y * 0.22); white.size = s; logo.position = Vector2(0, s.y * 0.40); logo.size = Vector2(s.x, 120)
 
 # ---- the eye
 func _eye(dt: float) -> void:
@@ -274,7 +276,7 @@ func _teach(dt: float) -> void:
 		line_k = move_toward(line_k, 0.0, dt * 6.0)
 		if line_k <= 0.0: line_to = say; line.text = say
 	else: line_k = move_toward(line_k, 1.0 if say != "" else 0.0, dt * 2.4)
-	line.modulate.a = line_k; line.add_theme_color_override("font_color", INK if done else Color.WHITE)
+	line.modulate.a = line_k; under.modulate.a = 0.0 if done else line_k * dusk; line.add_theme_color_override("font_color", INK if done else Color.WHITE)
 	mark_k = move_toward(mark_k, 1.0 if mk != "" else 0.0, dt * 2.6); if mk != "" and mark_what != mk: mark_t = 0.0; mark_what = mk
 	if poke.z >= 0.0: poke.z = poke.z + dt if poke.z < 0.5 else -1.0
 	mark_t += dt; mark.queue_redraw()
