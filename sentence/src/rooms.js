@@ -150,7 +150,7 @@ vec2 room(vec3 p){
     float t=max(abs(h.y+.12+.09*h.x*h.x)-.09,abs(h.z)-.3);h.z=abs(h.z)-.27;
     t=min(t,length(vec2(h.y-.55+.09*h.x*h.x,h.z))-.04);t=min(t,max(length(vec2(mod(h.x+.13,.26)-.13,h.z))-.028,abs(h.y-.2)-.36));r=U(r,vec2(t*.9,M_LIGHT));}
   // lamps
-  vec3 l=vec3(abs(p.x)-1.62,p.y-2.32,mod(p.z+2.3+1.45,2.9)-1.45);
+  vec3 l=vec3(abs(p.x)-1.75,p.y-2.95,mod(p.z+2.3+1.45,2.9)-1.45);
   if(p.z<-1.2){l.x+=.05*sin(uTime*.8+p.x)*(l.y-2.)*.3;r=U(r,vec2(arLamp(l),M_METAL));}
   // ladder on the left
   vec3 a=p-vec3(-1.98,0.,-2.35);a.z+=a.y*.1;a.x=abs(a.x+a.y*.05);
@@ -159,8 +159,10 @@ vec2 room(vec3 p){
   return r;}
 float roomLight(vec3 p,vec3 n){
   float s=-.6*rKey(p,n);vec3 q=arW(p);
+  vec3 sc=uCam+(p-uCam)*uCam.z/(uCam.z-p.z);                      // where this lands behind whoever stands in front: keep that quiet
+  float mid=1.-smoothstep(.75,1.6,length((sc.xy-vec2(0.,1.2))*vec2(1.,.8)));
   vec3 m=vec3(abs(p.x),p.yz),mn=vec3(p.x<0.?-n.x:n.x,n.yz);
-  s+=rPt(m,mn,vec3(1.62,2.25,-1.9),.5)+rPt(m,mn,vec3(1.2,4.6,-1.2),1.8)+rPt(m,mn,vec3(1.62,2.25,-5.),.45)+rPt(m,mn,vec3(1.,3.6,-8.),1.4);
+  s+=rPt(m,mn,vec3(1.75,2.88,-1.9),.5)+rPt(m,mn,vec3(1.2,4.6,-1.2),1.8)+rPt(m,mn,vec3(1.75,2.88,-5.),.45)+rPt(m,mn,vec3(1.,3.6,-8.),1.4);
   s+=rPt(p,n,vec3(0.,5.,-11.),3.)+.12;if(p.y>4.5&&abs(p.x)<1.45&&p.z>-7.)s+=rPt(p,n,vec3(0.,6.6,-4.4),.5);
   if(q.x>0.&&n.z>.6){vec4 b=arB(q.xy+vec2(p.x<0.?11.6:0.,0.));float y=fract(q.y/.72);
     if(b.w<.5){if(b.x<.2)s+=.12-.5*step(abs(y-.24),.035);}
@@ -168,16 +170,17 @@ float roomLight(vec3 p,vec3 n){
     else s+=.3;}
   if(n.y>.7&&p.y<.05){float c=p.x*3.2;s+=(h21(vec2(floor(c),floor(p.z*.5+h11(floor(c))*3.)))-.5)*.3-.4*step(.93,fract(c));
     s+=.25*step(abs(p.x),1.)-.4*step(abs(abs(p.x)-.93),.03);}
+  else s-=mid*(.3+max(s,0.)*.75);
   return s;}
 float arPg(vec2 q,float a,float t){q=rot(a)*q;q.x/=max(abs(cos(t)),.12);q.y+=.3*q.x*sin(t);
   float e=max(abs(q.x)-.1,abs(q.y)-.135);return step(e,0.)*(step(.03,abs(mod(q.y,.07)-.02)+step(.07,abs(q.x))*.1)*.55+.55);}
 float air(vec2 uv,vec3 p){
   float v=0.;
-  for(int i=0;i<2;i++){vec3 b=rBB(p,vec3(0.,2.3,-2.3-2.9*float(i)));float x=abs(b.x)-1.62;
+  for(int i=0;i<2;i++){vec3 b=rBB(p,vec3(0.,2.93,-2.3-2.9*float(i)));float x=abs(b.x)-1.75;
     v+=b.z*(1.3*smoothstep(.09,.05,length(vec2(x,b.y+.02)))+.2/(1.+9.*dot(vec2(x,b.y),vec2(x,b.y)))+(b.y<0.?.16*smoothstep(.0,.08,.24-b.y*.32-abs(x)):0.));}
-  for(int i=0;i<5;i++){float f=float(i),t=uTime*.16+f*.37;
-    vec3 b=rBB(p,vec3((mod(f,2.)*2.-1.)*(1.25+.22*f)+.25*sin(t*5.),4.6-4.6*fract(t*.5+f*.21),-1.3-.5*f));
-    v+=b.z*arPg(b.xy,f+sin(t*4.),uTime*.7+f*2.);}
+  for(int i=0;i<5;i++){float f=float(i),t=uTime*.16+f*.37,k=fract(t*.9+f*.21);             // pages drop out of the lamplight, never through a lamp
+    vec3 b=rBB(p,vec3((mod(f,2.)*2.-1.)*(1.6+.22*f)+.16*sin(t*5.),2.35-2.5*k,-1.3-.5*f));
+    v+=b.z*smoothstep(0.,.12,k)*arPg(b.xy,f+sin(t*4.),uTime*.7+f*2.);}
   vec3 w=rBB(p,vec3(0.,5.85,-11.1));float r=length(w.xy);
   v+=w.z*step(r,1.45)*step(.07,abs(r-.85))*step(.05,abs(sin(atan(w.y,w.x)*4.))*r*.25+step(r,.4))*.42;
   return v+.07*smoothstep(-6.,-12.,p.z);}`;

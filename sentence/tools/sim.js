@@ -3,6 +3,7 @@
    careless   says whatever hurts, looks at nothing
    thoughtful tries every sentence in hand against what is coming, and minds what IT will learn
    deaf       is thoughtful in every way but one: it ignores what IT learns
+   A swallow is only ever what the screen allows: the words on the line (one per slot, two verbs with AND) or the whole hand.
    Prints win rates, fight lengths, and which words and marks go with winning. */
 "use strict";
 var E=require("../src/engine.js"),path=require("path"),cp=require("child_process"),os=require("os");
@@ -68,12 +69,13 @@ function thoughtful(k){return {
     var ids;
     if(s.says>0&&(ids=bestSaying(s,k)))return {t:"say",ids:ids};
     if(s.swallows>0){
-      var ok=s.hand.filter(function(h){return !h.stuck&&!h.struck;}),c={},junk=[];
+      var ok=s.hand.filter(function(h){return !h.stuck&&!h.struck;}),c={},low={};
+      if(s.says>0&&ok.length)return {t:"swallow",ids:ok.map(function(h){return h.id;})}; /* nothing here is worth saying */
       ok.slice().sort(function(a,b){return wordValue(s,b.w)-wordValue(s,a.w);}).forEach(function(h){
         var q=E.kindOf(h.w);c[q]=(c[q]||0)+1;
-        if(c[q]>(q==="verb"?3:q==="amt"?3:q==="whom"?2:1)||NUM[h.w]&&NUM[h.w]<4)junk.push(h.id);
+        if(c[q]>(q==="verb"?3:q==="amt"?3:q==="whom"?2:1)||NUM[h.w]&&NUM[h.w]<4)low[q]=h.id;
       });
-      if(!junk.length&&s.says>0)junk=ok.slice(0,3).map(function(h){return h.id;});
+      var junk=Object.keys(low).map(function(q){return low[q];});
       if(junk.length)return {t:"swallow",ids:junk};
     }
     return {t:"end"};
@@ -123,13 +125,30 @@ function careless(rand){
     booth:function(s){return s.left&&s.said.length?{t:"unsay",i:Math.floor(rand()*s.said.length)}:{t:"leave"};}
   };
 }
+/* can the screen send this swallow? */
+function uiSwallow(s,ids){
+  var u=s.hand.filter(function(h){return !h.stuck&&!h.struck;}),c={},hs=u.filter(function(h){return ids.indexOf(h.id)>=0;});
+  if(hs.length!==ids.length)return false;if(hs.length===u.length)return true;
+  hs.forEach(function(h){var q=E.kindOf(h.w);c[q]=(c[q]||0)+1;});
+  return Object.keys(c).every(function(q){return c[q]<=(q==="verb"&&c.and?2:1);});
+}
+/* STRIKE + the biggest number in hand + THEM and nothing else: the sentence that needs no thinking */
+function dull(s,words){
+  var top=0;s.hand.forEach(function(h){if(!h.stuck&&!h.struck)top=Math.max(top,NUM[h.w]||0);});
+  return words.length===3&&words[0]==="STRIKE"&&words[2]==="THEM"&&NUM[words[1]]===top;
+}
 function play(ch,seed,pol,opt){
   var s=E.newRun({char:ch,seed:seed}),P=pol==="careless"?careless(rng(seed*7919+13)):thoughtful(Object.assign({block:1,mute:1.7,minds:pol==="deaf"?0:.42},opt||{}));
-  var o={char:ch,pol:pol,win:false,floor:0,rooms:0,fights:[],its:[],turns:0,killer:"",verbs:{},maxFight:0,itHp:[]},n=0,cur=null,a,hp0=0;
+  var o={char:ch,pol:pol,win:false,floor:0,rooms:0,fights:[],its:[],turns:0,killer:"",verbs:{},says:0,dull:0,open:0,dullOpen:0,idle:0,blunt:0},n=0,cur=null,a,hp0=0;
   while(s.phase!=="won"&&s.phase!=="lost"){
     if(++n>4000)throw new Error("stall "+ch+" "+seed+" "+pol);
     var ph=s.phase;a=(P[ph==="map"?"route":ph])(s);
-    if(ph==="fight"&&a.t==="say")E.preview(s,a.ids).words.forEach(function(w){o.verbs[w]=(o.verbs[w]||0)+1;});
+    if(ph==="fight"&&a.t==="say"){
+      var ws=E.preview(s,a.ids).words,d=+dull(s,ws);ws.forEach(function(w){o.verbs[w]=(o.verbs[w]||0)+1;});
+      o.says++;o.dull+=d;if(!s.fx.spoken){o.open++;o.dullOpen+=d;}
+    }
+    if(a.t==="end"&&ph==="fight"){o.idle+=+!s.fx.spoken;o.blunt+=+!s.hand.some(function(h){return !h.stuck&&!h.struck&&(h.w==="THEM"||h.w==="BOTH");});}
+    if(a.t==="swallow"&&!uiSwallow(s,a.ids))throw new Error("the screen cannot swallow that");
     if(!E.canAct(s,a))throw new Error("illegal "+JSON.stringify(a)+" in "+ph);
     E.act(s,a);
     if(s.phase==="fight"&&ph!=="fight"){cur=s.foe;hp0=s.me.hp;}
@@ -178,18 +197,23 @@ function report(rs,pols,chars){
     console.log("\n"+p+": foe  turns  life lost  kills player");
     console.log(Object.keys(E.FOES).map(function(id){return [id,id+"+"].filter(function(q){return ids[q];}).map(function(q){return q+" "+mean(ids[q].map(function(f){return f.turns;})).toFixed(1)+"t -"+mean(ids[q].map(function(f){return f.lost;})).toFixed(0)+" "+pc(mean(ids[q].map(function(f){return +!f.won;})));}).join(" / ");}).join("\n"));
   });
+  console.log("\npolicy      char     dull: of openings  of sentences   silent turns   says/turn   verbs said");
+  pols.forEach(function(p){chars.concat("all").forEach(function(c){
+    var t=rs.filter(function(r){return r.pol===p&&(c==="all"||r.char===c);}),S=function(k){return t.reduce(function(a,r){return a+r[k];},0);},tot={},sum=0;
+    t.forEach(function(r){for(var w in r.verbs)if(E.kindOf(w)==="verb"){tot[w]=(tot[w]||0)+r.verbs[w];sum+=r.verbs[w];}});
+    console.log((p+"            ").slice(0,12)+(c+"         ").slice(0,8)+pad(pc(S("dullOpen")/S("open")),18)+pad(pc(S("dull")/S("says")),14)+pad(pc(S("idle")/S("turns")),15)+pad((S("says")/S("turns")).toFixed(2),12)+"   "+
+      Object.keys(tot).sort(function(a,b){return tot[b]-tot[a];}).map(function(w){return w+" "+pc(tot[w]/sum);}).join(" \u00b7 "));
+  });});
   var th=rs.filter(function(r){return r.pol==="thoughtful";});
   if(th.length){
     console.log("\nthoughtful, words taken vs win rate (difference to its average, runs)");
     console.log(corr(th,"took",Object.keys(E.WORDS)).map(function(x){return x.k+" "+(x.d>=0?"+":"")+(100*x.d).toFixed(0)+" ("+x.n+")";}).join(" · "));
     console.log("marks held vs win rate (longer runs hold more marks, so compare them with each other)");
     console.log(corr(th,"marks",Object.keys(E.MARKS)).map(function(x){return x.k+" "+(x.d>=0?"+":"")+(100*x.d).toFixed(0)+" ("+x.n+")";}).join(" · "));
-    var tot={},sum=0;th.forEach(function(r){for(var w in r.verbs)if(E.kindOf(w)==="verb"){tot[w]=(tot[w]||0)+r.verbs[w];sum+=r.verbs[w];}});
-    console.log("verbs said: "+Object.keys(tot).sort(function(a,b){return tot[b]-tot[a];}).map(function(w){return w+" "+pc(tot[w]/sum);}).join(" · "));
     var top=th.slice().sort(function(a,b){return b.best.amount-a.best.amount;})[0];console.log("biggest sentence: "+top.best.text+" = "+top.best.amount);
   }
 }
-module.exports={play:play,run:run,summary:summary,report:report,sentences:sentences};
+module.exports={play:play,run:run,summary:summary,report:report,sentences:sentences,uiSwallow:uiSwallow,dull:dull};
 if(require.main===module){
   if(process.argv[2]==="--worker")process.on("message",function(js){process.send(js.map(function(j){
     if(j[4])for(var k in j[4]){var q=k.split("."),t=q[0]==="CHARS"?E:E.TUNE;while(q.length>1)t=t[q.shift()];t[q[0]]=j[4][k];}

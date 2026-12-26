@@ -27,6 +27,8 @@ var LIB=[
 "float sdEll(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/max(k1,1e-4);}",
 "float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}",
 "float sdRBox(vec3 p,vec3 b,float r){return sdBox(p,b-r)-r;}",
+/* a row of human teeth along a shallow arc: w = pitch, n = teeth on each side of the middle, l = half their length */
+"float skTeeth(vec3 q,float w,float n,float l){q.z+=q.x*q.x*.8;float i=clamp(floor(q.x/w)+.5,.5-n,n-.5);q.x-=i*w;l*=1.06-.09*abs(i);vec3 a=abs(q)-vec3(w*.5-.007,l,.07)+w*.26;return length(max(a,0.))+min(max(a.x,max(a.y,a.z)),0.)-w*.26;}",
 "float sdCaps(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}",
 "float sdCone(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return (length(pa-ba*h)-mix(ra,rb,h))*.85;}",
 "float sdCyl(vec3 p,float r,float h){vec2 d=vec2(length(p.xz)-r,abs(p.y)-h);return min(max(d.x,d.y),0.)+length(max(d,0.));}",
@@ -191,8 +193,10 @@ function create(canvas,opt){
     if(!st.prog)return;size();
     st.inn=Math.min(1,st.inn+dt*2.6);
     if(still&&st.inn===1&&!st.hit&&!st.atk&&!st.dying&&st.speak<.01&&now-st.drawn<250)return;
-    st.drawn=now;R.draw(st.prog,state(now));
+    st.drawn=now;R.draw(st.prog,state(now));if(gone&&!R.gl.isContextLost()){gone=false;canvas.style.visibility="";}
   }
+  /* a canvas without its context can turn white: leave the dark room until there is a picture again */
+  var gone=false;canvas.addEventListener("webglcontextlost",function(){gone=true;canvas.style.visibility="hidden";});
   st.raf=requestAnimationFrame(tick);
   if(R)st.gen=R.gen();
   return {

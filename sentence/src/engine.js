@@ -8,11 +8,13 @@
    says / swallows   how many are LEFT this turn
    hand  [{id,w,stuck?,struck?,was?}]   stuck/struck words cannot be placed; was = the word before the drunk slurred it
    said  [{words}]   what IT has learned this floor (the booth's unsay index points here); past = what it keeps from earlier floors
-   reward {words:[tokens],marks:[ids],from:"fight|hard|it|word"}   the word and the mark are separate picks; "skip" leaves the rest
+   reward {words:[tokens],marks:[ids],from:"fight|hard|it|word"}   the word and the mark are separate picks; "skip" leaves the rest, "skipWord" only the word
    left  burials / confessions still allowed in this grave / booth ("leave" ends the visit)
    HELPERS beyond the contract
    Engine.reachable(s) -> node indexes that "enter" accepts     Engine.handSize(s)     Engine.kindOf(token)
-   Engine.back(s,tokens) -> {text,effects,threat} what a sentence does from ITS mouth (booth list); threat < 0 means it helps you
+   Engine.back(s,tokens) -> {text,effects,threat,gift,open} what a sentence does from ITS mouth; threat < 0 = gift = it helps you;
+   open = the number is not known yet (MY WOUNDS, THEIR ARMOUR): show text, not a tally of effects
+   Engine.preview adds: when,met (the IF word and whether it doubles now), loud (+3 or 0), markAdds [{id,n}], bleedHalf, gift
    Engine.forecast(s) -> {hp,lost,dies,wins} what ending the turn right now leads to (foe turn and your next turn start) */
 (function(root,factory){
   var E=factory();
@@ -22,7 +24,7 @@
 
 /* ===================== every number lives here ===================== */
 var TUNE={
-  life:{orator:70,liar:62,drunk:60,mute:72},
+  life:{orator:70,liar:60,drunk:62,mute:78},
   hand:7,drunkHand:9,says:2,swallows:1,
   loud:3,orator:1,mute:2,
   bang:2,amp:2,quote:3,
@@ -30,19 +32,19 @@ var TUNE={
   bleedDiv:2,drainDiv:2,
   hardLife:1.35,hardDmg:1.2,
   patience:6,impatience:3,          /* foes hit harder from this turn on, so nobody can farm healing */
-  shrug:4,houndMe:2,feeFrom:3,echoMin:4,echoCap:16,echoStart:8,
+  shrug:4,houndMe:2,feeFrom:3,echoMin:6,echoCap:22,echoStart:12,
   foes:{
-    slime:  {life:23,pat:[["hit",6],["hit",8],["block",5]]},
-    bats:   {life:20,pat:[["hit",3],["hit",4],["hit",5]],times:2},
-    imp:    {life:22,pat:[["hit",6],["block",4],["hit",9]]},
-    boulder:{life:30,pat:[["block",9],["hit",14]]},
-    watcher:{life:32,pat:[["hit",8],["curse",5],["hit",11]]},
-    hound:  {life:31,pat:[["hit",7],["hit",9],["howl",2]]},
-    censor: {life:40,pat:[["hit",10],["block",8],["hit",13]]},
-    clerk:  {life:40,pat:[["hit",10],["curse",5],["hit",13]]},
-    parrot: {life:38,pat:[["echo",0]]}
+    slime:  {life:32,pat:[["hit",7],["hit",9],["block",6]]},
+    bats:   {life:30,pat:[["hit",3],["hit",5],["hit",4]],times:2},
+    imp:    {life:31,pat:[["hit",7],["block",5],["hit",10]]},
+    boulder:{life:44,pat:[["block",12],["hit",18]]},
+    watcher:{life:47,pat:[["hit",11],["curse",7],["hit",15]]},
+    hound:  {life:46,pat:[["hit",10],["hit",12],["howl",3]]},
+    censor: {life:62,pat:[["hit",14],["block",12],["hit",18]]},
+    clerk:  {life:60,pat:[["hit",13],["curse",7],["hit",17]]},
+    parrot: {life:60,pat:[["echo",0]]}
   },
-  it:{life:[46,68,92],perSaid:.7,perSaidMax:16,says:2,min:6,hoarseFrom:6,hoarse:3},
+  it:{life:[40,97,145],perSaid:.7,perSaidMax:16,says:2,min:6,hoarseFrom:6,hoarse:3},
   heal:{well:.35,floor:.6},grow:4,
   bury:2,unsay:4,minVocab:14,
   offer:3,wordRoom:4,hardMarks:2,itMarks:3,maxMarks:6,
@@ -86,18 +88,18 @@ var MUST=["verb","amt","whom"];
 /* ===================== speakers ===================== */
 function list(s){return s.split(",").map(function(w){return w.trim();});}
 var CHARS={
-  orator:{id:"orator",name:"THE ORATOR",line:"Says it plainly.",rule:"Matching first letters add 1 more per word.",
+  orator:{id:"orator",name:"THE ORATOR",line:"Says it plainly.",rule:"Words that start alike push twice as hard.",
     lead:list("STRIKE,SIX,THEM,SHIELD,SEVEN,ME,THREE"),
-    words:list("STRIKE,STRIKE,STRIKE,SHIELD,SHIELD,MEND,BLEED,CURSE,TWO,THREE,THREE,FOUR,FOUR,FIVE,SIX,SEVEN,THEM,THEM,THEM,THEM,ME,ME,ME,LOUDLY,IF SECOND,AND")},
+    words:list("STRIKE,STRIKE,SHIELD,SHIELD,MEND,BLEED,BLEED,CURSE,TWO,THREE,THREE,FOUR,FOUR,FIVE,SIX,SEVEN,THEM,THEM,THEM,THEM,ME,ME,ME,LOUDLY,IF SECOND,AND")},
   liar:{id:"liar",name:"THE LIAR",line:"Every word of it is true.",rule:"Your IF words double when they are FALSE.",
     lead:list("STRIKE,SIX,THEM,IF ARMOURED,SHIELD,ME,FIVE"),
-    words:list("STRIKE,STRIKE,STRIKE,DRAIN,DRAIN,SHIELD,SHIELD,SHIELD,MEND,THREE,FOUR,FOUR,FIVE,FIVE,SIX,SIX,THEM,THEM,THEM,ME,ME,ME,SLOWLY,IF ARMOURED,IF HURT,IF BLEEDING")},
+    words:list("STRIKE,STRIKE,BLEED,DRAIN,SHIELD,SHIELD,SHIELD,MEND,THREE,FOUR,FOUR,FIVE,FIVE,SIX,SIX,THEM,THEM,THEM,ME,ME,ME,SLOWLY,IF ARMOURED,IF HURT,IF BLEEDING")},
   drunk:{id:"drunk",name:"THE DRUNK",line:"Meant to say something else.",rule:"Hand of 9. Each turn one word slurs into another.",
     lead:list("STRIKE,SIX,THEM,BLEED,BOTH,SHIELD,ME,FOUR,TWO"),
-    words:list("STRIKE,STRIKE,STRIKE,SHIELD,SHIELD,SHIELD,BLEED,MEND,TWO,THREE,FOUR,FOUR,FIVE,FIVE,SIX,SIX,THEM,THEM,THEM,ME,ME,BOTH,SLOWLY,TWICE,IF BLEEDING,AND")},
+    words:list("STRIKE,STRIKE,SHIELD,SHIELD,SHIELD,BLEED,BLEED,MEND,TWO,THREE,FOUR,FOUR,FIVE,FIVE,SIX,SIX,THEM,THEM,THEM,ME,ME,BOTH,SLOWLY,TWICE,IF BLEEDING,AND")},
   mute:{id:"mute",name:"THE MUTE",line:"...",rule:"One sentence a turn. It counts double.",
     lead:list("STRIKE,SIX,THEM,SHIELD,ME,DRAIN,FIVE"),
-    words:list("STRIKE,STRIKE,STRIKE,SHIELD,SHIELD,SHIELD,DRAIN,CURSE,MEND,FOUR,FOUR,FIVE,FIVE,SIX,SIX,SEVEN,THEM,THEM,THEM,ME,ME,ME,LOUDLY,IF HURT,QUIETLY,AND")}
+    words:list("STRIKE,STRIKE,BLEED,SHIELD,SHIELD,SHIELD,DRAIN,CURSE,MEND,FOUR,FOUR,FIVE,FIVE,SIX,SIX,SEVEN,THEM,THEM,THEM,ME,ME,ME,LOUDLY,IF HURT,QUIETLY,AND")}
 };
 Object.keys(CHARS).forEach(function(c){Object.defineProperty(CHARS[c],"life",{enumerable:true,get:function(){return TUNE.life[c];}});});
 
@@ -119,10 +121,10 @@ var MARKS={};
 var FOES={};
 function foe(id,name,floor,trick,hello,bye){FOES[id]={id:id,name:name,floor:floor,trick:trick,hello:hello,bye:bye};}
 foe("slime","SLIME",0,"STICKY. Glues one of your words each turn.","It has been licking the dictionary.","It lets go of the word.");
-foe("bats","BATS",0,"ECHO. Everything they do, they do two times.","They heard you. They heard you.","Gone. Gone.");
+foe("bats","BATS",0,"ECHO. Two hits. A curse weakens both.","They heard you. They heard you.","Gone. Gone.");
 foe("imp","IMP",0,"POCKETS. A hit that lands steals a word.","It is already holding one of yours.","Its pockets were full of you.");
 foe("boulder","BOULDER",1,"SHRUGS. Anything under 4 does nothing to it.","It has heard worse.","It took that one personally.");
-foe("watcher","WATCHER",1,"HAS READ YOU. The same verb again does half.","It read ahead.","It did not see that coming.");
+foe("watcher","WATCHER",1,"READS YOU. Same verb twice a turn does half.","It read ahead.","It did not see that coming.");
 foe("hound","HOUND",1,"SMELLS PRIDE. +2 to its hit when you say ME.","It only wants to hear you say me.","Good dog.");
 foe("censor","CENSOR",2,"BLACKS OUT words. It says which a turn ahead.","Parts of you are not suitable.","Approved.");
 foe("clerk","CLERK",2,"CHARGES 1 life for each word past the third.","He bills by the word.","Account closed.");
@@ -159,10 +161,10 @@ function box(s){
 /* ===================== the one sentence function ===================== */
 /* reads a sentence from the speaker's side. Works on unfinished sentences too (missing number = 0) */
 function calc(s,who,words){
-  var me=who==="me",sp=s[who],ot=s[me?"foe":"me"],fx=s.fx,r={verbs:[],how:"",amt:"",whom:"",when:"",and:false,base:0,letters:[],mults:[],marks:[],plus:0};
+  var me=who==="me",sp=s[who],ot=s[me?"foe":"me"],fx=s.fx,r={verbs:[],how:"",amt:"",whom:"",when:"",and:false,base:0,letters:[],mults:[],marks:[],adds:[],met:false,loud:0,plus:0};
   words.forEach(function(w){var k=K(w);if(k==="verb")r.verbs.push(w);else if(k==="and")r.and=true;else r[k]=w;});
   var a=r.amt,n=NUM.indexOf(a)+1;
-  if(n){if(me&&has(s,"hash")){n++;r.marks.push("hash");}}
+  if(n){if(me&&has(s,"hash")){n++;r.marks.push("hash");r.adds.push({id:"hash",n:1});}}
   else if(a==="MY WOUNDS")n=clamp(Math.floor((sp.max-sp.hp)/TUNE.woundsPer),TUNE.woundsMin,TUNE.woundsMax);
   else if(a==="THEIR ARMOUR")n=Math.min(ot.arm,TUNE.armourMax);
   else if(a==="MY BREATH")n=me?Math.max(1,s.hand.length-words.length):TUNE.itBreath;
@@ -170,12 +172,13 @@ function calc(s,who,words){
   var seen={},order=[];
   words.forEach(function(w){if(K(w)==="and")return;var l=WORDS[w].letter;if(!seen[l]){seen[l]=0;order.push(l);}seen[l]++;});
   order.forEach(function(l){var k=seen[l];if(k>1){r.letters.push({l:l,k:k});r.plus+=k+(me&&s.char==="orator"?k*TUNE.orator:0);}});
-  if(r.how==="LOUDLY")r.plus+=TUNE.loud;
+  if(r.how==="LOUDLY"){r.loud=TUNE.loud;r.plus+=r.loud;}
+  function add(id,n){r.plus+=n;r.marks.push(id);r.adds.push({id:id,n:n});}
   var spoken=me?fx.spoken:fx.itSpoken;
   if(me){
-    if(has(s,"bang")&&!spoken){r.plus+=TUNE.bang;r.marks.push("bang");}
-    if(has(s,"amp")&&r.and){r.plus+=TUNE.amp;r.marks.push("amp");}
-    if(has(s,"quote")&&r.verbs.some(function(v){return fx.last.indexOf(v)>=0;})){r.plus+=TUNE.quote;r.marks.push("quote");}
+    if(has(s,"bang")&&!spoken)add("bang",TUNE.bang);
+    if(has(s,"amp")&&r.and)add("amp",TUNE.amp);
+    if(has(s,"quote")&&r.verbs.some(function(v){return fx.last.indexOf(v)>=0;}))add("quote",TUNE.quote);
   }
   var m=1;
   function times(k,label){m*=k;r.mults.push(label+" x"+k);}
@@ -236,20 +239,32 @@ function land(s,who,r,ev){
 }
 function heal(s,k,n,ev){var t=s[k],g=Math.min(n,t.max-t.hp);t.hp+=g;ev.push({e:"heal",to:k,n:g,hp:t.hp});return g;}
 /* "It hurts them 8 and shields you 5." from the player's chair, whoever is talking */
-function describe(fxs,who,later){
+function describe(fxs,who,later,bare){
+  function N(n){return bare?"":" "+n;}
   var a=[],o=who==="me"?{foe:"them",me:"you"}:{foe:"itself",me:"you"},ks=who==="me"?["foe","me"]:["me","foe"];
   /* one clause per effect; when both sides get the same, say it one time */
   [["hurts","dmg"],["armour","blocked"],["bleeds","bleed"],["weakens","curse"],["shields","arm"],["heals","heal"]].forEach(function(q){
     var k=q[1],x=fxs[ks[0]][k],y=fxs[ks[1]][k];
-    if(x&&x===y&&k!=="blocked"){a.push(q[0]+" you both "+x);return;}
+    if(x&&x===y&&k!=="blocked"){a.push(q[0]+" you both"+N(x));return;}
     ks.forEach(function(s){
       var n=fxs[s][k];if(!n)return;
-      a.push(k==="blocked"?"hits "+(s==="me"?"your":who==="me"?"their":"its own")+" armour for "+n:q[0]+" "+o[s]+" "+n);
+      a.push(k==="blocked"?"hits "+(s==="me"?"your":who==="me"?"their":"its own")+" armour for "+n:q[0]+" "+o[s]+N(n));
     });
   });
-  if(!a.length)return fxs.shrug?"It shrugs.":fxs.full?"Nothing to mend.":"It does nothing.";
+  if(!a.length)return later?(fxs.shrug?"Next turn it shrugs.":fxs.full?"Nothing to mend next turn, so far.":"Next turn it does nothing."):fxs.shrug?"It shrugs.":fxs.full?"Nothing to mend.":"It does nothing.";
   var tail=a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a[0];
   return (later?"Next turn it ":"It ")+tail+".";
+}
+/* the world a SLOWLY sentence will land in if nothing else is said: armour gone, and for you, whatever the foe has announced */
+function slowBox(s,who,r,len){
+  var b=box(s);b.slow=[];b[who].curse=0;b.fx.saved=false;
+  if(who==="me"){
+    if(s.foe.id==="clerk")b.me.hp=Math.max(1,b.me.hp-Math.max(0,len-TUNE.feeFrom));
+    var c=box(b);c.fx.echo=r.amount;if(r.whom==="ME")c.fx.aimed++;
+    if(foeTurn(c,[])&&c.phase==="fight")b=c;else b.foe.arm=0;
+    b.me.arm=has(b,"semi")?Math.floor(b.me.arm/2):0;
+  }else b.me.arm=b.foe.arm=0;
+  return b;
 }
 /* one side says one sentence. The player, IT, and every preview come through here. */
 function speak(s,who,words,ev){
@@ -258,7 +273,7 @@ function speak(s,who,words,ev){
   s[who].curse=0;
   r.marks.forEach(function(m){ev.push({e:"mark",id:m});});
   if(r.how==="SLOWLY"){
-    var b=box(s);b.fx.saved=false;fxs=land(b,who,r,[]);
+    fxs=land(slowBox(s,who,r,words.length),who,r,[]);
     s.slow.push({who:who,words:words.slice(),verbs:r.verbs,ns:r.ns,whom:r.whom,how:r.how,amount:r.amount});
     sayEv.text=describe(fxs,who,true);sayEv.slow=true;
     ev.push({e:"slow",text:who==="me"?"Not yet.":"Not yet, it says.",who:who});
@@ -289,10 +304,17 @@ function backOf(s,words,quiet){
     if(you)f.me[key]+=n;if(self)f.foe[key]+=n;
     if(v==="DRAIN")f.foe.heal+=Math.floor(n*((you?1:0)+(self?1:0))/TUNE.drainDiv);
   });
-  var text=describe(f,"foe",r.how==="SLOWLY");
-  if(r.when)text=text.slice(0,-1)+", double "+r.when.toLowerCase()+".";
+  var slow=r.how==="SLOWLY",open=r.amt==="MY WOUNDS"||r.amt==="THEIR ARMOUR",text,v=threat(s,words);
+  if(r.amt==="THEIR ARMOUR"){ /* on paper you wear none, so the plain number would say "nothing" about a sentence that can be big */
+    var bl=r.verbs.length===1&&r.verbs[0]==="BLEED",g=["half ","","twice ","four times "][r.mults.length+(bl?0:1)]; /* BLEED counts half */
+    ["me","foe"].forEach(function(k){var on=k==="me"?you:self;r.verbs.forEach(function(w){if(on)f[k][{STRIKE:"dmg",DRAIN:"dmg",SHIELD:"arm",BLEED:"bleed",MEND:"heal",CURSE:"curse"}[w]]=Math.max(1,r.amount);});});
+    text=describe(f,"foe",slow,true).slice(0,-1)+(g?", "+g+"your armour":", as much as your armour")+(r.plus?" and more":"");
+  }else text=describe(f,"foe",slow).slice(0,-1);
+  if(r.amt==="MY WOUNDS")text+=", more as IT loses life";
+  if(r.when)text+=", double if "+{"IF HURT":"IT is hurt","IF ARMOURED":"IT has armour","IF BLEEDING":"you are bleeding","IF SECOND":"IT says it second"}[r.when];
+  text+=".";
   if(quiet)text="IT won't hear this.";
-  return {text:text,effects:f,threat:threat(s,words)};
+  return {text:text,effects:f,threat:v,gift:v<0,open:open};
 }
 /* rough damage-equivalent of a sentence when IT says it. Negative: it does you a favour. */
 function threat(s,words){
@@ -321,17 +343,24 @@ function refill(s,got){
     var h=s.draw.pop();delete h.stuck;delete h.struck;mark1(s,h);s.hand.push(h);got.push(h.id);
   }
 }
-/* the hand can always say something: at least one verb, number and target that can be placed */
+/* the hand can always say something, and always something that hurts the other one */
+function reaches(w){return w==="THEM"||w==="BOTH";}
+function hurts(w){return w==="STRIKE"||w==="DRAIN"||w==="BLEED";}
+var NEED=[hurts,function(w){return K(w)==="amt";},reaches];
 function guarantee(s,got){
-  MUST.forEach(function(k){
-    if(s.hand.some(function(h){return K(h.w)===k&&usable(h);}))return;
+  NEED.forEach(function(fits,ni){
+    function met(f,skip){return s.hand.some(function(h){return h!==skip&&usable(h)&&f(h.w);});}
+    if(met(fits))return;
     var pile=null,at=-1;
-    [s.draw,s.disc].forEach(function(p){for(var i=p.length-1;i>=0&&!pile;i--)if(K(p[i].w)===k&&!blacked(s,p[i].w)){pile=p;at=i;}});
+    [s.draw,s.disc].forEach(function(p){for(var i=p.length-1;i>=0&&!pile;i--)if(fits(p[i].w)&&!blacked(s,p[i].w)){pile=p;at=i;}});
     if(!pile)return;
-    var n={},best=-1,bs=-1;
-    s.hand.forEach(function(h){if(usable(h))n[K(h.w)]=(n[K(h.w)]||0)+1;});
+    var n={},same={},best=-1,bs=-1,kind=["verb","amt","whom"][ni];
+    s.hand.forEach(function(h){if(usable(h)){n[K(h.w)]=(n[K(h.w)]||0)+1;same[h.w]=(same[h.w]||0)+1;}});
     s.hand.forEach(function(h,i){
-      if(h.stuck)return;var q=K(h.w),v=h.struck?50:MUST.indexOf(q)<0?20:n[q]>1?n[q]:-1;
+      if(h.stuck)return;var q=K(h.w),v;
+      if(h.struck)v=got.indexOf(h.id)>=0?85:45;
+      else if(NEED.some(function(f,j){return j!==ni&&f(h.w)&&!met(f,h);}))return;                 /* it is the only one of its sort */
+      else v=(q===kind&&same[h.w]>1?25:MUST.indexOf(q)>=0&&n[q]>2?20:q===kind?14:MUST.indexOf(q)>=0&&n[q]>1?12:8)+(got.indexOf(h.id)>=0?40:0); /* rather a word you have not seen yet than one you kept */
       if(v>bs){bs=v;best=i;}
     });
     var w=pile[at];
@@ -339,6 +368,11 @@ function guarantee(s,got){
     else{var spare=s.hand[best];delete spare.struck;pile[at]=spare;s.hand[best]=w;var g=got.indexOf(spare.id);if(g>=0)got.splice(g,1);}
     delete w.stuck;delete w.struck;got.push(w.id);
   });
+}
+/* would every need still have a word somewhere, now and after the next blackout? */
+function canReach(s){
+  var all=s.hand.concat(s.draw,s.disc),f=s.foe;
+  return [f.strike,f.announce].every(function(k){var t={foe:{strike:k}};return NEED.every(function(q){return all.filter(function(h){return !h.stuck&&q(h.w)&&!blacked(t,h.w);}).length>1;});});
 }
 
 /* ===================== fights ===================== */
@@ -399,12 +433,12 @@ function chooseStrike(s){
   ["how","when","and"].forEach(function(k){if(s.vocab.some(function(v){return K(v.w)===k;}))opts.push({t:"kind",v:k});});
   s.vocab.forEach(function(v){if(K(v.w)!=="and")letters[WORDS[v.w].letter]=(letters[WORDS[v.w].letter]||0)+1;});
   Object.keys(letters).forEach(function(l){
-    if(letters[l]>2&&MUST.every(function(k){return s.vocab.some(function(v){return K(v.w)===k&&WORDS[v.w].letter!==l;});}))opts.push({t:"letter",v:l});
+    if(letters[l]>2&&NEED.every(function(f){return s.vocab.filter(function(v){return f(v.w)&&WORDS[v.w].letter!==l;}).length>1;}))opts.push({t:"letter",v:l});
   });
   opts=opts.filter(function(o){return !now||o.v!==now.v;});
   return opts.length?pick(s,opts):null;
 }
-function strikeText(k){return !k?"NOTHING":k.t==="letter"?"WORDS IN "+k.v:{how:"HOW WORDS",when:"IF WORDS",and:"THE WORD AND"}[k.v];}
+function strikeText(k){return !k?"NOTHING":k.t==="letter"?"NO "+k.v+" WORDS":{how:"NO HOW WORDS",when:"NO IF WORDS",and:"NO AND"}[k.v];}
 /* armour goes, slow sentences arrive, wounds bleed. Shared by both sides. false = the fight is over */
 function openTurn(s,who,ev){
   var t=s[who],old=t.arm;
@@ -433,7 +467,7 @@ function startMe(s,ev){
   if(!openTurn(s,"me",ev))return;
   if(f.id==="censor"){
     f.strike=fx.turn>1?f.announce:null;if(fx.turn>1)f.announce=chooseStrike(s);
-    if(f.strike)ev.push({e:"trick",text:"No "+strikeText(f.strike).toLowerCase().replace(/ in (.)/,function(_,c){return " in "+c.toUpperCase();})+" this turn."});
+    if(f.strike)ev.push({e:"trick",text:f.strike.t==="letter"?"No words in "+f.strike.v+" this turn.":{how:"No HOW words this turn.",when:"No IF words this turn.",and:"No AND this turn."}[f.strike.v]});
   }
   s.hand.forEach(function(h){delete h.stuck;mark1(s,h);});
   refill(s,got);
@@ -441,10 +475,15 @@ function startMe(s,ev){
     var can=s.hand.filter(function(h){return KINDS[K(h.w)].length>1;});
     if(can.length){
       h=pick(s,can);var from=h.w,to=pick(s,KINDS[K(from)].filter(function(w){return w!==from;}));
-      if(!h.was)h.was=from;h.w=to;mark1(s,h);ev.push({e:"slur",id:h.id,from:from,to:to});
+      var was=h.was;if(!was)h.was=from;h.w=to;
+      if(!canReach(s)){h.w=from;if(!was)delete h.was;}
+      else mark1(s,h),ev.push({e:"slur",id:h.id,from:from,to:to});
     }
   }
-  if(f.id==="slime"&&(fx.turn>1||s.stats.rooms>1)){h=pick(s,s.hand);h.stuck=true;}
+  if(f.id==="slime"&&(fx.turn>1||s.stats.rooms>1)){ /* it leaves you a word of every sort where it can, so nothing has to be swapped */
+    var glue=s.hand.filter(function(x){return NEED.every(function(q){return !q(x.w)||s.hand.some(function(y){return y!==x&&q(y.w);});});});
+    h=pick(s,glue.length?glue:s.hand);h.stuck=true;
+  }
   guarantee(s,got);
   ev.push({e:"draw",ids:got});
   if(h&&h.stuck)ev.push({e:"stuck",id:h.id});
@@ -490,7 +529,7 @@ function foeTurn(s,ev){
       if(over(s,ev))return false;
       if(f.id==="imp"&&h.landed>0)steal(s,ev);
     }
-    if(f.turn+1===TUNE.patience)ev.push({e:"trick",text:f.name+" is losing patience."});
+    if(f.turn+1===TUNE.patience)ev.push({e:"trick",text:f.name+(f.id==="bats"?" are":" is")+" losing patience."});
   }else if(p.kind==="block"){f.arm+=p.n;ev.push({e:"arm",to:"foe",n:p.n,arm:f.arm});}
   else if(p.does==="curse"){s.me.curse+=p.n;ev.push({e:"trick",text:"It weakens your next sentence."},{e:"curse",to:"me",n:p.n,curse:s.me.curse});}
   else{f.rage+=p.n;ev.push({e:"trick",text:"It howls."});}
@@ -501,7 +540,7 @@ function foeTurn(s,ev){
 function steal(s,ev){
   var all=s.hand.concat(s.draw,s.disc),n={};
   all.forEach(function(h){n[K(h.w)]=(n[K(h.w)]||0)+1;});
-  var can=s.hand.filter(function(h){return MUST.indexOf(K(h.w))<0||n[K(h.w)]>2;});
+  var can=s.hand.filter(function(h){return (MUST.indexOf(K(h.w))<0||n[K(h.w)]>2)&&NEED.every(function(f){return !f(h.w)||all.filter(function(x){return f(x.w);}).length>2;});});
   if(!can.length)return;
   var h=pick(s,can);s.hand.splice(s.hand.indexOf(h),1);delete h.stuck;delete h.struck;s.stolen.push(h);
   ev.push({e:"steal",id:h.id,w:h.w});
@@ -511,7 +550,7 @@ function note(s){
   var st=s.hand.filter(function(h){return h.stuck;})[0];
   f.note=f.id==="slime"&&st?"STUCK: "+st.w:f.id==="imp"&&s.stolen.length?"HOLDS: "+s.stolen.map(function(h){return h.w;}).join(", "):
     f.id==="hound"&&s.fx.aimed?"+"+s.fx.aimed*TUNE.houndMe+" SO FAR":f.id==="watcher"&&s.fx.verbs.length?"HAS READ "+s.fx.verbs.filter(function(v,i,a){return a.indexOf(v)===i;}).join(", "):
-    f.id==="censor"?"NOW: "+strikeText(f.strike)+". NEXT: "+strikeText(f.announce)+".":"";
+    f.id==="censor"?(f.strike?"NOW: "+strikeText(f.strike)+". ":"")+"NEXT: "+strikeText(f.announce)+".":"";
 }
 
 /* ===================== rewards and rooms ===================== */
@@ -644,10 +683,11 @@ function preview(s,ids){
   if(!why&&s.says<=0)why="You have said enough this turn.";
   var b=why?null:box(s),r=why?calc(s,"me",words):speak(b,"me",words,[]);
   var p={ok:!why,why:why,order:a.hs.map(function(h){return h.id;}),words:words,amount:r.amount,base:r.base,plus:r.plus,letters:r.letters,mults:r.mults,marks:r.marks,kills:!!b&&b.foe.hp<=0,dies:!!b&&b.me.hp<=0,
+    when:r.when,met:!!r.met,loud:r.loud,markAdds:r.adds,bleedHalf:r.verbs.indexOf("BLEED")>=0,gift:false,
     cursed:r.cursed,half:!!r.half,slow:r.how==="SLOWLY",text:"",effects:null,back:null,learned:0};
   if(p.ok){
     p.text=r.text;p.effects=r.effects;p.learned=learnCount(s,words);
-    p.back=backOf(s,words,!p.learned);
+    p.back=backOf(s,words,!p.learned);p.gift=p.learned>0&&p.back.gift;
   }else p.effects={me:side(),foe:side()};
   return p;
 }
@@ -657,8 +697,11 @@ function intent(s){
   var b=box(s),ev=[],says=[];foeTurn(b,ev);
   ev.forEach(function(e){if(e.e==="say"&&e.who==="foe")says.push({words:e.words,text:e.text,amount:e.amount,effects:null});});
   /* effects per sentence: walk the events between two "say"s */
-  var i=-1;
+  var i=-1,due=[],d0=null; /* due: slow sentences of its own that land before it opens its mouth */
   ev.forEach(function(e){
+    if(i<0&&e.e==="slow"&&e.lands){due.push(d0={words:e.words.slice(),effects:{me:side(),foe:side()}});return;}
+    if(i<0&&d0&&e.to&&d0.effects[e.to]&&(!e.src||e.src==="say")){var q=d0.effects[e.to];if(e.e==="dmg"){q.dmg+=e.n;q.blocked+=e.blocked;}else if(q[e.e]!==undefined)q[e.e]+=e.n;return;}
+    if(e.e==="hoarse")d0=null;
     if(e.e==="say"){i++;says[i].effects={me:side(),foe:side()};return;}
     if(i<0||!e.to||e.src&&e.src!=="say")return;
     if(e.e==="turn")return;
@@ -666,7 +709,7 @@ function intent(s){
   });
   while(says.length<f.queue.length)says.push({words:f.queue[says.length].slice(),text:"IT won't get that far.",amount:0,effects:{me:side(),foe:side()},never:true});
   var ho=(f.turn+2-TUNE.it.hoarseFrom)*TUNE.it.hoarse;
-  return {kind:"say",label:"SAYS",says:says,hoarse:Math.max(0,ho)};
+  return {kind:"say",label:"SAYS",says:says,due:due,hoarse:Math.max(0,ho)};
 }
 function forecast(s){
   if(s.phase!=="fight")return null;
@@ -677,6 +720,7 @@ function forecast(s){
 function int(i,n){return typeof i==="number"&&i===Math.floor(i)&&i>=0&&i<n;}
 function buriable(s,id){
   var v=s.vocab.filter(function(x){return x.id===id;})[0];if(!v||s.vocab.length<=TUNE.minVocab)return false;
+  if(NEED.some(function(f){return f(v.w)&&s.vocab.filter(function(x){return f(x.w);}).length<3;}))return false; /* something must still reach IT */
   return MUST.indexOf(K(v.w))<0||s.vocab.filter(function(x){return K(x.w)===K(v.w);}).length>3;
 }
 function canAct(s,a){
@@ -690,6 +734,7 @@ function canAct(s,a){
     case "take":return p==="reward"&&int(a.i,s.reward.words.length);
     case "takeMark":return p==="reward"&&int(a.i,s.reward.marks.length)&&s.marks.length<TUNE.maxMarks;
     case "skip":return p==="reward";
+    case "skipWord":return p==="reward"&&s.reward.words.length>0;
     case "bury":return p==="grave"&&s.left>0&&buriable(s,a.id);
     case "unsay":return p==="booth"&&s.left>0&&int(a.i,s.said.length);
     case "heal":case "grow":return p==="well";
@@ -731,6 +776,7 @@ function act(s,a){
       if(!s.reward.words.length)closeReward(s,ev);
       break;
     case "skip":closeReward(s,ev);break;
+    case "skipWord":s.reward.words=[];if(!s.reward.marks.length)closeReward(s,ev);break;
     case "bury":s.vocab=s.vocab.filter(function(v){return v.id!==a.id;});s.left--;ev.push({e:"bury",id:a.id});break;
     case "unsay":s.said.splice(a.i,1);s.left--;ev.push({e:"unsay",i:a.i});break;
     case "heal":n=Math.min(s.me.max-s.me.hp,Math.ceil(s.me.max*TUNE.heal.well));s.me.hp+=n;ev.push({e:"heal",to:"me",n:n,hp:s.me.hp});setPhase(s,"map",ev);break;

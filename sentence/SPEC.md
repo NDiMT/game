@@ -40,16 +40,16 @@ When IT says a sentence it is evaluated by exactly the same function with speake
 
 ## 2. Turn
 Hand of 7 words, 2 sentences per turn. Unsaid words stay in hand. After each sentence the hand refills to hand size.
-Hand always contains at least one verb, one amt, one whom (silently swap a spare otherwise; never swap a word already placed
-in a slot; no infinite loop). SWALLOW: once per turn discard the placed words and draw as many. Saying is always optional.
+Hand always contains at least one usable STRIKE, DRAIN or BLEED, one amt, one THEM or BOTH (silently swap a spare otherwise; never swap a word already placed
+in a slot; no infinite loop). SWALLOW: once per turn discard the placed words, or with nothing placed the whole hand, and draw as many. Saying is always optional.
 Armour of a side drops to 0 at the start of that side's own turn. Bleed: at the start of a side's turn it loses life equal
 to its bleed, then bleed falls by 1. Foes telegraph their exact next action. IT telegraphs its next two sentences WITH results.
 
 ## 3. Characters (chosen at start; each rewrites one rule)
 orator THE ORATOR: "Says it plainly." alliteration adds +1 more per matching word. 70 life.
-liar   THE LIAR: conditions double when they are FALSE (for the player only; IT is honest). 62 life.
-drunk  THE DRUNK: hand of 9; each turn one random word in hand slurs into another of the same kind. 66 life.
-mute   THE MUTE: one sentence per turn, everything x2, IT learns each at the printed value like anyone else's. 62 life.
+liar   THE LIAR: conditions double when they are FALSE (for the player only; IT is honest). 60 life.
+drunk  THE DRUNK: hand of 9; each turn one random word in hand slurs into another of the same kind. 62 life.
+mute   THE MUTE: one sentence per turn, everything x2, IT learns each at the printed value like anyone else's. 78 life.
 Each has its own ~26-word starting vocabulary with at least one how and one when. The lead words must teach alliteration early.
 
 ## 4. Marks (relics = punctuation). Max 6 carried. Shown as a big glyph.
@@ -85,10 +85,12 @@ Engine.act(state, action) -> events[]   (mutates state; illegal action returns [
 Engine.canAct(state, action) -> bool
 Actions: {t:"enter",node:i} {t:"say",ids:[...]} {t:"swallow",ids:[...]} {t:"end"} {t:"take",i} {t:"takeMark",i} {t:"skip"}
  {t:"bury",id} {t:"unsay",i} {t:"heal"} {t:"grow"} {t:"leave"}
+ {t:"skipWord"} (reward: refuses the words, keeps the marks)
 Engine.preview(state, ids) -> null | {ok, why, order:[ids in reading order], amount, base, letters:[{l,k}], mults:[labels],
   text:"It hurts them 8.", effects:{foe:{dmg,arm,bleed,heal,curse}, me:{...}}, back:{text:"...", effects}, learned:0|1|2}
   Works for partial sentences too: ok:false with why = "Needs a number." etc. Must equal exactly what "say" then does.
-Engine.intent(state) -> foe: {kind:"hit"|"block"|"special", label:"HITS FOR 7", n, times} ; IT: {kind:"say", says:[{words:[tokens],text,effects},..]}
+ Also: when, met (the IF word and whether it doubles now), loud, markAdds:[{id,n}], bleedHalf, gift. All tuned numbers live in Engine.TUNE.
+Engine.intent(state) -> foe: {kind:"hit"|"block"|"special", label:"HITS FOR 7", n, times} ; IT: {kind:"say", says:[{words:[tokens],text,effects},..], due:[{words,effects}] (its slow sentences that land first)}
 state: {v:2, seed, rng, char, phase:"map"|"fight"|"reward"|"well"|"grave"|"booth"|"won"|"lost", floor:0..2, map:{rows:[[{type,links:[..],done,foe}]],row,col},
  me:{hp,max,arm,bleed,curse}, foe:null|{id,name,hp,max,arm,bleed,curse,isIt,trick,hard,...}, vocab:[{id,w}], hand:[{id,w,stuck?,struck?}], draw:[], disc:[],
  says, swallows, said:[{words:[tokens]}] , marks:[ids], reward:{words:[tokens],marks:[ids],from}, stats:{turns,said,best:{text,amount},rooms}}
