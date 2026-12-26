@@ -10,25 +10,27 @@ uniform vec2 sun = vec2(0.5, 0.17); uniform float sun_r = 0.2; uniform float px_
 uniform sampler2D shore_t : repeat_disable, filter_linear;                    // how far each place on the sea is from her, for every height of it (tools/shore.py): x from her very outline, y from a tight band about her and her hands
 uniform vec4 rip_t = vec4(-9.0); uniform vec4 rip_k = vec4(0.0);              // the rings that go out from her: when each left the line, how strong
 uniform float stir = 0.0; uniform vec4 bare = vec4(0.0);   // how lively the foam still is; a small thing just coming through the water (its place, how near)
+uniform vec2 far_l = vec2(-0.5, 15.0);                                          // where behind her the sea begins to be lost in the air, and where it is lost
+uniform vec2 mid = vec2(-0.6, -0.07); uniform float swirl = 0.0;            // the axis of what stands in the sea; how fast the eye turns: then the drawn swell, which lies square to the picture, stills
 uniform float sunk = 0.0;                                                     // awake, her hand no longer floats: then the water meets only the round steps of the gate (the map has the hand at the water)
 uniform vec4 lostp = vec4(0.0);                                              // Ione lost in it: where, and how far gone
 varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wp.y = mix(level(wp.xz), sea, smoothstep(9.0, 16.0, length(wp.xz))) + 1.6 * px_u; VERTEX = wp - MODEL_MATRIX[3].xyz; NORMAL = vec3(0.0, 1.0, 0.0); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wp.y = mix(level(wp.xz), sea, smoothstep(9.0, 16.0, length(wp.xz))) + 1.6 * px_u; VERTEX.y = wp.y - MODEL_MATRIX[3].y; NORMAL = vec3(0.0, 1.0, 0.0); }
 vec2 tile(float i, vec2 q) { ivec2 o = ivec2(vec2(mod(i, 8.0), floor(i / 8.0)) * 96.0), a = ivec2(floor(q)), b = min(a + 1, ivec2(95)); vec2 f = fract(q); return mix(mix(texelFetch(shore_t, o + a, 0).rg, texelFetch(shore_t, o + ivec2(b.x, a.y), 0).rg, f.x), mix(texelFetch(shore_t, o + ivec2(a.x, b.y), 0).rg, texelFetch(shore_t, o + b, 0).rg, f.x), f.y); }
 vec2 shore(vec3 p) { vec2 q = p.xz / 0.15 + 47.5, c = clamp(q, vec2(0.0), vec2(95.0)); float l = clamp((p.y + 6.0) * 4.31507, 0.0, 62.999), i = floor(l); vec2 g = mix(tile(i, c), tile(i + 1.0, c), l - i); return (1.8 * g - 0.3) / (1.0 - g) + 0.15 * length(q - c); }
 float soft(float r) { return 1.0 - smoothstep(0.65, 1.1, r); }                // a look's weight, by how far out it is
 void fragment() {
 	vec2 u0 = SCREEN_UV, px = 1.0 / VIEWPORT_SIZE; mat4 M = INV_VIEW_MATRIX * INV_PROJECTION_MATRIX; float T = now;
 	#define UNDER(u) (M * vec4((u) * 2.0 - 1.0, textureLod(dep_t, (u), 0.0).r * 2.0 - 1.0, 1.0)).xyz
-	float x = (wp.x - wp.z) * 0.70711, v = (wp.x + wp.z) * 0.70711, foot = (sea + 9.8) * 1.74;      // x along the screen, v toward the eye; at v = foot the look goes down to her foot
+	float x = dot(wp.xz, ex), v = dot(wp.xz, ev), hx = x - dot(mid, ex), hv = v - dot(mid, ev) - 0.474, foot = (sea + 9.8) * 1.74;      // x along the screen, v toward the eye; at v = foot the look goes down to her foot
 	// she, under it: soft, looks taken round about in a spiral (only where something of her can be)
 	vec2 dd = mix(shore(wp), vec2(length(wp.xz - vec2(-0.90, -0.06)) - (sea > 8.22 ? 1.013 : 1.07)), sunk); float d = dd.x, th = atan(wp.z + 0.07, wp.x + 0.6), bend = smoothstep(0.0, 1.6, d);
 	vec2 us = u0 + vec2(bend * (0.030 + 0.03 * mv) * (sin(v * 0.8 - T * 0.7) + 0.35 * sin(v * 1.9 + x * 0.5 - T * 1.1)), 0.055 * clamp(d, 0.0, 4.0)) / px_u * px;      // as things under water are seen: a little raised, swaying slowly, nothing of it at the line
 	vec3 h = UNDER(us), b = vec3(0.0); float dep = level(h.xz) - h.y, k = 0.0; bool on = h.y > -11.0 && dep > -4.0 * px_u;
-	float lw = lostp.w * (1.0 - smoothstep(0.6, 1.0, length(vec2(x - (lostp.x - lostp.z) * 0.70711, (v - (lostp.x + lostp.z) * 0.70711 - (sea - lostp.y) * 1.74) * 0.5))));
+	float lw = lostp.w * (1.0 - smoothstep(0.6, 1.0, length(vec2(x - dot(lostp.xz, ex), (v - dot(lostp.xz, ev) - (sea - lostp.y) * 1.74) * 0.5))));
 	vec3 h0 = UNDER(u0); float dep0 = level(h0.xz) - h0.y; vec2 gd = vec2(dFdx(dep0), dFdy(dep0)) / px_u, od = fract(FRAGCOORD.xy * 0.5) * 2.0 - 0.5; float gr = length(gd), e = 0.0, four = 0.0; vec4 she = vec4(0.0);
-	if (abs(x + 0.4) < 4.8 && v > -5.2 && v < 4.4 + foot) {
-		float wide = 0.030 * (1.0 - 0.85 * clear_k), d0 = on ? max(dep, 0.0) : max((v + 1.0) * 0.577, 0.02), thin = 1.35 * px_u, into = on ? -0.9 : 0.9, lo = min(-5.0, sea - 0.6), dm = dep < 0.02 ? -5.0 * px_u : 0.0, a = 0.0, st = 0.0, sw = 0.0;
+	if (abs(hx) < 4.8 && hv > -5.2 && hv < 4.4 + foot) {
+		float wide = 0.030 * (1.0 - 0.85 * clear_k), d0 = on ? max(dep, 0.0) : max((hv + 1.0) * 0.577, 0.02), thin = 1.35 * px_u, into = on ? -0.9 : 0.9, lo = min(-5.0, sea - 0.6), dm = dep < 0.02 ? -5.0 * px_u : 0.0, a = 0.0, st = 0.0, sw = 0.0;
 		e = max(0.012 + wide * min(d0, 8.0) + 0.10 * lw, thin); four = smoothstep(5.0, 6.5, e / px_u); float n = floor(od.x + 0.5) + 2.0 * floor(od.y + 0.5), s4 = smoothstep(6.0, 9.0, e / px_u), a0 = 0.7 + n * 1.76 * s4;      // where she is truly soft, four neighbours share their looks: each takes its own quarter of the spiral
 		for (int i = 0; i < 13; i++) {
 			float rr = sqrt((float(i) + mix(0.4, 0.25 * n + 0.125, s4)) / 13.0) * e, te = soft(rr / e); vec2 di = vec2(cos(a0), sin(a0)) * px, u = us + di * rr / px_u; a0 += 2.3999632; vec3 q = UNDER(u); float g = level(q.xz) - q.y;
@@ -45,14 +47,14 @@ void fragment() {
 	vec3 w = mix(vec3(0.755, 0.91, 0.89), vec3(0.43, 0.795, 0.805), smoothstep(-15.0, 1.0, y)); w = mix(w, vec3(0.235, 0.68, 0.75), smoothstep(-3.0, 13.0, y)); w = mix(w, vec3(0.245, 0.575, 0.735), smoothstep(5.0, 36.0, y));
 	float sx = (u0.x - sun.x) * VIEWPORT_SIZE.x * px_u; w = mix(w, vec3(1.0, 0.925, 0.82), 0.45 * exp(-sx * sx / 10.0) * smoothstep(1.0, -8.0, v));      // the sun's light lies on the far water
 	// wide slow shafts of light, down at both sides of her
-	float fan = (x + 0.4) / (10.0 + max(v, 0.0) * 0.5) + 0.02 * sin(T * 0.09 + x * 0.1); vec4 sf = (vec4(fan) - vec4(-0.29, 0.25, 0.62, -0.75)) / vec4(0.085, 0.065, 0.12, 0.13); sf = exp(-sf * sf);
-	w += vec3(0.036, 0.048, 0.036) * (dot(sf, vec4(1.0, 0.9, 0.8, 0.7)) + 0.15 * sin(T * 0.13) * (sf.x - sf.y)) * smoothstep(2.0, 5.0, abs(x + 0.4)) * smoothstep(0.0, 16.0, v) * (1.0 - 0.5 * smoothstep(20.0, 40.0, v)) * open;
+	float fan = hx / (10.0 + max(v, 0.0) * 0.5) + 0.02 * sin(T * 0.09 + x * 0.1); vec4 sf = (vec4(fan) - vec4(-0.29, 0.25, 0.62, -0.75)) / vec4(0.085, 0.065, 0.12, 0.13); sf = exp(-sf * sf);
+	w += vec3(0.036, 0.048, 0.036) * (dot(sf, vec4(1.0, 0.9, 0.8, 0.7)) + 0.15 * sin(T * 0.13) * (sf.x - sf.y)) * smoothstep(2.0, 5.0, abs(hx)) * smoothstep(0.0, 16.0, v) * (1.0 - 0.5 * smoothstep(20.0, 40.0, v)) * open;
 	// a slow swell, a few long waves laid over one another, lying flat, so they are closer and smaller the farther they are: its far slopes take the pale sky, its near ones the deep; livelier in some places, still in others
 	float vv = max(v, -19.0) + 24.0, sl = 9.0 * log(vv), st = sl - T * 0.045;
-	float hw = mix(1.5, 3.1, clamp(v / foot, 0.0, 1.0)), past = min(foot + 2.5, 27.0), away = max(smoothstep(0.1, 1.5, abs(x + 0.4) - hw), smoothstep(past, past + 2.0, v)) * smoothstep(0.5, 1.8, d) * (1.0 - smoothstep(0.0, 0.15, k));      // (never before her)
-	float bd = cos(6.28318 * st + 1.1 * sin(x * 0.42 + T * 0.10) + 0.7 * sin(x * 0.19 - T * 0.07 + 2.0));
+	float hw = mix(1.5, 3.1, clamp(v / foot, 0.0, 1.0)), past = min(foot + 2.5, 27.0), away = max(smoothstep(0.1, 1.5, abs(hx) - hw), smoothstep(past, past + 2.0, v)) * smoothstep(0.5, 1.8, d) * (1.0 - smoothstep(0.0, 0.15, k));      // (never before her)
+	float sw_k = 1.0 - 0.75 * swirl, bd = sw_k * cos(6.28318 * st + 1.1 * sin(x * 0.42 + T * 0.10) + 0.7 * sin(x * 0.19 - T * 0.07 + 2.0));
 	float pw = 50.0 / (max(v, -24.0) + 50.0); vec2 P = vec2(x * pw, -50.0 * pw); float a1 = P.y * 2.7, pt = smoothstep(0.38, 0.72, n2(vec2(P.x * 0.19 + T * 0.02, P.y * 0.30 - T * 0.03) + 40.0));
-	float sw = (sin(a1 + 0.55 * P.x + T * 0.80) + sin(1.37 * a1 - 0.72 * P.x + T * 0.95 + 1.7) + 0.8 * sin(0.71 * a1 - 0.35 * P.x + T * 0.60 + 4.0) + 0.25 * sin(1.9 * a1 + 1.3 * P.x + T * 1.2 + 0.6) + 0.45 * sin(1.13 * P.x - 0.31 * a1 + 1.2 * sin(0.41 * P.x + 0.23 * a1) + T * 0.35)) * 0.375, lean = sw * mix(0.30, 1.0, pt) * (1.0 + 0.25 * mv), mist = smoothstep(-15.0, -5.0, y), calm = smoothstep(0.4, 1.8, d);
+	float sw = (sin(a1 + 0.55 * P.x + T * 0.80) + sin(1.37 * a1 - 0.72 * P.x + T * 0.95 + 1.7) + 0.8 * sin(0.71 * a1 - 0.35 * P.x + T * 0.60 + 4.0) + 0.25 * sin(1.9 * a1 + 1.3 * P.x + T * 1.2 + 0.6) + 0.45 * sin(1.13 * P.x - 0.31 * a1 + 1.2 * sin(0.41 * P.x + 0.23 * a1) + T * 0.35)) * 0.375, lean = sw_k * sw * mix(0.30, 1.0, pt) * (1.0 + 0.25 * mv), mist = smoothstep(-15.0, -5.0, y), calm = smoothstep(0.4, 1.8, d);
 	w *= 1.0 + 0.016 * bd * away * smoothstep(-9.0, 0.0, v); w = mix(w, w * vec3(0.62, 0.87, 0.93), 0.34 * smoothstep(0.20, 0.90, -lean) * open * mist * calm); w = mix(w, mix(vec3(1.0, 0.945, 0.87), vec3(0.87, 0.97, 0.945), smoothstep(-9.0, 8.0, v)), mix(0.32, 0.09, smoothstep(2.0, 15.0, v)) * smoothstep(0.30, 1.05, lean) * open * mix(0.4, 1.0, mist) * calm);
 	// the sun's road: soft bars of its light on the water below it, broken, wider toward the eye
 	vec2 sd = (u0 - sun) * vec2(1.0, VIEWPORT_SIZE.y * px.x) / sun_r; float rd = exp(-sx * sx / (2.2 + 0.22 * max(v + 14.0, 0.0))) * smoothstep(20.0, -4.0, v);
@@ -70,7 +72,6 @@ void fragment() {
 	if (h0.y > -11.0 && dep0 < 0.12 && distance(h0, UNDER(u0 + vec2(0.0, 0.045 / px_u * px.y))) < 0.45) w = mix(w, vec3(0.97, 1.0, 1.0), 0.95 * (1.0 - clear_k) * smoothstep(0.10, 0.35, gr) * smoothstep(0.55, 0.90, k) * (1.0 - smoothstep(min(0.028, 1.9 * px_u), min(0.028, 1.9 * px_u) + 2.0 * px_u, max(length(h0.xz - wp.xz) * 0.5, abs(dep0) / max(gr, 0.05)))));      // (never without a fine line, measured on the screen, wherever she truly meets it: under the balcony, at a fold of her robe)
 	w = mix(w, vec3(0.97, 1.0, 1.0), (1.0 - 0.6 * clear_k) * 0.95 * wall * (1.0 - smoothstep(fw - fe, fw + fe, d)));      // (never over a floor just under the water, nor within her balcony's rails; thinner where she stands close about it: between her and her hand)
 	if (ring.z >= 0.0) { float rr = length(wp.xz - ring.xy), s = 0.0; for (int i = 0; i < 3; i++) { float q = ring.z * 2.4 - float(i) * 0.9; s += (1.0 - smoothstep(0.03, 0.16, abs(rr - q))) * step(0.0, q) * exp(-q * 0.5); } w = mix(w, vec3(1.0), clamp(s, 0.0, 0.6) * (1.0 - k)); }
-	float far = clamp((-v - 0.5 + hz) / 20.0, 0.0, 1.0); far = far * far * (3.0 - 2.0 * far);
-	float se = 1.2 * px.x / sun_r;
-	ALBEDO = w + (an(FRAGCOORD.xy + 7.0) - 0.5) / 255.0; ALPHA = 1.0 - mix(far, 1.0, 0.7 * (1.0 - smoothstep(1.0 - se, 1.0 + se, length(sd))) * (1.0 - smoothstep(-1.15, 0.45, sd.y)));      // (the sun is seen through the far mist)
+	float far = clamp((-hv + far_l.x + 0.55 * hz) / (far_l.y + far_l.x), 0.0, 1.0); far = far * far * (3.0 - 2.0 * far);
+	ALBEDO = w + (an(FRAGCOORD.xy + 7.0) - 0.5) / 255.0; ALPHA = 1.0 - far;
 }

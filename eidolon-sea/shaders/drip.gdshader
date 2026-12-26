@@ -10,7 +10,7 @@ void vertex() {
 	vec3 p = em[e]; float over = p.y - sea, d = wet_y - sea, w = smoothstep(-2.4, 0.4, sea - p.y + (d + 0.556) * exp(0.45 * u) - 0.556) * smoothstep(0.0, 0.5, d) * smoothstep(0.10, 0.22, over); w = smoothstep(0.75 * h.y, 0.75 * h.y + 0.15, w);      // as wet as its place was when it set out (main.gd: how wet_y sinks)
 	float hang = 0.5, t = max(u - hang, 0.0), tl = sqrt(2.0 * max(over, 0.0) / 9.0), age = t - tl; p.xz += (h.zw - 0.5) * 0.10; q = VERTEX.xy; st = vec3(w, 1.0, rg);
 	if (rg > 0.5) { float r = 0.07 + 0.40 * (1.0 - exp(-2.4 * max(age, 0.0))); st.x *= step(0.0, age) * pow(clamp(1.0 - age / 1.05, 0.0, 1.0), 1.5) * (0.6 + 0.4 * h.z) * smoothstep(0.0, 0.2, age); st.y = r; p.y = level(p.xz) + 0.03; p += vec3(q.x, 0.0, q.y) * (r + 0.08) * step(0.001, st.x); q *= r + 0.08; }
-	else { float s = (0.042 + 0.022 * h.w) * smoothstep(0.0, hang, u) * w * step(age, 0.0), v = 9.0 * t; p.y -= 0.5 * 9.0 * t * t + 0.05 * smoothstep(0.0, hang, u); p += vec3(0.612, 0.5, 0.612) * 0.15 + (vec3(0.7071, 0.0, -0.7071) * q.x + vec3(-0.3536, 0.866, -0.3536) * q.y * (1.25 + 0.05 * v)) * s; }
+	else { float s = (0.042 + 0.022 * h.w) * smoothstep(0.0, hang, u) * w * step(age, 0.0), v = 9.0 * t; p.y -= 0.5 * 9.0 * t * t + 0.05 * smoothstep(0.0, hang, u); p += EYE * 0.15 + (vec3(ex.x, 0.0, ex.y) * q.x + vec3(-0.5 * ev.x, 0.866, -0.5 * ev.y) * q.y * (1.25 + 0.05 * v)) * s; }
 	at = p; VERTEX = p;
 }
 #define PLACE(u) (INV_VIEW_MATRIX * INV_PROJECTION_MATRIX * vec4((u) * 2.0 - 1.0, textureLod(dep_t, u, 0.0).r * 2.0 - 1.0, 1.0)).y      // how high what stands there is (open water: far under the sea)

@@ -1,5 +1,7 @@
 // shared by all: the sea's height at each place, soft noise, how the far haze wanders
 uniform float sea = -5.6; uniform float now = 0.0; uniform float mv = 0.0; uniform float wet_y = -99.0; uniform float run = 0.0;      // the sea's height, the time, how much it moves; how high the stone is still wet; which way the sea goes (-1 down, 1 up)
+uniform vec2 ex = vec2(0.70711, -0.70711); uniform vec2 ev = vec2(0.70711, 0.70711);      // the eye turns round: which way is right on the picture, which toward the eye (x and z of the world)
+#define EYE vec3(ev.x * 0.86603, 0.5, ev.y * 0.86603)
 uniform sampler2D noise_t : repeat_enable, filter_linear;
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return textureLod(noise_t, (i + f + 0.5) / 256.0, 0.0).r; }
 float an(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
