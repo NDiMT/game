@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-<script>(function(){var V="d9f315ed";function chk(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(t){t=(t||"").trim();if(/^[0-9A-Za-z_-]+$/.test(t)&&t!==V){location.replace(location.pathname+"?v="+t)}}).catch(function(){})}chk();addEventListener("pageshow",function(e){if(e.persisted)chk()});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()})})();</script>
+<script>(function(){var V="02436b5b";function chk(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(t){t=(t||"").trim();if(/^[0-9A-Za-z_-]+$/.test(t)&&t!==V){location.replace(location.pathname+"?v="+t)}}).catch(function(){})}chk();addEventListener("pageshow",function(e){if(e.persisted)chk()});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()})})();</script>
 <script>(function(){function pb(){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}pb();var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var all=[];var W=function(o){var c=(o===undefined)?new C():new C(o);all.push(c);return c};W.prototype=C.prototype;window.AudioContext=W;if(window.webkitAudioContext)window.webkitAudioContext=W;function go(){pb();all.forEach(function(c){try{if(c.state!=="running")c.resume();if(!c.__pinged){c.__pinged=1;var s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}}catch(e){}})}["touchend","click","keydown","pointerup"].forEach(function(t){document.addEventListener(t,go,true)});window.eidolonSound=function(){for(var i=0;i<all.length;i++)if(all[i].state==="running")return"on";return"off"}})();</script>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
@@ -92,8 +92,8 @@ body {
 	z-index: 1;
 }
 		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="eidolon-d9f315ed.icon.png" />
-<link rel="apple-touch-icon" href="eidolon-d9f315ed.apple-touch-icon.png"/>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="eidolon-02436b5b.icon.png" />
+<link rel="apple-touch-icon" href="eidolon-02436b5b.apple-touch-icon.png"/>
 <meta name="theme-color" content="#edd1d4"><style>body{background:#edd1d4}#canvas{position:fixed;inset:0;width:100%!important;height:100%!important}</style>
 <script>/* the canvas is never finer than 1080 across its short side; the game lowers window.wakeQ on a slow phone */
 (function(){window.wakeQ=1;var d=window.devicePixelRatio||1,g=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),real=function(){return g&&g.get?g.get.call(window):d},f=function(){return Math.min(real(),1080/Math.max(1,Math.min(innerWidth,innerHeight)))*window.wakeQ};
@@ -113,14 +113,14 @@ document.addEventListener('visibilitychange',function(){if(!a)return;if(document
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="eidolon-d9f315ed.png" alt="">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="eidolon-02436b5b.png" alt="">
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="eidolon-d9f315ed.js"></script>
+		<script src="eidolon-02436b5b.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"eidolon-d9f315ed","experimentalVK":false,"fileSizes":{"eidolon-d9f315ed.pck":32916668,"eidolon-d9f315ed.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"eidolon-02436b5b","experimentalVK":false,"fileSizes":{"eidolon-02436b5b.pck":31415472,"eidolon-02436b5b.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
