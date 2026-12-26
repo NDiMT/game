@@ -48,3 +48,14 @@ A 4 letter code opens a room; joining is typing it. Expected delay 50 to 250 ms:
 - `godot` is on PATH (4.8 stable), export templates are installed for web (no threads), Android and Linux. Renderer: gl_compatibility. No GPU here: use xvfb-run and software GL for pictures.
 - The web page may not load a `.pck` and may not eval strings. The web build therefore ships the untouched engine (`index.wasm`, `index.js`, audio worklets) plus the project as readable files in `game.json` (`[{path,text}]`), copied into the engine's file system at `/` before start, with no `--path`. A working example is the lead's proof page. So at run time NOTHING may depend on the editor's import step or on `.godot/`: no class_name, no .import resources; use preload/load of .gd, .tscn, .tres, .gdshader and JSON text, PNG through Image.load_png_from_buffer (base64 in JSON or separate .png files), sounds made in code or WAV read by hand, fonts through FontFile.data. JavaScriptBridge.eval is forbidden; use get_interface("Net") and create_callback.
 - The same project must open and run normally in the Godot editor and export to Android.
+
+## Seen by the lead in a real run (Knight, film of 108 pictures): must be fixed before the game is shown
+
+Whoever works on the game next owns this list; the checks at the end look for it by name.
+
+1. **The camera goes inside monsters.** Fighting IT as a Knight, most pictures are huge flat pieces of its cloak: one sees neither the mouth, nor the hands, nor the warning. Sword range must leave the whole upper body of the monster in view: keep heroes out of the body (a solid radius that fits the drawn figure, with a push outwards), fade or cut what is closer than the eye can use, and let the sword reach far enough from there. From sword range one must see IT's mouth and both hands.
+2. **Close slimes fill the screen with plain white.** At sword range a slime is a white area without a face. More distance, and less lamp light on things right in front of the eye, so that all four tones stay in use.
+3. **In a corner nothing is readable.** Five slimes press the hero against a wall and overlap each other. Monsters must keep apart, only two or three attack at once, and the rest wait where they can be seen.
+4. **The shield stands in the middle of the picture** while it is not raised, and hides exactly the thing being hit. Lower and further to the side when at rest.
+
+Proof wanted: `tools/film.tscn` with `cls=knight` in a slime room and in IT's room (`path=1,1,1,1,1,1,1,1,1`); in at least 9 of 10 pictures of the fight the target's face or its warning can be seen.
