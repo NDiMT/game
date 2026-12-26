@@ -48,12 +48,12 @@ group("words, marks, foes: complete and short enough",function(){
 });
 group("grammar",function(){
   var s=rig({hand:"STRIKE,SHIELD,AND,SIX,TWO,THEM,ME,TWICE,LOUDLY,IF HURT,IF SECOND,AND,BLEED"});
-  [["","Needs a verb."],["STRIKE","Needs a number."],["STRIKE,SIX","Needs a target."],["STRIKE,THEM","Needs a number."],["STRIKE,SHIELD,SIX,THEM","Two verbs need an AND."],
+  [["","Needs a verb."],["STRIKE","Needs a target."],["STRIKE,SIX","Needs a target."],["STRIKE,THEM","Needs a number."],["STRIKE,SHIELD,SIX,THEM","Two verbs need an AND."],
    ["STRIKE,AND,SIX,THEM","AND what? Needs another verb."],["STRIKE,SIX,TWO,THEM","One number at a time."],["STRIKE,SIX,THEM,ME","One target at a time."],["TWICE,LOUDLY,STRIKE,SIX,THEM","One HOW is plenty."],
    ["STRIKE,SIX,THEM,IF HURT,IF SECOND","One IF at a time."],["STRIKE,SHIELD,BLEED,AND,SIX,THEM","Two verbs at most."]].forEach(function(t){
     var i=t[0]?ids(s,t[0]):[],p=E.preview(s,i);ok(p&&!p.ok&&p.why===t[1],t[0]+" -> "+p.why);ok(!E.canAct(s,{t:"say",ids:i}),"illegal "+t[0]);});
   eq(E.preview(s,[999]),null,"unknown id");var a=ids(s,"STRIKE")[0];eq(E.preview(s,[a,a]),null,"same word two times");
-  eq(E.preview(s,ids(s,"IF HURT,ME,SIX,SHIELD,AND,STRIKE,TWICE")).words,["TWICE","SHIELD","AND","STRIKE","SIX","ME","IF HURT"],"reading order, verbs as tapped");
+  eq(E.preview(s,ids(s,"IF HURT,ME,SIX,SHIELD,AND,STRIKE,TWICE")).words,["TWICE","SHIELD","AND","STRIKE","ME","SIX","IF HURT"],"reading order, verbs as tapped");
   eq(E.preview(s,ids(s,"STRIKE,SIX")).letters,[{l:"S",k:2}],"letters show before the sentence is finished");
 });
 group("numbers",function(){

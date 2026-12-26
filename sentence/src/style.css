@@ -202,6 +202,7 @@ canvas{display:block;image-rendering:pixelated}
 .S .slot{height:44px;min-width:64px}
 .slot[data-k=amt]{min-width:104px}
 .line .w{cursor:pointer}
+.for{font-size:20px;line-height:20px;color:var(--c0);flex:none}
 .thread{position:absolute;pointer-events:none;z-index:2}
 .read{padding:9px 10px 0;width:calc(100% - 12px);overflow:hidden;display:flex;gap:10px;align-items:flex-start;margin-top:4px;margin-bottom:4px}
 .read .idle{text-align:center;align-self:center;margin-top:-6px}

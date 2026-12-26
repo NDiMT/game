@@ -19,12 +19,12 @@ corners). Reference: a 1-bit dithered skull poster that says "I KEPT THE DICE RE
 Plain ES5-ish browser scripts, no bundler, no libraries, each file an IIFE. Never edit a file you do not own.
 
 ## 1. Grammar
-Slots, in reading order: HOW? VERB [AND VERB2]? AMOUNT WHOM WHEN?
+Slots, in reading order: HOW? VERB [AND VERB2]? WHOM (for) AMOUNT WHEN?  The "for" is not a tile: the interface prints it ("Strike them for seven").
 VERB, AMOUNT, WHOM are required. A word is {id (unique per copy), w (token)}.
 Kinds: how, verb, and, amt, whom, when.
 - verb: STRIKE (damage), SHIELD (armour), BLEED (bleed stacks = ceil(n/2)), MEND (heal), DRAIN (damage, speaker heals half
   of the damage that lands), CURSE (target's next sentence/attack is weakened by n, min 0)
-- and: the word AND. Lets a second verb join: "STRIKE AND SHIELD FIVE BOTH" does both verbs with the same amount and target.
+- and: the word AND. Lets a second verb join: "STRIKE AND SHIELD BOTH FIVE" does both verbs with the same amount and target.
 - amt, spelled out: ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE; and expressions evaluated from the SPEAKER's side:
   "MY WOUNDS" (missing life / 5, 2..10), "THEIR ARMOUR" (their armour, max 12), "MY BREATH" (words left in hand; for IT: 4)
 - whom: ME, THEM, BOTH
@@ -34,7 +34,7 @@ Kinds: how, verb, and, amt, whom, when.
   IF SECOND (second thing said this turn). True = x2. All read from the speaker's side.
 Alliteration (the reason letters matter): every word has an initial letter; IF-words use the letter after IF, expressions use
 their second word (WOUNDS, ARMOUR, BREATH); AND does not count. Each letter that starts k>=2 words in the sentence adds +k.
-"STRIKE SIX THEM" = 6+2. "BLEED BOTH ... IF BLEEDING" = +3. "TWICE STRIKE TWO THEM" T,T,T = (2+3)x2.
+"STRIKE THEM SIX" = 6+2. "BLEED BOTH ... IF BLEEDING" = +3. "TWICE STRIKE THEM TWO" T,T,T = (2+3)x2.
 amount = (base + LOUDLY 3 + alliteration + marks) * TWICE * condition * SLOWLY, minus curse. Order matters only as written.
 When IT says a sentence it is evaluated by exactly the same function with speaker and target swapped.
 

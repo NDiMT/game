@@ -135,9 +135,9 @@ foe("parrot","PARROT",2,"REPEATS. Hits for the last number you reached.","Go on.
 var IT_NAME={STRIKE:"THE STRIKER",SHIELD:"THE WALL",BLEED:"THE BLEEDER",MEND:"THE MENDER",DRAIN:"THE DRAIN",CURSE:"THE CURSE"};
 /* what IT falls back on when you have said too little */
 var PLAIN=[
-  [["STRIKE","FIVE","THEM"],["STRIKE","SIX","THEM"],["SHIELD","FIVE","ME"],["STRIKE","FOUR","THEM"],["CURSE","FOUR","THEM"],["STRIKE","SEVEN","THEM"]],
-  [["STRIKE","SEVEN","THEM"],["LOUDLY","STRIKE","FIVE","THEM"],["SHIELD","SEVEN","ME"],["STRIKE","EIGHT","THEM"],["BLEED","SIX","THEM"],["STRIKE","SIX","THEM","IF SECOND"]],
-  [["LOUDLY","STRIKE","SEVEN","THEM"],["DRAIN","EIGHT","THEM"],["STRIKE","AND","SHIELD","SIX","BOTH"],["STRIKE","SEVEN","THEM","IF SECOND"],["BLEED","NINE","THEM"],["STRIKE","NINE","THEM"]]
+  [["STRIKE","THEM","FIVE"],["STRIKE","THEM","SIX"],["SHIELD","ME","FIVE"],["STRIKE","THEM","FOUR"],["CURSE","THEM","FOUR"],["STRIKE","THEM","SEVEN"]],
+  [["STRIKE","THEM","SEVEN"],["LOUDLY","STRIKE","THEM","FIVE"],["SHIELD","ME","SEVEN"],["STRIKE","THEM","EIGHT"],["BLEED","THEM","SIX"],["STRIKE","THEM","SIX","IF SECOND"]],
+  [["LOUDLY","STRIKE","THEM","SEVEN"],["DRAIN","THEM","EIGHT"],["STRIKE","AND","SHIELD","BOTH","SIX"],["STRIKE","THEM","SEVEN","IF SECOND"],["BLEED","THEM","NINE"],["STRIKE","THEM","NINE"]]
 ];
 
 /* ===================== chance ===================== */
@@ -352,8 +352,12 @@ function guarantee(s,got){
     function met(f,skip){return s.hand.some(function(h){return h!==skip&&usable(h)&&f(h.w);});}
     if(met(fits))return;
     var pile=null,at=-1;
-    [s.draw,s.disc].forEach(function(p){for(var i=p.length-1;i>=0&&!pile;i--)if(fits(p[i].w)&&!blacked(s,p[i].w)){pile=p;at=i;}});
-    if(!pile)return;
+    function find(inked){[s.draw,s.disc].forEach(function(p){for(var i=p.length-1;i>=0&&!pile;i--)if(fits(p[i].w)&&(inked||!blacked(s,p[i].w))){pile=p;at=i;}});}
+    find(false);
+    if(!pile){ /* nothing left to swap in: the ink missed one, rather than leave you with nothing to say */
+      for(var m=0;m<s.hand.length;m++)if(s.hand[m].struck&&!s.hand[m].stuck&&fits(s.hand[m].w)){delete s.hand[m].struck;return;}
+      find(true);if(!pile)return;
+    }
     var n={},same={},best=-1,bs=-1,kind=["verb","amt","whom"][ni];
     s.hand.forEach(function(h){if(usable(h)){n[K(h.w)]=(n[K(h.w)]||0)+1;same[h.w]=(same[h.w]||0)+1;}});
     s.hand.forEach(function(h,i){
@@ -665,9 +669,9 @@ function arrange(hs){
   else if(!by.verb.length)why="Needs a verb.";
   else if(by.verb.length===2&&!by.and.length)why="Two verbs need an AND.";
   else if(by.and.length&&by.verb.length<2)why="AND what? Needs another verb.";
-  else if(!by.amt.length)why="Needs a number.";
   else if(!by.whom.length)why="Needs a target.";
-  return {why:why,hs:by.how.concat(by.verb.slice(0,1),by.and,by.verb.slice(1),by.amt,by.whom,by.when)};
+  else if(!by.amt.length)why="Needs a number.";
+  return {why:why,hs:by.how.concat(by.verb.slice(0,1),by.and,by.verb.slice(1),by.whom,by.amt,by.when)};
 }
 function learnCount(s,words){
   if(s.foe.isIt||words.indexOf("QUIETLY")>=0||has(s,"paren")&&!s.fx.said)return 0;

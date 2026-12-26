@@ -214,6 +214,7 @@ canvas{display:block;image-rendering:pixelated}
 .S .slot{height:44px;min-width:64px}
 .slot[data-k=amt]{min-width:104px}
 .line .w{cursor:pointer}
+.for{font-size:20px;line-height:20px;color:var(--c0);flex:none}
 .thread{position:absolute;pointer-events:none;z-index:2}
 .read{padding:9px 10px 0;width:calc(100% - 12px);overflow:hidden;display:flex;gap:10px;align-items:flex-start;margin-top:4px;margin-bottom:4px}
 .read .idle{text-align:center;align-self:center;margin-top:-6px}
@@ -2641,9 +2642,9 @@ foe("parrot","PARROT",2,"REPEATS. Hits for the last number you reached.","Go on.
 var IT_NAME={STRIKE:"THE STRIKER",SHIELD:"THE WALL",BLEED:"THE BLEEDER",MEND:"THE MENDER",DRAIN:"THE DRAIN",CURSE:"THE CURSE"};
 /* what IT falls back on when you have said too little */
 var PLAIN=[
-  [["STRIKE","FIVE","THEM"],["STRIKE","SIX","THEM"],["SHIELD","FIVE","ME"],["STRIKE","FOUR","THEM"],["CURSE","FOUR","THEM"],["STRIKE","SEVEN","THEM"]],
-  [["STRIKE","SEVEN","THEM"],["LOUDLY","STRIKE","FIVE","THEM"],["SHIELD","SEVEN","ME"],["STRIKE","EIGHT","THEM"],["BLEED","SIX","THEM"],["STRIKE","SIX","THEM","IF SECOND"]],
-  [["LOUDLY","STRIKE","SEVEN","THEM"],["DRAIN","EIGHT","THEM"],["STRIKE","AND","SHIELD","SIX","BOTH"],["STRIKE","SEVEN","THEM","IF SECOND"],["BLEED","NINE","THEM"],["STRIKE","NINE","THEM"]]
+  [["STRIKE","THEM","FIVE"],["STRIKE","THEM","SIX"],["SHIELD","ME","FIVE"],["STRIKE","THEM","FOUR"],["CURSE","THEM","FOUR"],["STRIKE","THEM","SEVEN"]],
+  [["STRIKE","THEM","SEVEN"],["LOUDLY","STRIKE","THEM","FIVE"],["SHIELD","ME","SEVEN"],["STRIKE","THEM","EIGHT"],["BLEED","THEM","SIX"],["STRIKE","THEM","SIX","IF SECOND"]],
+  [["LOUDLY","STRIKE","THEM","SEVEN"],["DRAIN","THEM","EIGHT"],["STRIKE","AND","SHIELD","BOTH","SIX"],["STRIKE","THEM","SEVEN","IF SECOND"],["BLEED","THEM","NINE"],["STRIKE","THEM","NINE"]]
 ];
 
 /* ===================== chance ===================== */
@@ -2858,8 +2859,12 @@ function guarantee(s,got){
     function met(f,skip){return s.hand.some(function(h){return h!==skip&&usable(h)&&f(h.w);});}
     if(met(fits))return;
     var pile=null,at=-1;
-    [s.draw,s.disc].forEach(function(p){for(var i=p.length-1;i>=0&&!pile;i--)if(fits(p[i].w)&&!blacked(s,p[i].w)){pile=p;at=i;}});
-    if(!pile)return;
+    function find(inked){[s.draw,s.disc].forEach(function(p){for(var i=p.length-1;i>=0&&!pile;i--)if(fits(p[i].w)&&(inked||!blacked(s,p[i].w))){pile=p;at=i;}});}
+    find(false);
+    if(!pile){ /* nothing left to swap in: the ink missed one, rather than leave you with nothing to say */
+      for(var m=0;m<s.hand.length;m++)if(s.hand[m].struck&&!s.hand[m].stuck&&fits(s.hand[m].w)){delete s.hand[m].struck;return;}
+      find(true);if(!pile)return;
+    }
     var n={},same={},best=-1,bs=-1,kind=["verb","amt","whom"][ni];
     s.hand.forEach(function(h){if(usable(h)){n[K(h.w)]=(n[K(h.w)]||0)+1;same[h.w]=(same[h.w]||0)+1;}});
     s.hand.forEach(function(h,i){
@@ -3171,9 +3176,9 @@ function arrange(hs){
   else if(!by.verb.length)why="Needs a verb.";
   else if(by.verb.length===2&&!by.and.length)why="Two verbs need an AND.";
   else if(by.and.length&&by.verb.length<2)why="AND what? Needs another verb.";
-  else if(!by.amt.length)why="Needs a number.";
   else if(!by.whom.length)why="Needs a target.";
-  return {why:why,hs:by.how.concat(by.verb.slice(0,1),by.and,by.verb.slice(1),by.amt,by.whom,by.when)};
+  else if(!by.amt.length)why="Needs a number.";
+  return {why:why,hs:by.how.concat(by.verb.slice(0,1),by.and,by.verb.slice(1),by.whom,by.amt,by.when)};
 }
 function learnCount(s,words){
   if(s.foe.isIt||words.indexOf("QUIETLY")>=0||has(s,"paren")&&!s.fx.said)return 0;
@@ -3709,7 +3714,9 @@ function title(s){s=String(s||"").toLowerCase();return s.charAt(0).toUpperCase()
 function bl(s){return title(s);}
 /* a blackletter I looks like a J when it stands first, so the imp gets an article */
 function fname(f){f=f||{};var n=title(f.name||"It");return f.hard?"Angry "+n.toLowerCase():f.id==="imp"?"The imp":n;} /* .hard only in plain type, see nameTag */
-function low(ws){var s=(ws||[]).join(" ").toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1);}
+/* a sentence as a person would say it: "Strike them for seven if hurt". The "for" is not a word you own, it says itself */
+var AMTS="(one|two|three|four|five|six|seven|eight|nine|my wounds|their armour|my breath)";
+function low(ws){var s=(ws||[]).join(" ").toLowerCase().replace(new RegExp(" "+AMTS+" (me|them|both)\\b")," $2 $1").replace(new RegExp(" (me|them|both) "+AMTS+"\\b")," $1 for $2");return s.charAt(0).toUpperCase()+s.slice(1);}
 /* storage can be blocked (private windows, sandboxed frames): then the page itself remembers until it closes */
 var mem={},stored=true;try{localStorage.setItem("sen_try","1");localStorage.removeItem("sen_try");}catch(e){stored=false;}
 function ls(k,v){if(v===undefined){try{var q=localStorage.getItem(k);if(q!==null)return q;}catch(e){}return k in mem?mem[k]:null;}
@@ -3847,9 +3854,9 @@ function fitLogo(){var l=$(".logo",ui);if(!l)return;l.style.fontSize="";var w=Ma
 var pick=ls("sen_char")||"orator";
 /* the rule, shown on one real sentence. The engine does the sum, so it cannot drift */
 function worked(id){if(id==="drunk")return tile("SIX")+ic("right",2)+tile("NINE");
-  try{var s=E.newRun({char:id,seed:1});E.act(s,{t:"enter",node:0});var ws=id==="liar"?["STRIKE","SIX","THEM","IF HURT"]:["STRIKE","SIX","THEM"];s.hand=ws.map(function(w,i){return {id:900+i,w:w};});s.marks=[];
+  try{var s=E.newRun({char:id,seed:1});E.act(s,{t:"enter",node:0});var ws=id==="liar"?["STRIKE","THEM","SIX","IF HURT"]:["STRIKE","THEM","SIX"];s.hand=ws.map(function(w,i){return {id:900+i,w:w};});s.marks=[];
     var p=E.preview(s,[900,901,902,903].slice(0,ws.length)),L=(p.letters||[]).map(function(l){return l.l;});
-    return ws.map(function(w){return tile(w,{cls:L.indexOf(word(w).letter)>=0?"m":""});}).join("")+'<b class="eq">'+p.amount+"</b>";}catch(e){return "";}}
+    return ws.map(function(w){return (word(w).kind==="amt"?'<span class="for">for</span>':"")+tile(w,{cls:L.indexOf(word(w).letter)>=0?"m":""});}).join("")+'<b class="eq">'+p.amount+"</b>";}catch(e){return "";}}
 
 /* ---- the tower ---- */
 var ROOMT={word:["Lectern","Four words. Take one."],well:["Well","Drink, or grow."],grave:["Grave","Bury up to two words for good."],booth:["Confession","Unsay up to four things IT has heard."]};
@@ -4060,8 +4067,8 @@ function drawLine(){var el=$(".line",ui);if(!el)return;var by=ordered(),p=S.phas
   function s(k,l){cells.push({slot:1,h:'<span class="slot" data-k="'+k+'" data-p="slot:'+k+'">'+l+"</span>"});}
   by.how.forEach(t);if(by.verb[0])t(by.verb[0]);else s("verb","verb");
   if(by.and.length){t(by.and[0]);if(by.verb[1])t(by.verb[1]);else s("verb","verb");}
-  if(by.amt[0])t(by.amt[0]);else s("amt","how much");if(by.whom[0])t(by.whom[0]);else s("whom","whom");by.when.forEach(t);
-  var wd=Math.min(box().w-12,848),g=5;function sum(sm){return cells.map(function(c){return c.slot?(sm?74:100):tileW(c.w,sm)+(L[word(c.w).letter]?8:0);});}
+  if(by.whom[0])t(by.whom[0]);else s("whom","whom");cells.push({slot:1,wd:18,h:'<span class="for">for</span>'});if(by.amt[0])t(by.amt[0]);else s("amt","how much");by.when.forEach(t);
+  var wd=Math.min(box().w-12,848),g=5;function sum(sm){return cells.map(function(c){return c.slot?c.wd||(sm?74:100):tileW(c.w,sm)+(L[word(c.w).letter]?8:0);});}
   var small=short()&&box().w<700||packs(sum(false),wd,g)>1,two=packs(sum(small),wd,g)>1;
   el.className="line"+(small?" S":"");el.innerHTML=cells.map(function(c){return c.h;}).join("");
   drawRead(p,two);}
@@ -4257,7 +4264,7 @@ async function play(ev,a,ids,saidN){
         else{if(bub)bub.remove();var tp=rel($(".sub",ui));bub=bubble(e.words,Math.max(100,tp.y));$(".sub",ui).style.visibility="hidden";
           for(var z=0;z<e.words.length;z++){bub.children[z].style.visibility="";bub.children[z].style.animation="none";void bub.offsetWidth;bub.children[z].style.animation="";ST.speak(200);if(!z)snd("it",{n:e.words.length,amount:e.amount});await wait(120);}
           ST.attack();await wait(130);}
-        say2((e.who==="me"?"You say: ":"IT says: ")+e.words.join(" ").toLowerCase()+". "+(e.text||""));break;
+        say2((e.who==="me"?"You say: ":"IT says: ")+low(e.words)+". "+(e.text||""));break;
       case "attack":ST.attack();snd("attack");await wait(150*k);break;
       case "dmg":
         setD(e);
@@ -4319,10 +4326,10 @@ function vocabSheet(){var g=[["verb","Verbs"],["amt","Numbers"],["whom","Targets
   sheet("Your words",h);}
 function marksSheet(){sheet("Your marks",S.marks.length?S.marks.map(function(m){var d=MK[m];return '<div class="opt" data-p="frame"><span class="side"><span class="mk big" data-p="seal:'+m+'"></span></span><span class="tx"><h3>'+esc(title(d.name))+"</h3>"+esc(d.text)+"</span></div>";}).join(""):"<p>None yet. Angry things carry them. So does IT.</p>",1);}
 function saidSheet(){var it=S.foe&&S.foe.isIt;sheet("What it knows",(S.said.length?"<p>"+(it?"This is what you are fighting.":"At the top of this floor IT stands up and says these back to you. ME means IT. THEM means you.")+"</p>"+S.said.map(function(x,i){var b=backText(x.words);return '<div class="opt scrap sent" data-p="scrap:'+(9+i%5)+'"><span class="tx"><h3>'+esc(low(x.words))+'</h3><span class="dim">'+esc(b.text)+"</span></span></div>";}).reverse().join(""):"<p>Nothing yet. It is listening, though.</p>")+(S.past&&S.past.length?"<h2>From before</h2>"+S.past.map(function(x,i){return '<div class="opt scrap sent" data-p="scrap:'+(9+i%5)+'"><span class="tx"><h3>'+esc(low(x.words))+'</h3><span class="dim">'+esc(backText(x.words).text)+"</span></span></div>";}).join(""):""));}
-function demo(ws,cls){return '<div class="demo S" data-p="paper">'+ws.map(function(w){return tile(w,{cls:cls&&cls.indexOf(word(w).letter)>=0?"m":""});}).join("")+"</div>";}
-function howSheet(){var ch=S&&screen!=="title"&&screen!=="choose"?S.char:"";sheet("How it works","<h2>Build a sentence</h2><p>A verb, a number, a target. Any order. Tap to place, tap to take back, hold to read.</p>"+demo(["STRIKE","FIVE","THEM"])+
-  "<h2>Match first letters</h2><p>Words that start alike push each other. Two alike add 2, three alike add 3.</p>"+demo(["STRIKE","SIX","THEM"],["S"])+"<p>Six, plus 2 for the two S words. Hits for 8."+(ch==="orator"?" You are the Orator, so matches count twice: 10.":ch==="mute"?" You are the Mute, so it counts double: 16.":ch?"":" The Orator counts matches twice: 10.")+"</p>"+
-  "<h2>Say more</h2><p>HOW words go first. IF words go last. AND lets a second verb in.</p>"+demo(["TWICE","STRIKE","AND","SHIELD","TWO","BOTH"],["S","T"])+"<p>Two, plus "+(ch==="orator"?8:4)+" for the letters, all of it twice"+(ch==="mute"?", and double because it is you: 24":ch==="orator"?": 20":": 12")+". Both verbs, both of you. Mind BOTH.</p>"+
+function demo(ws,cls){return '<div class="demo S" data-p="paper">'+ws.map(function(w){return (word(w).kind==="amt"?'<span class="for">for</span>':"")+tile(w,{cls:cls&&cls.indexOf(word(w).letter)>=0?"m":""});}).join("")+"</div>";}
+function howSheet(){var ch=S&&screen!=="title"&&screen!=="choose"?S.char:"";sheet("How it works","<h2>Build a sentence</h2><p>A verb, a target, a number. Any order. Tap to place, tap to take back, hold to read.</p>"+demo(["STRIKE","THEM","FIVE"])+
+  "<h2>Match first letters</h2><p>Words that start alike push each other. Two alike add 2, three alike add 3.</p>"+demo(["STRIKE","THEM","SIX"],["S"])+"<p>Six, plus 2 for the two S words. Hits for 8."+(ch==="orator"?" You are the Orator, so matches count twice: 10.":ch==="mute"?" You are the Mute, so it counts double: 16.":ch?"":" The Orator counts matches twice: 10.")+"</p>"+
+  "<h2>Say more</h2><p>HOW words go first. IF words go last. AND lets a second verb in.</p>"+demo(["TWICE","STRIKE","AND","SHIELD","BOTH","TWO"],["S","T"])+"<p>Two, plus "+(ch==="orator"?8:4)+" for the letters, all of it twice"+(ch==="mute"?", and double because it is you: 24":ch==="orator"?": 20":": 12")+". Both verbs, both of you. Mind BOTH.</p>"+
   "<h2>IT is listening</h2><p>Every sentence you say is remembered. At the top of the floor IT says them back. There, ME means IT, and THEM means you. So what you shout at others, you will hear.</p>"+
   "<h2>The teeth</h2><p>Yours are at the bottom, theirs hang at the top. A tooth is life. Hatched teeth are about to go. A brace is armour, and it falls off at the start of its owner's turn.</p><h2>The rest</h2><p>"+(ch==="mute"?"One sentence a turn.":ch?"Two sentences a turn.":"Two sentences a turn. The Mute gets one.")+" Swallow, once a turn, throws the placed words away and draws new ones. Nothing placed? It throws the whole hand.</p>");}
 function pauseSheet(ask){if(ask)settle();var run=S&&screen!=="title"&&screen!=="choose"&&screen!=="won"&&screen!=="lost";sheet(run?"Hush":"Settings",'<div class="menu">'+(ask?"<p>Give up this run? What you said stays said.</p>"+btn("restart!","Yes, start again")+btn("close","No, go on"):
@@ -4341,7 +4348,7 @@ function hint(n,sel2,t,d){if(n===null){if(hn>=0){hn=-1;hintEl.innerHTML="";var q
   paintAll(hintEl);if(n<2)$(".read",ui).style.visibility="hidden";}
 function hints(){if(screen!=="fight"||busy||!S||S.phase!=="fight"||over.firstChild||hs===15)return;
   var n=S.stats.said;
-  if(!(hs&1)&&!line.length&&!n)return hint(0,".hand","Build a sentence","Tap a verb, a number and a target. Any order.");
+  if(!(hs&1)&&!line.length&&!n)return hint(0,".hand","Build a sentence","Tap a verb, a target and a number. Any order.");
   if(hn===0&&line.length)hint(null);
   if(!(hs&2)&&line.length===1&&$(".hand .w.rime",ui)){var l=word(byId(line[0]).w).letter;return hint(1,".hand .w.rime","Match the letter","Another word in "+l+" makes the number bigger. The nodding ones match.");}
   if(hn===1&&line.length>1)hint(null);
