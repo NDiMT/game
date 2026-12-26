@@ -24,7 +24,7 @@ func _stone() -> void:                                                        # 
 	_valve(nodes.pull_basin5); var bx := []; var lo := Vector4.ONE * -99.0; var hi := lo; var i := 0
 	for p in pools: var r: Array = pools[p].rect; bx.append(Vector4(r[0], r[1], r[2], r[3])); lo[i] = pools[p].bottom; hi[i] = pools[p].rim + 0.45; i += 1
 	while bx.size() < 4: bx.append(Vector4.ZERO)
-	stones = preload("res://round.gd").new(); add_child(stones); stones.make(self, "_tower"); for m in stones.ms: m.set_shader_parameter("open_d", Vector2(7.0, 9.2))      # ROCKS
+	stones = preload("res://round.gd").new(); add_child(stones); stones.make(self, "_tower");      # ROCKS
 	for m in stone: m.set_shader_parameter("pool_box", bx); m.set_shader_parameter("pool_lo", lo); m.set_shader_parameter("pool_hi", hi)
 var valve: MeshInstance3D
 func _valve(g: MeshInstance3D) -> void:                                       # the basin's hand wheel turns on its post: taken out of the one piece they were made in

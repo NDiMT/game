@@ -17,7 +17,7 @@ class Arm:                                                                    # 
 		for i in n:
 			for k in 3: var y := b.decode_half(o + (i + (12 * hd[2] * W if k == 2 else 0)) * 8 + 2); if y < ly[k] and (kd[i] > 0.5) == (k > 0): ly[k] = y; lo[k] = i
 		for f in at.size(): for k in 3: var j: int = o + (f * hd[2] * W + lo[k]) * 8; at[f][["cuff", "nail", "heel"][k]] = at[f].e + Vector3(b.decode_half(j), b.decode_half(j + 2), b.decode_half(j + 4))
-		m.set_shader_parameter("pos_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBAH, b.slice(o, o + px * 8)))); o += px * 8; m.set_shader_parameter("nor_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBA8, b.slice(o, o + px * 4)))); m.set_shader_parameter("rows", hd[2])
+		m.set_shader_parameter("pos_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBAH, b.slice(o, o + px * 8)))); o += px * 8; m.set_shader_parameter("nor_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBA8, b.slice(o, o + px * 4)))); m.set_shader_parameter("rows", hd[2]); m.set_shader_parameter("tint", int(J.tint))
 		var v := PackedVector3Array(); var u := PackedVector2Array(); var u2 := PackedVector2Array(); v.resize(n); u.resize(n); u2.resize(n)
 		m.set_shader_parameter("a_up", at[0].S - at[0].e); m.set_shader_parameter("a_low", at[0].w - at[0].e)
 		for i in n: u[i] = Vector2(kd[i], 0); u2[i] = Vector2(i % W, i >> 10)

@@ -27,8 +27,8 @@ must stay the same as `level()` in `common.gdshaderinc`), dips under her weight,
 
 **Columns and water lilies** (the owner: "a little richer round about, rocks, water lilies"; then "the water lilies must not look as if they fly"): `python3 tools/rocks.py models tools/rocks_woman.py` makes them (seconds, only numpy): two pieces of
 a round hall she stood in, slender fluted columns of her own pale stone, both behind her as the game begins (four pieces, with steps and stones, made a cage about her). **They go round with her and are right from every side by their places
-alone; nothing in it comes, goes or fades as the eye turns.** They stand at the bearings 186 and 270, midway between the corners the eye rests at (45, 135, 225, 315), within 4.9 m of the middle, so that the picture's side never cuts them; the lilies either near
-(within 5 m) or at the picture's foot (9.5 m and more), so that from no side one hangs in the pale air. Each floats at its own place for every height of the sea (`rocks.bin`), clear of stones, of her and of her hands. They lie IN the water
+alone; no stone comes, goes or fades as the eye turns, and a lily only where the turning brings it before a drowned wall.** They stand at the bearings 186 and 270, midway between the corners the eye rests at (45, 135, 225, 315), within 4.9 m of the middle, so that the picture's side never cuts them; the lilies lie
+over open water only, whole at their own corner at every height of the sea: some low in the picture, where her robe is lost in the deep, some up beside her past the columns; over her drowned robe they seemed to fly. Each floats at its own place for every height of the sea (`rocks.bin`), clear of stones, of her and of her hands. They lie IN the water
 by `lily_touch.gdshader`: the deep tone right round and under a leaf, a thin light line there, a flower's image, a ring now and then as the sea moves. **Never before a drowned wall**: there a lily seems to hang on it, whatever the water shows round it.
 The foam round the stones is the sea's own: `tools/shore.py` puts them into the same map as her, so after `rocks.py` run `python3 tools/shore.py models tex/shore.png`, then `--import`.
 
@@ -132,16 +132,22 @@ three pictures; the belt one band; new cloth coloured by how it faces), `body.py
 **Whole from every side** (26/12, since the eye turns), in this order after `body.py`; each may be run again on its own work: `python3.11
 tools/built.py models/great.glb models/great.glb` takes the model's own balcony and door away and builds them anew, with the stair's 28 steps
 and the small door at her right hip, in the same places and sizes (the balcony's side toward her left hand had been torn and patched, the
-steps' edges were splinters). The stair begins and ends somewhere: at its foot a small landing sinks into the folds (`FOOT`), at her back it comes to a landing with an
+steps' edges were splinters). The stair begins and ends somewhere: its lowest step closes with an eased corner against the fold (`END`, `foot()`; the frayed tail that wandered off over the folds is gone, her robe laid over it), at her back it comes to a landing with an
 arched door (`TOP`, `LAND`, `BACK`), and the wall under it goes back into the robe at both ends (`ends()`, once: its points are marked with `COLOR_0` red 0). What it builds has its colours on its points: `COLOR_0` alpha 0, its rgb over the sea, `UV` and `UV2.y` under it
 (`great.gdshader`). The rail is open toward her left hand, where Ione steps out (`OPEN`; `None` closes it). `python3.11 tools/calm.py
 models/great.glb tex tex` takes the specks and smears out of the skirt's pleats in the four pictures. Then `shore.py`, then `--import`.
+**Since 26/12, evening**: `built.py` also closes the five small windows of the stair's wall with flat dark panes, flush, their sides led 10 cm into the wall (the foam broke into splinters in the open niches);
+fills her right side where the model's own arm had been cut away, round as her left side is (`shoulder.py`: `Form`), and evens the light along the veil's edge (`Edge`). `ends()` and `fill()` work once: to change any of it, start from the
+`great.glb` of before them (`git show 320479d:models/great.glb`) and write over `models/great.glb`. `python3.11 tools/hem.py models/great.glb <pictures> tex` then makes the edge of the veil on the robe clean in the four pictures, over the sea
+and under it, and takes the treads' pale dots off the wall round the stair's end; always from the pictures without it (`git show e5d9fad:tex/stone.webp` and so on), never on its own work. Then `arms.py`, `shore.py`, `--import`.
 
 **Her arms** (the owner, of the first ones, bent by two bones: "the pose with the arms lowered looks completely unnatural"): `pose.py` says
 how an arm stands when its palm is at a height (at rest nearly straight, the palm to the thigh, the fingers softly bent; at the balcony
 the elbow at 60 degrees and the hand offered; at the top the hand bent over toward the temple, as one steadies a jar on the head); `cloth.py`
 hangs a real sleeve on it (cloth by its lengths and weight, 25 s) and brings its upper end onto her shoulder at every height, closed (`meet`); `arms.py` joins sleeve, forearm and Tripo's hand and shades them (5 s);
-`seam()` in it leads the sleeve over into her shoulder (the valley between filled a little, the ways it faces taken from her own).
+`joint()` in it lays a soft hollow between sleeve and robe at every height, from the front over the shoulder to the back (`RA`, `RB` how far out over each, `LC` how far down), led evenly from one height to the next; it takes her robe's own colour
+as it nears her (`tint` in `arms.json`, after the last point in the `.bin`; `mine` in `arm.gdshader`), and what of the sleeve lies under it is pressed in (`under`). It reads `great.glb` and the pictures, so it runs after `built.py` and `hem.py`.
+The forearm begins well up in the sleeve and keeps within it (`within`), and the sleeve lies clear of the skin (`over`): no skin through the cuff.
 They run from what is kept in `../eidolon-demo/design/kore/src/` (`body.npz`, `hands.npz`, `hand_points.npz` in the place of `kore.npz`):
 `cloth.py body.npz l sl.npz`, the same for `r`, then `arms.py body.npz hands.npz hand_points.npz sl.npz sr.npz models`. The full mesh (2.5
 million points) is not kept: `thin.py`, `cut.py` and `paint.py` need it made or downloaded from Tripo again.

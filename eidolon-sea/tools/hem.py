@@ -1,0 +1,26 @@
+# hem.py great.glb tex tex : the edge of her veil on her robe, made clean. The model's own picture has it in steps of a dot (12 mm), with a pale fringe and specks along it. The line between the two is
+# evened (shoulder.py: Edge), and on either side of it her pictures go on right up to it as they are a little further in (VEIL, ROBE). Her form is not touched. After calm.py, before arms.py. python3.11 (some seconds).
+import numpy as np, sys, json, struct, time; from PIL import Image; from scipy.spatial import cKDTree
+VEIL, ROBE, S = .075, .115, 2048
+t0 = time.time(); b = open(sys.argv[1], 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]; pr = j['meshes'][0]['primitives'][0]; at = pr['attributes']
+def arr(i, t, k): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; return np.frombuffer(B, t, a['count'] * k, v['byteOffset']).reshape(-1, k)
+P, U = (arr(at[k], '<f4', c).astype(float) for k, c in (('POSITION', 3), ('TEXCOORD_0', 2))); C = arr(at['COLOR_0'], 'u1', 4); F = arr(pr['indices'], '<u4', 1).reshape(-1, 3).astype(int); F = F[C[F[:, 0], 3] > 127]; c = P[F].mean(1); z = np.degrees(np.arctan2(c[:, 2] + .07, c[:, 0] + .86)) % 360; low = F[(z > 34) & (z < 54) & (c[:, 1] > -3.35) & (c[:, 1] < -2.55)]; F = F[(c[:, 1] > 2.4) & (c[:, 1] < 6.2)]
+pic = {k: np.asarray(Image.open(f'{sys.argv[2]}/{k}.webp').convert('RGB')).astype(np.float32) for k in ('stone', 'alive', 'open', 'shade')}; all_ = np.r_[F, low]; A = U[all_] * S; pos = np.full((S, S, 3), np.nan, np.float32); on = np.zeros((S, S), bool)
+for q, f in zip(A, all_):                                                           # where on her each dot lies, and a dot about each piece
+    lo = np.floor(q.min(0) - 2).astype(int).clip(0, S - 1); hi = np.ceil(q.max(0) + 2).astype(int).clip(0, S - 1); gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)); d = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[1, 1] - q[0, 1]) * (q[2, 0] - q[0, 0])
+    if abs(d) < 1e-9: continue
+    ax, ay = gx + .5 - q[0, 0], gy + .5 - q[0, 1]; u = (ax * (q[2, 1] - q[0, 1]) - ay * (q[2, 0] - q[0, 0])) / d; v = ((q[1, 0] - q[0, 0]) * ay - (q[1, 1] - q[0, 1]) * ax) / d; h = np.sqrt(abs(d)) ; e = -1.6 / h; k = (u >= e) & (v >= e) & (u + v <= 1 - e); i = (u >= 0) & (v >= 0) & (u + v <= 1); y, x = gy[k], gx[k]; new = ~on[y, x] | i[k]; y, x, u_, v_ = y[new], x[new], u[k][new][:, None], v[k][new][:, None]; pos[y, x] = P[f[0]] * (1 - u_ - v_) + P[f[1]] * u_ + P[f[2]] * v_; on[gy[i], gx[i]] = True
+from shoulder import Edge; E = Edge(P, U, F, pic); Q, Z, gold, robe, side = E.Q, E.Z, E.gold, E.robe, E.side; I = gold | robe; print(len(Q), 'places, veil', gold.sum(), 'robe', robe.sum())
+dg, dr = cKDTree(Q[gold]), cKDTree(Q[robe]); ys, xs = np.where(~np.isnan(pos[..., 0])); p = pos[ys, xs].astype(float); near = np.maximum(dg.query(p, distance_upper_bound=.3)[0], dr.query(p, distance_upper_bound=.3)[0]) < ROBE + .10; ys, xs, p = ys[near], xs[near], p[near]
+sq = np.full(len(Q), 9.); k = np.where(I)[0]; k = k[np.maximum(dg.query(Q[k], distance_upper_bound=.4)[0], dr.query(Q[k], distance_upper_bound=.4)[0]) < .32]; sq[k] = side(Q[k]); s = side(p); print('dots about the edge', len(p), round(time.time() - t0), 's')
+OUT = {}
+for nm, wide, far, clean in (('veil', VEIL, .012, gold & (sq > VEIL)), ('robe', ROBE, .05, robe & (sq < -ROBE) )):      # what each side shows, led on to the line
+    q = (np.abs(s) < wide + .04) & (s < 8); d, k = cKDTree(Q[clean]).query(p[q], k=60, workers=3); w = np.exp(-((d - d[:, :1]) / far) ** 2); OUT[nm] = q, np.einsum('ij,ijk->ik', w / w.sum(1)[:, None], Z[clean][k])
+old = np.concatenate([pic[n_][ys, xs] for n_ in pic], 1); sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); front = sm((p[:, 0] + .75) / .3)      # (before her the robe has its necklace: there only the fringe goes)
+qv, cv = OUT['veil']; qr, cr = OUT['robe']; V, R = old.copy(), old.copy(); V[qv] = cv; R[qr] = cr; kv = 1 - sm((s - VEIL) / .03); kr = 1 - sm((-s - (ROBE * (1 - .65 * front))) / .04); kr = np.maximum(kr, sm((R[:, :3].sum(1) / old[:, :3].sum(1).clip(1) - 1.03) / .06) * sm((.10 + s) / .03)); ins = sm(.5 + s / .022)[:, None]; new = (old * (1 - kv[:, None]) + V * kv[:, None]) * ins + (old * (1 - kr[:, None]) + R * kr[:, None]) * (1 - ins); sk = E.out(p)[:, None]; new = old * (1 - sk) + new * sk; ok = (np.abs(s) < ROBE + .05); print('changed', ok.sum(), np.abs(new - old)[ok].mean(0).round(1))
+y0, x0 = np.where(pos[..., 1] < 0); p0 = pos[y0, x0]; z = pic['alive'][y0, x0]; m = z[:, 1] > .42 * z[:, 0]; m = cKDTree(p0[m]).query(p0)[0] < .02; d, k = cKDTree(p0[~m]).query(p0[m], k=60); w = np.exp(-((d - d[:, :1]) / .05) ** 2); w /= w.sum(1)[:, None]; print('pale dots round the stair\'s lower end', m.sum())      # some of the treads' pale stone was left on the wall under the sea: there her robe's red
+for a, n_ in enumerate(pic):
+    J = pic[n_].copy(); J[ys[ok], xs[ok]] = new[ok, 3 * a:3 * a + 3]
+    if n_ in ('alive', 'open'): J[y0[m], x0[m]] = np.einsum('ij,ijk->ik', w, J[y0[~m], x0[~m]][k])
+    Image.fromarray((J + .5).clip(0, 255).astype(np.uint8)).save(f'{sys.argv[3]}/{n_}.webp', quality=94, method=4)
+print(round(time.time() - t0), 's')

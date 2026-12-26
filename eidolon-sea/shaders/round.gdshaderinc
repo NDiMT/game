@@ -21,7 +21,7 @@ vec3 float_on(vec3 p, int i, out float h, out float al, inout vec3 n) {        /
 #ifdef LILY
 uniform sampler2D dep_t : hint_depth_texture, repeat_disable, filter_nearest;
 // before a drowned wall a lily seems to hang on it, whatever the water shows round it: where something stands not deep under it, it is not there (mc: its middle on the screen, and how large it is; the engine lets this picture be read only in fragment() itself)
-uniform vec2 open_d = vec2(3.5, 6.0);      // how deep under a lily a wall may be and still show: beyond this the water is open
+uniform vec2 open_d = vec2(7.0, 9.2);      // how deep under a lily a wall may be and still show: beyond this the water is open
 #define OPEN_WATER float there = 0.0; { mat4 mm = INV_VIEW_MATRIX * INV_PROJECTION_MATRIX; vec2 pm = 1.0 / (px_u * VIEWPORT_SIZE); for (int j = 0; j < 9; j++) { vec2 uu = mc.xy + pm * vec2((0.85 * mc.z + 0.06) * float(j % 3 - 1), (0.45 * mc.z + 0.06) * float(j / 3 - 1)); vec3 qq = (mm * vec4(uu * 2.0 - 1.0, textureLod(dep_t, uu, 0.0).r * 2.0 - 1.0, 1.0)).xyz; float dd = level(qq.xz) - qq.y; there += smoothstep(0.0, 0.5, dd) * (1.0 - smoothstep(open_d.x, open_d.y, dd)); } there = 1.0 - smoothstep(0.6, 1.8, there); }
 #endif
 uniform vec4 body = vec4(5.7, -9.8, -11.0, 1.0);      // the same as the sea's: y, where what stands in it ends
