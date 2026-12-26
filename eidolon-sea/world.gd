@@ -24,6 +24,10 @@ func spots() -> Array: return []                                             # t
 func nexts(_n: String) -> Array: return []                                   # the places a way leads to
 func road(a: String, b: String) -> Array: return [place(a), place(b)]         # the way between two, read anew each moment: it goes with what floats
 func hop(_a: String, _b: String) -> int: return -1                           # which stretch of it is a jump
+func to_edge(a: String, b: String) -> bool: return hop(a, b) > 0              # may she go to its edge and wait there
+func jumps(a: String, b: String, i: int) -> bool: return i == hop(a, b)
+func hidden(_p: Vector3) -> bool: return false
+func back_ok() -> bool: return true
 func open(_a: String, _b: String) -> bool: return false                      # may she set out now
 func shelter(_n: String) -> bool: return false                               # a door: the sea does not reach her there
 func water(_p: Vector3) -> float: return sea                                  # how high the water stands at a place
@@ -82,7 +86,7 @@ func _water() -> void:                                                        # 
 
 func _label(p: int, wgt: int) -> Label:
 	var l := Label.new(); var f := FontVariation.new(); f.base_font = load("res://fonts/CormorantGaramond-Variable.ttf"); f.variation_opentype = {"wght": wgt}; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", p); l.add_theme_color_override("font_color", INK); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(l); return l
-var under: TextureRect; var dusk := 0.0                                        # a breath of deeper water under the words, where a level is pale there
+var reach := 0.21; var under: TextureRect; var dusk := 0.0                                        # a breath of deeper water under the words, where a level is pale there
 func _hud() -> void:
 	ui = CanvasLayer.new(); add_child(ui); title = _label(66, 520); title.modulate.a = 0.0; var gr := Gradient.new(); gr.set_color(0, Color(0.10, 0.30, 0.42, 0.0)); gr.set_color(1, Color(0.10, 0.30, 0.42, 0.62)); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 64
 	under = TextureRect.new(); under.texture = gt; under.stretch_mode = TextureRect.STRETCH_SCALE; under.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; under.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.modulate.a = 0.0; ui.add_child(under); line = _label(48, 640); line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; line.add_theme_color_override("font_color", Color.WHITE); line.modulate.a = 0.0
@@ -149,17 +153,22 @@ func _release(p: Vector2) -> void:
 	held = false; let_go = 0.0; mode = 0; if moved < 18.0: _tap(p)
 func _tap(p: Vector2) -> void:
 	if done or lost >= 0.0: return
-	poke = Vector3(p.x, p.y, 0.0); var best := ""; var bd := 1e9; var k := view().y / cam.size; if _other(p): return
+	poke = Vector3(p.x, p.y, 0.0); var best := ""; var bd := 1e9; var k := view().y / cam.size
+	if mark_k > 0.3 and mark_what.begins_with("tap ") and p.distance_to(cam.unproject_position(place(mark_what.substr(4)) + Vector3(0, 0.3, 0))) < 1.1 * k: _marked(mark_what.substr(4)); return      # what the screen shows to touch is what is touched
+	if _other(p): return
 	for n in spots():
+		if n == at and not way: continue
 		for c in near(n):
+			if hidden(c): continue
 			var d := p.distance_to(cam.unproject_position(c))
 			if d < bd: bd = d; best = n
 	if bd > 2.2 * k or (best == at and not way): return
 	call_to(best)
+func _marked(n: String) -> void: call_to(n)
 func near(n: String) -> Array: return [place(n) + Vector3(0, 0.5, 0)]           # the points by which a tap finds a place
 func call_to(n: String) -> void:                                              # she sets out for it: over what is open, and waits where it is not yet
 	hid = ""; taught[n] = true
-	if waits(): _turn_back()
+	if waits() and back_ok(): _turn_back()
 	trip = route(way_to if way else at, n); trip_t = 0.0; if not way and trip.size() > 0 and not open(at, trip[0]): look = 1.5
 func route(a: String, b: String) -> Array:                                     # the shortest way, over ways open now if there is one, else over any
 	for any in [false, true]:
@@ -208,29 +217,29 @@ func _door_by(n: String) -> String:                                           # 
 	for m in nexts(n):
 		if shelter(m) and open(n, m): return m
 	return ""
-func waits() -> bool: return way and way_u == 0.0 and way_i == hop(way_from, way_to) and not open(way_from, way_to)      # she stands at the edge, ready, till what she is to step onto comes
+func waits() -> bool: return way and way_u == 0.0 and jumps(way_from, way_to, way_i) and not open(way_from, way_to)      # she stands at the edge, ready, till what she is to step onto comes
 func _turn_back() -> void: var n := way_from; way_from = way_to; way_to = n; way_i = road(way_from, way_to).size() - 1 - way_i; way_u = 0.0
 func _small(dt: float) -> void:
 	if lost >= 0.0: _lost(dt); return
 	var deep := water(pos) - pos.y; trip_t += dt
-	if waits() and (trip_t > 9.0 or (deep > shy and _door_by(way_from) != "")): trip = []; _turn_back()
+	if waits() and back_ok() and (trip_t > 9.0 or (deep > shy and _door_by(way_from) != "")): trip = []; _turn_back()
 	if not way and not done and at != "in":
 		var d := _door_by(at)
 		if deep > shy and not shelter(at) and d != "": hid = at; trip = []; _go(at, d)      # the sea comes: she goes in at the door
 		elif hid != "" and water(place(hid)) < place(hid).y + 0.2 and open(at, hid): trip = [hid]; hid = ""      # and comes out again when it has gone
 		if not way and trip.size() > 0:
 			if trip[0] == at: trip.pop_front()
-			elif open(at, trip[0]) or hop(at, trip[0]) > 0: _go(at, trip.pop_front())
+			elif open(at, trip[0]) or to_edge(at, trip[0]): _go(at, trip.pop_front())
 			elif trip_t > 9.0: trip = []
 	if way:
-		var r := road(way_from, way_to); var hp := hop(way_from, way_to)
+		var r := road(way_from, way_to)
 		var wait := waits()
-		var leap := way_i == hp; var a: Vector3 = r[way_i]; var b: Vector3 = r[way_i + 1]; var d := b - a; var len := maxf(d.length(), 0.01); speed = move_toward(speed, _pace_of(way_to, way_i), dt * 7.0)
+		var leap := jumps(way_from, way_to, way_i); var a: Vector3 = r[way_i]; var b: Vector3 = r[way_i + 1]; var d := b - a; var len := maxf(d.length(), 0.01); speed = move_toward(speed, _pace_of(way_to, way_i), dt * 7.0)
 		if wait: speed = 0.0
 		else: way_u += (speed * dt / len) if not leap else dt / clampf(Vector2(d.x, d.z).length() / 1.75 * 0.75, 0.26, 0.6)
 		if Vector2(d.x, d.z).length() > 0.02 and not wait: yaw = lerp_angle(yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 9.0))
 		var u := clampf(way_u, 0.0, 1.0); pos = a.lerp(b, u)
-		if leap: pos.y = maxf(lerpf(a.y, b.y, smoothstep(0.0, 0.6, u)), b.y - 1.2 * (1.0 - u)) + (0.13 * minf(len, 1.5) + 0.06) * 4.0 * u * (1.0 - u)      # wherever it has gone meanwhile, she comes down on it
+		if leap and not wait: pos.y = maxf(lerpf(a.y, b.y, smoothstep(0.0, 0.6, u)), b.y - 1.2 * (1.0 - u)) + (0.13 * minf(len, 1.5) + 0.06) * 4.0 * u * (1.0 - u)      # wherever it has gone meanwhile, she comes down on it
 		if way_u >= 1.0:
 			way_i += 1; way_u = 0.0
 			if way_i >= r.size() - 1: way = false; at = way_to; idle = 0.0; pos = place(at); print("SEA at %s" % at); _came(at)
@@ -294,7 +303,7 @@ func _draw_mark() -> void:
 		var w := cam.unproject_position(place(aim) + Vector3(0, 0.12, 0)); mark.draw_set_transform(w, 0.0, Vector2(1.0, 0.5)); mark.draw_arc(Vector2.ZERO, 26.0 + 4.0 * sin(now * 4.0), 0.0, TAU, 40, Color(c, 0.55), 3.0, true); mark.draw_set_transform(Vector2.ZERO)
 	if mark_k <= 0.0: return
 	if mark_what in ["up", "down", "round"]:
-		var t := fmod(mark_t, 3.4); var u := smoothstep(0.25, 1.5, t); var a := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(2.7, 3.2, t)) * mark_k * (0.5 if held else 1.0); var x := s.x * 0.5 + minf(s.x * 0.38, s.y * 0.21); var p0 := Vector2(x, s.y * 0.87); var p1 := Vector2(x, s.y * 0.66)
+		var t := fmod(mark_t, 3.4); var u := smoothstep(0.25, 1.5, t); var a := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(2.7, 3.2, t)) * mark_k * (0.5 if held else 1.0); var x := s.x * 0.5 + minf(s.x * 0.38, s.y * 0.21); var p0 := Vector2(x, s.y * 0.87); var p1 := Vector2(x, s.y * (0.87 - reach))
 		if mark_what == "down": var q := p0; p0 = p1; p1 = q
 		if mark_what == "round": p0 = Vector2(s.x * 0.76, s.y * 0.85); p1 = Vector2(s.x * 0.26, s.y * 0.85)
 		var y := p0.lerp(p1, u)

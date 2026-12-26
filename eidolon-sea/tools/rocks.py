@@ -7,7 +7,8 @@
 # height. So on the screen nothing moves; the sea alone covers it. What stands far toward the eye at one corner is lost in the haze from the opposite one.
 import sys, json, struct, math, numpy as np
 M, SET = sys.argv[1:3]; NAME = '_' + sys.argv[3] if len(sys.argv) > 3 else ''      # (with a name: rocks_name.glb, ...; round.gd make(self, "_name"))
-BOT = -11.3; KP = 12; NH = 40; LO, HI = -6.0, 8.6
+BOT = -11.3; KP = 12; NH = 40; LO, HI = -6.0, 8.6                              # how deep the stones go; at how many heights of the sea the lilies' places are kept, from which to which. A set may say others: then APART too (see the end)
+SPLIT = (0.7, 1.8, 3.4, 5.6, 8.6); APART = None; DRIFT = lambda gi, Y: 0.0                                       # (a set's own: a group of lilies may wander a little as the sea rises: metres in x and z for every height)
 def axes(k): a = math.radians(45 + 90 * k); return np.array([math.cos(a), -math.sin(a)]), np.array([math.sin(a), math.cos(a)])      # to the right, toward the eye (x, z)
 def spot(k, sx, v): r, f = axes(k); return r * sx + f * v
 def vat(sy, t): return (0.866 * t - sy) * 2.0
@@ -145,7 +146,7 @@ def shade(V, N, near, K=72, reach=4.0):
 S = Mesh(); 
 for i, p in enumerate(PIECES):
     f = stone(p.pl, min(0.085, 0.10 * p.r))
-    for y in (0.7, 1.8, 3.4, 5.6, 8.6): f = split(f, p.t - y)
+    for y in SPLIT: f = split(f, p.t - y)
     near = [q for q in PIECES if q is not p and np.linalg.norm(q.c - p.c) < q.r + p.r + 3.5]
     for q, n, k in f:
         sh = shade(q, n, near); u = (i, 0.0)
@@ -189,7 +190,7 @@ for i in range(NL):
 nl = L.write(f'{M}/lilies{NAME}.glb')
 
 # ---- and where each floats, at every height of the sea: pushed off whatever comes through the water there, a little, and back
-Y = np.linspace(LO, HI, NH); W = np.repeat(home[None], NH, 0).copy(); near = [[p for p in PIECES if np.linalg.norm(p.c - h) < p.r + r + 5.0] for h, r in zip(home, rad)]
+Y = np.linspace(LO, HI, NH); home = np.repeat(home[None], NH, 0) + np.stack([DRIFT(w[0], Y) + np.zeros((NH, 2)) for w in who], 1); W = home.copy(); near = [[p for p in PIECES if np.linalg.norm(p.c - h) < p.r + r + 5.0] for h, r in zip(home[NH // 2], rad)]
 def push(i, Q):                                                               # the nearest places that are free, for all heights at once
     for _ in range(3):
         for p in near[i]:
@@ -197,7 +198,7 @@ def push(i, Q):                                                               # 
         Q = KEEP(Q, Y, rad[i])
     return Q
 for it in range(60):
-    if it: W[1:-1] = 0.5 * W[1:-1] + 0.25 * (W[:-2] + W[2:]); W += (home[None] - W) * 0.04
+    if it: W[1:-1] = 0.5 * W[1:-1] + 0.25 * (W[:-2] + W[2:]); W += (home - W) * 0.04
     if it % 2 == 0:
         for l in range(NH):                                                   # the pads keep off one another
             D = W[l][:, None] - W[l][None]; r = np.linalg.norm(D, axis=2) + np.eye(NL) * 99; o = (rad[:, None] + rad[None]) * 0.99 - r; o[o < 0] = 0; W[l] += (D / r[..., None] * (o * 0.5)[..., None]).sum(1)
@@ -206,9 +207,14 @@ bad = 0; worst = 9.0; hurt = set()
 for i in range(NL):
     for l in range(NH):
         d = min([float(p.dist(W[l, i], Y[l])) for p in near[i]] + [9.0]) - rad[i]; worst = min(worst, d); bad += d < 0.03; hurt.add((who[i][0], GROUPS[who[i][0]][:3])) if d < 0.03 else None
-print('on a stone:', sorted(hurt)) if hurt else None; print('lilies', NL, 'nearest to a stone %.2f' % worst, 'touching', bad, 'widest slip %.1f' % np.linalg.norm(W - home[None], axis=2).max(), 'fastest %.2f a metre' % (np.linalg.norm(np.diff(W, axis=0), axis=2).max() / (Y[1] - Y[0])))
+print('on a stone:', sorted(hurt)) if hurt else None; print('lilies', NL, 'nearest to a stone %.2f' % worst, 'touching', bad, 'widest slip %.1f' % np.linalg.norm(W - home, axis=2).max(), 'fastest %.2f a metre' % (np.linalg.norm(np.diff(W, axis=0), axis=2).max() / (Y[1] - Y[0])))
+def TAIL():                                                                  # what round.gd must know of a set with heights of its own: LO, HI, APART (beyond this from the middle there is only stone), CLEAR (how far to each side the building's front is kept free of tall stones), POSTS (its parts that no lily is seen before: x, z, half as broad, from which sea, up to which, how far toward the eye); for every stone its reach at its top, how much more each metre down, its group (GROUP); for every lily its group
+    r = [LO, HI, APART, CLEAR, len(POSTS)] + [v for p in POSTS for v in p]; assert len(PIECES) <= 24 and len(GROUPS) <= 20 and NL <= 64      # (as many as the shaders have room for)
+    for i, p in enumerate(PIECES):
+        a = np.linspace(0, 2 * math.pi, 24, endpoint=False); D = np.stack([np.cos(a), np.sin(a)], 1); A = np.array([(x, z) for x, z, _, _ in p.side]); C = D @ A.T; e = [float(np.mean(np.min(np.where(C > 0.05, p.rho(y) / np.maximum(C, 0.05), 99.0), 1))) for y in (p.t - 1.5, p.t - 9.5)]; k = (e[1] - e[0]) / 8; r += [e[0] - 1.5 * k, k, GROUP[i]]
+    return np.array(r + [w[0] for w in who], '<f4').tobytes()
 PL = np.zeros((len(PIECES), KP + 1, 4), '<f4')
 for i, p in enumerate(PIECES):
     PL[i, 0] = (*p.c, p.t, p.fam + 0.99 * (i * 0.618 % 1)); assert len(p.side) <= KP
     for j in range(KP): PL[i, 1 + j] = p.side[j] if j < len(p.side) else p.side[0]
-open(f'{M}/rocks{NAME}.bin', 'wb').write(struct.pack('<4i', len(PIECES), KP + 1, NL, NH) + PL.tobytes() + W.astype('<f4').tobytes()); print('stones', len(PIECES), 'lilies', NL, 'faces in all', nf + nl)
+open(f'{M}/rocks{NAME}.bin', 'wb').write(struct.pack('<4i', len(PIECES), KP + 1, NL, NH) + PL.tobytes() + W.astype('<f4').tobytes() + (b'' if APART is None else TAIL())); print('stones', len(PIECES), 'lilies', NL, 'faces in all', nf + nl)

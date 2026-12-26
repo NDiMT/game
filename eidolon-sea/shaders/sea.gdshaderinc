@@ -11,6 +11,7 @@ uniform vec4 map = vec4(-6.0, 4.31507, 63.0, 8.0);                              
 uniform vec2 mid = vec2(-0.6, -0.07); uniform float swirl = 0.0;            // the axis of what stands in the sea; how fast the eye turns: then the drawn swell, which lies square to the picture, stills
 uniform float sunk = 0.0;                                                     // awake, her hand no longer floats: then the water meets only the round steps of the gate (the map has the hand at the water)
 uniform float stones = 0.0;      // ROCKS: what is farther than this from the axis is a stone, not she (0: there are none, and nothing is looked for)
+uniform vec4 crag[6];                                                         // ROCKS: where in the picture stones are now (x, v toward the eye, half as wide, half as long), about a building; none after a 0
 uniform vec4 raft[6];                                                         // what floats: its middle (x, z), half its length and breadth; none after a 0
 #ifdef WOMAN
 #define SEEN mix(vec3(0.555, 0.085, 0.10), textureLod(scr, u + di * into, 0.0).rgb, smoothstep(0.20, 0.32, distance(q, vec3(-0.47, 0.28, 1.47))))
@@ -28,7 +29,7 @@ float soft(float r) { return 1.0 - smoothstep(0.65, 1.1, r); }                //
 void fragment() {
 	vec2 u0 = SCREEN_UV, px = 1.0 / VIEWPORT_SIZE; mat4 M = INV_VIEW_MATRIX * INV_PROJECTION_MATRIX; float T = now;
 	#define UNDER(u) (M * vec4((u) * 2.0 - 1.0, textureLod(dep_t, (u), 0.0).r * 2.0 - 1.0, 1.0)).xyz
-	float x = dot(wp.xz, ex), v = dot(wp.xz, ev), hx = x - dot(mid, ex), hv = v - dot(mid, ev) - 0.474, foot = (sea - max(body.y, sea - 20.0)) * 1.74;      // x along the screen, v toward the eye; at v = foot the look goes down to her foot
+	float x = dot(wp.xz, ex), v = dot(wp.xz, ev), hx = x - dot(mid, ex), hv = v - dot(mid, ev) - 0.474, foot = (sea - max(body.y, sea - 20.0 - 22.0 * clear_k)) * 1.74;      // x along the screen, v toward the eye; at v = foot the look goes down to her foot
 	// she, under it: soft, looks taken round about in a spiral (only where something of her can be)
 	vec2 dd = shore(wp);
 #ifdef WOMAN
@@ -40,19 +41,23 @@ void fragment() {
 	vec2 us = u0 + vec2(bend * (0.030 + 0.03 * mv) * (sin(v * 0.8 - T * 0.7) + 0.35 * sin(v * 1.9 + x * 0.5 - T * 1.1)), 0.055 * clamp(d, 0.0, 4.0)) / px_u * px;      // as things under water are seen: a little raised, swaying slowly, nothing of it at the line
 	vec3 h = UNDER(us), b = vec3(0.0), h0 = UNDER(u0); float wild = 0.0;
 	#define WILD(p) (length((p).xz - mid) > stones && (p).y > body.z)
-	if (stones > 0.0) { vec3 h1 = UNDER(mix(u0, us, 1.3)); h1 = WILD(h1) ? h1 : h; bool s0 = WILD(h0), s1 = WILD(h1); if ((s0 || s1) && !(s0 != s1 && (s1 ? h0 : h1).y > body.z && dot((s1 ? h1 : h0) - (s1 ? h0 : h1), EYE) < 0.0)) { us = u0; h = h0; } }      // ROCKS: only she is raised and sways, never a stone, nor what is seen beside its edge
+	bool by = stones > 0.0;
+#ifndef WOMAN
+	if (by) { by = false; for (int i = 0; i < 6; i++) { vec4 c = crag[i]; if (c.z <= 0.0) break; by = by || (abs(x - c.x) < c.z && abs(v - c.y) < c.w); } }
+#endif
+	if (by) { vec3 h1 = UNDER(mix(u0, us, 1.3)); h1 = WILD(h1) ? h1 : h; bool s0 = WILD(h0), s1 = WILD(h1); if ((s0 || s1) && !(s0 != s1 && (s1 ? h0 : h1).y > body.z && dot((s1 ? h1 : h0) - (s1 ? h0 : h1), EYE) < 0.0)) { us = u0; h = h0; } }      // ROCKS: only she is raised and sways, never a stone, nor what is seen beside its edge
 	float dep = level(h.xz) - h.y, k = 0.0; bool on = h.y > body.z && dep > -4.0 * px_u;
 	float lw = lostp.w * (1.0 - smoothstep(0.6, 1.0, length(vec2(x - dot(lostp.xz, ex), (v - dot(lostp.xz, ev) - (sea - lostp.y) * 1.74) * 0.5))));
 	float dep0 = level(h0.xz) - h0.y; vec2 gd = vec2(dFdx(dep0), dFdy(dep0)) / px_u, od = fract(FRAGCOORD.xy * 0.5) * 2.0 - 0.5; float gr = length(gd), e = 0.0, four = 0.0; vec4 she = vec4(0.0);
 	bool hers = abs(hx) < body.x && hv > -0.4 - body.x && hv < body.x - 0.4 + foot; float nb = -1.0;
-	if (stones > 0.0 && !hers && v > -5.0) { vec2 sg = (1.0 - 2.0 * od) * 0.12 / px_u; vec3 r1 = UNDER(us + vec2(sg.x, 0.0) * px), r2 = UNDER(us + vec2(0.0, sg.y) * px); nb = max(on ? dep : -1.0, max(r1.y > body.z ? level(r1.xz) - r1.y : -1.0, r2.y > body.z ? level(r2.xz) - r2.y : -1.0)); nb = max(nb, nb + dFdx(nb) * (1.0 - 2.0 * od.x)); nb = max(nb, nb + dFdy(nb) * (1.0 - 2.0 * od.y)); }      // ROCKS: outside her own box, is a stone here or close by? four neighbours look each its own way, and tell one another
+	if (by && !hers && v > -5.0) { vec2 sg = (1.0 - 2.0 * od) * 0.12 / px_u; vec3 r1 = UNDER(us + vec2(sg.x, 0.0) * px), r2 = UNDER(us + vec2(0.0, sg.y) * px); nb = max(on ? dep : -1.0, max(r1.y > body.z ? level(r1.xz) - r1.y : -1.0, r2.y > body.z ? level(r2.xz) - r2.y : -1.0)); nb = max(nb, nb + dFdx(nb) * (1.0 - 2.0 * od.x)); nb = max(nb, nb + dFdy(nb) * (1.0 - 2.0 * od.y)); }      // ROCKS: outside her own box, is a stone here or close by? four neighbours look each its own way, and tell one another
 	if (hers || nb > 0.0) {
 		int looks = hers ? 13 : 6; float wide = 0.030 * (1.0 - 0.85 * clear_k), d0 = on ? max(dep, 0.0) : hers ? max((hv + 1.0) * 0.577, 0.02) : nb, thin = 1.35 * px_u, into = on ? -0.9 : 0.9, lo = min(body.y + 4.8, sea - 0.6), dm = dep < 0.02 ? -5.0 * px_u : 0.0, a = 0.0, st = 0.0, sw = 0.0;
 		e = max(0.012 + wide * min(d0, 8.0) + 0.10 * lw, thin); four = smoothstep(5.0, 6.5, e / px_u); float n = floor(od.x + 0.5) + 2.0 * floor(od.y + 0.5), s4 = smoothstep(6.0, 9.0, e / px_u), a0 = 0.7 + n * 1.76 * s4;      // where she is truly soft, four neighbours share their looks: each takes its own quarter of the spiral
 		for (int i = 0; i < looks; i++) {
 			float rr = sqrt((float(i) + mix(0.4, 0.25 * n + 0.125, s4)) / float(looks)) * e, te = soft(rr / e); vec2 di = vec2(cos(a0), sin(a0)) * px, u = us + di * rr / px_u; a0 += 2.3999632; vec3 q = UNDER(u); float g = level(q.xz) - q.y;
 			if (q.y < body.z) { sw += te; continue; } if (g < dm) { if (!on) sw += te; continue; }
-			float own = max(0.012 + wide * clamp(g, 0.0, 8.0) + 0.10 * lw, thin), t = soft(rr / own), wl = stones > 0.0 ? smoothstep(stones, stones + 0.3, length(q.xz - mid)) : 0.0, f = (1.0 - smoothstep(0.0, mix(mix(17.0, 5.5, wl), 30.0, clear_k), g)) * mix(1.0, smoothstep(-5.5, -2.0, dot(q.xz, ev)), wl) * smoothstep(body.y - 0.15, lo, q.y) * (1.0 - lostp.w * (1.0 - smoothstep(0.70, 0.80, distance(q, lostp.xyz))));
+			float own = max(0.012 + wide * clamp(g, 0.0, 8.0) + 0.10 * lw, thin), t = soft(rr / own), wl = stones > 0.0 ? smoothstep(stones, stones + 0.3, length(q.xz - mid)) : 0.0, f = (1.0 - smoothstep(0.0, mix(mix(17.0, 5.5, wl), 34.0, clear_k * (1.0 - wl)), g)) * mix(1.0, smoothstep(-5.5, -2.0, dot(q.xz, ev)), wl) * smoothstep(body.y - 0.15, lo, q.y) * (1.0 - lostp.w * (1.0 - smoothstep(0.70, 0.80, distance(q, lostp.xyz))));
 			if (on) sw += t; else { t *= clamp(e * e / (own * own), 1.0, 3.0); sw += te; }            // beside her each look counts as far as she herself is soft there
 			st += t; f *= t; a += f; wild += wl * f; b += SEEN * f; }      // (a pale fleck in her robe's picture, under her sleeve, is laid over; the colour is taken a pixel further in on her, where her outline has none of the air's in it)
 		if (a > 0.0) { b /= a; k = min(1.25 * st / sw, 1.0) * a / st; b = mix(b, b * 0.50 + vec3(0.54, 0.27, 0.53), smoothstep(0.0, 0.80, 1.0 - a / st) * (1.0 - 0.6 * clear_k) * (1.0 - wild / a)); she = vec4(b * k, k); }      // (red goes to rose and mauve, as light as the water: straight to it, it would go grey, or dark)

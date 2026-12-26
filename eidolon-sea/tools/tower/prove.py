@@ -3,7 +3,7 @@ every state she can be in, the next move of a shortest way.   python3 tools/towe
 import json, sys, os, heapq, itertools; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from rules import *
 def board(J, t): j = {k: J[k] for k in ('places', 'ways', 'movers', 'pools', 'sluices')}; return Board(dict(j, sea=[J['sea'][0], J['sea'][1], t['sea']], start=t['start'], goal=t['goal']))
 def table(b):                                             # the next move from everywhere: {"place|full pools": [[lowest sea, highest sea, move], ..]}
-    s = b.start(); seen = {s}; q = [s]; F = {}
+    q = list({(b.j['start'], b.lo, frozenset(c)) for k in range(len(b.P) + 1) for c in itertools.combinations(b.P, k)}); q = [b.start()] + q; seen = set(q); F = {}
     for st in q:
         F[st] = [(e, x) for e in (1, -1) for x in [b.sea(st, e)] if x]; T = b.taps(st); F[st] += [(n, x) for n, x in T]
         for _, x in F[st]:

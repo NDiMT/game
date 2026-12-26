@@ -17,6 +17,11 @@ sea settles there. The first way the finger goes (18 px) says whether it is the 
 seconds, only numpy): faceted stones in her own colours that the sea covers and leaves, with moss and coral under it, small pools and foam
 found from each stone's own planes; lilies that float at every height, never on a stone or before her. `round.gd` puts them into a level.
 
+**Round the drowned house** the same, with heights of its own: `python3 tools/rocks.py models tools/rocks_tower.py tower` (then `--import`; run it again whenever the house, `models/tower.json` or `tex/shore_tower.png`
+changes). One stack a puzzle at the picture's edge, its top a few metres over that puzzle's sea; low ones about the foot; fourteen groups of lilies that wander a little as the sea rises. The set says what the woman's
+has fixed (LO, HI, BOT, NH, SPLIT) and its APART, CLEAR, POSTS; `round.gd` `_near` reads them from the end of `rocks_tower.bin`: a stone that would stand before the house as the eye turns is let go, and so is a group of
+lilies before the house, a drowned raft or a bell, or where the words stand. The sea looks for stones only where in the picture they are (`crag`).
+
 ## The drowned house (`tower.gd`, `tower.tscn`; the page's address with `#2`; `#2t3` at its third puzzle, `#2auto` plays itself; here `LEVEL=2`, `TRIAL=2`)
 
 **The logic.** What the sea covers is whole again, what it leaves is a ruin. What floats goes with it; what hangs from a float over a wheel goes the other way; a cistern

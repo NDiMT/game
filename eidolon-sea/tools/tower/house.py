@@ -194,7 +194,7 @@ ways = [
     dict(a='raft1', b='step1', ruin=4.6, pts=[on('raft1', 46), P(48, 3.0, 4.75)] + ring(52, 64, 4.75, n=1), hop=1, ruined=[2, 2]),
     dict(a='step1', b='door1', pts=ring(74, 108, 4.9, 6.4, n=3) + [P(115, 2.7, 6.4)]),
     dict(a='door1', b='walk1', pts=[P(115, 2.7, 6.4)]), dict(a='walk1', b='raft2', pts=[P(137, 3.12, 6.4)], hop=1),
-    dict(a='raft2', b='lift2', ruin=9.1, pts=[on('raft2', 138), P(140, 3.0, 9.3)] + ring(145, 166, 9.3) + [P(172, 3.05, 9.3)], hop=5, ruined=[2, 3]),
+    dict(a='raft2', b='lift2', ruin=9.1, pts=[on('raft2', 138), P(140, 3.0, 9.3)] + ring(145, 166, 9.3) + [P(172, 3.05, 9.3), on('lift2', 171)], hop=1, hop2=6, ruined=[2, 3]),
     dict(a='lift2', b='walk2', pts=[on('lift2', 177), P(179, 3.0, 12.6)], hop=1), dict(a='walk2', b='door2', pts=ring(194, 208, 12.6)),
     dict(a='door2', b='walk2b', pts=ring(208, 222, 12.6)), dict(a='walk2b', b='lift3', pts=[P(240, 3.12, 12.6)], hop=1),
     dict(a='lift3', b='arch3', ruin=15.2, pts=[on('lift3', 238), P(235, 3.0, 15.45)] + ring(228, 214, 15.45, n=1) + [P(206, 2.6, 15.6)], hop=1, ruined=[2, 2]),
