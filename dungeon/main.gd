@@ -1,0 +1,97 @@
+extends Node
+## The beginning of everything: picture, input, line, menu, run. Settings come as name=value from the command line (after --) or from the page's address (#a=1&b=2):
+##   open=CODE join=CODE alone=1   via=relay|room   relay=ws://...   lag= jitter= loss= (0..1)   seed=   name=   bot=walk   cls=<class>   life=<hero's life, for tests>   report=<every s, 1 = 0.5> (tests/tools)   shot=<png> at=<s>
+const Files := preload("res://core/files.gd")
+const Look := preload("res://core/look.gd")
+const Input_ := preload("res://core/input.gd")
+const Link := preload("res://net/link.gd")
+const Play := preload("res://game/play.gd")
+const Hud := preload("res://ui/hud.gd")
+const Menu := preload("res://ui/menu.gd")
+const Bot := preload("res://game/bot.gd")
+const RoomLine := preload("res://net/room.gd")
+const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+var args := {}
+var look: Node
+var input: Node
+var link: RefCounted
+var play: Node
+var menu: Control
+var hud: Control
+var _want := ""
+var _t := 0.0
+var _said := 0.0
+var _slow := 0.0
+
+func _ready() -> void:
+	for s in OS.get_cmdline_user_args(): _arg(s)
+	if OS.has_feature("web"):
+		var n := JavaScriptBridge.get_interface("Net")
+		if n:
+			n.up()
+			for s in str(n.args).split("&", false): _arg(s)
+	look = Look.new(); add_child(look); input = Input_.new(); input.look = look; add_child(input)
+	link = Link.new(); link.changed.connect(_changed)
+	if args.has("open"): _go("open", args.open)
+	elif args.has("join"): _go("join", args.join)
+	elif args.has("alone"): _go("alone", "")
+	else: _menu("")
+
+func _arg(s: String) -> void:
+	var k := s.split("=", true, 1); args[k[0]] = k[1] if k.size() > 1 else "1"
+
+func _menu(note: String, busy := false) -> void:
+	if menu: menu.queue_free()
+	menu = Menu.new(); look.hud.add_child(menu); menu.setup(look, note); menu.busy = busy; menu.chosen.connect(_go)
+
+func _line() -> RefCounted:                                     # the way to the others: the page's own room when there is one, else the relay
+	var via: String = args.get("via", "room" if RoomLine.here() else "relay"); var t: RefCounted
+	if via == "room": t = RoomLine.new()
+	else:
+		t = load("res://net/relay.gd").new(); t.url = args.get("relay", ProjectSettings.get_setting("dungeon/relay", "ws://127.0.0.1:7777"))
+	if args.has("lag") or args.has("loss") or args.has("jitter"): t = load("res://net/fault.gd").new(t, float(args.get("lag", "0")), float(args.get("jitter", "0")), float(args.get("loss", "0")))
+	return t
+
+func _go(what: String, code: String) -> void:
+	if code.length() != 4:
+		code = ""
+		for i in 4: code += LETTERS[randi() % LETTERS.length()]
+	_want = what; _menu("Opening the door" if what == "open" else "Looking for " + code, true)
+	if what == "alone": link.open(load("res://net/offline.gd").new(), "", true)
+	else: link.open(_line(), code.to_upper(), what == "open")
+
+const WHY := {"nobody": "Nobody is behind that door", "full": "Four are already in there", "taken": "That door is taken, try again", "version": "The others play another version", "unreachable": "No way through", "busy": "Too many doors are open", "lost": "The line is dead"}
+func _changed() -> void:
+	match link.status:
+		"in":
+			if play:
+				if link.why == "lost": play.said.emit("The others are gone. You go on alone")
+				return
+			menu.queue_free(); menu = null; look.theme(0)
+			play = Play.new(); add_child(play); play.called = str(args.get("name", "")).left(12); play.cls = args.cls if args.get("cls", "") in Play.Table.CLASSES else play.cls; play.setup(look, input, link); hud = Hud.new(); look.hud.add_child(hud); hud.setup(play)
+			for s in link.seats: play._seated(s)
+			if args.has("life"): play.me.most = float(args.life); play.me.life = play.me.most
+			if args.has("bot"): input.bot = Bot.new(play)
+			if link.is_host(): play.begin(int(args.get("seed", str(randi() % 1000000))))
+		"failed": _menu(WHY.get(link.why, link.why))
+
+func _process(dt: float) -> void:
+	_t += dt; dt = minf(dt, 0.1)
+	Files.warm(3000)
+	if play == null: link.poll(dt); return
+	play.tick(dt)
+	if play and play.phase in ["over", "won"] and play.since > 3.0 and (input.pressed("attack") or args.has("bot")): play.again()
+	if _t > 4.0: _slow = maxf(_slow, dt)
+	if args.has("report") and _t - _said > (0.5 if args.report == "1" else float(args.report)): _said = _t; _report()
+	if args.has("shot") and _t > float(args.get("at", "8")): look.picture().save_png(args.shot); args.erase("shot"); get_tree().quit()
+
+func _report() -> void:                                         # one line of what this machine believes, for tools/coop.mjs
+	if play.room.is_empty(): return
+	var h := {}; h[link.me] = [snappedf(play.me.p.x, 0.01), snappedf(play.me.p.y, 0.01), snappedf(play.me.p.z, 0.01), 1 if play.me.skull else 2 if play.me.waiting else 0, roundi(play.me.life), play.step()]
+	for o in play.others.values(): h[o.id] = [snappedf(o.p.x, 0.01), snappedf(o.p.y, 0.01), snappedf(o.p.z, 0.01), o.mode, o.life, o.where]
+	var m := {}
+	for x in play.monsters.values(): if x.hp > 0.0: m[str(x.id)] = [snappedf(x.p.x, 0.01), snappedf(x.p.z, 0.01), ceili(x.hp), x.state]
+	print("BELIEF ", JSON.stringify({"t": roundi(_t * 1000), "clock": Time.get_unix_time_from_system(), "me": link.me, "yaw": snappedf(play.me.yaw, 0.01), "pitch": snappedf(play.me.pitch, 0.01), "deed": play.me.deed, "touch": input.touch, "code": link.code, "host": link.host, "seats": link.seats, "seed": play.seed_, "path": play.path, "phase": play.phase, "door": play.door, "heroes": h, "monsters": m, "carried": play.carried,
+		"delay": roundi(link.delay(link.host)), "biggest": link.biggest, "out": link.bytes_out, "slow": roundi(_slow * 1000), "prep": play.worst}))
+	_slow = 0.0

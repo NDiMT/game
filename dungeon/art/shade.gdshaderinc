@@ -1,9 +1,10 @@
 // The one lighting model of the game: SENTENCE's stage, in a world one can walk through.
 // Every 3D shader ends with put(): red = brightness 0..1 (dithered to four tones by core/screen.gdshader),
 // green = nearness exp(-metres/8), blue = whose picture this is (0 the building, else a number per creature or thing: its outline).
-// Nothing here uses the engine's lights. Lamps come from art/light.gd in a small texture: per lamp (column) six rows:
-//   0: x y z strength   1: x0 z0 x1 z1 of the space it hangs in   2..5: openings of that space (axis 0/1, plane, middle, half width; 0 = none)
+// Nothing here uses the engine's lights. art/light.gd gives the lamps, one column each: row 0 x y z strength, row 1 where in g_reach its floor plan is (-1: shines through all).
 global uniform sampler2D g_lights : filter_nearest, repeat_disable;
+global uniform sampler2D g_reach : filter_linear, repeat_disable;   // 4 x 4 plans: red reached at head height, green on the ground
+global uniform vec4 g_plan;                                          // 1 / size of a plan in metres
 global uniform float g_time;
 global uniform float g_theme;
 
@@ -23,26 +24,20 @@ float tone_of(float m){return m<.5?.26:m<1.5?.56:m<2.5?1.:m<4.5?0.:m<5.5?.5:m<6.
 vec2 brick(vec2 q,vec2 s,float j){q/=s;q.x+=.5*mod(floor(q.y),2.)+.13*h11(floor(q.y));vec2 f=(.5-abs(fract(q)-.5))*s;
 	return vec2(h21(floor(q)+7.)-.5,1.-smoothstep(j*.55,j,min(f.x,f.y)));}
 
-// how much of lamp i reaches p over the floor plan: all of it inside its room, else only through the doors
-float through(vec2 p,vec2 l,int i){
-	vec4 r=texelFetch(g_lights,ivec2(i,1),0);
-	if(p.x>r.x-.05&&p.y>r.y-.05&&p.x<r.z+.05&&p.y<r.w+.05)return 1.;
-	float v=0.;
-	for(int k=2;k<6;k++){vec4 d=texelFetch(g_lights,ivec2(i,k),0);if(d.w<=0.)break;
-		vec2 a=d.x<.5?p:p.yx,b=d.x<.5?l:l.yx;float s=a.x-d.y,t=b.x-d.y;if(s*t>=0.)continue;
-		float o=abs(mix(b.y,a.y,t/(t-s))-d.z),w=.06+.05*abs(s);v=max(v,(1.-smoothstep(d.w-w,d.w+w,o))*(1.-smoothstep(5.,11.,abs(s))));}
-	return v;}
-
-// light falling on p: x diffuse, y highlight
-vec2 lamps(vec3 p,vec3 n,vec3 rd,float gloss){vec2 s=vec2(0.);
+// light falling on p: x diffuse, y highlight. low = 1 for what lies on the ground, 0 for what stands
+vec2 lamps(vec3 p,vec3 n,vec3 rd,float gloss,float low){vec2 s=vec2(0.);vec2 u=clamp((p.xz+n.xz*.22)*g_plan.xy,.005,.995)*.25;
 	for(int i=0;i<LAMPS;i++){vec4 l=texelFetch(g_lights,ivec2(i,0),0);if(l.w<=.001)continue;
-		vec3 d=l.xyz-p;float q=dot(d,d);float fade=1.-smoothstep(60.,130.,q);if(fade<=0.)continue;
-		float e=max(dot(n,d)*inversesqrt(q)*.85+.15,0.)*l.w/(.35+q)*fade;if(e<.004)continue;
-		e*=through(p.xz,l.xz,i);s.x+=e;
+		vec3 d=l.xyz-p;float q=dot(d,d);float fade=1.-smoothstep(70.,190.,q);if(fade<=0.)continue;
+		float e=max(dot(n,d)*inversesqrt(q)*.85+.15,0.)*l.w/(.55+.13*q)*fade;if(e<.003)continue;
+		vec2 t=texelFetch(g_lights,ivec2(i,1),0).xy;
+		if(t.x>-.5){vec2 v=textureLod(g_reach,u+t*.25,0.).rg;e*=mix(v.r,v.g,low);}
+		s.x+=e;
 		if(gloss>0.)s.y+=e*pow(max(dot(reflect(rd,n),d*inversesqrt(q)),0.),gloss);}
 	return s;}
 
-float fog(float dist){return exp(-max(dist-5.,0.)*.1);}
+float fog(float dist){return exp(-max(dist-8.,0.)*.045);}
 
-vec3 to_linear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}   // the engine turns this back
-vec3 put(float v,float dist,float who){return to_linear(vec3(pow(clamp(v,0.,1.2),.82)/1.0,exp(-dist*.125),who));}
+vec3 to_linear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+// Measured in 4.8, here and in the browser: what a shader gives comes out of the viewport as it was given, except that values under about .1 lose a little. So the two numbers go out bare
+// (as to_linear(who) every number under 60, that is all heroes and most monsters, came out as 0 and had no outline); brightness keeps the curve all pictures were made with.
+vec3 put(float v,float dist,float who){return vec3(to_linear(vec3(pow(clamp(v,0.,1.2),.82))).r,exp(-dist*.125),who);}

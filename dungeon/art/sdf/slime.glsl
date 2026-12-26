@@ -49,66 +49,34 @@ float slime_inside(vec2 q){
   if(h>.6){float r=length(fract(g)-.5)-.13-.4*(h-.6);if(abs(r)<.05)return M_MID;}
   return m;
 }
-vec2 creature(vec3 p){
-  float T=uTime;float ag=step(.5,uGrow);float op=max(max(uSpeak,uAtk),.55*ag);
-  float br=.02*sin(T*1.8);
-  p.y/=1.+br+.08*uAtk;p.xz*=1.+br*.6;
-  p.x+=.03*sin(p.y*2.6-T*1.5)*p.y;
-  // the heap: skirt, belly, head, a crown that flops over
+// The heap without its face; the face is on bones of its own (art/monsters/slime.gd)
+float sl_heap(vec3 p){
+  p.x+=.03*sin(p.y*2.6)*p.y;
   float d=sdEll(p-vec3(0.,.55,-.02),vec3(1.02,.66,.8));
   d=smin(d,sdEll(p-vec3(-.02,1.4,.0),vec3(.74,.68,.6)),.3);
   d=smin(d,sdCone(p,vec3(-.1,1.92,-.05),vec3(.22,2.24,-.02),.24,.12),.22);
-  d=smin(d,sdCone(p,vec3(.24,2.25,-.02),vec3(.46+.02*sin(T*1.5),2.06,.04),.1,.075),.08);
-  float an=atan(p.z,p.x);vec3 u=p;u.xz/=1.+.1*sin(an*3.+1.9)+.05*sin(an*7.+.4)+.012*sin(T*1.8);
-  d=smin(d,sdEll(u-vec3(0.,.0,.0),vec3(1.14,.1,.84))*.85,.2);
+  d=smin(d,sdCone(p,vec3(.24,2.25,-.02),vec3(.47,2.06,.04),.1,.075),.08);
+  float an=atan(p.z,p.x);vec3 u=p;u.xz/=1.+.1*sin(an*3.+1.9)+.05*sin(an*7.+.4);
+  d=smin(d,sdEll(u,vec3(1.14,.1,.84))*.85,.2);
   d=smin(d,sdEll(p-vec3(1.03,.02,.42),vec3(.15,.08,.13)),.03);
-  // sagging sides
-  d=smin(d,slime_drip(p,vec3(-.8,1.12,.16),.52+.07*sin(T*.7),.11),.12);
-  d=smin(d,slime_drip(p,vec3(.8,1.2,.12),.36+.07*sin(T*.9+1.),.12),.12);
-  // Angry: the bones it ate have come out through the back
-  float bn=9.;
-  if(ag>.5){vec3 z=p-vec3(0.,1.12,-.12);float i=clamp(floor(atan(z.x,z.y)/.42+.5),-4.,4.),a=i*.42,h=h11(i+31.);
-    z.xy=vec2(z.x*cos(a)-z.y*sin(a),z.x*sin(a)+z.y*cos(a));z.z+=.12*h;bn=sdCone(z,vec3(0.,.55,0.),vec3(.06*h-.03,1.02+.2*h,-.02),.15,.006);
-    d=smin(d,length(z-vec3(0.,.68,0.))-.13,.1);}
-  // mouth: a wide sulking grin with a heavy lower lip that drips over the belly
-  float mw=.55,mh=.075+.2*op;
-  vec3 q=p-vec3(0.,1.18-.12*op,.5);q.y-=.38*q.x*q.x;
-  float lip=length(vec2(max(abs(q.x)-.4,0.),length(vec2(q.y+mh+.045,q.z-.1+.5*q.x*q.x))))-.085;
-  float cur=slime_drip(p,vec3(-.5,1.05-.1*op,.52),.17+.05*sin(T*.8+2.),.06);
-  cur=min(cur,slime_drip(p,vec3(.2,1.03-.3*op,.62),.13+.05*sin(T*.6),.06));
-  lip=smin(lip,cur,.1);
-  d=smin(d,lip,.07);
-  d=smax(d,-sdEll(q,vec3(mw,mh,.4)),.04);
-  float m=ag>.5?M_WET:M_LIGHT;
-  if(d<.02){
-    vec3 rd=normalize(p-uCam);vec2 P=p.xy+rd.xy*((.25-p.z)/rd.z);
-    vec2 z=(p.xy-vec2(0.,.5))/vec2(.9,.6);z.y+=.05*sin(p.x*9.+1.);
-    float k=dot(z,z);
-    if(lip>.03&&k<1.&&p.z>.1&&p.y>.12){
-      m=slime_inside(P);
-    }
-  }
-  vec2 r=U(vec2(d,m),vec2(bn,M_LIGHT));
-  if(p.y>.75&&p.y<2.1&&p.z>-.1){
-    r=U(r,vec2(sdEll(q-vec3(0.,0.,-.06),vec3(mw-.01,mh+.01,.3)),M_VOID));
-    if(ag>.5){float s=sign(q.y+.02),i=clamp(floor(q.x/.15+.25+.25*s),-3.,3.)+.25-.25*s;vec3 z=vec3(q.x-i*.15,q.y*s,q.z-.24+.5*q.x*q.x);
-      float g=mh*sqrt(max(1.-i*i*.0225/(mw*mw),.02));r=U(r,vec2(sdCone(z,vec3(0.,g+.02,0.),vec3(0.,g-.17-.09*h11(i+s),.03),.075,.006),M_LIGHT));}
-    else{r=U(r,vec2(sdEll(q-vec3(.25,mh-.0,.24),vec3(.07,.13,.06)),M_LIGHT));
-    r=U(r,vec2(sdEll(q-vec3(-.2,-mh+.01,.24),vec3(.065,.11,.06)),M_LIGHT));}
-    if(op>.02&&ag<.5){float st=length(vec2(q.x+.02,q.z-.24))-.01-.05*smoothstep(0.,mh,abs(q.y));
-      r=U(r,vec2(max(st*.8,abs(q.y)-mh-.02),M_WET));}
-    // eyes: one large and bored, one small and elsewhere
-    vec3 e=p-vec3(-.3,1.66,.46);
-    vec2 g=vec2(.07*sin(T*.5),-.04+.02*sin(T*.83));
-    float a=length(e),R=.25;
-    float lid=max(a-R-.035,-(e.y+(.28+.5*ag)*e.x-.02*sin(T*.4)-.02-.05*ag+.1*e.z-.16*uAtk)*mix(.93,.78,ag));
-    r=U(r,vec2(a-R,length((e.xy-g)*vec2(1.+2.2*ag,1.-.35*ag))<.1&&e.z>0.?M_VOID:M_LIGHT+ag));
-    r=U(r,vec2(lid,M_WET));
-    e=p-vec3(.29,1.64,.48);R=.18;a=length(e);
-    g=vec2(.04,.01)+.045*vec2(sin(T*.6+2.),sin(T*.7));
-    lid=max(a-R-.03,-(e.y-(.35+.5*ag)*e.x-.05+.1*e.z-.16*uAtk)*mix(.93,.76,ag));
-    r=U(r,vec2(a-R,length((e.xy-g)*vec2(1.+1.6*ag,1.-.4*ag))<.07&&e.z>0.?M_VOID:M_LIGHT+ag));
-    r=U(r,vec2(lid,M_WET));
-  }
-  return r;
-}
+  d=smin(d,slime_drip(p,vec3(-.8,1.12,.16),.54,.11),.12);
+  d=smin(d,slime_drip(p,vec3(.8,1.2,.12),.4,.12),.12);
+  d=smin(d,slime_drip(p,vec3(-.45,1.,-.55),.5,.12),.12);d=smin(d,slime_drip(p,vec3(.4,.95,-.6),.35,.1),.12);
+  return d;}
+vec3 sl_q(vec3 p){vec3 q=p-vec3(0.,1.18,.5);q.y-=.38*q.x*q.x;return q;}
+vec2 sl_body(vec3 p){float d=sl_heap(p),m=M_LIGHT;
+  vec3 q=sl_q(p);d=smax(d,-sdEll(q-vec3(0.,-.01,.06),vec3(.5,.07,.3)),.05);
+  if(d<.02){vec3 rd=normalize(p-uCam);vec2 P=p.xy+rd.xy*((.25-p.z)/rd.z),z=(p.xy-vec2(0.,.5))/vec2(.9,.6);z.y+=.05*sin(p.x*9.+1.);
+    if(dot(z,z)<1.&&p.z>.1&&p.y>.12)m=slime_inside(P);
+    z=(p.xy-vec2(.1,.62))/vec2(.62,.42);z.x+=.08*sin(p.y*11.);if(dot(z,z)<1.&&p.z<-.1)m=slime_inside(vec2(.42-p.x*1.1,p.y*.9-.12));}
+  return vec2(d,m);}
+vec2 sl_hole(vec3 p){vec3 q=sl_q(p);return vec2(max(sl_heap(p)-.022,sdEll(q,vec3(.53,.11,.6))),M_VOID);}
+vec2 sl_lip(vec3 p){vec3 q=sl_q(p);float lip=length(vec2(max(abs(q.x)-.42,0.),length(vec2(q.y+.125,q.z-.13+.5*q.x*q.x))))-.09;
+  float c=min(slime_drip(p,vec3(-.42,1.05,.55),.2,.06),slime_drip(p,vec3(.2,1.03,.64),.13,.06));lip=smin(lip,c,.1);
+  return U(vec2(lip,M_LIGHT),vec2(sdEll(q-vec3(-.2,-.02,.2),vec3(.068,.115,.06)),M_LIGHT));}
+vec2 sl_tooth(vec3 p){vec3 q=sl_q(p);return U(vec2(sdEll(q-vec3(.25,.05,.17),vec3(.075,.13,.06)),M_LIGHT),vec2(sdEll(q-vec3(.06,.075,.19),vec3(.05,.07,.05)),M_LIGHT));}
+vec2 sl_eye1(vec3 p){vec3 e=p-vec3(-.3,1.66,.46);return vec2(length(e)-.25,length(e.xy-vec2(.0,-.02))<.1&&e.z>0.?M_VOID:M_LIGHT);}
+vec2 sl_eye2(vec3 p){vec3 e=p-vec3(.29,1.64,.48);return vec2(length(e)-.18,length(e.xy-vec2(.02,.0))<.07&&e.z>0.?M_VOID:M_LIGHT);}
+vec2 sl_lid1(vec3 p){vec3 e=p-vec3(-.3,1.66,.46);return vec2(max(length(e)-.285,-(e.y+.28*e.x-.02+.1*e.z)*.93),M_WET);}
+vec2 sl_lid2(vec3 p){vec3 e=p-vec3(.29,1.64,.48);return vec2(max(length(e)-.21,-(e.y-.35*e.x-.05+.1*e.z)*.93),M_WET);}
+vec2 sl_all(vec3 p){return U(vec2(sl_heap(p),M_LIGHT),U(sl_lip(p),U(sl_lid1(p),sl_lid2(p))));}

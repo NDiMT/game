@@ -1,0 +1,317 @@
+extends Node3D
+## One monster on every machine. The host thinks for it (think), the others show what the host's snapshots say. What it looks like: art/visuals.gd.
+## A blow is an event with a moment: begin("name") tells everybody when it falls; each machine then asks only its own hero whether it hits him,
+## at the place and time he sees it. So a dodge that looks right is right.
+## Own behaviour: game/monsters/<kind>.gd extends this file and overrides
+##   quiet(dt)   what it does while nobody has been noticed        think(dt)   awake (host only; helpers prey turn_to walk_to begin may_strike)
+##   told()      the wind-up begins (every machine)                  strikes()   the moment of the blow (every machine, asks only its own hero)
+##   sweeps(s)   every frame while the blow lasts (every machine)     landed()    the blow is over (host)
+##   takes(from, bits, dmg)  factor for a hit from there, asked by whoever hits        died_here()  host: what is left behind
+const Table := preload("res://game/table.gd")
+const Pack := preload("res://net/pack.gd")
+const Visuals := preload("res://art/visuals.gd")
+const CALL := {"wind": 1.6, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.4, "leap": 0.0}
+const STATES := ["sleep", "idle", "walk", "wind", "strike", "after", "rise", "stun", "pace", "flee", "open"]      # pace: walks and has noticed nobody
+
+var play: Node
+var id := 0
+var kind := ""
+var rule := ""                                                 # of an elite, see Table.RULES
+var k: Dictionary                                              # its line of Table.MONSTERS
+var p := Vector3.ZERO
+var yaw := 0.0                                                 # 0 looks along -z, as heroes do
+var up := 0.0                                                  # m over the floor
+var hp := 1.0
+var most := 1.0
+var state := "idle"
+var t := 0.0                                                   # s in the state
+var vel := Vector3.ZERO                                        # as seen on this machine, for leading a shot
+var visual: Node3D
+var blow := {}                                                 # the attack under way, on every machine: {what, at (my clock, ms), from, to, yaw, wind, dur, after, x, done, hit, over}
+var marks := 0                                                 # what one sees on it, Table.ON
+var doomed := false                                            # my hits have killed it, the host does not know yet
+var fire_by_me := 0.0
+# host only
+var v := Vector3.ZERO                                          # pushes
+var target := ""
+var rest := 0.0                                                # s until it may strike again
+var stay := 0.0                                                # s it is stunned or open
+var burn := 0.0
+var burn_d := 0.0
+var burn_by := ""
+var slow := 0.0
+var ice := 0.0
+var rot := 0.0
+var bound := 0.0                                               # s it cannot walk
+var cold := 0
+var gone := false                                              # its death has been told
+var tired := 0.0                                               # s until it can be stunned or frozen again
+var suspicious := 0.0                                          # 0..1, at 1 it has seen somebody
+var wake_in := -1.0
+var bag := {}                                                  # hero id -> gold it has stolen
+var fear := {}                                                 # hero id -> threat
+var _way := Vector3.ZERO
+var _way_t := 0.0
+var _burn_t := 0.0
+var _call_t := 4.0
+# one's own guess of what the host will say
+var _debt := 0.0
+var _debt_at := 0
+var _nudge := Vector3.ZERO
+var _still := 0.0
+var _mute := 0                                                 # my clock until which its blows do not count for me: I have just stunned it
+
+func setup(play_: Node, id_: int, kind_: String, at: Vector3, yaw_: float, rule_ := "") -> void:
+	play = play_; id = id_; kind = kind_; k = Table.MONSTERS[kind]; p = at; yaw = yaw_; most = k.hp; hp = most; _way_t = id * 0.07; rule = rule_; up = k.get("fly", 0.0); rest = 0.3 + fmod(id * 0.37, 1.0)
+	if rule == "loud": k = k.duplicate(true); k.moves["call"] = CALL
+	visual = play.bare.figure() if play.bare else Visuals.make(k.get("look", kind), id); add_child(visual); visual.scale = Vector3.ONE * k.get("size", 1.0) * (1.22 if rule != "" else 1.0)
+	if visual.has_method("rule") and rule != "": visual.rule(rule)
+	begins(); _show(0.0)
+var idle_for := 0.0                                             # host: s since anything happened with it
+func begins() -> void: pass
+
+func aware() -> bool: return not state in ["sleep", "pace"]
+func low() -> float: return p.y + up
+func middle() -> Vector3: return p + Vector3.UP * (up + k.h * 0.5)
+func forward() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
+func on(bit: int) -> bool: return marks & bit > 0
+func enter(s: String) -> void: state = s; t = 0.0
+func move_of(n: String) -> Dictionary: return k.moves[n]
+func harm(n: String) -> float: return k.moves[n].dmg * Table.harder(play.spec.at, play.spec.floor, maxi(1, play.link.seats.size())) * (1.25 if rule != "" else 1.0) * (0.75 if on(Table.ON.rot) else 1.0)
+
+# ------------------------------------------------------------------ the host
+func host_tick(dt: float) -> void:
+	t += dt; rest -= dt; tired -= dt; if aware(): _call_t -= dt
+	_suffer(dt)
+	if hp <= 0.0: return
+	v = v.move_toward(Vector3.ZERO, dt * 26.0)
+	if v.length() > 0.1: _walk(v * dt)
+	if state == "rise":
+		if t > 0.7: enter("idle")
+	elif state in ["stun", "open"]:
+		stay -= dt
+		if stay <= 0.0: enter("idle")
+	elif ice > 0.0: pass
+	elif not blow.is_empty(): _attack_tick()
+	elif not aware(): _unaware(dt)
+	elif rule == "loud" and _call_t < 0.0: _call_t = 11.0; begin("call", p)
+	else: think(dt * (0.55 if slow > 0.0 else 1.0))
+	_fall(dt)
+	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0)
+
+func _fall(dt: float) -> void:
+	var f: float = play.solid.floor_at(p)
+	if k.has("fly"): p.y = lerpf(p.y, f, minf(1.0, dt * 6.0)) if absf(f) < 50.0 else p.y; return
+	p.y = f if f >= p.y else maxf(f, p.y - 9.0 * dt)
+	if p.y < -4.0: hp = 0.0; play.host.died(self, "")
+
+func _suffer(dt: float) -> void:                                # what is on it
+	burn = maxf(0.0, burn - dt); slow = maxf(0.0, slow - dt); ice = maxf(0.0, ice - dt); rot = maxf(0.0, rot - dt); bound = maxf(0.0, bound - dt)
+	if burn > 0.0:
+		_burn_t -= dt
+		if _burn_t <= 0.0: _burn_t = 0.5; hp -= burn_d * 0.5; if hp <= 0.0: play.host.died(self, burn_by)
+
+func _unaware(dt: float) -> void:
+	if wake_in >= 0.0:
+		wake_in -= dt
+		if wake_in < 0.0: enter("idle"); rest = maxf(rest, 0.5)
+		return
+	var s: Dictionary = play.host.noticed(self)
+	if s.is_empty(): suspicious = maxf(0.0, suspicious - dt * 0.5)
+	else:
+		suspicious += dt / (0.45 + s.far * 0.11) * (0.55 if s.sly else 1.0)
+		if suspicious > 0.35 and state == "pace": enter("sleep")
+		if suspicious > 0.5: turn_to(s.p, dt, 2.0)
+		if suspicious >= 1.0 or s.far < 1.4: play.host.wake(self); return
+	quiet(dt)
+func quiet(_dt: float) -> void: pass                             # its habit
+
+func think(dt: float) -> void:                                  # plain: sees, comes, strikes
+	var h: Dictionary = prey()
+	if h.is_empty(): _idle(); return
+	var d: Vector3 = h.p - p; var far := Vector2(d.x, d.z).length(); var n: String = k.moves.keys()[0]; var a: Dictionary = k.moves[n]
+	turn_to(h.p, dt, 5.0)
+	if far < a.reach + a.leap * 0.6 and absf(d.y) < 1.2 and may_strike() and play.solid.sees(middle(), h.p + Vector3.UP): begin(n)
+	elif far > a.reach * 0.8: walk_to(h.p, k.speed, dt)
+	else: _idle()
+func _idle() -> void: if state != "idle": enter("idle")
+
+func prey() -> Dictionary:                                      # {id, p, yaw, bits}: the nearest hero on his feet, but not a new one every moment
+	var best := {}; var bd := INF
+	for h in play.host.heroes():
+		if h.bits & 17: continue
+		var d: float = h.p.distance_to(p) - (2.0 if h.id == target else 0.0) - (5.0 if h.bits & 2 else 0.0) - fear.get(h.id, 0.0)
+		if d < bd: bd = d; best = h
+	target = best.get("id", "")
+	return best
+func may_strike() -> bool: return rest <= 0.0 and play.host.turn_for(self)
+
+func turn_to(q: Vector3, dt: float, speed := 5.0) -> void: yaw = rotate_toward(yaw, atan2(p.x - q.x, p.z - q.z), dt * speed)
+
+func walk_to(q: Vector3, speed: float, dt: float, face := true) -> bool:       # true when there
+	if state != "walk": enter("walk")
+	if bound > 0.0: return false
+	if k.has("fly"):
+		var d := Vector3(q.x - p.x, 0, q.z - p.z)
+		if d.length() < 0.15: return true
+		if face: turn_to(q, dt, 6.0)
+		_walk(d.normalized() * minf(speed * dt, d.length())); return false
+	_way_t -= dt
+	if _way_t <= 0.0 or Vector2(_way.x - p.x, _way.z - p.z).length() < 0.2: _way = play.nav.toward(p, q, k.r * 0.7); _way_t = 0.22
+	var d := Vector3(_way.x - p.x, 0, _way.z - p.z)
+	if d.length() < 0.05: return true
+	if face and Vector2(q.x - p.x, q.z - p.z).length() > 2.5: turn_to(_way, dt, 6.0)
+	_walk(d.normalized() * minf(speed * dt, d.length()))
+	return false
+
+func _walk(s: Vector3) -> void:
+	for m in play.monsters.values():                                # they keep off each other
+		if m == self or m.hp <= 0.0: continue
+		var d: Vector3 = p - m.p; d.y = 0; var r: float = (k.r + m.k.r) * 0.95
+		if d.length() < r: s += (d.normalized() if d.length() > 0.01 else Vector3(1, 0, 0)) * (r - d.length()) * 0.25
+	if k.has("fly"):
+		var a := Vector3(p.x, p.y + 1.6, p.z); var b: Vector3 = play.solid.move(a, s, 0.3); p.x = b.x; p.z = b.z; return
+	var q: Vector3 = play.solid.move(p, s, k.r * 0.75)
+	if play.solid.floor_at(q) > -4.0 or v.length() > 3.0: p = q      # only a push sends one into a pit
+
+## Tells everybody: this blow falls in `wind` seconds. to: where it carries it; x: whatever the move needs (places, directions)
+func begin(what: String, to: Variant = null, x: Array = [], dur := -1.0, quicker := 1.0) -> void:
+	var a: Dictionary = k.moves[what]; var q: Vector3 = p + forward() * a.leap if to == null else to
+	if to == null: q = play.solid.move(p, q - p, k.r * 0.75); q.y = p.y; if play.solid.floor_at(q) < -4.0 and not k.has("fly"): q = p
+	if bound > 0.0: q = p
+	var w := int(a.wind * 1000.0 * quicker * (1.35 if slow > 0.0 else 1.0))
+	play.link.tell("atk", [id, what, p, q, roundi(yaw * 100), play.now() + w, w, roundi((a.dur if dur < 0.0 else dur) * 1000.0), x])
+
+func _attack_tick() -> void:                                    # states follow the clock of the blow, on every machine
+	var s: float = (play.now() - blow.at) / 1000.0
+	state = "wind" if s < 0.0 else "strike" if s < blow.dur else "after"
+	t = s + blow.wind if s < 0.0 else s if s < blow.dur else s - blow.dur
+	if s >= 0.0 and blow.from != blow.to: var q: Vector3 = blow.from.lerp(blow.to, _pace(minf(s / blow.dur, 1.0))); p.x = q.x; p.z = q.z
+	if s >= blow.dur and not blow.over:
+		blow.over = true
+		if play.link.is_host():
+			if blow.what != "call": landed()
+			elif play.monsters.size() < 12 + play.link.seats.size(): play.host.spawn({"slimelet": 1, "bats": 1}, false)
+	if not blow.is_empty() and s > blow.dur + k.moves[blow.what].after: blow = {}; enter("idle")
+func _pace(u: float) -> float: return u
+func landed() -> void: rest = maxf(rest, 0.5)
+
+## The blow is off, or it lies open for a while: everybody must know at once
+func halt(s: String, secs: float) -> void: play.link.tell("halt", [id, s, secs])
+func heard_halt(s: String, secs: float) -> void: blow = {}; enter(s if s in STATES else "stun"); stay = secs; _mute = 0
+
+func struck(dmg: float, dir: Vector3, by: String, bits := 0, hot := 1.0) -> void:       # host: a claimed hit; the hitter has counted everything in already
+	if hp <= 0.0 or state == "rise": return
+	var tough: float = maxf(k.get("tough", 0.0), 0.3 if rule != "" else 0.0); var unseen_: bool = not aware()
+	hp -= dmg; idle_for = 0.0
+	fear[by] = minf(6.0, fear.get(by, 0.0) + dmg * 0.02)
+	v += dir * clampf(2.6 / k.r * (dmg / 45.0 + (1.6 if bits & Table.HEAVY else 0.0)), 0.3, 9.0) * (1.0 - tough) * (-1.6 if bits & Table.PULL else 1.0)
+	if bits & Table.FIRE: burn = 3.0; burn_d = maxf(burn_d if burn > 0.0 else 0.0, (3.0 + dmg * 0.09) * hot); burn_by = by
+	if bits & Table.ROT: rot = 5.0
+	if bits & Table.HOLD: bound = 3.0 * (1.0 - tough * 0.6)
+	if bits & Table.FROST: slow = 2.6; cold += 1
+	if ice > 0.0 and dmg >= 20.0: ice = 0.0
+	if (bits & Table.FREEZE or cold >= 6) and tired <= 0.0:
+		cold = 0; slow = 3.0
+		if tough < 0.8: ice = 2.0 * (1.0 - tough); tired = ice + 2.5; if not blow.is_empty() and state == "wind" and hp > 0.0: halt("stun", 0.2)
+	if bits & Table.STUN and tired <= 0.0 and tough < 0.8 and hp > 0.0 and state != "open": var s := (1.7 if bits & Table.LONG else 0.9) * (1.0 - tough); tired = s + 2.0; halt("stun", s)
+	if hp <= 0.0: play.host.died(self, by, unseen_)
+	else:
+		felt(dmg, by, bits)
+		if unseen_: play.host.wake(self)
+func felt(_dmg: float, _by: String, _bits: int) -> void: pass     # host: it lives and it hurt
+func died_here() -> void: pass
+
+func takes(from: Vector3, bits: int, dmg: float) -> float:
+	var x := 1.0
+	if on(Table.ON.rot): x *= 1.25
+	if on(Table.ON.ice) and dmg >= 20.0: x *= 1.5
+	if rule == "armoured" and state not in ["stun", "open"] and not on(Table.ON.ice) and aware() and in_front(from, 80.0): x *= 0.6 if bits & Table.HEAVY else 0.35
+	return x
+func in_front(q: Vector3, deg: float) -> bool: return in_arc(q, p, forward(), 99.0, deg)
+
+## [id, kind + 32 * rule, x, y, z, yaw, state, tenths of a second in it, hp, marks, most]
+func pack() -> Array: return [id, Table.KINDS.find(kind) + 32 * Table.RULES.find(rule), p.x, p.y, p.z, roundi(yaw * 100), STATES.find(state), int(minf(t, 60.0) * 10), ceili(hp), marks, ceili(most)]
+
+# ------------------------------------------------------------------ everybody
+func heard_attack(a: Array, at_ms: float) -> void:              # "atk": [id, what, from, to, yaw, clock, wind, dur, x]
+	var what := Pack.text(a[1], 12)
+	if not k.moves.has(what): return
+	blow = {"what": what, "at": at_ms, "from": Pack.vec(a[2]), "to": Pack.vec(a[3]), "yaw": Pack.num(a[4]) * 0.01, "wind": Pack.num(a[6]) * 0.001, "dur": maxf(0.05, Pack.num(a[7]) * 0.001), "x": Pack.list(a[8]), "done": false, "hit": false, "over": false}
+	if "how" in visual: visual.how = HOW.get(what, what)
+	told()
+func told() -> void: pass
+
+func guest_tick(a: Array, b: Array, f: float, dt: float) -> void:   # between two snapshots of the host
+	var x := Vector3(Pack.num(a[2]), Pack.num(a[3]), Pack.num(a[4])); var y := Vector3(Pack.num(b[2]), Pack.num(b[3]), Pack.num(b[4]))
+	hp = Pack.num(b[8]); most = maxf(Pack.num(Pack.at(b, 10)), hp); marks = Pack.whole(Pack.at(b, 9))
+	if blow.is_empty():
+		p = x.lerp(y, f) if x.distance_to(y) < 3.0 else y; yaw = lerp_angle(Pack.num(a[5]) * 0.01, Pack.num(b[5]) * 0.01, minf(f, 1.0))
+		var s: String = STATES[clampi(Pack.whole(b[6]), 0, STATES.size() - 1)]
+		if s in ["wind", "strike", "after"]: s = "idle"
+		if s != state and play.now() > _mute: enter(s); t = Pack.num(b[7]) * 0.1; stay = 0.9
+		else: t += dt
+	else:
+		yaw = lerp_angle(yaw, blow.yaw, 0.3); p.y = y.y; _attack_tick()
+
+func every_tick(dt: float) -> void:
+	if not blow.is_empty():
+		var s: float = (play.now() - blow.at) / 1000.0
+		if s >= 0.0 and not blow.done:
+			blow.done = true
+			if blow.what == "call": play.feel.emit("wave", 1.0)
+			elif _counts(): strikes()
+		if not blow.is_empty() and s >= 0.0 and s < blow.dur + dt and _counts(): sweeps(s)
+	if doomed or _debt > 0.0:
+		if play.now() - _debt_at > 1500: _debt = 0.0; doomed = false          # the host saw it differently
+	_nudge = _nudge.lerp(Vector3.ZERO, minf(1.0, dt * 7.0)); _still = maxf(0.0, _still - dt)
+	_show(dt)
+func _counts() -> bool: return hp > 0.0 and not doomed and play.now() > _mute and not on(Table.ON.ice)
+
+func strikes() -> void:                                         # the moment of the blow: does it hit the hero of this machine?
+	var a: Dictionary = k.moves[blow.what]; var dir := Vector3(-sin(blow.yaw), 0, -cos(blow.yaw)); var end: Vector3 = blow.to
+	_loud(end)
+	if hits_me(blow.from - dir * 0.3, dir, a.reach + a.leap + 0.3, a.arc) and end.distance_to(play.me.p) < a.reach + 0.5: hurt_me(blow.what)
+func sweeps(_s: float) -> void: pass
+func _loud(at: Vector3) -> void: play.feel.emit("monster", clampf(1.0 - at.distance_to(play.me.p) / 14.0, 0.0, 1.0))
+func hits_me(from: Vector3, dir: Vector3, reach: float, arc: float) -> bool: return play.me.alive() and in_arc(play.me.p, from, dir, reach, arc) and absf(play.me.p.y - p.y) < 1.4
+func hurt_me(what: String, shove := 0.0) -> bool:
+	if blow.is_empty() or blow.hit: return false
+	blow.hit = true; var got: bool = play.me.hurt(harm(what), p, false, self)
+	if got:
+		if shove > 0.0: var d: Vector3 = play.me.p - p; d.y = 0; play.me.push(d.normalized() * shove)
+		if rule == "thieving": play.steal(self, 8)
+	return got
+## For charges: am I in the way of its body now?
+func body_meets_me(r: float) -> bool: return play.me.alive() and Vector2(play.me.p.x - p.x, play.me.p.z - p.z).length() < r + 0.34 and absf(play.me.p.y - p.y) < 1.5
+
+static func in_arc(q: Vector3, from: Vector3, dir: Vector3, reach: float, arc: float) -> bool:
+	var d := Vector3(q.x - from.x, 0, q.z - from.z); var l := d.length()
+	return l < reach and (arc >= 180.0 or l < 0.7 or rad_to_deg(acos(clampf(d.dot(dir) / l, -1.0, 1.0))) < arc)
+
+func shown_hit(n: float, dir: Vector3, bits: int) -> void:       # my own hit, at once, whatever the line is like
+	visual.hurt(dir); _still = 0.05 if n < 30.0 else 0.09; _debt += n; _debt_at = play.now()
+	var tough: float = k.get("tough", 0.0)
+	if not play.link.is_host(): _nudge += (dir * (0.25 + (0.7 if bits & Table.HEAVY else 0.0)) * (1.0 - tough) * (-1.0 if bits & Table.PULL else 1.0)).limit_length(1.2)
+	if bits & (Table.STUN | Table.FREEZE) and tough < 0.8 and state != "open" and not play.link.is_host() and play.now() > _mute + 1800: _mute = play.now() + int(700 * (1.0 - tough)); enter("stun"); stay = 0.7
+	if _debt >= hp and not play.link.is_host(): doomed = true; enter("stun")
+func settled(n: float) -> void: _debt = maxf(0.0, _debt - n)       # the host has answered
+
+const SHOWN := {"pace": "walk", "flee": "walk", "open": "stun"}      # what a picture may not know
+const HOW := {"snap": "bite", "charge": "", "eye": "", "hop": "", "dive": "", "snatch": ""}      # names of moves in the pictures
+func _show(dt: float) -> void:
+	position = p + _nudge + Vector3.UP * up; rotation.y = yaw + PI
+	if "fly" in visual: visual.fly = up; visual.visible = middle().distance_to(play.look.cam.global_position) > k.r + 0.35      # not with its belly over the glass
+	if _still > 0.0 or on(Table.ON.ice): return
+	var len_: float = {"wind": blow.get("wind", 1.0), "strike": blow.get("dur", 0.2), "after": k.moves[blow.what].after if blow else 1.0, "rise": 0.7, "stun": 0.9, "open": 1.8}.get(state, 0.0)
+	visual.set_state(SHOWN.get(state, state), clampf(t / len_, 0.0, 1.0) if len_ > 0.0 else t)
+	if state == "flee" and "how" in visual: visual.how = "flee"
+	if state == "open" and visual.has_method("opened"): visual.opened(clampf(t / len_, 0.0, 1.0))
+	if visual.has_method("loot"): visual.loot(1.0 if on(Table.ON.bag) else 0.0)
+	if visual.has_method("mark"): visual.mark(marks)
+	if dt > 0.0: vel = vel.lerp((p - _was) / dt, minf(1.0, dt * 6.0)); _was = p
+	if vel.length() > 14.0: vel = Vector3.ZERO
+var _was := Vector3.ZERO
+
+func fall() -> void:                                            # dead: leave the picture to fall apart by itself
+	hp = 0.0; visual.reparent(get_parent()); visual.die(); queue_free()

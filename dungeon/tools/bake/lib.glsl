@@ -27,5 +27,6 @@ vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
 #define M_VOID 4.
 #define M_WET 5.
 #define M_METAL 6.
+#define M_WOOD 9.
 float sst(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 #define smoothstep sst

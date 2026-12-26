@@ -4,18 +4,20 @@
 (function(){
 const cv=document.querySelector("canvas"),gl=cv.getContext("webgl2");gl.getExtension("EXT_color_buffer_float");
 const W=1024;let progs={};
-function program(a){const key=a.src+a.fn;if(progs[key])return progs[key];
+function program(a){const key=a.src+a.fn+(a.ao||"")+(a.sun||"")+(a.shade||"");if(progs[key])return progs[key];
   const vs="#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
   const fs="#version 300 es\nprecision highp float;precision highp int;uniform sampler2D uPts;uniform int uMode;uniform vec3 uO;uniform float uCell;uniform ivec3 uN;out vec4 oC;\n"+a.lib+a.src+`
   vec2 F(vec3 p){return ${a.fn}(p);}
   vec3 G(vec3 p){vec2 e=vec2(.0025,-.0025);return normalize(e.xyy*F(p+e.xyy).x+e.yyx*F(p+e.yyx).x+e.yxy*F(p+e.yxy).x+e.xxx*F(p+e.xxx).x+1e-9);}
-  float AO(vec3 p,vec3 n){float o=0.,s=1.;for(int i=1;i<6;i++){float h=.07*float(i);o+=(h-F(p+n*h).x)*s;s*=.72;}return clamp(1.-1.7*o,0.,1.);}
+  float W_(vec3 p){return ${a.ao||a.fn}(p).x;}
+  float AO(vec3 p,vec3 n){float o=0.,s=1.;for(int i=1;i<6;i++){float h=.07*float(i);o+=(h-W_(p+n*h))*s;s*=.72;}return clamp(1.-1.7*o,0.,1.);}
+  float SUN(vec3 p){vec3 d=normalize(vec3(${(a.sun||[0,.8,.6]).map(x=>x.toFixed(3)).join()}));float r=1.,t=.1;for(int i=0;i<24;i++){float h=W_(p+d*t);r=min(r,7.*h/t);t+=clamp(h,.05,.3);if(r<.01||t>2.6)break;}return clamp(r,0.,1.);}   // what stands between it and a light above and in front
   void main(){ivec2 f=ivec2(gl_FragCoord.xy);
     if(uMode==0){int i=f.y*${W}+f.x;ivec3 c=ivec3(i%uN.x,(i/uN.x)%uN.y,i/(uN.x*uN.y));if(c.z>=uN.z){oC=vec4(9.);return;}oC=vec4(F(uO+vec3(c)*uCell),0.,0.);return;}
     vec4 q=texelFetch(uPts,f,0);vec3 p=q.xyz;
     if(uMode==1){for(int k=0;k<4;k++){vec3 n=G(p);float d=F(p).x;p-=n*clamp(d,-uCell,uCell)*.9;}oC=vec4(distance(p,q.xyz)<uCell*1.2?p:q.xyz,1.);return;}
     if(uMode==2){vec3 n=G(p);oC=vec4(n,F(p-n*.004).y);return;}
-    vec3 n=G(p);oC=vec4(AO(p,n),0.,0.,0.);}`;
+    vec3 n=G(p);oC=vec4(AO(p,n)*${a.sun?`mix(${(a.shade??.45).toFixed(3)},1.,SUN(p+n*.03))`:"1."},0.,0.,0.);}`;
   const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o;};
   const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,vs));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,"a");gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
@@ -62,7 +64,7 @@ window.bake=function(a){
   const mats=f=>{const m=f.length,c=new Float64Array(m*3);for(let i=0;i<m;i++)for(let j=0;j<3;j++)c[i*3+j]=(V[f[i][0]*3+j]+V[f[i][1]*3+j]+V[f[i][2]*3+j])/3;
     const r=run(a,2,m,run(a,1,m,pack(c,m),N),N),o=new Float32Array(m);for(let i=0;i<m;i++)o[i]=Math.round(r[i*4+3]*4)/4;return o;};
   let M=mats(F);const before=F.length;
-  [F,M]=collapse(V,F,M,a.tris,c);
+  const finish=()=>{
   // corners: a normal from just inside the face, so creases stay creases
   const fn=F.length,cp=new Float64Array(fn*9);
   for(let i=0;i<fn;i++){const f=F[i];for(let k=0;k<3;k++)for(let j=0;j<3;j++){const m=(V[f[0]*3+j]+V[f[1]*3+j]+V[f[2]*3+j])/3;cp[i*9+k*3+j]=V[f[k]*3+j]*.86+m*.14;}}
@@ -73,14 +75,18 @@ window.bake=function(a){
     const g=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],gl_=Math.hypot(...g)||1;
     for(let k=0;k<3;k++){const o=(i*3+k)*4;let v=[cn[o],cn[o+1],cn[o+2]];
       if(!(v[0]*g[0]+v[1]*g[1]+v[2]*g[2]>.35*gl_))v=g.map(x=>x/gl_);
-      const s=f[k]+"|"+M[i]+"|"+v.map(x=>Math.round(x*5)).join();let j=key.get(s);
-      if(j===undefined){j=vo.length;key.set(s,j);vo.push(f[k]);no.push(v);mo.push(M[i]);}io[i*3+(k===1?2:k===2?1:0)]=j;}}   // the engine wants clockwise faces
+      const s=f[k]*64+M[i]*4,h=key.get(s)||key.set(s,[]).get(s);let j=h.find(j=>{const n=no[j],l=Math.hypot(...n);return (n[0]*v[0]+n[1]*v[1]+n[2]*v[2])>.72*l;});   // one corner per direction: creases stay, the rest is smooth
+      if(j===undefined){j=vo.length;h.push(j);vo.push(f[k]);no.push([...v]);mo.push(M[i]);}else for(let x=0;x<3;x++)no[j][x]+=v[x];io[i*3+(k===1?2:k===2?1:0)]=j;}}   // the engine wants clockwise faces
+  for(const v of no){const l=Math.hypot(...v)||1;for(let x=0;x<3;x++)v[x]/=l;}
   const vn=vo.length,vp=new Float64Array(vn*3);for(let i=0;i<vn;i++)for(let j=0;j<3;j++)vp[i*3+j]=V[vo[i]*3+j]+no[i][j]*.01;
   const ao=run(a,3,vn,pack(vp,vn),N);
   const q=(x,s)=>Math.round(x*s)/s,ov=new Float32Array(vn*3),ok=new Float32Array(vn*3),oc=new Uint8Array(vn*4);
   for(let i=0;i<vn;i++){for(let j=0;j<3;j++){ov[i*3+j]=q((V[vo[i]*3+j]-A[j])*S,1024);ok[i*3+j]=q(no[i][j],64);}
     oc[i*4]=Math.round(mo[i]*16);oc[i*4+1]=Math.round(ao[i*4]*31)*8;oc[i*4+2]=0;oc[i*4+3]=255;}
-  return {n:vn,t:fn,from:before,v:b64(ov),k:b64(ok),c:b64(oc),i:b64(io)};
+  return {n:vn,t:fn,from:before,v:b64(ov),k:b64(ok),c:b64(oc),i:b64(io)};};
+  [F,M]=collapse(V,F,M,a.tris,c);const near=finish();
+  if(a.far&&a.far<F.length*.8){[F,M]=collapse(V,F,M,a.far,c);near.far=finish();}
+  return near;
 };
 
 /* quadric edge collapse; edges between two materials count as creases */

@@ -12,10 +12,10 @@ float bayer(ivec2 p){
 	return (float(B[(p.y&7)*8+(p.x&7)])+.5)/64.;}
 void fragment(){
 	ivec2 p=ivec2(FRAGCOORD.xy),s=textureSize(src,0);
-	vec3 c=texelFetch(src,p,0).rgb;float v=c.r*gain,d=-log(max(c.g,.004))*8.;
+	vec3 c=texelFetch(src,p,0).rgb;float v=c.r*gain,d=-log(max(c.g,.004))*18.;
 	bool line=false;float dim=1.;
 	for(int i=0;i<4;i++){ivec2 q=p+(i==0?ivec2(1,0):i==1?ivec2(-1,0):i==2?ivec2(0,1):ivec2(0,-1));if(q.x<0||q.y<0||q.x>=s.x||q.y>=s.y)continue;
-		vec3 e=texelFetch(src,q,0).rgb;float de=-log(max(e.g,.004))*8.;
+		vec3 e=texelFetch(src,q,0).rgb;float de=-log(max(e.g,.004))*18.;
 		if(e.b>.006&&abs(e.b-c.b)>.002&&de<d+.02)line=true;
 		else if(de<d-.3-.07*d&&c.b<.006)dim=.4;}
 	v*=dim;if(line)v=0.;

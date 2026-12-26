@@ -52,23 +52,47 @@ vec2 shrine(vec3 p){                                            // a great skull
   return r;}
 vec2 chest_box(vec3 p){
   vec2 r=vec2(max(sdRBox(p-vec3(0.,.24,0.),vec3(.46,.24,.3),.03),-sdBox(p-vec3(0.,.4,0.),vec3(.38,.22,.22))),M_WOOD);
-  float b=min(abs(abs(p.x)-.34)-.05,abs(p.y-.07)-.05);r=U(r,vec2(max(sdRBox(p-vec3(0.,.24,0.),vec3(.48,.25,.32),.03),max(b,-sdBox(p-vec3(0.,.4,0.),vec3(.38,.3,.22)))),M_METAL));
+  float b=min(abs(abs(p.x)-.34)-.05,abs(p.y-.07)-.05);r=U(r,vec2(max(sdRBox(p-vec3(0.,.24,0.),vec3(.48,.25,.32),.03),max(b,-sdBox(p-vec3(0.,.4,0.),vec3(.38,.3,.22)))),M_WET));
   vec3 q=p-vec3(0.,.33,.33);vec2 k=bn_skull(q/.55);k.x*=.55;return U(r,k);}
 vec2 chest_lid(vec3 p){                                         // hinge at the origin, along x; closed it lies over +z
   vec3 q=p-vec3(0.,0.,.3);float o=max(length(vec2(q.y*1.15,q.z))-.31,max(-q.y,abs(q.x)-.46)),i=max(length(vec2(q.y*1.15,q.z))-.24,abs(q.x)-.39);
   vec2 r=vec2(max(o,-i),M_WOOD);float b=abs(abs(p.x)-.34)-.05;
-  r=U(r,vec2(max(max(max(length(vec2(q.y*1.15,q.z))-.335,max(-q.y,abs(q.x)-.48)),-i),min(b,abs(q.y-.04)-.045)),M_METAL));return r;}
+  r=U(r,vec2(max(max(max(length(vec2(q.y*1.15,q.z))-.335,max(-q.y,abs(q.x)-.48)),-i),min(b,abs(q.y-.04)-.045)),M_WET));return r;}
 vec2 wheel(vec3 p){                                             // iron wheel of candles, hangs; origin at the ring
   float t=sdTorus(p,.92,.04);t=min(t,sdCaps(vec3(abs(p.x),p.yz),vec3(0.,.8,0.),vec3(.92,0.,0.),.016));t=min(t,sdCaps(vec3(p.xy,abs(p.z)),vec3(0.,.8,0.),vec3(0.,0.,.92),.016));
   t=min(t,max(length(vec2(length(p.xz),mod(p.y,.16)-.08)-vec2(.03,0.))-.022,max(.75-p.y,p.y-2.6)));t=min(t,sdCaps(p,vec3(-.92,0.,0.),vec3(.92,0.,0.),.02));t=min(t,sdCaps(p,vec3(0.,0.,-.92),vec3(0.,0.,.92),.02));
   vec2 r=vec2(t,M_MID);float a=atan(p.z,p.x),k=(floor(a/.7854)+.5)*.7854;vec3 q=vec3(length(p.xz)*cos(a-k)-.92,p.y,length(p.xz)*sin(a-k));
   return U(r,vec2(sdCyl(q-vec3(0.,.12,0.),.05,.11),M_LIGHT));}
-vec2 stall(vec3 p){                                             // the merchant's table
-  vec2 r=vec2(sdRBox(p-vec3(0.,.86,0.),vec3(.95,.05,.42),.02),M_WOOD);
-  r=U(r,vec2(max(sdBox(p-vec3(0.,.45,.02),vec3(.9,.4,.37)),-(p.z-.3-.03*sin(p.x*17.)-.02*sin(p.x*41.))*-1.)*.8,M_DARK));
-  r=U(r,vec2(sdRBox(vec3(abs(p.x)-.9,p.y-.95,p.z+.36),vec3(.04,.95,.04),.01),M_WOOD));
-  float y=1.95+.05*sin(p.x*7.)-.35*(p.z);r=U(r,vec2(max(max(abs(p.y-y)-.025,abs(p.x)-1.08-.0*p.z),abs(p.z-.05)-.5-.05*abs(sin(p.x*6.)))*.8,M_LIGHT));
-  vec3 q=p-vec3(-.55,1.09,.02);r=U(r,bn_skull(q));
-  r=U(r,vec2(sdCyl(p-vec3(.1,1.,.1),.1,.1),M_METAL));r=U(r,vec2(sdCone(p,vec3(.45,.93,-.05),vec3(.5,1.2,-.05),.12,.04),M_WET));
-  for(int i=0;i<3;i++){r=U(r,vec2(sdCyl(p-vec3(.15+.05*float(i)*sin(float(i)*9.),.93+.022*float(i),.27),.055,.009),M_LIGHT));}
-  r=U(r,vec2(sdCaps(p,vec3(.62,1.,.15),vec3(.88,.94,.3),.03),M_LIGHT));return r;}
+vec2 stall(vec3 p){                                             // the merchant's table: a cloth that has seen better tables, and what he has
+  vec2 r=vec2(sdRBox(p-vec3(0.,.86,0.),vec3(.95,.05,.42),.02),M_WOOD);float hem=.36+.09*abs(sin(p.x*7.4));
+  float f=.012*sin(p.x*23.)+.008*sin(p.x*51.);float d=max(max(sdBox(p-vec3(0.,.66,0.),vec3(.93+f*.0,.27,.415+f))-.02,hem-p.y)*.8,-9.);r=U(r,vec2(d,p.y<hem+.075?M_LIGHT:abs(p.y-hem-.13)<.013?M_LIGHT:abs(p.x)<.5&&abs(p.x)>-.1&&abs(p.y-.93)>.1&&abs(length(vec2(mod(p.x+.17,.34)-.17,p.y-.7))-.055)<.014?M_LIGHT:M_MID));
+  r=U(r,vec2(sdRBox(vec3(abs(p.x)-.84,p.y-.4,abs(p.z)-.32),vec3(.04,.4,.04),.01),M_WOOD));
+  vec3 q=p-vec3(-.72,1.05,.08);q.xz=rot(-.35)*q.xz;vec2 k=bn_skull(q/.82);k.x*=.82;r=U(r,k);r=U(r,vec2(sdCyl(p-vec3(-.72,1.27,.06),.035,.07),M_LIGHT));                     // a head that holds a candle
+  q=p-vec3(.56,.91,.02);float b=max(length(q.xz)-mix(.1,.032,smoothstep(.1,.17,q.y)),max(-q.y,q.y-.27));r=U(r,vec2(b*.8,q.y>.235?M_WOOD:M_WET));q=p-vec3(.77,.91,-.1);r=U(r,vec2(min(length(q-vec3(0.,.09,0.))-.09,sdCyl(q-vec3(0.,.2,0.),.028,.06)),M_LIGHT));
+  for(int i=0;i<4;i++){float f=float(i);r=U(r,vec2(sdCyl(p-vec3(-.36+.02*sin(f*4.),.925+.024*f,.27+.015*cos(f*5.)),.055,.009),M_LIGHT));}r=U(r,vec2(sdCyl(p-vec3(-.24,.922,.33),.055,.009),M_LIGHT));
+  r=U(r,vec2(sdCaps(p,vec3(.2,.93,.36),vec3(.62,.93,.28),.014),M_WET));r=U(r,vec2(sdCaps(p,vec3(.54,.93,.23),vec3(.56,.93,.36),.018),M_LIGHT));return r;}
+vec2 cover(vec3 p){                                             // a low wall of people, to hide behind. 1.5 x 1.05 x .6
+  vec2 r=vec2(sdRBox(p-vec3(0.,.08,0.),vec3(.78,.09,.34),.025),M_MID);
+  r=U(r,vec2(sdRBox(p-vec3(0.,.47,0.),vec3(.7,.36,.16),.02),M_STONE));
+  float chip=length(p-vec3(.72,1.1,.3))-.2;
+  r=U(r,vec2(max(sdRBox(p-vec3(0.,.95,0.),vec3(.8,.1,.36),.03),-chip),M_MID));
+  r=U(r,vec2(sdRBox(vec3(abs(p.x)-.7,p.y-.5,p.z),vec3(.07,.4,.28),.02),M_STONE));
+  float iy=clamp(floor((p.y-.17)/.34),0.,1.),w=.32,ix=clamp(floor(p.x/w+.5),-1.5,1.5);if(iy>.5)ix=clamp(floor(p.x/w)+.5,-1.5,1.5);else ix=clamp(floor(p.x/w+.5),-1.,1.);
+  float s=.8;vec3 q=p-vec3(ix*w,.17+iy*.34+.18,0.);float h=h21(vec2(ix*3.,iy)+3.);q.z=abs(q.z)-.17;q.xz=rot((h-.5)*.7)*q.xz;q.xy=rot((fract(h*13.)-.5)*.4)*q.xy;
+  vec2 k=bn_skull(q/s);k.x*=s;return U(r,k);}
+vec2 keg(vec3 p){                                               // a barrel somebody should not have opened, with a fuse and a warning
+  float y=p.y-.44,R=.3-.28*y*y;float d=max(length(p.xz)-R,abs(y)-.42);float a=atan(p.x,p.z);d+=.007*smoothstep(.93,1.,abs(cos(a*7.)));
+  d=max(d,-max(length(p.xz)-.22,.82-p.y));vec2 r=vec2(d*.85,M_WOOD);
+  r=U(r,vec2(max(abs(length(p.xz)-R-.008)-.014,abs(abs(y)-.26)-.032)*.85,M_METAL));
+  r=U(r,vec2(max(length(p.xz)-.2,abs(p.y-.8)-.03),M_DARK));
+  r=U(r,vec2(sdCaps(p,vec3(0.,.8,0.),vec3(.05,.95,.02),.022),M_LIGHT));r=U(r,vec2(sdCaps(p,vec3(.05,.95,.02),vec3(.14,1.,.05),.02),M_LIGHT));
+  r=U(r,vec2(length(p-vec3(.15,1.01,.055))-.035,M_GLOW));
+  vec3 q=p-vec3(0.,.46,.27);float s=.78;vec2 k=bn_skull(q/s);k.x*=s;r=U(r,k);
+  r=U(r,vec2(min(bn_long(p,vec3(-.17,.2,.29),vec3(.17,.33,.29),.024),bn_long(p,vec3(.17,.2,.3),vec3(-.17,.33,.3),.024)),M_LIGHT));return r;}
+vec2 spikes(vec3 p){                                            // the plate they come out of
+  float d=sdRBox(p-vec3(0.,.0,0.),vec3(.7,.05,.7),.02);vec2 g=abs(mod(p.xz+.175,.35)-.175);float h=max(length(g)-.075,max(abs(p.x),abs(p.z))-.6);d=max(d,-max(h,.01-p.y));
+  vec2 r=vec2(d,M_METAL);r=U(r,vec2(max(h-.005,p.y-.012),M_VOID));
+  float e=max(abs(p.x),abs(p.z));return U(r,vec2(max(abs(e-.68)-.03,abs(p.y-.03)-.035),M_MID));}
+vec2 spike(vec3 p){                                             // all of them together, pushed up by the code. Points at .75
+  vec2 i=clamp(floor(p.xz/.35+.5),-1.,1.);vec3 q=p-vec3(i.x*.35,0.,i.y*.35);
+  return vec2(max(sdCone(q,vec3(0.),vec3(0.,.78,0.),.052,.002),-p.y),M_LIGHT);}
