@@ -1,0 +1,50 @@
+1 farthest point of anything from the axis: 5.09 m; height -1.9 to 27.4
+2 movers: 4 cm and more clear of every stone over their whole way, riders included; nearest two 0.40 m apart
+3 at least 2.1 m of free air over every place (at every height of a deck), a floor under each, no mover through it
+4 no way passes through a stone; widest gap stepped over 0.25 m; steepest stair 42 degrees
+   (chain float4-lift4 goes through: crown walk)
+   (chain float4-lift4 goes through: crown walk)
+   (chain raft5-lift5 goes through: crane beam)
+   (chain raft5-lift5 goes through: crane beam)
+6 chains and crane clear of every place and way
+7 seen by the eye at 30 degrees (of knee, waist, head; ## all three, + one or two), and at the trial's own bearing:
+   door1     y   1.0  ####..###............#..#######..###  whole over 165 deg, partly 165;  at 20: 3 of 3
+   raft1     y  -0.9  ########...............#.......#####  whole over 150 deg, partly 150;  at 20: 3 of 3
+   raft1     y   4.8  ########+.+............#.......#####  whole over 150 deg, partly 160;  at 20: 3 of 3
+   step1     y   4.8  ########.#.#.................#######  whole over 170 deg, partly 180;  at 20: 3 of 3
+   door2     y   6.0  ####..#######..###..........###..###  whole over 180 deg, partly 180;  at 20: 3 of 3, 160: 3 of 3
+   raft2     y   5.7  +++.#############...............#.++  whole over 150 deg, partly 185;  at 160: 3 of 3
+   raft2     y  12.3  ....###############.............#...  whole over 170 deg, partly 170;  at 160: 3 of 3
+   walk2a    y  12.3  ..##################..............#.  whole over 180 deg, partly 180;  at 160: 3 of 3
+   walk2b    y  12.3  .......+++++.++######.++++++++......  whole over  55 deg, partly 200;  at 160: 3 of 3
+   lift2     y   5.7  ............##..########............  whole over 115 deg, partly 115;  at 160: 3 of 3
+   lift2     y  12.3  ............++..################....  whole over 165 deg, partly 185;  at 160: 3 of 3
+   door3     y   9.0  .........++#...#######..#######..+#+  whole over 150 deg, partly 180;  at 160: 3 of 3, 290: 3 of 3
+   raft3     y   9.3  ......................#############.  whole over 140 deg, partly 145;  at 290: 3 of 3
+   raft3     y  11.8  ++.............++#+################+  whole over 175 deg, partly 220;  at 290: 3 of 3
+   ledge3    y  11.8  .................##################.  whole over 175 deg, partly 185;  at 290: 3 of 3
+   upper3    y  14.4  ..#..............##################.  whole over 180 deg, partly 190;  at 290: 3 of 3
+   lift3     y  11.9  ....+.............++#############...  whole over 130 deg, partly 170;  at 290: 3 of 3
+   lift3     y  14.4  +++.#............+###############.++  whole over 170 deg, partly 210;  at 290: 3 of 3
+   door4     y  14.4  ####..####........####..#######..###  whole over 195 deg, partly 195;  at 290: 3 of 3, 25: 3 of 3
+   court4    y  14.4  #####..#+++............#.+++++.#####  whole over 135 deg, partly 185;  at 25: 3 of 3
+   foot4     y  14.4  ########...#.............#...#..####  whole over 140 deg, partly 150;  at 25: 3 of 3
+   niche4    y  14.4  #####............................#.#  whole over  70 deg, partly  70;  at 25: 3 of 3
+   lift4     y  14.4  ######.......#............#.########  whole over 155 deg, partly 165;  at 25: 3 of 3
+   lift4     y  17.6  ######.+++++.#............##########  whole over 175 deg, partly 210;  at 25: 3 of 3
+   door5     y  17.6  ####..#######..####........####..###  whole over 210 deg, partly 210;  at 25: 3 of 3, 75: 3 of 3
+   lift5     y  17.6  +++.################............#.++  whole over 175 deg, partly 210;  at 75: 3 of 3
+   lift5     y  22.1  #######################..###########  whole over 335 deg, partly 335;  at 75: 3 of 3
+   landing5  y  17.6  ..###################.............#.  whole over 190 deg, partly 190;  at 75: 3 of 3
+   balcony5  y  20.0  .......#######..+...................  whole over  75 deg, partly  85;  at 75: 3 of 3
+   crown5    y  22.1  #################...################  whole over 330 deg, partly 330;  at 75: 3 of 3
+   raft5     y  21.5  #########.#######...################  whole over 320 deg, partly 320;  at 75: 3 of 3
+   raft5     y  23.0  #########.######+...+###############  whole over 310 deg, partly 320;  at 75: 3 of 3
+   gate      y  23.3  ###+...+###+.............+###+...+##  whole over 125 deg, partly 155;  at 75: 3 of 3
+   the mast of raft5, the raft at the bottom of the empty basin: its top seen over 315 of 360 deg
+8 1 The raft stops, the sea does not   places seen at once: at best 4 of 4, from [0, 5, 10, 15, 20, 25, 30, 60, 65, 70, 330, 335, 340, 345, 350, 355]; at 20: 4
+8 2 On the wrong side                  places seen at once: at best 6 of 6, from [155, 160, 165, 170]; at 160: 6
+8 3 The lift that leaves without her   places seen at once: at best 6 of 6, from [175, 180, 185, 190, 195, 200, 205, 210, 240, 245, 250, 255, 260, 265, 270, 275, 280, 285, 290, 295, 300, 340]; at 290: 6
+8 4 Send it away to have it            places seen at once: at best 6 of 6, from [0, 5, 10, 15, 20, 25, 30, 330, 345, 350, 355]; at 25: 6
+8 5 Everything was ready               places seen at once: at best 7 of 7, from [70, 75, 80, 85, 95, 100, 105, 110]; at 75: 7
+BAD 0

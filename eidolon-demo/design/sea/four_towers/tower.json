@@ -1,0 +1,3712 @@
+{
+ "name": "The House of Four Towers",
+ "about": "One building, five trials, from the sea to the shining gate. All three basins stand full when the game begins (whole.json \"full\"); \"full\" in a trial says how its basins stand when she comes out of its door. One sea for all, free over its whole range. rules.py in this folder solves it.",
+ "trials": [
+  {
+   "name": "1 The raft stops, the sea does not",
+   "sea": [
+    -2.0,
+    25.0,
+    -1.2
+   ],
+   "start": "door1",
+   "goal": "door2",
+   "full": [],
+   "pools": {},
+   "movers": {
+    "raft1": {
+     "kind": "float",
+     "low": -0.9,
+     "top": 4.8,
+     "at": [
+      -1.5,
+      3
+     ]
+    }
+   },
+   "places": {
+    "door1": {
+     "y": 1.0,
+     "door": true,
+     "at": [
+      -3,
+      3
+     ]
+    },
+    "raft1": {
+     "on": "raft1",
+     "at": [
+      -1.5,
+      3
+     ]
+    },
+    "step1": {
+     "y": 4.8,
+     "at": [
+      0.5,
+      3
+     ]
+    },
+    "door2": {
+     "y": 6.0,
+     "door": true,
+     "at": [
+      3,
+      3
+     ]
+    }
+   },
+   "ways": [
+    {
+     "a": "door1",
+     "b": "raft1"
+    },
+    {
+     "a": "raft1",
+     "b": "step1",
+     "ruin": 4.8
+    },
+    {
+     "a": "step1",
+     "b": "door2"
+    }
+   ],
+   "sluices": {},
+   "bearing": 20,
+   "solution": [
+    "sea 1.3",
+    "tap raft1",
+    "sea 5.2",
+    "tap door2"
+   ],
+   "notes": {
+    "bearing": 20,
+    "seen_also": "the eye at home (45) sees it all too",
+    "goal": "The lit door in the right tower, 5 m up.",
+    "stops": "The raft stops below it, and the bridge from there to the stair is broken.",
+    "have": "The sea lifts the raft, and what the sea covers is whole again.",
+    "aha": "The raft has stopped but the sea has not. Let it come over her feet, to her waist: the bridge is whole under the water, and she wades across.",
+    "wrong_plan": "Ride the raft up to the door. It stops 1.2 m too low, before a broken bridge, with the water coming over the deck.",
+    "new": "the raft and its stop; a ruin whole under water; wading"
+   }
+  },
+  {
+   "name": "2 On the wrong side",
+   "sea": [
+    -2.0,
+    25.0,
+    4.8
+   ],
+   "start": "door2",
+   "goal": "door3",
+   "full": [],
+   "pools": {},
+   "movers": {
+    "raft2": {
+     "kind": "float",
+     "low": 5.7,
+     "top": 12.3,
+     "at": [
+      3,
+      1.5
+     ]
+    },
+    "lift2": {
+     "kind": "counter",
+     "of": "raft2",
+     "low": 5.7,
+     "top": 12.3,
+     "at": [
+      -1.5,
+      -3
+     ]
+    }
+   },
+   "places": {
+    "door2": {
+     "y": 6.0,
+     "door": true,
+     "at": [
+      3,
+      3
+     ]
+    },
+    "raft2": {
+     "on": "raft2",
+     "at": [
+      3,
+      1.5
+     ]
+    },
+    "walk2a": {
+     "y": 12.3,
+     "at": [
+      3,
+      0
+     ]
+    },
+    "walk2b": {
+     "y": 12.3,
+     "at": [
+      0,
+      -3
+     ]
+    },
+    "lift2": {
+     "on": "lift2",
+     "at": [
+      -1.5,
+      -3
+     ]
+    },
+    "door3": {
+     "y": 9.0,
+     "door": true,
+     "at": [
+      -3,
+      -3
+     ]
+    }
+   },
+   "ways": [
+    {
+     "a": "door2",
+     "b": "raft2"
+    },
+    {
+     "a": "raft2",
+     "b": "walk2a"
+    },
+    {
+     "a": "walk2a",
+     "b": "walk2b",
+     "ruin": 12.3
+    },
+    {
+     "a": "walk2b",
+     "b": "lift2"
+    },
+    {
+     "a": "lift2",
+     "b": "door3"
+    }
+   ],
+   "sluices": {},
+   "bearing": 160,
+   "solution": [
+    "tap raft2",
+    "sea 12.7",
+    "tap walk2b",
+    "sea 5.4",
+    "tap lift2",
+    "sea 8.7",
+    "tap door3"
+   ],
+   "notes": {
+    "bearing": 160,
+    "seen_also": "110 the raft and the right half of the broken walk, 190 the lift and the door",
+    "goal": "The lit door in the left back tower, 3 m up.",
+    "stops": "The raft passes that height on the wrong side of the building. Only the lift on the back passes the door, and it can be boarded only at its top.",
+    "have": "Raft and lift on one chain round the corner, one up, the other down; and a broken walk at the top, whole while the sea covers it.",
+    "aha": "With the sea at the height of the door all is level, raft, lift, sea and door, and she is on the wrong one of the two. So go PAST the door to the top, wade round the corner, let the sea fetch the lift up, and ride it DOWN to meet the sea at the door.",
+    "wrong_plan": "Ride the raft to the height of the door. She stands level with it, on the other side of the building, with no way round.",
+    "new": "the lift, twin of the raft: what the sea lifts, lets the other down"
+   }
+  },
+  {
+   "name": "3 The lift that leaves without her",
+   "sea": [
+    -2.0,
+    25.0,
+    8.6
+   ],
+   "start": "door3",
+   "goal": "door4",
+   "full": [
+    "U"
+   ],
+   "pools": {
+    "U": {
+     "rim": 10.1,
+     "bottom": 9.0,
+     "rect": [
+      -4.3,
+      -2.2,
+      -2.2,
+      -0.75
+     ]
+    }
+   },
+   "movers": {
+    "raft3": {
+     "kind": "float",
+     "low": 9.3,
+     "top": 11.8,
+     "pool": "U",
+     "at": [
+      -3,
+      -1.5
+     ]
+    },
+    "lift3": {
+     "kind": "counter",
+     "of": "raft3",
+     "low": 11.9,
+     "top": 14.4,
+     "at": [
+      -3,
+      1.5
+     ]
+    }
+   },
+   "places": {
+    "door3": {
+     "y": 9.0,
+     "door": true,
+     "at": [
+      -3,
+      -3
+     ]
+    },
+    "raft3": {
+     "on": "raft3",
+     "at": [
+      -3,
+      -1.5
+     ]
+    },
+    "ledge3": {
+     "y": 11.8,
+     "at": [
+      -3,
+      0
+     ]
+    },
+    "upper3": {
+     "y": 14.4,
+     "at": [
+      -3,
+      0
+     ]
+    },
+    "lift3": {
+     "on": "lift3",
+     "at": [
+      -3,
+      1.5
+     ]
+    },
+    "door4": {
+     "y": 14.4,
+     "door": true,
+     "at": [
+      -3,
+      3
+     ]
+    }
+   },
+   "ways": [
+    {
+     "a": "door3",
+     "b": "raft3"
+    },
+    {
+     "a": "raft3",
+     "b": "ledge3"
+    },
+    {
+     "a": "ledge3",
+     "b": "lift3"
+    },
+    {
+     "a": "ledge3",
+     "b": "upper3"
+    },
+    {
+     "a": "upper3",
+     "b": "lift3"
+    },
+    {
+     "a": "lift3",
+     "b": "door4"
+    }
+   ],
+   "sluices": {
+    "door3": "U",
+    "ledge3": "U"
+   },
+   "bearing": 290,
+   "solution": [
+    "sluice U",
+    "tap raft3",
+    "sea 11.6",
+    "tap ledge3",
+    "sea 8.6",
+    "sluice U",
+    "tap door4"
+   ],
+   "notes": {
+    "bearing": 290,
+    "seen_also": "the whole trial is on this one side; 250 for the raft down in the emptied basin",
+    "goal": "The lit door in the left front tower, across the upper gap.",
+    "stops": "The raft swims in a basin, and the basin keeps the sea: when the sea goes the raft stays, so its twin rises a metre with her and stops.",
+    "have": "The chain that empties the basin, with a ring at her door and one on the ledge, but none on the lift; and a stair behind the ledge up to the edge of the gap.",
+    "aha": "Emptying the basin sends the lift up WITHOUT her, and that is what it is for: it stops exactly in the gap above and is the bridge. Pull the chain, climb the stair, walk over it.",
+    "wrong_plan": "The plan of the second trial: step over to the lift and let the sea down. It rises a good metre and stops, 1.1 m under the door, because its raft still swims in the full basin.",
+    "new": "a basin that keeps the sea; the chain that empties it; a lift as a bridge"
+   }
+  },
+  {
+   "name": "4 Send it away to have it",
+   "sea": [
+    -2.0,
+    25.0,
+    9.0
+   ],
+   "start": "door4",
+   "goal": "door5",
+   "full": [
+    "V"
+   ],
+   "pools": {
+    "V": {
+     "rim": 18.0,
+     "bottom": 14.8,
+     "rect": [
+      -2.0,
+      -4.2,
+      2.0,
+      -2.2
+     ]
+    }
+   },
+   "movers": {
+    "float4": {
+     "kind": "float",
+     "low": 15.1,
+     "top": 18.3,
+     "pool": "V",
+     "at": [
+      1.5,
+      -3.2
+     ]
+    },
+    "lift4": {
+     "kind": "counter",
+     "of": "float4",
+     "low": 14.4,
+     "top": 17.6,
+     "at": [
+      1.5,
+      3
+     ]
+    }
+   },
+   "places": {
+    "door4": {
+     "y": 14.4,
+     "door": true,
+     "at": [
+      -3,
+      3
+     ]
+    },
+    "court4": {
+     "y": 14.4,
+     "at": [
+      -1.5,
+      3
+     ]
+    },
+    "foot4": {
+     "y": 14.4,
+     "at": [
+      0,
+      3
+     ]
+    },
+    "niche4": {
+     "y": 14.4,
+     "door": true,
+     "at": [
+      0,
+      1.6
+     ]
+    },
+    "lift4": {
+     "on": "lift4",
+     "at": [
+      1.5,
+      3
+     ]
+    },
+    "door5": {
+     "y": 17.6,
+     "door": true,
+     "at": [
+      3,
+      3
+     ]
+    }
+   },
+   "ways": [
+    {
+     "a": "door4",
+     "b": "court4"
+    },
+    {
+     "a": "court4",
+     "b": "foot4",
+     "gate": {
+      "of": "float4",
+      "max": 15.9
+     }
+    },
+    {
+     "a": "foot4",
+     "b": "niche4"
+    },
+    {
+     "a": "foot4",
+     "b": "lift4"
+    },
+    {
+     "a": "lift4",
+     "b": "door5"
+    }
+   ],
+   "sluices": {
+    "court4": "V",
+    "lift4": "V"
+   },
+   "bearing": 25,
+   "solution": [
+    "tap court4",
+    "sluice V",
+    "tap niche4",
+    "sea 18.4",
+    "sea 14.6",
+    "tap lift4",
+    "sluice V",
+    "tap door5"
+   ],
+   "notes": {
+    "bearing": 25,
+    "seen_also": "180: the apse basin and its float, the cause of it all",
+    "goal": "The lit door in the right front tower, at the top of the lift.",
+    "stops": "Lift and bronze gate hang on one float in the basin at the back. Full: the lift waits below, but the gate before it is shut. Empty: the gate is open, but the lift is above.",
+    "have": "A wheel before the gate and a cord on the lift that empty the basin, and a lit niche behind the gate where the sea cannot reach her.",
+    "aha": "Send the lift AWAY to be let through to it. Then hide in the niche and let the sea bring it back: the gate falls shut behind her, and she is on the right side of it.",
+    "wrong_plan": "Fill the basin from her own door: the lift comes, and the gate falls shut between them. Or, past the gate, call the lift with the sea from its foot: she is lost while it still hangs 2.7 m above her.",
+    "new": "a gate on the same chain as the lift; a second shelter; cause at the back, effect in front"
+   }
+  },
+  {
+   "name": "5 Everything was ready",
+   "sea": [
+    -2.0,
+    25.0,
+    14.0
+   ],
+   "start": "door5",
+   "goal": "gate",
+   "full": [
+    "X"
+   ],
+   "pools": {
+    "X": {
+     "rim": 22.1,
+     "bottom": 17.6,
+     "rect": [
+      -2.0,
+      -2.0,
+      0.85,
+      2.0
+     ]
+    }
+   },
+   "movers": {
+    "raft5": {
+     "kind": "float",
+     "low": 17.9,
+     "top": 23.0,
+     "pool": "X",
+     "at": [
+      -0.6,
+      1.35
+     ]
+    },
+    "lift5": {
+     "kind": "counter",
+     "of": "raft5",
+     "low": 17.6,
+     "top": 22.1,
+     "at": [
+      3,
+      1.5
+     ]
+    }
+   },
+   "places": {
+    "door5": {
+     "y": 17.6,
+     "door": true,
+     "at": [
+      3,
+      3
+     ]
+    },
+    "lift5": {
+     "on": "lift5",
+     "at": [
+      3,
+      1.5
+     ]
+    },
+    "landing5": {
+     "y": 17.6,
+     "at": [
+      3,
+      0
+     ]
+    },
+    "balcony5": {
+     "y": 20.0,
+     "at": [
+      1.65,
+      1.5
+     ]
+    },
+    "crown5": {
+     "y": 22.1,
+     "at": [
+      -0.6,
+      2.85
+     ]
+    },
+    "raft5": {
+     "on": "raft5",
+     "at": [
+      -0.6,
+      1.35
+     ]
+    },
+    "gate": {
+     "y": 23.3,
+     "at": [
+      -0.6,
+      -1.15
+     ]
+    }
+   },
+   "ways": [
+    {
+     "a": "door5",
+     "b": "lift5"
+    },
+    {
+     "a": "lift5",
+     "b": "landing5"
+    },
+    {
+     "a": "landing5",
+     "b": "balcony5"
+    },
+    {
+     "a": "balcony5",
+     "b": "lift5"
+    },
+    {
+     "a": "lift5",
+     "b": "crown5"
+    },
+    {
+     "a": "crown5",
+     "b": "raft5"
+    },
+    {
+     "a": "raft5",
+     "b": "gate",
+     "ruin": 23.0,
+     "pool": "X"
+    }
+   ],
+   "sluices": {
+    "landing5": "X"
+   },
+   "bearing": 75,
+   "solution": [
+    "tap landing5",
+    "sluice X",
+    "tap balcony5",
+    "sea 19.7",
+    "tap lift5",
+    "sea 17.4",
+    "tap crown5",
+    "sea 21.9",
+    "tap raft5",
+    "sea 23.4",
+    "tap gate"
+   ],
+   "notes": {
+    "bearing": 75,
+    "seen_also": "30 for the crown: the raft, the last bridge, the gate",
+    "goal": "The shining gate on the roof, across the crown basin.",
+    "stops": "The raft that swims by the gate holds her lift down at the bottom, and the basin will never let it go; and the last bridge is broken, higher than any water that a basin can keep.",
+    "have": "The wheel that empties the basin, a stair to a window half way up the lift, and the sea.",
+    "aha": "All is ready up there, and she must spoil it to get there. The wheel sinks the raft and sends the lift off without her; from the window half way up, the sea brings it back to meet her; the ebb takes her to the crown. And there she does what she did first, with the whole house under the sea: the sea brings the raft, the raft stops, the sea does not.",
+    "wrong_plan": "Stand on the lift and move the sea: nothing moves, the basin holds the raft. Then turn the wheel and wait for the lift below: she is lost while it hangs 3.5 m above. Or climb after it as in the third trial: the stair ends half way.",
+    "new": "nothing new: raft, stop, ruin (1), twin and meeting half way (2), the lift that leaves, lift as a bridge (3), a full basin that must be spoilt (4)"
+   }
+  }
+ ],
+ "space": {
+  "units": "metres; x right, y up, z toward the eye at bearing 0; the axis of the building is x = z = 0",
+  "bearing": "where the eye stands, seen from above: 0 at +z, 90 at +x, 180 at -z, 270 at -x; the eye at home is at 45",
+  "reach": "everything within 5.2 of the axis",
+  "size": "height -1.9 (foot) to 27.4 (roof of the gate)",
+  "places": {
+   "door1": {
+    "x": -3,
+    "y": 1.0,
+    "z": 3,
+    "floor": "floor of the round house on the left front tower, 1.0"
+   },
+   "raft1": {
+    "x": -1.5,
+    "y": "deck of raft1",
+    "z": 3,
+    "floor": "deck of raft1"
+   },
+   "step1": {
+    "x": 0.5,
+    "y": 4.8,
+    "z": 3,
+    "floor": "stone landing on the front wall, 4.8"
+   },
+   "door2": {
+    "x": 3,
+    "y": 6.0,
+    "z": 3,
+    "floor": "round house in the right front tower, 6.0"
+   },
+   "raft2": {
+    "x": 3,
+    "y": "deck of raft2",
+    "z": 1.5,
+    "floor": "deck of raft2"
+   },
+   "walk2a": {
+    "x": 3,
+    "y": 12.3,
+    "z": 0,
+    "floor": "walk on the right wall, 12.3"
+   },
+   "walk2b": {
+    "x": 0,
+    "y": 12.3,
+    "z": -3,
+    "floor": "walk on the back wall under the apse, 12.3"
+   },
+   "lift2": {
+    "x": -1.5,
+    "y": "deck of lift2",
+    "z": -3,
+    "floor": "deck of lift2"
+   },
+   "door3": {
+    "x": -3,
+    "y": 9.0,
+    "z": -3,
+    "floor": "round house on the left back tower, 9.0"
+   },
+   "raft3": {
+    "x": -3,
+    "y": "deck of raft3",
+    "z": -1.5,
+    "floor": "deck of raft3"
+   },
+   "ledge3": {
+    "x": -3,
+    "y": 11.8,
+    "z": 0,
+    "floor": "ledge before the stair hall, 11.8"
+   },
+   "upper3": {
+    "x": -3,
+    "y": 14.4,
+    "z": 0,
+    "floor": "edge of the upper gap, above the ledge, 14.4"
+   },
+   "lift3": {
+    "x": -3,
+    "y": "deck of lift3",
+    "z": 1.5,
+    "floor": "deck of lift3"
+   },
+   "door4": {
+    "x": -3,
+    "y": 14.4,
+    "z": 3,
+    "floor": "round house on the left front tower, 14.4"
+   },
+   "court4": {
+    "x": -1.5,
+    "y": 14.4,
+    "z": 3,
+    "floor": "front walk, 14.4"
+   },
+   "foot4": {
+    "x": 0,
+    "y": 14.4,
+    "z": 3,
+    "floor": "front walk behind the bronze gate, 14.4"
+   },
+   "niche4": {
+    "x": 0,
+    "y": 14.4,
+    "z": 1.6,
+    "floor": "arched niche in the front wall, 14.4"
+   },
+   "lift4": {
+    "x": 1.5,
+    "y": "deck of lift4",
+    "z": 3,
+    "floor": "deck of lift4"
+   },
+   "door5": {
+    "x": 3,
+    "y": 17.6,
+    "z": 3,
+    "floor": "round house in the right front tower, 17.6"
+   },
+   "lift5": {
+    "x": 3,
+    "y": "deck of lift5",
+    "z": 1.5,
+    "floor": "deck of lift5"
+   },
+   "landing5": {
+    "x": 3,
+    "y": 17.6,
+    "z": 0,
+    "floor": "walk on the right wall, 17.6"
+   },
+   "balcony5": {
+    "x": 1.65,
+    "y": 20.0,
+    "z": 1.5,
+    "floor": "head of the stair, the window behind the lift, 20.0"
+   },
+   "crown5": {
+    "x": -0.6,
+    "y": 22.1,
+    "z": 2.85,
+    "floor": "crown walk, level with the rim of the crown basin, 22.1"
+   },
+   "raft5": {
+    "x": -0.6,
+    "y": "deck of raft5",
+    "z": 1.35,
+    "floor": "deck of raft5"
+   },
+   "gate": {
+    "x": -0.6,
+    "y": 23.3,
+    "z": -1.15,
+    "floor": "floor of the shining gate on its round pier, 23.3"
+   }
+  },
+  "ways": [
+   {
+    "a": "door1",
+    "b": "raft1",
+    "points": [
+     {
+      "x": -2.22,
+      "y": 1.0,
+      "z": 3,
+      "on": "sill of door 1"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "raft1",
+    "b": "step1",
+    "points": [
+     {
+      "x": -0.9,
+      "y": 4.8,
+      "z": 3,
+      "on": "edge of the raft"
+     },
+     {
+      "x": 0.25,
+      "y": 4.8,
+      "z": 3,
+      "on": "end of the broken bridge"
+     }
+    ],
+    "ruined": [
+     1,
+     1
+    ],
+    "hop": null,
+    "ruin": 4.8
+   },
+   {
+    "a": "step1",
+    "b": "door2",
+    "points": [
+     {
+      "x": 0.8,
+      "y": 4.8,
+      "z": 3,
+      "on": "foot of the front stair"
+     },
+     {
+      "x": 2.2,
+      "y": 6.0,
+      "z": 3,
+      "on": "head of the front stair"
+     }
+    ],
+    "ruined": null,
+    "hop": null
+   },
+   {
+    "a": "door2",
+    "b": "raft2",
+    "points": [
+     {
+      "x": 3,
+      "y": 6.0,
+      "z": 2.22,
+      "on": "sill of door 2"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "raft2",
+    "b": "walk2a",
+    "points": [
+     {
+      "x": 3,
+      "y": 12.3,
+      "z": 0.55,
+      "on": "edge of the walk"
+     }
+    ],
+    "ruined": null,
+    "hop": 0
+   },
+   {
+    "a": "walk2a",
+    "b": "walk2b",
+    "points": [
+     {
+      "x": 3,
+      "y": 12.3,
+      "z": -0.55,
+      "on": "edge of the walk"
+     },
+     {
+      "x": 3,
+      "y": 12.3,
+      "z": -2.25,
+      "on": "top of the right back tower"
+     },
+     {
+      "x": 3,
+      "y": 12.3,
+      "z": -3,
+      "on": "middle of the tower top"
+     },
+     {
+      "x": 2.25,
+      "y": 12.3,
+      "z": -3,
+      "on": "edge of the tower top"
+     },
+     {
+      "x": 0.55,
+      "y": 12.3,
+      "z": -3,
+      "on": "edge of the back walk"
+     }
+    ],
+    "ruined": [
+     1,
+     3
+    ],
+    "hop": null,
+    "ruin": 12.3
+   },
+   {
+    "a": "walk2b",
+    "b": "lift2",
+    "points": [
+     {
+      "x": -0.55,
+      "y": 12.3,
+      "z": -3,
+      "on": "edge of the back walk"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "lift2",
+    "b": "door3",
+    "points": [
+     {
+      "x": -2.22,
+      "y": 9.0,
+      "z": -3,
+      "on": "sill of door 3"
+     }
+    ],
+    "ruined": null,
+    "hop": 0
+   },
+   {
+    "a": "door3",
+    "b": "raft3",
+    "points": [
+     {
+      "x": -3,
+      "y": 9.0,
+      "z": -2.22,
+      "on": "sill of door 3, inside the basin wall"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "raft3",
+    "b": "ledge3",
+    "points": [
+     {
+      "x": -3,
+      "y": 11.8,
+      "z": -0.55,
+      "on": "edge of the ledge"
+     }
+    ],
+    "ruined": null,
+    "hop": 0
+   },
+   {
+    "a": "ledge3",
+    "b": "lift3",
+    "points": [
+     {
+      "x": -3,
+      "y": 11.8,
+      "z": 0.55,
+      "on": "edge of the ledge"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "ledge3",
+    "b": "upper3",
+    "points": [
+     {
+      "x": -2.2,
+      "y": 11.8,
+      "z": 0.3,
+      "on": "threshold of the stair hall"
+     },
+     {
+      "x": -1.7,
+      "y": 11.8,
+      "z": 0.3,
+      "on": "floor of the hall"
+     },
+     {
+      "x": -1.7,
+      "y": 11.8,
+      "z": 0.15,
+      "on": "foot of the first flight"
+     },
+     {
+      "x": -1.7,
+      "y": 13.1,
+      "z": -1.4,
+      "on": "head of the first flight"
+     },
+     {
+      "x": -1.7,
+      "y": 13.1,
+      "z": -1.7,
+      "on": "turn of the stair"
+     },
+     {
+      "x": -0.7,
+      "y": 13.1,
+      "z": -1.7,
+      "on": "turn of the stair"
+     },
+     {
+      "x": -0.7,
+      "y": 13.1,
+      "z": -1.4,
+      "on": "foot of the second flight"
+     },
+     {
+      "x": -0.7,
+      "y": 14.4,
+      "z": 0.15,
+      "on": "head of the second flight"
+     },
+     {
+      "x": -0.7,
+      "y": 14.4,
+      "z": 0.35,
+      "on": "upper floor of the hall"
+     },
+     {
+      "x": -1.7,
+      "y": 14.4,
+      "z": 0.35,
+      "on": "upper floor of the hall"
+     },
+     {
+      "x": -2.2,
+      "y": 14.4,
+      "z": 0.3,
+      "on": "threshold above"
+     }
+    ],
+    "ruined": null,
+    "hop": null
+   },
+   {
+    "a": "upper3",
+    "b": "lift3",
+    "points": [
+     {
+      "x": -3,
+      "y": 14.4,
+      "z": 0.55,
+      "on": "edge of the gap"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "lift3",
+    "b": "door4",
+    "points": [
+     {
+      "x": -3,
+      "y": 14.4,
+      "z": 2.22,
+      "on": "sill of door 4"
+     }
+    ],
+    "ruined": null,
+    "hop": 0
+   },
+   {
+    "a": "door4",
+    "b": "court4",
+    "points": [
+     {
+      "x": -2.2,
+      "y": 14.4,
+      "z": 3,
+      "on": "sill of door 4"
+     }
+    ],
+    "ruined": null,
+    "hop": null
+   },
+   {
+    "a": "court4",
+    "b": "foot4",
+    "points": [
+     {
+      "x": -0.95,
+      "y": 14.4,
+      "z": 3,
+      "on": "before the bronze gate"
+     },
+     {
+      "x": -0.55,
+      "y": 14.4,
+      "z": 3,
+      "on": "behind the bronze gate"
+     }
+    ],
+    "ruined": null,
+    "hop": null,
+    "gate": "gate4"
+   },
+   {
+    "a": "foot4",
+    "b": "niche4",
+    "points": [
+     {
+      "x": 0,
+      "y": 14.4,
+      "z": 2.2,
+      "on": "threshold of the niche"
+     }
+    ],
+    "ruined": null,
+    "hop": null
+   },
+   {
+    "a": "foot4",
+    "b": "lift4",
+    "points": [
+     {
+      "x": 0.55,
+      "y": 14.4,
+      "z": 3,
+      "on": "edge of the front walk"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "lift4",
+    "b": "door5",
+    "points": [
+     {
+      "x": 2.22,
+      "y": 17.6,
+      "z": 3,
+      "on": "sill of door 5"
+     }
+    ],
+    "ruined": null,
+    "hop": 0
+   },
+   {
+    "a": "door5",
+    "b": "lift5",
+    "points": [
+     {
+      "x": 3,
+      "y": 17.6,
+      "z": 2.22,
+      "on": "sill of door 5"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "lift5",
+    "b": "landing5",
+    "points": [
+     {
+      "x": 3,
+      "y": 17.6,
+      "z": 0.55,
+      "on": "edge of the walk"
+     }
+    ],
+    "ruined": null,
+    "hop": 0
+   },
+   {
+    "a": "landing5",
+    "b": "balcony5",
+    "points": [
+     {
+      "x": 3,
+      "y": 17.6,
+      "z": -1.75,
+      "on": "end of the walk"
+     },
+     {
+      "x": 1.65,
+      "y": 17.6,
+      "z": -1.75,
+      "on": "foot of the arcade stair"
+     },
+     {
+      "x": 1.65,
+      "y": 17.6,
+      "z": -1.65,
+      "on": "first step"
+     },
+     {
+      "x": 1.65,
+      "y": 20.0,
+      "z": 1.05,
+      "on": "head of the arcade stair"
+     }
+    ],
+    "ruined": null,
+    "hop": null
+   },
+   {
+    "a": "balcony5",
+    "b": "lift5",
+    "points": [
+     {
+      "x": 2.2,
+      "y": 20.0,
+      "z": 1.5,
+      "on": "sill of the window"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "lift5",
+    "b": "crown5",
+    "points": [
+     {
+      "x": 3,
+      "y": 22.1,
+      "z": 2.22,
+      "on": "top of the right front tower"
+     },
+     {
+      "x": 3,
+      "y": 22.1,
+      "z": 2.95,
+      "on": "top of the right front tower"
+     },
+     {
+      "x": 2.3,
+      "y": 22.1,
+      "z": 2.9,
+      "on": "crown walk"
+     }
+    ],
+    "ruined": null,
+    "hop": 0
+   },
+   {
+    "a": "crown5",
+    "b": "raft5",
+    "points": [
+     {
+      "x": -0.6,
+      "y": 22.1,
+      "z": 2.05,
+      "on": "rim of the crown basin"
+     }
+    ],
+    "ruined": null,
+    "hop": 1
+   },
+   {
+    "a": "raft5",
+    "b": "gate",
+    "points": [
+     {
+      "x": -0.6,
+      "y": 23.0,
+      "z": 0.75,
+      "on": "edge of the raft"
+     },
+     {
+      "x": -0.6,
+      "y": 23.0,
+      "z": -0.25,
+      "on": "end of the broken bridge"
+     },
+     {
+      "x": -0.6,
+      "y": 23.3,
+      "z": -0.42,
+      "on": "step of the gate"
+     }
+    ],
+    "ruined": [
+     1,
+     1
+    ],
+    "hop": null,
+    "ruin": 23.0
+   }
+  ],
+  "movers": {
+   "raft1": {
+    "kind": "float",
+    "x": -1.5,
+    "z": 3,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": -0.9,
+    "top": 4.8,
+    "rides": true,
+    "on": "front wall (z 2.2)",
+    "shaft": {
+     "x": [
+      -2.05,
+      -0.95
+     ],
+     "z": [
+      2.45,
+      3.55
+     ],
+     "y": [
+      -1.15,
+      6.9
+     ]
+    },
+    "rest": "two brackets under the deck on the wall; it leaves them when the sea passes -1.2"
+   },
+   "raft2": {
+    "kind": "float",
+    "x": 3,
+    "z": 1.5,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": 5.7,
+    "top": 12.3,
+    "rides": true,
+    "on": "right wall (x 2.2)",
+    "shaft": {
+     "x": [
+      2.45,
+      3.55
+     ],
+     "z": [
+      0.95,
+      2.05
+     ],
+     "y": [
+      5.45,
+      14.4
+     ]
+    },
+    "rest": "two brackets at 5.4"
+   },
+   "lift2": {
+    "kind": "counter",
+    "x": -1.5,
+    "z": -3,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": 5.7,
+    "top": 12.3,
+    "rides": true,
+    "on": "back wall (z -2.2)",
+    "shaft": {
+     "x": [
+      -2.05,
+      -0.95
+     ],
+     "z": [
+      -3.55,
+      -2.45
+     ],
+     "y": [
+      5.45,
+      14.4
+     ]
+    },
+    "of": "raft2"
+   },
+   "raft3": {
+    "kind": "float",
+    "x": -3,
+    "z": -1.5,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": 9.3,
+    "top": 11.8,
+    "rides": true,
+    "on": "inside basin U, then up the left wall (x -2.2)",
+    "shaft": {
+     "x": [
+      -3.55,
+      -2.45
+     ],
+     "z": [
+      -2.05,
+      -0.95
+     ],
+     "y": [
+      9.05,
+      13.9
+     ]
+    }
+   },
+   "lift3": {
+    "kind": "counter",
+    "x": -3,
+    "z": 1.5,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": 11.9,
+    "top": 14.4,
+    "rides": true,
+    "on": "left wall (x -2.2)",
+    "shaft": {
+     "x": [
+      -3.55,
+      -2.45
+     ],
+     "z": [
+      0.95,
+      2.05
+     ],
+     "y": [
+      11.65,
+      16.5
+     ]
+    },
+    "of": "raft3"
+   },
+   "float4": {
+    "kind": "float",
+    "x": 1.5,
+    "z": -3.2,
+    "size": [
+     0.84,
+     0.25,
+     0.84
+    ],
+    "low": 15.1,
+    "top": 18.3,
+    "rides": false,
+    "on": "inside the apse basin V",
+    "shaft": {
+     "x": [
+      1.08,
+      1.92
+     ],
+     "z": [
+      -3.62,
+      -2.78
+     ],
+     "y": [
+      14.85,
+      18.8
+     ]
+    }
+   },
+   "lift4": {
+    "kind": "counter",
+    "x": 1.5,
+    "z": 3,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": 14.4,
+    "top": 17.6,
+    "rides": true,
+    "on": "front wall (z 2.2)",
+    "shaft": {
+     "x": [
+      0.95,
+      2.05
+     ],
+     "z": [
+      2.45,
+      3.55
+     ],
+     "y": [
+      14.15,
+      19.7
+     ]
+    },
+    "of": "float4"
+   },
+   "raft5": {
+    "kind": "float",
+    "x": -0.6,
+    "z": 1.35,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": 17.9,
+    "top": 23.0,
+    "rides": true,
+    "on": "inside the crown basin X, then free above it between two posts",
+    "shaft": {
+     "x": [
+      -1.15,
+      -0.05
+     ],
+     "z": [
+      0.8,
+      1.9
+     ],
+     "y": [
+      17.65,
+      25.1
+     ]
+    },
+    "mast": {
+     "x": -1.1,
+     "z": 1.35,
+     "height": 4.1,
+     "note": "a thin mast with a small sail at its left edge: when the basin is empty and the raft lies 4.5 m down, its top still stands just over the line of the rim, seen from every side"
+    }
+   },
+   "lift5": {
+    "kind": "counter",
+    "x": 3,
+    "z": 1.5,
+    "size": [
+     1.1,
+     0.25,
+     1.1
+    ],
+    "low": 17.6,
+    "top": 22.1,
+    "rides": true,
+    "on": "right wall (x 2.2), past the window",
+    "shaft": {
+     "x": [
+      2.45,
+      3.55
+     ],
+     "z": [
+      0.95,
+      2.05
+     ],
+     "y": [
+      17.35,
+      24.2
+     ]
+    },
+    "of": "raft5"
+   }
+  },
+  "pools": {
+   "U": {
+    "rect": [
+     -4.3,
+     -2.2,
+     -2.2,
+     -0.75
+    ],
+    "bottom": 9.0,
+    "rim": 10.1,
+    "walls": "stone 0.2 thick; its outer wall pierced by three small arched windows of clear glass",
+    "full_at_first": true,
+    "sluice": [
+     -4.5,
+     9.15,
+     -1.5
+    ]
+   },
+   "V": {
+    "rect": [
+     -2.0,
+     -4.2,
+     2.0,
+     -2.2
+    ],
+    "bottom": 14.8,
+    "rim": 18.0,
+    "walls": "stone 0.18 thick, a band of small round windows of clear glass",
+    "full_at_first": true,
+    "sluice": [
+     0,
+     14.95,
+     -4.38
+    ]
+   },
+   "X": {
+    "rect": [
+     -2.0,
+     -2.0,
+     0.85,
+     2.0
+    ],
+    "bottom": 17.6,
+    "rim": 22.1,
+    "walls": "the walls of the core itself; rim level with the crown walk; three tall narrow windows of clear glass on the left side",
+    "full_at_first": true,
+    "sluice": [
+     -2.2,
+     17.75,
+     -1.45
+    ],
+    "island": "the round pier of the gate, r 0.85 at (-0.6, -1.15)"
+   }
+  },
+  "doors": {
+   "door1": {
+    "house": "round, r 0.8, 2.3 high",
+    "arches": [
+     0,
+     90,
+     180,
+     270
+    ],
+    "arch": [
+     0.86,
+     1.95
+    ],
+    "faces": "0",
+    "light": "warm light in every arch; it holds the water out"
+   },
+   "door2": {
+    "house": "round, r 0.8, 2.3 high",
+    "arches": [
+     0,
+     90,
+     180,
+     270
+    ],
+    "arch": [
+     0.86,
+     1.95
+    ],
+    "faces": "45",
+    "light": "warm light in every arch; it holds the water out"
+   },
+   "door3": {
+    "house": "round, r 0.8, 2.3 high",
+    "arches": [
+     0,
+     90,
+     180,
+     270
+    ],
+    "arch": [
+     0.86,
+     1.95
+    ],
+    "faces": "270",
+    "light": "warm light in every arch; it holds the water out"
+   },
+   "door4": {
+    "house": "round, r 0.8, 2.3 high",
+    "arches": [
+     0,
+     90,
+     180,
+     270
+    ],
+    "arch": [
+     0.86,
+     1.95
+    ],
+    "faces": "270 and 0",
+    "light": "warm light in every arch; it holds the water out"
+   },
+   "door5": {
+    "house": "round, r 0.8, 2.3 high",
+    "arches": [
+     0,
+     90,
+     180,
+     270
+    ],
+    "arch": [
+     0.86,
+     1.95
+    ],
+    "faces": "0 and 90",
+    "light": "warm light in every arch; it holds the water out"
+   },
+   "niche4": {
+    "house": "an arch in the front wall, 1.0 wide, 1.1 deep, 2.1 high",
+    "arches": [
+     0
+    ],
+    "arch": [
+     1.0,
+     2.1
+    ],
+    "faces": "0",
+    "light": "the same light"
+   }
+  },
+  "gates": {
+   "gate4": {
+    "leaf": {
+     "x": [
+      -0.79,
+      -0.71
+     ],
+     "z": [
+      2.42,
+      3.42
+     ],
+     "height": 1.9
+    },
+    "stands_at": [
+     -0.75,
+     14.4,
+     2.92
+    ],
+    "between": [
+     "court4",
+     "foot4"
+    ],
+    "shut": "leaf bottom at 14.4",
+    "open": "leaf bottom at 16.4",
+    "moves": "with lift 4, on the same chain: raised = clamp(lift4 - 15.2, 0, 2.0)",
+    "rule": "open while float4 stands at 15.9 or lower"
+   },
+   "gate": {
+    "leaf": null,
+    "stands_at": [
+     -0.6,
+     23.3,
+     -1.15
+    ],
+    "faces": "0",
+    "note": "the shining gate: always open, always lit"
+   }
+  },
+  "chains": [
+   {
+    "joins": [
+     "raft2",
+     "lift2"
+    ],
+    "wheels": [
+     [
+      2.32,
+      14.2,
+      1.5
+     ],
+     [
+      -1.5,
+      14.2,
+      -2.32
+     ]
+    ],
+    "line": [
+     [
+      2.45,
+      "raft2",
+      1.5
+     ],
+     [
+      2.32,
+      14.2,
+      1.5
+     ],
+     [
+      2.32,
+      14.2,
+      -2.32
+     ],
+     [
+      -1.5,
+      14.2,
+      -2.32
+     ],
+     [
+      -1.5,
+      "lift2",
+      -2.45
+     ]
+    ],
+    "hugs": "the right wall, the corner, the back wall, under the apse"
+   },
+   {
+    "joins": [
+     "raft3",
+     "lift3"
+    ],
+    "wheels": [
+     [
+      -2.32,
+      16.8,
+      -1.5
+     ],
+     [
+      -2.32,
+      16.8,
+      1.5
+     ]
+    ],
+    "line": [
+     [
+      -2.45,
+      "raft3",
+      -1.5
+     ],
+     [
+      -2.32,
+      16.8,
+      -1.5
+     ],
+     [
+      -2.32,
+      16.8,
+      1.5
+     ],
+     [
+      -2.45,
+      "lift3",
+      1.5
+     ]
+    ],
+    "hugs": "the left wall, over the stair hall"
+   },
+   {
+    "joins": [
+     "float4",
+     "lift4"
+    ],
+    "wheels": [
+     [
+      1.5,
+      22.55,
+      -2.35
+     ],
+     [
+      1.5,
+      22.55,
+      2.3
+     ]
+    ],
+    "line": [
+     [
+      1.5,
+      "float4",
+      -3.2
+     ],
+     [
+      1.5,
+      20.6,
+      -3.2
+     ],
+     [
+      1.5,
+      22.55,
+      -2.35
+     ],
+     [
+      1.5,
+      22.55,
+      2.3
+     ],
+     [
+      1.5,
+      "lift4",
+      2.38
+     ]
+    ],
+    "hugs": "out of the apse, up the back wall, over the roof of the arcade, down a groove in the front wall (a slot in the crown walk against the wall)",
+    "also": "at 18.9 on the front wall an axle runs left from this chain to a second small wheel at x -0.75: the bronze gate hangs from it and moves with lift 4"
+   },
+   {
+    "joins": [
+     "raft5",
+     "lift5"
+    ],
+    "wheels": [
+     [
+      0.0,
+      25.55,
+      1.35
+     ],
+     [
+      2.42,
+      25.55,
+      1.35
+     ]
+    ],
+    "line": [
+     [
+      -0.02,
+      "raft5",
+      1.35
+     ],
+     [
+      0.0,
+      25.55,
+      1.35
+     ],
+     [
+      2.42,
+      25.55,
+      1.35
+     ],
+     [
+      2.42,
+      "lift5",
+      1.35
+     ]
+    ],
+    "hugs": "the crane over the crown"
+   }
+  ],
+  "sluices": {
+   "U": {
+    "leaf": [
+     -4.5,
+     9.15,
+     -1.5
+    ],
+    "pours": "out of the front of basin U, 8 m down the buttress into the sea",
+    "rings": [
+     {
+      "at": "door3",
+      "ring": [
+       -2.45,
+       10.1,
+       -2.45
+      ],
+      "how": "a ring on a chain inside the door, toward the basin"
+     },
+     {
+      "at": "ledge3",
+      "ring": [
+       -2.3,
+       13.0,
+       -0.45
+      ],
+      "how": "the same chain, its upper end, on the wall by the ledge"
+     }
+    ]
+   },
+   "V": {
+    "leaf": [
+     0,
+     14.95,
+     -4.38
+    ],
+    "pours": "out of the back of the apse, 14 m into the sea, between the two tall columns",
+    "rings": [
+     {
+      "at": "court4",
+      "ring": [
+       -1.5,
+       15.6,
+       2.3
+      ],
+      "how": "a bronze wheel on the front wall"
+     },
+     {
+      "at": "lift4",
+      "ring": [
+       1.05,
+       "lift4 + 1.2",
+       2.35
+      ],
+      "how": "a cord hanging all along the lift, within reach only of who stands on it"
+     }
+    ]
+   },
+   "X": {
+    "leaf": [
+     -2.2,
+     17.75,
+     -1.45
+    ],
+    "pours": "out of the left side, into basin U seven metres below, and over it into the sea (basin U has no more part to play then)",
+    "rings": [
+     {
+      "at": "landing5",
+      "ring": [
+       2.3,
+       18.8,
+       0.35
+      ],
+      "how": "a bronze wheel on the right wall by the edge of the walk"
+     }
+    ]
+   }
+  },
+  "ruins": [
+   {
+    "way": "raft1-step1",
+    "whole_when": "water 4.8 to 5.75",
+    "name": "broken bridge 1",
+    "kind": "box",
+    "x": [
+     -0.9,
+     0.25
+    ],
+    "y": [
+     4.6,
+     4.8
+    ],
+    "z": [
+     2.5,
+     3.5
+    ],
+    "part": "ruin"
+   },
+   {
+    "way": "walk2a-walk2b",
+    "whole_when": "sea 12.3 to 13.25",
+    "name": "broken walk 2, right side",
+    "kind": "box",
+    "x": [
+     2.5,
+     3.5
+    ],
+    "y": [
+     12.1,
+     12.3
+    ],
+    "z": [
+     -2.25,
+     -0.55
+    ],
+    "part": "ruin"
+   },
+   {
+    "way": "walk2a-walk2b",
+    "whole_when": "sea 12.3 to 13.25",
+    "name": "broken walk 2, back",
+    "kind": "box",
+    "x": [
+     0.55,
+     2.25
+    ],
+    "y": [
+     12.1,
+     12.3
+    ],
+    "z": [
+     -3.5,
+     -2.5
+    ],
+    "part": "ruin"
+   },
+   {
+    "way": "raft5-gate",
+    "whole_when": "sea 23.0 to 23.95",
+    "name": "broken bridge 5",
+    "kind": "box",
+    "x": [
+     -1.05,
+     -0.15
+    ],
+    "y": [
+     22.8,
+     23.0
+    ],
+    "z": [
+     -0.32,
+     0.75
+    ],
+    "part": "ruin"
+   }
+  ],
+  "masses": [
+   {
+    "name": "foot, a broad round step (stands on rocks)",
+    "kind": "cylinder",
+    "at": [
+     0,
+     0
+    ],
+    "r": 4.9,
+    "y": [
+     -9,
+     -1.9
+    ],
+    "part": "base"
+   },
+   {
+    "name": "second step",
+    "kind": "box",
+    "x": [
+     -2.35,
+     2.35
+    ],
+    "y": [
+     -1.9,
+     -0.9
+    ],
+    "z": [
+     -2.35,
+     2.35
+    ],
+    "part": "base"
+   },
+   {
+    "name": "core",
+    "kind": "box",
+    "x": [
+     -2.2,
+     2.2
+    ],
+    "y": [
+     -0.9,
+     22.1
+    ],
+    "z": [
+     -2.2,
+     2.2
+    ],
+    "part": "core",
+    "voids": [
+     {
+      "name": "stair hall (open to the left through one wide arcade)",
+      "kind": "box",
+      "x": [
+       -2.2,
+       -0.2
+      ],
+      "y": [
+       11.8,
+       16.6
+      ],
+      "z": [
+       -2.0,
+       0.6
+      ],
+      "part": "void"
+     },
+     {
+      "name": "niche 4",
+      "kind": "box",
+      "x": [
+       -0.5,
+       0.5
+      ],
+      "y": [
+       14.4,
+       16.5
+      ],
+      "z": [
+       1.1,
+       2.2
+      ],
+      "part": "void"
+     },
+     {
+      "name": "stair arcade (open to the right)",
+      "kind": "box",
+      "x": [
+       1.05,
+       2.2
+      ],
+      "y": [
+       17.6,
+       22.1
+      ],
+      "z": [
+       -2.1,
+       2.1
+      ],
+      "part": "void"
+     },
+     {
+      "name": "crown basin X",
+      "kind": "box",
+      "x": [
+       -2.0,
+       0.85
+      ],
+      "y": [
+       17.6,
+       22.1
+      ],
+      "z": [
+       -2.0,
+       2.0
+      ],
+      "part": "void"
+     }
+    ]
+   },
+   {
+    "name": "left front tower, foot",
+    "kind": "cylinder",
+    "at": [
+     -3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     -1.9,
+     1.0
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "door 1",
+    "kind": "tube",
+    "at": [
+     -3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     1.0,
+     3.3
+    ],
+    "part": "door",
+    "r_in": 0.64,
+    "openings": [
+     {
+      "bearing": 0,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 90,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 180,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 270,
+      "width": 0.86,
+      "height": 1.95
+     }
+    ]
+   },
+   {
+    "name": "left front tower, shaft",
+    "kind": "cylinder",
+    "at": [
+     -3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     3.3,
+     14.4
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "door 4",
+    "kind": "tube",
+    "at": [
+     -3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     14.4,
+     16.7
+    ],
+    "part": "door",
+    "r_in": 0.64,
+    "openings": [
+     {
+      "bearing": 0,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 90,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 180,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 270,
+      "width": 0.86,
+      "height": 1.95
+     }
+    ]
+   },
+   {
+    "name": "left front tower, roof",
+    "kind": "cone",
+    "at": [
+     -3,
+     3
+    ],
+    "r": 0.85,
+    "y": [
+     16.7,
+     18.5
+    ],
+    "part": "roof"
+   },
+   {
+    "name": "right front tower, foot",
+    "kind": "cylinder",
+    "at": [
+     3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     -1.9,
+     6.0
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "door 2",
+    "kind": "tube",
+    "at": [
+     3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     6.0,
+     8.3
+    ],
+    "part": "door",
+    "r_in": 0.64,
+    "openings": [
+     {
+      "bearing": 0,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 90,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 180,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 270,
+      "width": 0.86,
+      "height": 1.95
+     }
+    ]
+   },
+   {
+    "name": "right front tower, shaft",
+    "kind": "cylinder",
+    "at": [
+     3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     8.3,
+     17.6
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "door 5",
+    "kind": "tube",
+    "at": [
+     3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     17.6,
+     19.900000000000002
+    ],
+    "part": "door",
+    "r_in": 0.64,
+    "openings": [
+     {
+      "bearing": 0,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 90,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 180,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 270,
+      "width": 0.86,
+      "height": 1.95
+     }
+    ]
+   },
+   {
+    "name": "right front tower, head (its top is part of the crown walk)",
+    "kind": "cylinder",
+    "at": [
+     3,
+     3
+    ],
+    "r": 0.8,
+    "y": [
+     19.9,
+     22.1
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "left back tower, shaft",
+    "kind": "cylinder",
+    "at": [
+     -3,
+     -3
+    ],
+    "r": 0.8,
+    "y": [
+     -1.9,
+     9.0
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "door 3",
+    "kind": "tube",
+    "at": [
+     -3,
+     -3
+    ],
+    "r": 0.8,
+    "y": [
+     9.0,
+     11.3
+    ],
+    "part": "door",
+    "r_in": 0.64,
+    "openings": [
+     {
+      "bearing": 0,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 90,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 180,
+      "width": 0.86,
+      "height": 1.95
+     },
+     {
+      "bearing": 270,
+      "width": 0.86,
+      "height": 1.95
+     }
+    ]
+   },
+   {
+    "name": "left back tower, roof",
+    "kind": "cone",
+    "at": [
+     -3,
+     -3
+    ],
+    "r": 0.85,
+    "y": [
+     11.3,
+     13.1
+    ],
+    "part": "roof"
+   },
+   {
+    "name": "right back tower (its flat top is part of the high walk)",
+    "kind": "cylinder",
+    "at": [
+     3,
+     -3
+    ],
+    "r": 0.8,
+    "y": [
+     -1.9,
+     12.3
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "landing step1",
+    "kind": "box",
+    "x": [
+     0.25,
+     0.8
+    ],
+    "y": [
+     4.5,
+     4.8
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "front stair step 1",
+    "kind": "box",
+    "x": [
+     0.8,
+     1.04
+    ],
+    "y": [
+     4.68,
+     5.0
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "front stair step 2",
+    "kind": "box",
+    "x": [
+     1.04,
+     1.28
+    ],
+    "y": [
+     4.88,
+     5.2
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "front stair step 3",
+    "kind": "box",
+    "x": [
+     1.28,
+     1.52
+    ],
+    "y": [
+     5.08,
+     5.4
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "front stair step 4",
+    "kind": "box",
+    "x": [
+     1.52,
+     1.76
+    ],
+    "y": [
+     5.28,
+     5.6
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "front stair step 5",
+    "kind": "box",
+    "x": [
+     1.76,
+     2.0
+    ],
+    "y": [
+     5.48,
+     5.8
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "front stair step 6",
+    "kind": "box",
+    "x": [
+     2.0,
+     2.24
+    ],
+    "y": [
+     5.68,
+     6.0
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "front walk",
+    "kind": "box",
+    "x": [
+     -2.3,
+     0.55
+    ],
+    "y": [
+     14.1,
+     14.4
+    ],
+    "z": [
+     2.2,
+     3.55
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "gate 4 post",
+    "kind": "box",
+    "x": [
+     -0.85,
+     -0.65
+    ],
+    "y": [
+     14.4,
+     18.5
+    ],
+    "z": [
+     2.2,
+     2.42
+    ],
+    "part": "frame"
+   },
+   {
+    "name": "gate 4 post",
+    "kind": "box",
+    "x": [
+     -0.85,
+     -0.65
+    ],
+    "y": [
+     14.4,
+     18.5
+    ],
+    "z": [
+     3.42,
+     3.6
+    ],
+    "part": "frame"
+   },
+   {
+    "name": "gate 4 lintel",
+    "kind": "box",
+    "x": [
+     -0.85,
+     -0.65
+    ],
+    "y": [
+     18.3,
+     18.5
+    ],
+    "z": [
+     2.2,
+     3.6
+    ],
+    "part": "frame"
+   },
+   {
+    "name": "crown walk",
+    "kind": "box",
+    "x": [
+     -1.15,
+     2.4
+    ],
+    "y": [
+     21.8,
+     22.1
+    ],
+    "z": [
+     2.2,
+     3.5
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "walk2a",
+    "kind": "box",
+    "x": [
+     2.2,
+     3.55
+    ],
+    "y": [
+     12.0,
+     12.3
+    ],
+    "z": [
+     -0.55,
+     0.55
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "landing 5",
+    "kind": "box",
+    "x": [
+     2.2,
+     3.55
+    ],
+    "y": [
+     17.3,
+     17.6
+    ],
+    "z": [
+     -2.1,
+     0.55
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "arcade stair step 1",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     17.8
+    ],
+    "z": [
+     -1.65,
+     -1.425
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 2",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     18.0
+    ],
+    "z": [
+     -1.425,
+     -1.2
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 3",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     18.2
+    ],
+    "z": [
+     -1.2,
+     -0.975
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 4",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     18.4
+    ],
+    "z": [
+     -0.975,
+     -0.75
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 5",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     18.6
+    ],
+    "z": [
+     -0.75,
+     -0.525
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 6",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     18.8
+    ],
+    "z": [
+     -0.525,
+     -0.3
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 7",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     19.0
+    ],
+    "z": [
+     -0.3,
+     -0.075
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 8",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     19.2
+    ],
+    "z": [
+     -0.075,
+     0.15
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 9",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     19.4
+    ],
+    "z": [
+     0.15,
+     0.375
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 10",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     19.6
+    ],
+    "z": [
+     0.375,
+     0.6
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 11",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     19.8
+    ],
+    "z": [
+     0.6,
+     0.825
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade stair step 12",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     20.0
+    ],
+    "z": [
+     0.825,
+     1.05
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "head of the arcade stair",
+    "kind": "box",
+    "x": [
+     1.05,
+     2.2
+    ],
+    "y": [
+     17.6,
+     20.0
+    ],
+    "z": [
+     1.05,
+     2.1
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "arcade column",
+    "kind": "cylinder",
+    "at": [
+     2.1,
+     -1.2
+    ],
+    "r": 0.08,
+    "y": [
+     17.6,
+     22.1
+    ],
+    "part": "column"
+   },
+   {
+    "name": "arcade column",
+    "kind": "cylinder",
+    "at": [
+     2.1,
+     -0.1
+    ],
+    "r": 0.08,
+    "y": [
+     17.6,
+     22.1
+    ],
+    "part": "column"
+   },
+   {
+    "name": "arcade column",
+    "kind": "cylinder",
+    "at": [
+     2.1,
+     0.86
+    ],
+    "r": 0.08,
+    "y": [
+     17.6,
+     22.1
+    ],
+    "part": "column"
+   },
+   {
+    "name": "roof of the arcade",
+    "kind": "box",
+    "x": [
+     0.85,
+     2.3
+    ],
+    "y": [
+     22.1,
+     22.3
+    ],
+    "z": [
+     -2.2,
+     2.2
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "walk2b",
+    "kind": "box",
+    "x": [
+     -0.55,
+     0.55
+    ],
+    "y": [
+     12.0,
+     12.3
+    ],
+    "z": [
+     -3.55,
+     -2.2
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "apse V, floor",
+    "kind": "box",
+    "x": [
+     -2.18,
+     2.18
+    ],
+    "y": [
+     14.45,
+     14.8
+    ],
+    "z": [
+     -4.38,
+     -2.2
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "apse V, wall",
+    "kind": "box",
+    "x": [
+     -2.18,
+     -2.0
+    ],
+    "y": [
+     14.8,
+     18.0
+    ],
+    "z": [
+     -4.38,
+     -2.2
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "apse V, wall",
+    "kind": "box",
+    "x": [
+     2.0,
+     2.18
+    ],
+    "y": [
+     14.8,
+     18.0
+    ],
+    "z": [
+     -4.38,
+     -2.2
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "apse V, wall",
+    "kind": "box",
+    "x": [
+     -2.0,
+     2.0
+    ],
+    "y": [
+     14.8,
+     18.0
+    ],
+    "z": [
+     -4.38,
+     -4.2
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "tall column under the apse",
+    "kind": "cylinder",
+    "at": [
+     -0.72,
+     -4.2
+    ],
+    "r": 0.18,
+    "y": [
+     -1.9,
+     14.45
+    ],
+    "part": "column"
+   },
+   {
+    "name": "tall column under the apse",
+    "kind": "cylinder",
+    "at": [
+     1.95,
+     -4.2
+    ],
+    "r": 0.18,
+    "y": [
+     -1.9,
+     14.45
+    ],
+    "part": "column"
+   },
+   {
+    "name": "buttress under U",
+    "kind": "box",
+    "x": [
+     -4.5,
+     -2.2
+    ],
+    "y": [
+     -1.9,
+     8.65
+    ],
+    "z": [
+     -2.35,
+     -0.6
+    ],
+    "part": "core"
+   },
+   {
+    "name": "basin U, floor",
+    "kind": "box",
+    "x": [
+     -4.5,
+     -2.2
+    ],
+    "y": [
+     8.65,
+     9.0
+    ],
+    "z": [
+     -2.35,
+     -0.6
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "basin U, wall",
+    "kind": "box",
+    "x": [
+     -4.5,
+     -4.3
+    ],
+    "y": [
+     9.0,
+     10.1
+    ],
+    "z": [
+     -2.35,
+     -0.6
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "basin U, wall",
+    "kind": "box",
+    "x": [
+     -4.3,
+     -2.2
+    ],
+    "y": [
+     9.0,
+     10.1
+    ],
+    "z": [
+     -0.75,
+     -0.6
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "basin U, wall beside door 3",
+    "kind": "box",
+    "x": [
+     -4.3,
+     -3.43
+    ],
+    "y": [
+     9.0,
+     10.1
+    ],
+    "z": [
+     -2.35,
+     -2.2
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "basin U, wall beside door 3",
+    "kind": "box",
+    "x": [
+     -2.57,
+     -2.2
+    ],
+    "y": [
+     9.0,
+     10.1
+    ],
+    "z": [
+     -2.35,
+     -2.2
+    ],
+    "part": "basin"
+   },
+   {
+    "name": "ledge 3",
+    "kind": "box",
+    "x": [
+     -3.55,
+     -2.2
+    ],
+    "y": [
+     11.5,
+     11.8
+    ],
+    "z": [
+     -0.55,
+     0.55
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "upper 3",
+    "kind": "box",
+    "x": [
+     -3.55,
+     -2.2
+    ],
+    "y": [
+     14.1,
+     14.4
+    ],
+    "z": [
+     -0.55,
+     0.55
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "hall stair, first flight step 1",
+    "kind": "box",
+    "x": [
+     -2.15,
+     -1.25
+    ],
+    "y": [
+     11.8,
+     11.986
+    ],
+    "z": [
+     -0.071,
+     0.15
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, first flight step 2",
+    "kind": "box",
+    "x": [
+     -2.15,
+     -1.25
+    ],
+    "y": [
+     11.8,
+     12.171
+    ],
+    "z": [
+     -0.293,
+     -0.071
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, first flight step 3",
+    "kind": "box",
+    "x": [
+     -2.15,
+     -1.25
+    ],
+    "y": [
+     11.8,
+     12.357
+    ],
+    "z": [
+     -0.514,
+     -0.293
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, first flight step 4",
+    "kind": "box",
+    "x": [
+     -2.15,
+     -1.25
+    ],
+    "y": [
+     11.8,
+     12.543
+    ],
+    "z": [
+     -0.736,
+     -0.514
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, first flight step 5",
+    "kind": "box",
+    "x": [
+     -2.15,
+     -1.25
+    ],
+    "y": [
+     11.8,
+     12.729
+    ],
+    "z": [
+     -0.957,
+     -0.736
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, first flight step 6",
+    "kind": "box",
+    "x": [
+     -2.15,
+     -1.25
+    ],
+    "y": [
+     11.8,
+     12.914
+    ],
+    "z": [
+     -1.179,
+     -0.957
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, first flight step 7",
+    "kind": "box",
+    "x": [
+     -2.15,
+     -1.25
+    ],
+    "y": [
+     11.8,
+     13.1
+    ],
+    "z": [
+     -1.4,
+     -1.179
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "turn of the hall stair",
+    "kind": "box",
+    "x": [
+     -2.2,
+     -0.2
+    ],
+    "y": [
+     11.8,
+     13.1
+    ],
+    "z": [
+     -2.0,
+     -1.4
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, second flight step 1",
+    "kind": "box",
+    "x": [
+     -1.15,
+     -0.2
+    ],
+    "y": [
+     12.966,
+     13.286
+    ],
+    "z": [
+     -1.4,
+     -1.179
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, second flight step 2",
+    "kind": "box",
+    "x": [
+     -1.15,
+     -0.2
+    ],
+    "y": [
+     13.151,
+     13.471
+    ],
+    "z": [
+     -1.179,
+     -0.957
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, second flight step 3",
+    "kind": "box",
+    "x": [
+     -1.15,
+     -0.2
+    ],
+    "y": [
+     13.337,
+     13.657
+    ],
+    "z": [
+     -0.957,
+     -0.736
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, second flight step 4",
+    "kind": "box",
+    "x": [
+     -1.15,
+     -0.2
+    ],
+    "y": [
+     13.523,
+     13.843
+    ],
+    "z": [
+     -0.736,
+     -0.514
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, second flight step 5",
+    "kind": "box",
+    "x": [
+     -1.15,
+     -0.2
+    ],
+    "y": [
+     13.709,
+     14.029
+    ],
+    "z": [
+     -0.514,
+     -0.293
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, second flight step 6",
+    "kind": "box",
+    "x": [
+     -1.15,
+     -0.2
+    ],
+    "y": [
+     13.894,
+     14.214
+    ],
+    "z": [
+     -0.293,
+     -0.071
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "hall stair, second flight step 7",
+    "kind": "box",
+    "x": [
+     -1.15,
+     -0.2
+    ],
+    "y": [
+     14.08,
+     14.4
+    ],
+    "z": [
+     -0.071,
+     0.15
+    ],
+    "part": "stair"
+   },
+   {
+    "name": "upper floor of the hall",
+    "kind": "box",
+    "x": [
+     -2.2,
+     -0.2
+    ],
+    "y": [
+     14.1,
+     14.4
+    ],
+    "z": [
+     0.15,
+     0.6
+    ],
+    "part": "walk"
+   },
+   {
+    "name": "hall column",
+    "kind": "cylinder",
+    "at": [
+     -2.1,
+     -1.95
+    ],
+    "r": 0.08,
+    "y": [
+     11.8,
+     16.6
+    ],
+    "part": "column"
+   },
+   {
+    "name": "hall column",
+    "kind": "cylinder",
+    "at": [
+     -2.1,
+     -0.68
+    ],
+    "r": 0.08,
+    "y": [
+     11.8,
+     16.6
+    ],
+    "part": "column"
+   },
+   {
+    "name": "pier of the shining gate, out of the crown basin",
+    "kind": "cylinder",
+    "at": [
+     -0.6,
+     -1.15
+    ],
+    "r": 0.85,
+    "y": [
+     17.6,
+     23.3
+    ],
+    "part": "tower"
+   },
+   {
+    "name": "the shining gate",
+    "kind": "tube",
+    "at": [
+     -0.6,
+     -1.15
+    ],
+    "r": 0.85,
+    "y": [
+     23.3,
+     25.6
+    ],
+    "part": "gate",
+    "r_in": 0.66,
+    "openings": [
+     {
+      "bearing": 0,
+      "width": 0.9,
+      "height": 1.95
+     },
+     {
+      "bearing": 90,
+      "width": 0.7,
+      "height": 1.8
+     },
+     {
+      "bearing": 270,
+      "width": 0.7,
+      "height": 1.8
+     }
+    ]
+   },
+   {
+    "name": "roof of the shining gate",
+    "kind": "cone",
+    "at": [
+     -0.6,
+     -1.15
+    ],
+    "r": 0.95,
+    "y": [
+     25.6,
+     27.4
+    ],
+    "part": "roof"
+   },
+   {
+    "name": "crane post",
+    "kind": "cylinder",
+    "at": [
+     0.95,
+     1.35
+    ],
+    "r": 0.07,
+    "y": [
+     22.3,
+     25.3
+    ],
+    "part": "machine"
+   },
+   {
+    "name": "crane beam",
+    "kind": "box",
+    "x": [
+     -0.05,
+     2.5
+    ],
+    "y": [
+     25.3,
+     25.45
+    ],
+    "z": [
+     1.28,
+     1.42
+    ],
+    "part": "machine"
+   }
+  ]
+ }
+}

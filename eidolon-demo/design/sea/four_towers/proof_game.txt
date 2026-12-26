@@ -1,0 +1,44 @@
+The game's own engine (a copy of eidolon-sea, no stone model, game.json as its building, pools set full at the start): tools/tower/parity.py: states 1500, different 0. Then it plays the solution by itself:
+SEA trial 1 1 The raft stops, the sea does not
+SEA move 1 sea 1.3: at door1 sea 1.3 full UVX
+SEA move 2 tap raft1: at raft1 sea 1.3 full UVX
+SEA move 3 sea 5.2: at raft1 sea 5.2 full UVX
+SEA trial 2 2 On the wrong side
+SEA move 4 tap door2: at door2 sea 5.2 full UVX
+SEA move 5 tap raft2: at raft2 sea 5.2 full UVX
+SEA move 6 sea 12.7: at raft2 sea 12.7 full UVX
+SEA move 7 tap walk2b: at walk2b sea 12.7 full UVX
+SEA move 8 sea 5.4: at walk2b sea 5.4 full UVX
+SEA move 9 tap lift2: at lift2 sea 5.4 full UVX
+SEA move 10 sea 8.7: at lift2 sea 8.7 full UVX
+SEA trial 3 3 The lift that leaves without her
+SEA move 11 tap door3: at door3 sea 8.7 full UVX
+SEA move 12 sluice U: at door3 sea 8.7 full VX
+SEA move 13 tap raft3: at raft3 sea 8.7 full VX
+SEA move 14 sea 11.6: at raft3 sea 11.6 full UVX
+SEA move 15 tap ledge3: at ledge3 sea 11.6 full UVX
+SEA move 16 sea 8.6: at ledge3 sea 8.6 full UVX
+SEA move 17 sluice U: at ledge3 sea 8.6 full VX
+SEA trial 4 4 Send it away to have it
+SEA move 18 tap door4: at door4 sea 8.6 full VX
+SEA move 19 tap court4: at court4 sea 8.6 full VX
+SEA move 20 sluice V: at court4 sea 8.6 full X
+SEA move 21 tap niche4: at niche4 sea 8.6 full X
+SEA move 22 sea 18.4: at niche4 sea 18.4 full UVX
+SEA move 23 sea 14.6: at niche4 sea 14.6 full UVX
+SEA move 24 tap lift4: at lift4 sea 14.6 full UVX
+SEA move 25 sluice V: at lift4 sea 14.6 full UX
+SEA trial 5 5 Everything was ready
+SEA move 26 tap door5: at door5 sea 14.6 full UX
+SEA move 27 tap landing5: at landing5 sea 14.6 full UX
+SEA move 28 sluice X: at landing5 sea 14.6 full U
+SEA move 29 tap balcony5: at balcony5 sea 14.6 full U
+SEA move 30 sea 19.7: at balcony5 sea 19.7 full UV
+SEA move 31 tap lift5: at lift5 sea 19.7 full UV
+SEA move 32 sea 17.4: at lift5 sea 17.4 full UV
+SEA move 33 tap crown5: at crown5 sea 17.4 full UV
+SEA move 34 sea 21.9: at crown5 sea 21.9 full UV
+SEA move 35 tap raft5: at raft5 sea 21.9 full UV
+SEA move 36 sea 23.4: at raft5 sea 23.4 full UVX
+SEA move 37 tap gate: at in sea 23.4 full UVX
+SEA end

@@ -1,0 +1,212 @@
+##### rules.py tower.json (each trial alone)
+== 1 The raft stops, the sea does not
+  4 moves: sea 1.3, tap raft1, sea 4.8, tap door2
+  start door1 sea -1.2
+  sea 1.3        at door1      y 1.00  sea 1.3  full -  raft1 1.6
+  tap raft1      at raft1      y 1.60  sea 1.3  full -  raft1 1.6
+  sea 4.8        at raft1      y 4.80  sea 4.8  full -  raft1 4.8
+  tap door2      at door2      y 6.00  sea 4.8  full -  raft1 4.8
+  THE GOAL
+  states 698, stuck for good 0 []
+  a careless thumb wins 0%
+    raft1 stands still                 no way
+    door door2 no shelter              4 moves  <- NOT NEEDED
+    way door1-raft1 gone               no way
+    way raft1-step1 gone               no way
+    way raft1-step1 always whole       4 moves
+    way step1-door2 gone               no way
+== 2 On the wrong side
+  7 moves: tap raft2, sea 12.3, tap walk2b, sea 6.0, tap lift2, sea 8.1, tap door3
+  start door2 sea 4.8
+  tap raft2      at raft2      y 5.70  sea 4.8  full -  raft2 5.7 lift2 12.3
+  sea 12.3       at raft2      y 12.30  sea 12.3  full -  raft2 12.3 lift2 5.7
+  tap walk2b     at walk2b     y 12.30  sea 12.3  full -  raft2 12.3 lift2 5.7
+  sea 6.0        at walk2b     y 12.30  sea 6.0  full -  raft2 6.3 lift2 11.7
+  tap lift2      at lift2      y 11.70  sea 6.0  full -  raft2 6.3 lift2 11.7
+  sea 8.1        at lift2      y 9.60  sea 8.1  full -  raft2 8.4 lift2 9.6
+  tap door3      at door3      y 9.00  sea 8.1  full -  raft2 8.4 lift2 9.6
+  THE GOAL
+  states 1115, stuck for good 0 []
+  a careless thumb wins 0%
+    raft2 stands still                 no way
+    lift2 stands still                 no way
+    door door3 no shelter              7 moves  <- NOT NEEDED
+    way door2-raft2 gone               no way
+    way raft2-walk2a gone              no way
+    way walk2a-walk2b gone             no way
+    way walk2a-walk2b always whole     7 moves
+    way walk2b-lift2 gone              no way
+    way lift2-door3 gone               no way
+== 3 The lift that leaves without her
+  7 moves: sluice U, tap raft3, sea 10.9, tap ledge3, sea 9.6, sluice U, tap door4
+  start door3 sea 8.6
+  sluice U       at door3      y 9.00  sea 8.6  full -  raft3 9.3 lift3 14.4
+  tap raft3      at raft3      y 9.30  sea 8.6  full -  raft3 9.3 lift3 14.4
+  sea 10.9       at raft3      y 11.20  sea 10.9  full U  raft3 11.2 lift3 12.5
+  tap ledge3     at ledge3     y 11.80  sea 10.9  full U  raft3 11.2 lift3 12.5
+  sea 9.6        at ledge3     y 11.80  sea 9.6  full U  raft3 10.4 lift3 13.3
+  sluice U       at ledge3     y 11.80  sea 9.6  full -  raft3 9.9 lift3 13.8
+  tap door4      at door4      y 14.40  sea 9.6  full -  raft3 9.9 lift3 13.8
+  THE GOAL
+  states 1887, stuck for good 0 []
+  a careless thumb wins 0%
+    pool U keeps nothing               5 moves  <- NOT NEEDED
+    raft3 stands still                 no way
+    lift3 stands still                 no way
+    door door4 no shelter              7 moves  <- NOT NEEDED
+    way door3-raft3 gone               no way
+    way raft3-ledge3 gone              no way
+    way ledge3-lift3 gone              7 moves  <- NOT NEEDED
+    way ledge3-upper3 gone             no way
+    way upper3-lift3 gone              no way
+    way lift3-door4 gone               no way
+    no sluice at door3                 no way
+    no sluice at ledge3                no way
+== 4 Send it away to have it
+  8 moves: tap court4, sluice V, tap niche4, sea 18.0, sea 15.3, tap lift4, sluice V, tap door5
+  start door4 sea 9.0
+  tap court4     at court4     y 14.40  sea 9.0  full V  float4 18.3 lift4 14.4
+  sluice V       at court4     y 14.40  sea 9.0  full -  float4 15.1 lift4 17.6
+  tap niche4     at niche4     y 14.40  sea 9.0  full -  float4 15.1 lift4 17.6
+  sea 18.0       at niche4     y 14.40  sea 18.0  full V  float4 18.3 lift4 14.4
+  sea 15.3       at niche4     y 14.40  sea 15.3  full V  float4 18.3 lift4 14.4
+  tap lift4      at lift4      y 14.40  sea 15.3  full V  float4 18.3 lift4 14.4
+  sluice V       at lift4      y 17.10  sea 15.3  full -  float4 15.6 lift4 17.1
+  tap door5      at door5      y 17.60  sea 15.3  full -  float4 15.6 lift4 17.1
+  THE GOAL
+  states 2470, stuck for good 0 []
+  a careless thumb wins 7%
+    pool V keeps nothing               no way
+    float4 stands still                no way
+    lift4 stands still                 no way
+    door niche4 no shelter             no way
+    door door5 no shelter              8 moves  <- NOT NEEDED
+    way door4-court4 gone              no way
+    way court4-foot4 gone              no way
+    way foot4-niche4 gone              no way
+    way foot4-lift4 gone               no way
+    way lift4-door5 gone               no way
+    no sluice at court4                no way
+    no sluice at lift4                 no way
+== 5 Everything was ready
+  11 moves: tap landing5, sluice X, tap balcony5, sea 19.1, tap lift5, sea 18.2, tap crown5, sea 22.4, tap raft5, sea 23.0, tap gate
+  start door5 sea 14.0
+  tap landing5   at landing5   y 17.60  sea 14.0  full X  raft5 22.4 lift5 17.6
+  sluice X       at landing5   y 17.60  sea 14.0  full -  raft5 17.9 lift5 22.1
+  tap balcony5   at balcony5   y 20.00  sea 14.0  full -  raft5 17.9 lift5 22.1
+  sea 19.1       at balcony5   y 20.00  sea 19.1  full -  raft5 19.4 lift5 20.6
+  tap lift5      at lift5      y 20.60  sea 19.1  full -  raft5 19.4 lift5 20.6
+  sea 18.2       at lift5      y 21.50  sea 18.2  full -  raft5 18.5 lift5 21.5
+  tap crown5     at crown5     y 22.10  sea 18.2  full -  raft5 18.5 lift5 21.5
+  sea 22.4       at crown5     y 22.10  sea 22.4  full X  raft5 22.7 lift5 17.6
+  tap raft5      at raft5      y 22.70  sea 22.4  full X  raft5 22.7 lift5 17.6
+  sea 23.0       at raft5      y 23.00  sea 23.0  full X  raft5 23.0 lift5 17.6
+  tap gate       at gate       y 23.30  sea 23.0  full X  raft5 23.0 lift5 17.6
+  THE GOAL
+  states 2829, stuck for good 0 []
+  a careless thumb wins 0%
+    pool X keeps nothing               no way
+    raft5 stands still                 no way
+    lift5 stands still                 no way
+    way door5-lift5 gone               no way
+    way lift5-landing5 gone            no way
+    way landing5-balcony5 gone         no way
+    way balcony5-lift5 gone            no way
+    way lift5-crown5 gone              no way
+    way crown5-raft5 gone              no way
+    way raft5-gate gone                no way
+    way raft5-gate always whole        9 moves
+    no sluice at landing5              no way
+
+##### rules.py whole.json (one board)
+== whole
+  34 moves: sea 1.3, tap raft1, sea 5.7, tap raft2, sea 12.3, tap walk2b, sea 6.0, tap lift2, sea 9.3, tap door3, sluice U, tap raft3, sea 10.9, tap ledge3, sea 9.6, sluice U, tap court4, sluice V, tap niche4, sea 18.0, sea 15.3, tap lift4, sluice V, tap landing5, sluice X, tap balcony5, sea 19.1, tap lift5, sea 18.2, tap crown5, sea 22.4, tap raft5, sea 23.0, tap gate
+  start door1 sea -1.2
+  sea 1.3        at door1      y 1.00  sea 1.3  full UVX  raft1 1.6 raft2 5.7 lift2 12.3 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap raft1      at raft1      y 1.60  sea 1.3  full UVX  raft1 1.6 raft2 5.7 lift2 12.3 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sea 5.7        at raft1      y 4.80  sea 5.7  full UVX  raft1 4.8 raft2 6.0 lift2 12.0 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap raft2      at raft2      y 6.00  sea 5.7  full UVX  raft1 4.8 raft2 6.0 lift2 12.0 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sea 12.3       at raft2      y 12.30  sea 12.3  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap walk2b     at walk2b     y 12.30  sea 12.3  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sea 6.0        at walk2b     y 12.30  sea 6.0  full UVX  raft1 4.8 raft2 6.3 lift2 11.7 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap lift2      at lift2      y 11.70  sea 6.0  full UVX  raft1 4.8 raft2 6.3 lift2 11.7 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sea 9.3        at lift2      y 8.40  sea 9.3  full UVX  raft1 4.8 raft2 9.6 lift2 8.4 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap door3      at door3      y 9.00  sea 9.3  full UVX  raft1 4.8 raft2 9.6 lift2 8.4 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sluice U       at door3      y 9.00  sea 9.3  full VX  raft1 4.8 raft2 9.6 lift2 8.4 raft3 9.6 lift3 14.1 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap raft3      at raft3      y 9.60  sea 9.3  full VX  raft1 4.8 raft2 9.6 lift2 8.4 raft3 9.6 lift3 14.1 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sea 10.9       at raft3      y 11.20  sea 10.9  full UVX  raft1 4.8 raft2 11.2 lift2 6.8 raft3 11.2 lift3 12.5 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap ledge3     at ledge3     y 11.80  sea 10.9  full UVX  raft1 4.8 raft2 11.2 lift2 6.8 raft3 11.2 lift3 12.5 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sea 9.6        at ledge3     y 11.80  sea 9.6  full UVX  raft1 4.8 raft2 9.9 lift2 8.1 raft3 10.4 lift3 13.3 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sluice U       at ledge3     y 11.80  sea 9.6  full VX  raft1 4.8 raft2 9.9 lift2 8.1 raft3 9.9 lift3 13.8 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap court4     at court4     y 14.40  sea 9.6  full VX  raft1 4.8 raft2 9.9 lift2 8.1 raft3 9.9 lift3 13.8 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sluice V       at court4     y 14.40  sea 9.6  full X  raft1 4.8 raft2 9.9 lift2 8.1 raft3 9.9 lift3 13.8 float4 15.1 lift4 17.6 raft5 22.4 lift5 17.6
+  tap niche4     at niche4     y 14.40  sea 9.6  full X  raft1 4.8 raft2 9.9 lift2 8.1 raft3 9.9 lift3 13.8 float4 15.1 lift4 17.6 raft5 22.4 lift5 17.6
+  sea 18.0       at niche4     y 14.40  sea 18.0  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sea 15.3       at niche4     y 14.40  sea 15.3  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  tap lift4      at lift4      y 14.40  sea 15.3  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 22.4 lift5 17.6
+  sluice V       at lift4      y 17.10  sea 15.3  full UX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 15.6 lift4 17.1 raft5 22.4 lift5 17.6
+  tap landing5   at landing5   y 17.60  sea 15.3  full UX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 15.6 lift4 17.1 raft5 22.4 lift5 17.6
+  sluice X       at landing5   y 17.60  sea 15.3  full U  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 15.6 lift4 17.1 raft5 17.9 lift5 22.1
+  tap balcony5   at balcony5   y 20.00  sea 15.3  full U  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 15.6 lift4 17.1 raft5 17.9 lift5 22.1
+  sea 19.1       at balcony5   y 20.00  sea 19.1  full UV  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 19.4 lift5 20.6
+  tap lift5      at lift5      y 20.60  sea 19.1  full UV  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 19.4 lift5 20.6
+  sea 18.2       at lift5      y 21.50  sea 18.2  full UV  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 18.5 lift5 21.5
+  tap crown5     at crown5     y 22.10  sea 18.2  full UV  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 18.5 lift5 21.5
+  sea 22.4       at crown5     y 22.10  sea 22.4  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 22.7 lift5 17.6
+  tap raft5      at raft5      y 22.70  sea 22.4  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 22.7 lift5 17.6
+  sea 23.0       at raft5      y 23.00  sea 23.0  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 23.0 lift5 17.6
+  tap gate       at gate       y 23.30  sea 23.0  full UVX  raft1 4.8 raft2 12.3 lift2 5.7 raft3 11.8 lift3 11.9 float4 18.3 lift4 14.4 raft5 23.0 lift5 17.6
+  THE GOAL
+  states 10737, stuck for good 0 []
+  a careless thumb wins 0%
+    pool U keeps nothing               31 moves  <- NOT NEEDED
+    pool V keeps nothing               no way
+    pool X keeps nothing               no way
+    raft1 stands still                 no way
+    raft2 stands still                 no way
+    lift2 stands still                 no way
+    raft3 stands still                 no way
+    lift3 stands still                 no way
+    float4 stands still                no way
+    lift4 stands still                 no way
+    raft5 stands still                 no way
+    lift5 stands still                 no way
+    door door2 no shelter              34 moves  <- NOT NEEDED
+    door door3 no shelter              34 moves  <- NOT NEEDED
+    door door4 no shelter              34 moves  <- NOT NEEDED
+    door niche4 no shelter             no way
+    door door5 no shelter              34 moves  <- NOT NEEDED
+    way door1-raft1 gone               no way
+    way raft1-step1 gone               no way
+    way raft1-step1 always whole       34 moves
+    way step1-door2 gone               no way
+    way door2-raft2 gone               no way
+    way raft2-walk2a gone              no way
+    way walk2a-walk2b gone             no way
+    way walk2a-walk2b always whole     34 moves
+    way walk2b-lift2 gone              no way
+    way lift2-door3 gone               no way
+    way door3-raft3 gone               no way
+    way raft3-ledge3 gone              no way
+    way ledge3-lift3 gone              34 moves  <- NOT NEEDED
+    way ledge3-upper3 gone             no way
+    way upper3-lift3 gone              no way
+    way lift3-door4 gone               no way
+    way door4-court4 gone              no way
+    way court4-foot4 gone              no way
+    way foot4-niche4 gone              no way
+    way foot4-lift4 gone               no way
+    way lift4-door5 gone               no way
+    way door5-lift5 gone               no way
+    way lift5-landing5 gone            no way
+    way landing5-balcony5 gone         no way
+    way balcony5-lift5 gone            no way
+    way lift5-crown5 gone              no way
+    way crown5-raft5 gone              no way
+    way raft5-gate gone                no way
+    way raft5-gate always whole        32 moves
+    no sluice at door3                 no way
+    no sluice at ledge3                no way
+    no sluice at court4                no way
+    no sluice at lift4                 no way
+    no sluice at landing5              no way

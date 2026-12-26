@@ -1,0 +1,95 @@
+== 1 The raft stops, the sea does not | 4 moves
+   the solution in the file (4 moves, the sea in the middle of each window): reaches the goal
+   door1 - raft1        basin -    : sea 0.1 to 1.3 (1.2 m)
+   raft1 - step1        basin -    : sea 4.8 to 5.7 (0.9 m)
+   she may arrive with the sea at any height from -2.0 to 25.0, basins full or empty (55 cases): solved in [3, 4] moves, never stuck
+   at the very top of the sea she lives only in a door; elsewhere at: nowhere
+   different shortest ways: 1
+       up, tap raft1, up, tap door2
+   levels [1.0, 4.8, 6.0] nearest two 1.2 apart
+== 2 On the wrong side | 7 moves
+   the solution in the file (7 moves, the sea in the middle of each window): reaches the goal
+   door2 - raft2        basin -    : sea -2.0 to 6.3 (8.3 m)
+   raft2 - walk2a       basin -    : sea 11.4 to 13.2 (1.8 m)
+   walk2a - walk2b      basin -    : sea 12.3 to 13.2 (0.9 m)
+   walk2b - lift2       basin -    : sea -2.0 to 6.0 (8.0 m)
+   lift2 - door3        basin -    : sea 8.1 to 9.3 (1.2 m)
+   she may arrive with the sea at any height from -2.0 to 25.0, basins full or empty (55 cases): solved in [7, 8] moves, never stuck
+   at the very top of the sea she lives only in a door; elsewhere at: nowhere
+   different shortest ways: 1
+       tap raft2, up, tap walk2b, down, tap lift2, up, tap door3
+   levels [6.0, 9.0, 12.3] nearest two 3.0 apart
+== 3 The lift that leaves without her | 7 moves
+   the solution in the file (7 moves, the sea in the middle of each window): reaches the goal
+   door3 - raft3        basin full : never
+   door3 - raft3        basin empty: sea -2.0 to 9.3 (11.3 m)
+   raft3 - ledge3       basin full : sea 10.9 to 12.7 (1.8 m)
+   raft3 - ledge3       basin empty: sea 10.9 to 12.7 (1.8 m)
+   ledge3 - lift3       basin full : sea 11.0 to 12.7 (1.7 m)
+   ledge3 - lift3       basin empty: sea 11.0 to 12.7 (1.7 m)
+   upper3 - lift3       basin full : never
+   upper3 - lift3       basin empty: sea -2.0 to 9.6 (11.6 m)
+   lift3 - door4        basin full : never
+   lift3 - door4        basin empty: sea -2.0 to 9.6 (11.6 m)
+   she may arrive with the sea at any height from -2.0 to 25.0, basins full or empty (110 cases): solved in [6, 7, 8] moves, never stuck
+   at the very top of the sea she lives only in a door; elsewhere at: nowhere
+   different shortest ways: 1
+       sluice U, tap raft3, up, tap ledge3, down, sluice U, tap door4
+   levels [9.0, 11.8, 14.4] nearest two 2.6 apart
+== 4 Send it away to have it | 8 moves
+   the solution in the file (8 moves, the sea in the middle of each window): reaches the goal
+   court4 - foot4       basin full : never
+   court4 - foot4       basin empty: sea -2.0 to 15.3 (17.3 m)
+   foot4 - lift4        basin full : sea -2.0 to 15.3 (17.3 m)
+   foot4 - lift4        basin empty: never
+   lift4 - door5        basin full : never
+   lift4 - door5        basin empty: sea -2.0 to 15.4 (17.4 m)
+   she may arrive with the sea at any height from -2.0 to 25.0, basins full or empty (110 cases): solved in [6, 7, 8, 9] moves, never stuck
+   at the very top of the sea she lives only in a door; elsewhere at: nowhere
+   different shortest ways: 1
+       tap court4, sluice V, tap niche4, up, down, tap lift4, sluice V, tap door5
+   levels [14.4, 17.6] nearest two 3.2 apart
+== 5 Everything was ready | 11 moves
+   the solution in the file (11 moves, the sea in the middle of each window): reaches the goal
+   door5 - lift5        basin full : sea -2.0 to 18.5 (20.5 m)
+   door5 - lift5        basin empty: never
+   lift5 - landing5     basin full : sea -2.0 to 18.5 (20.5 m)
+   lift5 - landing5     basin empty: never
+   balcony5 - lift5     basin full : never
+   balcony5 - lift5     basin empty: sea 19.1 to 20.3 (1.2 m)
+   lift5 - crown5       basin full : never
+   lift5 - crown5       basin empty: sea -2.0 to 18.2 (20.2 m)
+   crown5 - raft5       basin full : sea -2.0 to 22.4 (24.4 m)
+   crown5 - raft5       basin empty: sea 21.2 to 22.4 (1.2 m)
+   raft5 - gate         basin full : sea 23.0 to 23.9 (0.9 m)
+   raft5 - gate         basin empty: sea 23.0 to 23.9 (0.9 m)
+   she may arrive with the sea at any height from -2.0 to 25.0, basins full or empty (110 cases): solved in [11, 12, 13] moves, never stuck
+   at the very top of the sea she lives only in a door; elsewhere at: nowhere
+   different shortest ways: 1
+       tap landing5, sluice X, tap balcony5, up, tap lift5, down, tap crown5, up, tap raft5, up, tap gate
+   levels [17.6, 20.0, 22.1, 23.3] nearest two 1.2 apart
+== the first plans, played
+  1 the raft stands at its stop, the bridge is broken    sea 0.5, tap raft1, sea 4.5, tap door2                                         -> tap door2: no way now
+  1 more sea without crossing                            sea 0.5, tap raft1, sea 7                                                      -> sea 7: LOST at sea 5.7, at raft1
+  2 level with the door, on the other side               tap raft2, sea 8.7, tap door3                                                  -> tap door3: no way now
+  2 too long on the high walk                            tap raft2, sea 12.7, sea 14                                                    -> sea 14: LOST at sea 13.2, at raft2
+  3 trial 2 again: the ebb on the lift                   sluice U, tap raft3, sea 11.6, tap lift3, sea 6, tap door4                     -> tap door4: no way now
+  3 at first the raft is out of reach                    tap raft3                                                                      -> tap raft3: no way now
+  4 fill from her own door                               sea 18.4, sea 14, tap court4, tap lift4                                        -> tap lift4: no way now
+  4 call the lift from its foot                          tap court4, sluice V, tap foot4, sea 18                                        -> sea 18: LOST at sea 15.3, at foot4
+  5 on the lift, the sea moved                           tap lift5, sea 18.2, sea 10                                                    -> sea 10         at lift5      y 17.60  sea 10.0  full X  raft5 22.4 lift5 17.6
+  5 wait below for the lift                              tap landing5, sluice X, sea 19                                                 -> sea 19: LOST at sea 18.5, at landing5
+  5 climb after it                                       tap landing5, sluice X, tap balcony5, tap crown5                               -> tap crown5: no way now
+  5 up with the sea on the lift                          tap landing5, sluice X, tap balcony5, sea 19.7, tap lift5, sea 21              -> sea 21: LOST at sea 20.3, at lift5
+== all five as one board, one sea from -2 to 25, all three basins full at first
+   34 moves; states 10737 stuck for good 0
+   each door in turn made impassable: {'door2': None, 'door3': None, 'door4': None, 'door5': None}
+   at door2 the basins can stand: [('U', 'V', 'X')]
+   at door3 the basins can stand: [('U', 'V', 'X'), ('V', 'X')]
+   at door4 the basins can stand: [('U', 'V', 'X'), ('U', 'X'), ('V', 'X'), ('X',)]
+   at door5 the basins can stand: [('U', 'V', 'X'), ('U', 'X')]
+   the first time at door2 full are: ['UVX']
+   the first time at door3 full are: ['UVX']
+   the first time at door4 full are: ['VX']
+   the first time at door5 full are: ['UX']
+BAD 0

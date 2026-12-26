@@ -1,0 +1,441 @@
+{
+ "name": "whole",
+ "sea": [
+  -2.0,
+  25.0,
+  -1.2
+ ],
+ "start": "door1",
+ "goal": "gate",
+ "full": [
+  "U",
+  "V",
+  "X"
+ ],
+ "pools": {
+  "U": {
+   "rim": 10.1,
+   "bottom": 9.0,
+   "rect": [
+    -4.3,
+    -2.2,
+    -2.2,
+    -0.75
+   ]
+  },
+  "V": {
+   "rim": 18.0,
+   "bottom": 14.8,
+   "rect": [
+    -2.0,
+    -4.2,
+    2.0,
+    -2.2
+   ]
+  },
+  "X": {
+   "rim": 22.1,
+   "bottom": 17.6,
+   "rect": [
+    -2.0,
+    -2.0,
+    0.85,
+    2.0
+   ]
+  }
+ },
+ "movers": {
+  "raft1": {
+   "kind": "float",
+   "low": -0.9,
+   "top": 4.8,
+   "at": [
+    -1.5,
+    3
+   ]
+  },
+  "raft2": {
+   "kind": "float",
+   "low": 5.7,
+   "top": 12.3,
+   "at": [
+    3,
+    1.5
+   ]
+  },
+  "lift2": {
+   "kind": "counter",
+   "of": "raft2",
+   "low": 5.7,
+   "top": 12.3,
+   "at": [
+    -1.5,
+    -3
+   ]
+  },
+  "raft3": {
+   "kind": "float",
+   "low": 9.3,
+   "top": 11.8,
+   "pool": "U",
+   "at": [
+    -3,
+    -1.5
+   ]
+  },
+  "lift3": {
+   "kind": "counter",
+   "of": "raft3",
+   "low": 11.9,
+   "top": 14.4,
+   "at": [
+    -3,
+    1.5
+   ]
+  },
+  "float4": {
+   "kind": "float",
+   "low": 15.1,
+   "top": 18.3,
+   "pool": "V",
+   "at": [
+    1.5,
+    -3.2
+   ]
+  },
+  "lift4": {
+   "kind": "counter",
+   "of": "float4",
+   "low": 14.4,
+   "top": 17.6,
+   "at": [
+    1.5,
+    3
+   ]
+  },
+  "raft5": {
+   "kind": "float",
+   "low": 17.9,
+   "top": 23.0,
+   "pool": "X",
+   "at": [
+    -0.6,
+    1.35
+   ]
+  },
+  "lift5": {
+   "kind": "counter",
+   "of": "raft5",
+   "low": 17.6,
+   "top": 22.1,
+   "at": [
+    3,
+    1.5
+   ]
+  }
+ },
+ "places": {
+  "door1": {
+   "y": 1.0,
+   "door": true,
+   "at": [
+    -3,
+    3
+   ]
+  },
+  "raft1": {
+   "on": "raft1",
+   "at": [
+    -1.5,
+    3
+   ]
+  },
+  "step1": {
+   "y": 4.8,
+   "at": [
+    0.5,
+    3
+   ]
+  },
+  "door2": {
+   "y": 6.0,
+   "door": true,
+   "at": [
+    3,
+    3
+   ]
+  },
+  "raft2": {
+   "on": "raft2",
+   "at": [
+    3,
+    1.5
+   ]
+  },
+  "walk2a": {
+   "y": 12.3,
+   "at": [
+    3,
+    0
+   ]
+  },
+  "walk2b": {
+   "y": 12.3,
+   "at": [
+    0,
+    -3
+   ]
+  },
+  "lift2": {
+   "on": "lift2",
+   "at": [
+    -1.5,
+    -3
+   ]
+  },
+  "door3": {
+   "y": 9.0,
+   "door": true,
+   "at": [
+    -3,
+    -3
+   ]
+  },
+  "raft3": {
+   "on": "raft3",
+   "at": [
+    -3,
+    -1.5
+   ]
+  },
+  "ledge3": {
+   "y": 11.8,
+   "at": [
+    -3,
+    0
+   ]
+  },
+  "upper3": {
+   "y": 14.4,
+   "at": [
+    -3,
+    0
+   ]
+  },
+  "lift3": {
+   "on": "lift3",
+   "at": [
+    -3,
+    1.5
+   ]
+  },
+  "door4": {
+   "y": 14.4,
+   "door": true,
+   "at": [
+    -3,
+    3
+   ]
+  },
+  "court4": {
+   "y": 14.4,
+   "at": [
+    -1.5,
+    3
+   ]
+  },
+  "foot4": {
+   "y": 14.4,
+   "at": [
+    0,
+    3
+   ]
+  },
+  "niche4": {
+   "y": 14.4,
+   "door": true,
+   "at": [
+    0,
+    1.6
+   ]
+  },
+  "lift4": {
+   "on": "lift4",
+   "at": [
+    1.5,
+    3
+   ]
+  },
+  "door5": {
+   "y": 17.6,
+   "door": true,
+   "at": [
+    3,
+    3
+   ]
+  },
+  "lift5": {
+   "on": "lift5",
+   "at": [
+    3,
+    1.5
+   ]
+  },
+  "landing5": {
+   "y": 17.6,
+   "at": [
+    3,
+    0
+   ]
+  },
+  "balcony5": {
+   "y": 20.0,
+   "at": [
+    1.65,
+    1.5
+   ]
+  },
+  "crown5": {
+   "y": 22.1,
+   "at": [
+    -0.6,
+    2.85
+   ]
+  },
+  "raft5": {
+   "on": "raft5",
+   "at": [
+    -0.6,
+    1.35
+   ]
+  },
+  "gate": {
+   "y": 23.3,
+   "at": [
+    -0.6,
+    -1.15
+   ]
+  }
+ },
+ "ways": [
+  {
+   "a": "door1",
+   "b": "raft1"
+  },
+  {
+   "a": "raft1",
+   "b": "step1",
+   "ruin": 4.8
+  },
+  {
+   "a": "step1",
+   "b": "door2"
+  },
+  {
+   "a": "door2",
+   "b": "raft2"
+  },
+  {
+   "a": "raft2",
+   "b": "walk2a"
+  },
+  {
+   "a": "walk2a",
+   "b": "walk2b",
+   "ruin": 12.3
+  },
+  {
+   "a": "walk2b",
+   "b": "lift2"
+  },
+  {
+   "a": "lift2",
+   "b": "door3"
+  },
+  {
+   "a": "door3",
+   "b": "raft3"
+  },
+  {
+   "a": "raft3",
+   "b": "ledge3"
+  },
+  {
+   "a": "ledge3",
+   "b": "lift3"
+  },
+  {
+   "a": "ledge3",
+   "b": "upper3"
+  },
+  {
+   "a": "upper3",
+   "b": "lift3"
+  },
+  {
+   "a": "lift3",
+   "b": "door4"
+  },
+  {
+   "a": "door4",
+   "b": "court4"
+  },
+  {
+   "a": "court4",
+   "b": "foot4",
+   "gate": {
+    "of": "float4",
+    "max": 15.9
+   }
+  },
+  {
+   "a": "foot4",
+   "b": "niche4"
+  },
+  {
+   "a": "foot4",
+   "b": "lift4"
+  },
+  {
+   "a": "lift4",
+   "b": "door5"
+  },
+  {
+   "a": "door5",
+   "b": "lift5"
+  },
+  {
+   "a": "lift5",
+   "b": "landing5"
+  },
+  {
+   "a": "landing5",
+   "b": "balcony5"
+  },
+  {
+   "a": "balcony5",
+   "b": "lift5"
+  },
+  {
+   "a": "lift5",
+   "b": "crown5"
+  },
+  {
+   "a": "crown5",
+   "b": "raft5"
+  },
+  {
+   "a": "raft5",
+   "b": "gate",
+   "ruin": 23.0,
+   "pool": "X"
+  }
+ ],
+ "sluices": {
+  "door3": "U",
+  "ledge3": "U",
+  "court4": "V",
+  "lift4": "V",
+  "landing5": "X"
+ }
+}
