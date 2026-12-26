@@ -55,6 +55,7 @@ MATS = [
     ('chain',  (h('8d7288'), 1),   h('b98330'), CHAIN),      # drawn only under the world height kept in uv.x
     ('white',  (h('fffaf4'), .5),  h('ffffff'), PLAIN),      # statues
     ('water',  (h('cfeae8'), 1),   h('bff0ec'), WATER),      # a thread of falling water
+    ('pull',   (h('2b97a0'), 1),   h('14a9b2'), PLAIN),      # what her hand works: the sea's own green, on nothing else over the water
 ]
 ID = {m[0]: i for i, m in enumerate(MATS)}
 def write_palette(path):

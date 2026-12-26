@@ -48,6 +48,15 @@ A thing said by bearing b (0 the +z way, 90 +x, the eye at home at 45), distance
 **What helps the player.** The level opens on the whole house, then comes to her. At each new puzzle the eye looks at the door to reach, a ring on it and its words, then goes to where the
 puzzle is best seen; it follows her round the house; the finger always wins. One line says what there is to work with. Only who has been stuck for long (`wait`) is shown the next step.
 
+**She is never lost from sight, and every touch answers** (a fresh player looked for her for 35 of their first 53 moves, and tapped ledges that kept silent): where a wall hides her she shows
+through it, pale (`shaders/ghost.gdshader`; the depth is asked at five heights of her, so a post before her does not do it), also while she walks inside the house; the doorway she stands in lights up; at a drowned
+door she stays in its light. Sent where she cannot go, the way shows in dots, in red what is missing of it (`_dots`: a ledge in ruins, a floor too high or low, a place under water). What her hand works (the
+ring, the wheel) and the lion's mouth that it opens are the sea's green, and nothing else over the water is; a tap on the lion is a tap on its chain. No help comes while one is trying things: only after 7 s of
+stillness (2.2 s for one who does as it shows).
+
+**Checks that play badly on purpose** (`tools/tower/play/`, each `LEVEL=2 NO_MUSIC=1 godot --headless --path . --fixed-fps 30 -s tools/tower/play/<name>.gd`): `monkey.gd` (`SEED=1`: a careless finger; it found twelve faults the
+autoplay never could), `marks.gd` (a tap on a shown mark goes where the mark says; prints WRONG), `stroke.gd` (the drawn stroke, made by a finger once, never drowns her). `node tools/tower_check.js <url#2auto> <dir> [w h dpr]`: the house plays itself in a browser.
+
 ## The great woman
 
 **The logic, in three lines.** To wake her Ione must go in at the gate on her head. The great one's hands float on the sea, up and

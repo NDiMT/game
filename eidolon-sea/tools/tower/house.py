@@ -170,11 +170,11 @@ lift('lift3', 240, 15.4, W3 + .4); floater('float3', 270, 4.25, 16.4, W3 + .4, .
 bell('bell4', 330, 23.0, W4 + .4); floater('float4', 0, 4.2, 13.7, W4 + .4); pulley('bell4', (330, 4.2), (0, 4.2), W4)
 bell('bell5', 215, 26.1, W5 + .4); floater('float5', 180, 4.2, 23.3, W5 + .4, .95); pulley('bell5', (215, 4.2), (180, 4.2), W5, post=1.8, r0=2.0)
 # the two pulls: a gold ring on a chain; the one of the cistern goes with the lift
-with K.node('pull_cistern3', P(226, 4.35, 15.4), 226): K.chain(1.35, 14., top=W3 - 15.4 - .3); K.tube([(.13 * np.sin(a), 1.2 + .13 * np.cos(a), 0) for a in np.linspace(0, TAU, 13)[:-1]], .035, 'gold', 6, closed=True)
+with K.node('pull_cistern3', P(226, 4.35, 15.4), 226): K.chain(1.35, 14., top=W3 - 15.4 - .3); K.tube([(.21 * np.sin(a), 1.13 + .21 * np.cos(a), 0) for a in np.linspace(0, TAU, 17)[:-1]], .055, 'pull', 8, closed=True)
 with at(226, 2.1, W3 - .35): K.box(.12, .12, 2.4, 'wood2', (0, 0, 1.2), .02)
-with K.node('pull_basin5', P(168, 3.05, 26.1), 168): K.lathe([(.09, 0), (.05, .06), (.045, 1.0), (.07, 1.05)], 'bronze', m=8); K.wheel(.30, .08, (0, 1.12, .10), 5, 'gold', 90)
+with K.node('pull_basin5', P(168, 3.05, 26.1), 168): K.lathe([(.09, 0), (.05, .06), (.045, 1.0), (.07, 1.05)], 'bronze', m=8); K.wheel(.36, .10, (0, 1.12, .10), 5, 'pull', 90)
 for n, p, t in (('cistern3', (-5.30, 16.9, 0), -90), ('basin5', (0, 23.4, -5.30), 180)):      # the lions' mouths: where the water leaves (its thread is drawn only while it runs)
-    with K.at(p, t): K.lion(.26)
+    with K.at(p, t): K.lion(.26, mat='pull')
     with K.node('spout_' + n, p, t): K.fall(26., .24, (0, -.05, .22))
 KIT = json.load(open('models/tower.json'))['kit'] if 'json' in sys.argv else (K.save('models/tower.glb', **(dict(rays=32, rounds=1) if Q else {})), json.load(open('models/tower.json')))[1]      # ('json': only what the game reads)
 

@@ -2018,6 +2018,9 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     (`parity.py`), from every state there is a way on. One law for the look and the rules: what the sea covers is whole, what it leaves is a
     ruin. Built by `tools/tower/house.py` with our own kit (`kit.py`; Greek: columns, pediments, meanders, terracotta; no onion domes). Its README table says each puzzle's three lines.
     Three designers made three whole boards at once and the best was built: cheap and far better than one alone.
+    Live since 26/12 (`#2` after the address). Fresh players and a random finger (`tools/tower/play/monkey.gd`) found what the autoplay never does: twelve faults, and that they lost Ione behind the house
+    and got no answer from places not yet ready. So: she shows through walls, her doorway lights, dots show the way she was sent and in red what is missing, handles are the sea's green, help only after stillness. A second
+    building, the House of Four Towers, is designed and proven for a later level (`eidolon-demo/design/sea/four_towers/`).
   - **Tripo V3 from this machine**: `tripo` CLI 0.11.6 on `openapi.tripo3d.ai` (files from `openapi-dl.data.tripo3d.com`), the key put in by
     the environment's network secret, the CLI given a placeholder. Prices: picture 15-25, `image-to-model` H3.5 detailed 65, P2 110 (its
     textures came torn), `model texture` with another picture 20. 2,645 credits left on 24/12 (385 spent on her).

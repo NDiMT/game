@@ -37,7 +37,7 @@ void paint(out vec3 c, vec3 vw, vec2 frag) {
 	float t = 0.5 + 0.5 * (n.x * 0.86 + n.y * 0.42); if (y > 0.0) {
 		vec3 p = pale(n); float s = sh.x; float l = dot(p, vec3(0.35, 0.5, 0.15));
 		c = mix(p * mix(vec3(1.0), ps.rgb, 1.0 - ps.a), ps.rgb * mix(vec3(0.66, 0.56, 0.72), vec3(1.08, 1.06, 1.02), smoothstep(0.50, 0.90, l)), ps.a);
-		if (kind == 1) c = mix(c * 0.80, c * vec3(1.35, 1.25, 1.30), smoothstep(0.1, 1.1, uv.y));      // a dark window, a little lighter upward
+		if (kind == 1) { c = mix(c * 0.80, c * vec3(1.35, 1.25, 1.30), smoothstep(0.1, 1.1, uv.y)); vec3 fd = (wp - foot.xyz - vec3(0.0, 0.7, 0.0)) * vec3(1.0, 0.8, 1.0); c = mix(c, mix(vec3(1.0, 0.70, 0.36), vec3(1.0, 0.92, 0.70), smoothstep(1.0, 0.2, length(vec2(uv.x * 0.8, uv.y * 1.2 - 0.35)))), 0.95 * smoothstep(1.35, 0.75, length(fd))); if (length(fd) < 1.0) return; }      // a dark window, a little lighter upward
 		float deep = 1.0 - smoothstep(fade.x, fade.y, wp.y); c *= mix(vec3(1.0), vec3(0.975, 0.925, 0.935), deep);
 		c = mix(c * vec3(0.56, 0.42, 0.60), c * mix(vec3(0.92, 0.83, 0.88), vec3(1.0), smoothstep(0.38, 0.72, s)), smoothstep(0.08, 0.55, s)); c *= 0.92 + 0.27 * min(ton, 0.6);
 		float up = 1.0 - smoothstep(0.0, 1.5, y); c = mix(c, c * vec3(0.93, 1.02, 1.03), 0.5 * up * (1.0 - 0.8 * smoothstep(0.0, 0.7, wet_y - wp.y)));      // the sea's light on what stands just over it
