@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Things</title>
+<!-- open in a browser: the real stage with four things standing in it. Tap a thing for the next one, use the buttons for states and rooms.
+     ?floor=1&foe=slime&names=MOTHER,DOG,CANDLE,KING&states=,burning,,angry&t=2000 fixes the picture (tools/things/final.js uses it) -->
+<style>body{margin:0;background:#000;color:#ddd;font:14px sans-serif}#a{position:relative;width:390px;height:430px;overflow:hidden}canvas{position:absolute;left:0;top:0;image-rendering:pixelated}button{margin:4px;padding:10px}</style>
+<div id="a"><canvas id="s"></canvas><canvas id="k" width="390" height="430"></canvas></div><div id="b"></div>
+<script src="../../src/stage.js"></script><script src="../../src/creatures-skull.js"></script><script src="../../src/creatures-a.js"></script><script src="../../src/creatures-b.js"></script><script src="../../src/rooms.js"></script><script src="../../src/things.js"></script>
+<script>
+var Q=new URLSearchParams(location.search),PAL=[["#0b0a10","#2b2838","#8d8699","#ece5d5"],["#06110f","#143a38","#5fa08f","#e2f3df"],["#120708","#47181c","#c0604a","#f6dfc0"]],ROOM=["crypt","cistern","archive"];
+var FOES=["slime","bats","boulder","imp","watcher","hound","censor","clerk","parrot","it1","it2","it3"],ST=["","burning","wet","dead","angry","paper","iron","hungry","sharp","soft","secret","asleep","hurt","bitten","fallen"];
+var fl=+(Q.get("floor")||0),foe=Math.max(0,FOES.indexOf(Q.get("foe")||"slime")),who=(Q.get("names")||"MOTHER,DOG,CANDLE,KING").split(","),st=(Q.get("states")||",,,").split(","),born=[0,0,0,0],fix=Q.get("t"),k=document.getElementById("k"),x=k.getContext("2d");
+var S=Stage.create(document.getElementById("s"),{pixel:2,palette:PAL[fl]});
+function room(){S.palette(PAL[fl]);Things.palette(PAL[fl]);S.set(ROOM[fl],FOES[foe]);}
+function tick(){var t=fix?+fix:performance.now();x.clearRect(0,0,390,430);who.forEach(function(n,i){var a=Math.min(1,(t-born[i])/500);Things.draw(x,n,50+i*97,416-(i%2?0:8),{t:t,phase:i*777,state:st[i]+(a<1?" appear":""),k:a,shadow:true,halo:true});});requestAnimationFrame(tick);}
+k.onclick=function(e){var i=Math.min(3,e.offsetX/97.5|0);who[i]=Things.names[(Things.names.indexOf(who[i])+1)%Things.names.length];born[i]=performance.now();};
+function but(t,f){var b=document.createElement("button");b.textContent=t;b.onclick=f;document.getElementById("b").append(b);}
+but("room",function(){fl=(fl+1)%3;room();});but("creature",function(){foe=(foe+1)%FOES.length;room();});ST.forEach(function(s){but(s||"plain",function(){st=st.map(function(){return s;});});});
+room();tick();
+</script>

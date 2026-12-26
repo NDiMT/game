@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Effigy</title>
+<meta name="claude:search" content="Effigy is a card roguelite for phones with one unusual rule: every card you play goes into a pile that assembles into the floor's boss, and that boss plays your own cards back at you. Strong cards are strong in its hands too, so self-harming and conditional cards become the clever picks. You can bury a card instead of playing it to keep it out of the effigy. Colourful drawn creatures, three floors, in the vein of Slay the Spire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Bruised violet stage, bone-white cards, lemon for you and rust for what you leave behind. */
+  --bg:#2a1550;--bg2:#160a2e;--panel:#3f2378;--panel2:#52309a;
+  --ink:#140827;--paper:#fff6ec;
+  --pink:#ff4d8d;--lemon:#ffd23f;--mint:#3fe0b0;--sky:#49c8ff;--blood:#ff5a5a;--rust:#e0763f;
+  --disp:"Bungee",Impact,sans-serif;--body:"Baloo 2",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font-family:var(--body);font-weight:700;color:var(--paper);overflow:hidden;display:flex;justify-content:center;background:var(--bg2)}
+#app{width:100%;max-width:440px;height:100%;position:relative;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:radial-gradient(120% 70% at 50% 0%,#4a2a8a 0%,var(--bg) 45%,var(--bg2) 100%)}
+canvas{display:block}
+.disp{font-family:var(--disp)}
+
+#bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 11px;font-size:11px;font-family:var(--disp);color:#d9c6ff}
+#bar .chip{background:rgba(0,0,0,.32);border-radius:999px;padding:4px 10px}
+
+/* ---- foe ---- */
+#foe{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:2px 14px 6px;position:relative}
+#bubble{background:var(--paper);color:var(--ink);border-radius:13px;padding:7px 12px;font-size:12px;line-height:1.35;
+  max-width:94%;text-align:center;position:relative;box-shadow:0 4px 0 rgba(0,0,0,.35);min-height:32px;display:flex;align-items:center}
+#bubble::after{content:"";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);border:9px solid transparent;border-top-color:var(--paper);border-bottom:0}
+#foeArt{width:132px;height:115px}
+#foeName{font-family:var(--disp);font-size:13px;color:var(--lemon);text-align:center}
+.hp{height:16px;border-radius:999px;background:rgba(0,0,0,.45);overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.4)}
+.hp>i{display:block;height:100%;border-radius:999px;transition:width .3s cubic-bezier(.3,1.6,.5,1)}
+#foeHpFill{background:linear-gradient(180deg,#ff8a8a,var(--blood))}
+#pHpFill{background:linear-gradient(180deg,#8bffd0,var(--mint))}
+.hpwrap{width:230px;max-width:90%}
+.hptxt{text-align:center;font-size:11px;margin-top:1px;color:#e4d6ff}
+#intent{background:rgba(0,0,0,.34);border-radius:999px;padding:4px 12px;font-size:12px}
+#intent b{color:var(--blood);font-family:var(--disp);font-size:13px}
+
+/* ---- the pile ---- */
+#pile{flex:0 0 auto;margin:0 11px;background:rgba(224,118,63,.13);border:2px solid rgba(224,118,63,.5);
+  border-radius:13px;padding:6px 9px;display:flex;align-items:center;gap:8px;cursor:pointer}
+#pile .ttl{font-family:var(--disp);font-size:10px;color:var(--rust);flex:0 0 auto}
+#pileList{flex:1 1 auto;display:flex;gap:3px;overflow-x:auto;min-width:0;padding-bottom:2px}
+#pileList::-webkit-scrollbar{height:0}
+.pc{flex:0 0 auto;font-size:9px;background:rgba(224,118,63,.3);border-radius:5px;padding:2px 5px;white-space:nowrap}
+#pileN{flex:0 0 auto;font-family:var(--disp);font-size:14px;color:var(--rust)}
+
+/* ---- me ---- */
+#me{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:6px 12px 2px}
+#meArt{width:52px;height:52px;flex:0 0 auto}
+#meInfo{flex:1 1 auto;min-width:0}
+.chip2{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 8px;font-size:11px;font-family:var(--disp);margin-left:5px}
+#armChip{background:var(--sky);color:var(--ink)}
+#bleedChip{background:var(--blood);color:var(--paper)}
+#energy{flex:0 0 auto;font-family:var(--disp);font-size:15px;color:var(--lemon);background:rgba(0,0,0,.34);border-radius:999px;padding:5px 11px}
+
+/* ---- hand ---- */
+#hand{flex:0 0 auto;display:flex;gap:7px;padding:7px 11px 2px;overflow-x:auto;min-height:134px;align-items:flex-end}
+#hand::-webkit-scrollbar{height:0}
+.card{flex:0 0 auto;width:98px;height:124px;border-radius:12px;background:linear-gradient(175deg,#fffdf7,#e8dcc8);
+  color:var(--ink);box-shadow:0 5px 0 #a08f77,0 8px 12px rgba(0,0,0,.45);padding:7px;cursor:pointer;
+  display:flex;flex-direction:column;gap:3px;transition:transform .12s;position:relative;border:2px solid #c9b89c}
+.card.sel{transform:translateY(-12px) scale(1.04);box-shadow:0 14px 0 #a08f77,0 18px 20px rgba(0,0,0,.5),0 0 0 3px var(--lemon)}
+.card.no{opacity:.45}
+.card .cn{font-family:var(--disp);font-size:10px;line-height:1.15}
+.card .ct{font-size:10.5px;line-height:1.3;flex:1 1 auto}
+.card .cc{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:var(--lemon);
+  color:var(--ink);font-family:var(--disp);font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #b98f14}
+.card .tag{font-size:8.5px;color:#8a6f3f;font-family:var(--disp)}
+.card.danger .tag{color:var(--blood)}
+.card.safe .tag{color:#2f8f5e}
+
+/* ---- actions ---- */
+#acts{flex:0 0 auto;padding:6px 11px calc(9px + env(safe-area-inset-bottom));display:flex;gap:8px}
+button{font-family:var(--disp);font-size:13px;border:0;border-radius:13px;padding:14px 8px;flex:1 1 0;cursor:pointer;
+  color:var(--ink);background:var(--lemon);box-shadow:0 5px 0 #b98f14;transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #b98f14}
+button:disabled{opacity:.38;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+button.pinkb{background:var(--pink);box-shadow:0 5px 0 #b32e62;color:var(--paper)}
+button.pinkb:active:not(:disabled){box-shadow:0 1px 0 #b32e62}
+button.rustb{background:var(--rust);box-shadow:0 5px 0 #a04e22;color:var(--paper)}
+button.rustb:active:not(:disabled){box-shadow:0 1px 0 #a04e22}
+
+/* ---- fx ---- */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+.fn{position:absolute;font-family:var(--disp);font-size:28px;text-shadow:0 3px 0 rgba(0,0,0,.6);animation:fnr 1s ease-out forwards;transform:translateX(-50%)}
+@keyframes fnr{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,-2px) scale(1.25)}100%{opacity:0;transform:translate(-50%,-54px) scale(1)}}
+.shake{animation:shk .3s}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+/* ---- overlays ---- */
+.ov{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;gap:10px;overflow-y:auto;
+  padding:20px 15px calc(15px + env(safe-area-inset-bottom));
+  background:radial-gradient(120% 70% at 50% 0%,#52309a 0%,var(--bg) 50%,var(--bg2) 100%)}
+.ov h1{font-family:var(--disp);font-size:20px;color:var(--lemon);text-align:center;line-height:1.35;text-wrap:balance}
+.ov p{font-size:12.5px;line-height:1.6;color:#e2d4ff;text-align:center}
+.ov p em{color:var(--rust);font-style:normal;font-weight:800}
+.sp{flex:1 1 auto;min-height:4px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pickcard{width:112px;height:142px;border-radius:12px;background:linear-gradient(175deg,#fffdf7,#e8dcc8);color:var(--ink);
+  box-shadow:0 5px 0 #a08f77;padding:8px;display:flex;flex-direction:column;gap:3px;cursor:pointer;border:2px solid #c9b89c;position:relative}
+.pickcard:active{transform:translateY(3px);box-shadow:0 2px 0 #a08f77}
+.pickcard .cn{font-family:var(--disp);font-size:11px}
+.pickcard .ct{font-size:11px;line-height:1.3;flex:1 1 auto}
+.pickcard .tag{font-size:9px;font-family:var(--disp);color:#8a6f3f}
+.pickcard.danger .tag{color:var(--blood)}
+.pickcard.safe .tag{color:#2f8f5e}
+#titleArt{align-self:center;width:160px;height:140px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <span class="chip" id="barFloor">FLOOR 1</span>
+    <span class="chip" id="barStage">FIGHT 1 / 3</span>
+    <button id="sndBtn" type="button" style="all:unset;cursor:pointer;font-family:var(--disp);font-size:10px;opacity:.55;padding:4px">SND</button>
+  </div>
+
+  <div id="foe">
+    <div id="bubble">&nbsp;</div>
+    <canvas id="foeArt" width="75" height="65"></canvas>
+    <div id="foeName">&mdash;</div>
+    <div class="hpwrap"><div class="hp"><i id="foeHpFill" style="width:100%"></i></div>
+      <div class="hptxt" id="foeHpTxt">0 / 0</div></div>
+    <div id="intent">NEXT: <b id="intentTxt">&mdash;</b></div>
+  </div>
+
+  <div id="pile">
+    <span class="ttl">THE EFFIGY IS BEING MADE OF</span>
+    <div id="pileList"></div>
+    <span id="pileN">0</span>
+  </div>
+
+  <div id="me">
+    <canvas id="meArt" width="52" height="52"></canvas>
+    <div id="meInfo">
+      <div class="hp"><i id="pHpFill" style="width:100%"></i></div>
+      <div class="hptxt" style="text-align:left"><span id="pHpTxt">0 / 0</span><span class="chip2" id="armChip" hidden></span><span class="chip2" id="bleedChip" hidden></span></div>
+    </div>
+    <div id="energy">3</div>
+  </div>
+
+  <div id="hand"></div>
+
+  <div id="acts">
+    <button id="playBtn" type="button">Play</button>
+    <button id="buryBtn" class="rustb" type="button">Bury</button>
+    <button id="endBtn" class="pinkb" type="button">End turn</button>
+  </div>
+
+  <div id="fx"></div>
+
+  <div class="ov" id="ovStart">
+    <div class="sp"></div>
+    <canvas id="titleArt" width="75" height="65"></canvas>
+    <h1>EFFIGY</h1>
+    <p>Every card you play goes onto a pile.</p>
+    <p>At the end of each floor, <em>that pile stands up and fights you</em>, and it plays your cards back at you.</p>
+    <p>So a card that is strong in your hand is strong in its hands too. You may <em>bury</em> a card instead of playing it, and keep it out of the thing.</p>
+    <div class="sp"></div>
+    <button id="startBtn" type="button">Begin</button>
+    <p id="runCount" style="font-size:11px;opacity:.55"></p>
+  </div>
+
+  <div class="ov" id="ovReward" hidden>
+    <h1 id="rwHead">TAKE A CARD</h1>
+    <p id="rwSay"></p>
+    <div class="row" id="rwCards"></div>
+    <div class="sp"></div>
+    <button id="skipBtn" type="button" style="flex:0;align-self:center;padding:12px 28px">Take none, heal 6</button>
+  </div>
+
+  <div class="ov" id="ovEnd" hidden>
+    <div class="sp"></div>
+    <canvas id="endArt" width="75" height="65" style="align-self:center;width:150px;height:130px"></canvas>
+    <h1 id="endHead"></h1>
+    <p id="endBody"></p>
+    <div class="sp"></div>
+    <button id="againBtn" type="button">Again</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i);},hide=function(i,v){$(i).hidden=v;};
+var pick=function(a){return a[Math.floor(Math.random()*a.length)];};
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+
+/* ===================== creature art ===================== */
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function drawCreature(cv,sp,mood,t){
+  var g=cv.getContext("2d"),W=cv.width,H=cv.height; g.clearRect(0,0,W,H); t=t||0;
+  var hit=(mood==="hit");
+  g.save(); g.translate(0,Math.sin(t/430)*(H*0.025));
+  g.lineJoin="round"; g.lineWidth=Math.max(2,W*0.042); g.strokeStyle="#140827";
+  var cx=W/2,by=H*0.94,bw=W*sp.w,bh=H*sp.h,bx=cx-bw/2,ty=by-bh,fill=hit?"#fff":sp.c;
+
+  if(sp.horns){ g.fillStyle=hit?"#fff":(sp.c2||sp.c);
+    [-1,1].forEach(function(s){g.beginPath();g.moveTo(cx+s*bw*0.33,ty+bh*0.10);g.lineTo(cx+s*bw*0.52,ty-bh*0.20);g.lineTo(cx+s*bw*0.12,ty+bh*0.02);g.closePath();g.fill();g.stroke();}); }
+  if(sp.wings){ g.fillStyle=hit?"#fff":(sp.c2||"#7a4fd0");
+    [-1,1].forEach(function(s){g.beginPath();g.moveTo(cx+s*bw*0.33,ty+bh*0.35);
+      g.quadraticCurveTo(cx+s*bw*1.05,ty+bh*0.02,cx+s*bw*0.95,ty+bh*0.62);
+      g.quadraticCurveTo(cx+s*bw*0.66,ty+bh*0.52,cx+s*bw*0.33,ty+bh*0.70);g.closePath();g.fill();g.stroke();}); }
+
+  g.fillStyle=fill;
+  if(sp.shape==="blob"){ g.beginPath();g.moveTo(bx,by);
+    g.bezierCurveTo(bx-bw*0.08,ty+bh*0.30,bx+bw*0.16,ty,cx,ty);
+    g.bezierCurveTo(bx+bw*0.84,ty,bx+bw*1.08,ty+bh*0.30,bx+bw,by);g.closePath(); }
+  else if(sp.shape==="rock"){ g.beginPath();g.moveTo(bx,by);g.lineTo(bx+bw*0.10,ty+bh*0.22);g.lineTo(cx-bw*0.16,ty);
+    g.lineTo(cx+bw*0.22,ty+bh*0.06);g.lineTo(bx+bw*0.94,ty+bh*0.30);g.lineTo(bx+bw,by);g.closePath(); }
+  else rr(g,bx,ty,bw,bh,Math.min(bw,bh)*0.42);
+  g.fill(); g.stroke();
+
+  /* an effigy wears the cards it is made of */
+  if(sp.cards){
+    for(var i=0;i<5;i++){
+      var a=(-0.9+i*0.45)+Math.sin(t/700+i)*0.06;
+      g.save(); g.translate(cx+Math.cos(a-Math.PI/2)*bw*0.42,ty+bh*0.30+Math.sin(a-Math.PI/2)*bh*0.30); g.rotate(a);
+      g.fillStyle=hit?"#fff":"#f3e7d2"; rr(g,-bw*0.085,-bh*0.13,bw*0.17,bh*0.26,bw*0.03); g.fill(); g.stroke();
+      g.restore();
+    }
+  }
+
+  var ey=ty+bh*(sp.ey||0.36),er=bw*(sp.er||0.145),gap=bw*(sp.eg===undefined?0.21:sp.eg);
+  var look=Math.sin(t/900)*er*0.17, sides=gap>0?[-1,1]:[0];
+  sides.forEach(function(s){
+    g.fillStyle="#fff8ec"; g.beginPath(); g.ellipse(cx+s*gap,ey,er,er*1.06,0,0,Math.PI*2); g.fill(); g.stroke();
+    g.fillStyle="#140827"; var pr=er*(hit?0.30:0.44);
+    g.beginPath(); g.ellipse(cx+s*gap+look,ey+er*0.08,pr,pr*1.1,0,0,Math.PI*2); g.fill();
+  });
+  if(sp.brow&&gap>0){ g.lineWidth=Math.max(2,W*0.05);
+    [-1,1].forEach(function(s){g.beginPath();g.moveTo(cx+s*gap-er,ey-er*(hit?1.2:1.45));g.lineTo(cx+s*gap+er*0.9,ey-er*(hit?1.6:1.05));g.stroke();});
+    g.lineWidth=Math.max(2,W*0.042); }
+
+  var my=ty+bh*(sp.my||0.62);
+  g.lineWidth=Math.max(2,W*0.045); g.fillStyle="#140827";
+  if(hit){ g.beginPath(); g.ellipse(cx,my+bh*0.03,bw*0.13,bh*0.075,0,0,Math.PI*2); g.fill(); }
+  else if(sp.mouth==="fangs"){
+    g.beginPath();g.moveTo(cx-bw*0.17,my);g.lineTo(cx+bw*0.17,my);g.stroke();
+    g.beginPath();g.moveTo(cx-bw*0.11,my);g.lineTo(cx-bw*0.05,my+bh*0.085);g.lineTo(cx-bw*0.005,my);g.closePath();g.fill();
+    g.beginPath();g.moveTo(cx+bw*0.02,my);g.lineTo(cx+bw*0.075,my+bh*0.085);g.lineTo(cx+bw*0.13,my);g.closePath();g.fill();
+  } else if(sp.mouth==="frown"){ g.beginPath();g.arc(cx,my+bh*0.07,bw*0.15,Math.PI*1.12,Math.PI*1.88);g.stroke(); }
+  else { g.beginPath();g.arc(cx,my-bh*0.03,bw*0.16,Math.PI*0.14,Math.PI*0.86);g.stroke(); }
+
+  if(sp.hat==="crown"){ g.fillStyle=hit?"#fff":"#ffd23f"; g.beginPath();
+    g.moveTo(cx-bw*0.26,ty+bh*0.06);g.lineTo(cx-bw*0.26,ty-bh*0.16);g.lineTo(cx-bw*0.09,ty-bh*0.02);
+    g.lineTo(cx,ty-bh*0.21);g.lineTo(cx+bw*0.09,ty-bh*0.02);g.lineTo(cx+bw*0.26,ty-bh*0.16);
+    g.lineTo(cx+bw*0.26,ty+bh*0.06);g.closePath();g.fill();g.stroke(); }
+  if(sp.hat==="helm"){ g.fillStyle=hit?"#fff":(sp.c2||"#9fb4d8"); rr(g,cx-bw*0.34,ty-bh*0.10,bw*0.68,bh*0.22,bh*0.09); g.fill(); g.stroke(); }
+  g.restore();
+}
+var SPECS={
+  slime:{shape:"blob",c:"#5fd97a",w:.72,h:.74,mouth:"grin",my:.64},
+  bat:{shape:"round",c:"#9b6bff",c2:"#6b3fb8",w:.52,h:.58,wings:1,mouth:"fangs",er:.17,ey:.40},
+  rock:{shape:"rock",c:"#8d93b5",c2:"#5c6186",w:.80,h:.70,mouth:"frown",brow:1,er:.11,eg:.19},
+  imp:{shape:"round",c:"#ff6b5a",c2:"#c43b2c",w:.56,h:.62,horns:1,mouth:"fangs",brow:1},
+  eye:{shape:"blob",c:"#49c8ff",w:.66,h:.68,er:.26,eg:0,mouth:"frown",ey:.42},
+  hound:{shape:"rock",c:"#d8a24a",c2:"#8a5f1f",w:.74,h:.56,mouth:"fangs",brow:1,er:.12,eg:.20,ey:.40},
+  effigy:{shape:"round",c:"#e0763f",c2:"#a04e22",w:.60,h:.70,cards:1,mouth:"frown",brow:1,er:.14,hat:"crown"},
+  hero:{shape:"round",c:"#ffd23f",c2:"#9fb4d8",w:.60,h:.64,hat:"helm",mouth:"grin",brow:1}
+};
+
+/* ===================== sound ===================== */
+var AC=null,muted=false;
+function ac(){if(AC===null){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=false;}}return AC||null;}
+function tone(hz,dur,vol,type){var c=ac();if(!c||muted)return;try{
+  var t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  o.type=type||"square";o.frequency.setValueAtTime(hz,t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.05,t+.006);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(dur||.08));
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(dur||.08)+.02);}catch(e){}}
+function sTap(){tone(640,.05,.04);}
+function sPlay(){tone(520,.06,.045);setTimeout(function(){tone(700,.07,.04);},55);}
+function sBury(){tone(230,.16,.055,"triangle");}
+function sHit(){tone(180,.1,.07,"sawtooth");setTimeout(function(){tone(120,.14,.06,"sawtooth");},50);}
+function sHurt(){tone(100,.26,.08,"sawtooth");}
+function sWin(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){tone(f,.14,.05,"triangle");},i*85);});}
+function sRise(){[160,200,250,320,400].forEach(function(f,i){setTimeout(function(){tone(f,.22,.06,"sawtooth");},i*110);});}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+
+/* ===================== cards ===================== */
+/* Every effect is written as (me, you) so the effigy can run the very same code. */
+var CARDS={
+ strike:  {n:"STRIKE",  c:1,t:"Deal 5.",                      tag:"",        f:function(m,y){hit(m,y,5);}},
+ guard:   {n:"GUARD",   c:1,t:"Gain 5 armour.",               tag:"BAD TO FACE",d:1,f:function(m){m.arm+=5;fl("+5","var(--sky)",m);}},
+ lunge:   {n:"LUNGE",   c:1,t:"Deal 8. Lose 2 life.",         tag:"TURNS ON IT",s:1,f:function(m,y){hit(m,y,8);self(m,2);}},
+ focus:   {n:"FOCUS",   c:0,t:"Draw 2.",                      tag:"",        f:function(m){draw(m,2);}},
+ siphon:  {n:"SIPHON",  c:2,t:"Deal 5. Heal 4.",              tag:"BAD TO FACE",d:1,f:function(m,y){hit(m,y,5);heal(m,4);}},
+ bleed:   {n:"ROT",     c:1,t:"They bleed 3 each turn.",      tag:"BAD TO FACE",d:1,f:function(m,y){y.bleed+=3;fl("ROT","var(--blood)",y);}},
+ reckless:{n:"RECKLESS",c:0,t:"Deal 9. Lose 4 life.",         tag:"TURNS ON IT",s:1,f:function(m,y){hit(m,y,9);self(m,4);}},
+ wall:    {n:"WALL",    c:2,t:"Gain 13 armour.",              tag:"BAD TO FACE",d:1,f:function(m){m.arm+=13;fl("+13","var(--sky)",m);}},
+ tithe:   {n:"TITHE",   c:0,t:"Lose 4 life. Gain 2 energy.",  tag:"TURNS ON IT",s:1,f:function(m){self(m,4);m.en+=2;}},
+ gamble:  {n:"GAMBLE",  c:1,t:"Deal 12. Lose 5 life.",         tag:"TURNS ON IT",s:1,f:function(m,y){hit(m,y,12);self(m,5);}},
+ cleave:  {n:"CLEAVE",  c:2,t:"Deal 7. Gain 3 armour.",       tag:"BAD TO FACE",d:1,f:function(m,y){hit(m,y,7);m.arm+=3;}},
+ salt:    {n:"SALT",    c:1,t:"Deal 4. Never joins the effigy.",tag:"SAFE",   safe:1,f:function(m,y){hit(m,y,4);}},
+ echo:    {n:"ECHO",    c:1,t:"Play your last card again.",   tag:"",        f:function(m,y){ if(m.last&&m.last!=="echo"){ CARDS[m.last].f(m,y); } }},
+ brand:   {n:"BRAND",   c:1,t:"Deal 6. They lose 2 armour.",  tag:"",        f:function(m,y){hit(m,y,6);y.arm=Math.max(0,y.arm-2);}}
+};
+var POOL=["siphon","bleed","reckless","wall","tithe","gamble","cleave","salt","echo","brand","guard","lunge"];
+var START=["strike","strike","strike","strike","guard","guard","guard","lunge","lunge","focus"];
+
+/* ===================== foes ===================== */
+var FOES=[
+ {n:"BIG SLIME",s:"slime",hp:24,pat:[6,7,5],says:["Squelch.","Mostly water. Like you.","You will be sticky."]},
+ {n:"TWO BATS", s:"bat",  hp:21,pat:[4,4,9],says:["Twice. Always twice.","Eek.","Up here."]},
+ {n:"THE BOULDER",s:"rock",hp:36,pat:[0,12,0,10],blk:9,says:["I will stand here.","Hit me. I will wait.","Patience is a weapon."]},
+ {n:"THE IMP",  s:"imp",  hp:27,pat:[7,6,8],says:["Little hands.","Oops.","Did I do that?"]},
+ {n:"THE WATCHER",s:"eye",hp:31,pat:[9,5,9],says:["I have read you.","Blink. I will not.","Go on."]},
+ {n:"THE HOUND",s:"hound",hp:29,pat:[8,8,4],says:["Good dog.","It smells you.","Run, then."]}
+];
+
+/* ===================== state ===================== */
+var G=null,sel=null,busy=false,mood="idle",moodUntil=0;
+function blank(){return {hp:0,max:0,arm:0,en:0,bleed:0,deck:[],hand:[],disc:[],last:null};}
+
+function newRun(){
+  var p=blank(); p.hp=p.max=55; p.deck=shuffle(START.slice());
+  G={p:p,floor:0,stage:0,foe:null,effigyPile:[],pool:shuffle(FOES.slice()),over:false,fi:0};
+  nextFight();
+}
+function floorFights(){ return 2; }  /* two ordinary fights, then the effigy */
+
+/* ===================== combat helpers ===================== */
+function fl(txt,col,who){
+  var n=document.createElement("div"); n.className="fn"; n.textContent=txt; n.style.color=col;
+  n.style.left="50%"; n.style.top=(who===G.p?66:20)+"%";
+  $("fx").appendChild(n); setTimeout(function(){n.remove();},1050);
+}
+function hit(m,y,n){
+  var real=n;
+  if(y.arm>0){var a=Math.min(y.arm,real);y.arm-=a;real-=a;}
+  y.hp-=real;
+  if(y===G.p){ sHurt(); buzz([22,45]); shake($("meArt")); fl("-"+real,"var(--blood)",y); }
+  else { sHit(); buzz(14); mood="hit"; moodUntil=performance.now()+260; shake($("foeArt")); fl("-"+real,"var(--lemon)",y); }
+}
+function self(m,n){ m.hp-=n; fl("-"+n,"var(--rust)",m); if(m===G.p) shake($("meArt")); }
+function heal(m,n){ m.hp=Math.min(m.max,m.hp+n); fl("+"+n,"var(--mint)",m); }
+function shake(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+function draw(m,n){
+  for(var i=0;i<n;i++){
+    if(!m.deck.length){ if(!m.disc.length) return; m.deck=shuffle(m.disc.slice()); m.disc=[]; }
+    if(m.hand.length>=8){ m.disc.push(m.deck.pop()); continue; }
+    m.hand.push(m.deck.pop());
+  }
+}
+
+/* ===================== fights ===================== */
+function nextFight(){
+  var p=G.p;
+  if(G.stage<floorFights()){
+    var f=G.pool[G.fi%G.pool.length]; G.fi++;
+    var sc=1+G.floor*0.3;
+    G.foe={n:f.n,s:f.s,max:Math.round(f.hp*sc),hp:Math.round(f.hp*sc),pat:f.pat,blk:f.blk||0,step:0,
+           says:f.says,isEffigy:false,c:blank()};
+    G.foe.c.hp=G.foe.hp; G.foe.c.max=G.foe.max;
+    bubble(pick(f.says));
+  } else {
+    /* the pile stands up */
+    var pile=G.effigyPile.slice();
+    var c=blank();
+    c.max=c.hp=Math.round(26+pile.length*2.4+G.floor*8);
+    c.deck=shuffle(pile.length?pile.slice():["strike","strike","strike"]);
+    G.foe={n:"THE EFFIGY",s:"effigy",max:c.max,hp:c.hp,pat:null,blk:0,step:0,
+           says:["You made all of this.","I only know what you taught me.","Your good turns. All of them.","Thank you for the cards."],
+           isEffigy:true,c:c};
+    sRise();
+    bubble("You made all of this.");
+  }
+  G.foe.c.hp=G.foe.hp; G.foe.c.max=G.foe.max; G.foe.c.bleed=0; G.foe.c.arm=0;
+  p.arm=0; p.bleed=0; p.hand=[]; p.disc=p.disc.concat([]);
+  p.deck=shuffle(p.deck.concat(p.disc)); p.disc=[];
+  startTurn();
+}
+function bubble(t){ $("bubble").textContent=t; }
+function startTurn(){
+  var p=G.p;
+  p.arm=0; p.en=3;
+  if(p.bleed>0){ p.hp-=p.bleed; fl("-"+p.bleed,"var(--blood)",p); }
+  draw(p,5);
+  sel=null; busy=false; render();
+  if(p.hp<=0) lose();
+}
+function intentText(){
+  var f=G.foe;
+  if(f.isEffigy){
+    var nx=f.c.deck.length?f.c.deck[f.c.deck.length-1]:null;
+    return nx?("PLAYS YOUR "+CARDS[nx].n):"PLAYS YOUR CARDS";
+  }
+  var v=f.pat[f.step%f.pat.length];
+  return v===0?("BLOCKS "+f.blk):("HITS FOR "+v);
+}
+
+/* ===================== render ===================== */
+function cardHTML(k,cls,extra){
+  var C=CARDS[k];
+  var dc=C.d?" danger":(C.safe||C.s?" safe":"");
+  return '<div class="'+cls+dc+'" '+(extra||"")+'><div class="cc">'+C.c+'</div>'
+    +'<div class="cn">'+C.n+'</div><div class="ct">'+C.t+'</div>'
+    +'<div class="tag">'+(C.tag||"")+'</div></div>';
+}
+function render(){
+  var p=G.p,f=G.foe;
+  $("barFloor").textContent="FLOOR "+(G.floor+1)+" / 3";
+  $("barStage").textContent=f.isEffigy?"THE EFFIGY":("FIGHT "+(G.stage+1)+" / "+(floorFights()+1));
+  $("foeName").textContent=f.n;
+  $("foeHpFill").style.width=Math.max(0,f.c.hp/f.c.max*100)+"%";
+  $("foeHpTxt").textContent=Math.max(0,f.c.hp)+" / "+f.c.max
+    +(f.c.arm?"  \u25C6"+f.c.arm:"")+(f.c.bleed?"  \u2767"+f.c.bleed:"");
+  $("intentTxt").textContent=intentText();
+
+  $("pHpFill").style.width=Math.max(0,p.hp/p.max*100)+"%";
+  $("pHpTxt").textContent=Math.max(0,p.hp)+" / "+p.max;
+  $("armChip").hidden=p.arm<=0; $("armChip").textContent="\u25C6"+p.arm;
+  $("bleedChip").hidden=p.bleed<=0; $("bleedChip").textContent="\u2767"+p.bleed;
+  $("energy").textContent=p.en;
+
+  var ph=""; p.hand.forEach(function(k,i){
+    var can=CARDS[k].c<=p.en;
+    ph+=cardHTML(k,"card"+(sel===i?" sel":"")+(can?"":" no"),'data-i="'+i+'"');
+  });
+  $("hand").innerHTML=ph||'<div style="opacity:.6;font-size:12px;padding:20px 4px">Hand empty. End the turn.</div>';
+
+  var counts={};
+  G.effigyPile.forEach(function(k){counts[k]=(counts[k]||0)+1;});
+  var pl=Object.keys(counts).map(function(k){return '<span class="pc">'+CARDS[k].n+(counts[k]>1?" \u00D7"+counts[k]:"")+'</span>';}).join("");
+  $("pileList").innerHTML=pl||'<span class="pc" style="opacity:.6">nothing yet</span>';
+  $("pileN").textContent=G.effigyPile.length;
+  $("pile").style.display=f.isEffigy?"none":"flex";
+
+  $("playBtn").disabled=busy||sel===null||CARDS[p.hand[sel]].c>p.en;
+  $("buryBtn").disabled=busy||sel===null;
+  $("endBtn").disabled=busy;
+}
+
+/* ===================== actions ===================== */
+function playSel(){
+  var p=G.p; if(busy||sel===null) return;
+  var k=p.hand[sel],C=CARDS[k];
+  if(C.c>p.en) return;
+  p.en-=C.c;
+  p.hand.splice(sel,1); sel=null;
+  sPlay();
+  C.f(p,G.foe.c);
+  p.last=k;
+  if(C.safe){ /* salt is consumed, it never joins */ }
+  else { p.disc.push(k); if(!G.foe.isEffigy) G.effigyPile.push(k); }
+  render();
+  if(G.foe.c.hp<=0) return setTimeout(won,480);
+  if(p.hp<=0) return setTimeout(lose,480);
+}
+function burySel(){
+  var p=G.p; if(busy||sel===null) return;
+  var k=p.hand[sel];
+  p.hand.splice(sel,1); sel=null;
+  sBury(); fl("BURIED","var(--rust)",p);
+  /* gone for this fight; it returns to the deck next fight but never joined the pile */
+  p.disc.push(k);
+  render();
+}
+function endTurn(){
+  var p=G.p; if(busy) return;
+  busy=true; sel=null;
+  while(p.hand.length) p.disc.push(p.hand.pop());
+  render();
+  setTimeout(foeTurn,330);
+}
+function foeTurn(){
+  var f=G.foe,c=f.c,p=G.p;
+  if(c.bleed>0){ c.hp-=c.bleed; fl("-"+c.bleed,"var(--blood)",c); render();
+    if(c.hp<=0){ busy=false; return won(); } }
+  c.arm=0;
+  bubble(pick(f.says));
+  if(f.isEffigy){
+    c.en=3; var plays=0;
+    (function step(){
+      if(plays>=3||c.en<=0){ finishFoe(); return; }
+      if(!c.deck.length){ if(!c.disc.length){ finishFoe(); return; } c.deck=shuffle(c.disc.slice()); c.disc=[]; }
+      var k=c.deck.pop(), C=CARDS[k];
+      if(C.c>c.en){ c.disc.push(k); plays++; return setTimeout(step,120); }
+      c.en-=C.c; c.last=k; c.disc.push(k);
+      bubble("Your "+C.n+".");
+      C.f(c,p);
+      plays++; render();
+      if(p.hp<=0){ busy=false; return lose(); }
+      setTimeout(step,560);
+    })();
+  } else {
+    var v=f.pat[f.step%f.pat.length];
+    if(v===0) c.arm+=f.blk; else hit(c,p,v);
+    f.step++;
+    render();
+    if(p.hp<=0){ busy=false; return lose(); }
+    setTimeout(finishFoe,520);
+  }
+}
+function finishFoe(){
+  render();
+  if(G.p.hp<=0){ busy=false; return lose(); }
+  setTimeout(function(){ busy=false; startTurn(); },260);
+}
+
+/* ===================== between ===================== */
+function won(){
+  sWin();
+  var wasEffigy=G.foe.isEffigy;
+  if(wasEffigy){
+    G.floor++; G.stage=0; G.effigyPile=[];
+    if(G.floor>=3) return finish(true);
+    reward("THE EFFIGY FALLS APART.","The pile is empty again. Fill it up.");
+  } else {
+    G.stage++;
+    reward(G.stage>=floorFights()?"IT IS ALMOST STANDING.":"WON.",
+           G.stage>=floorFights()?"Next is what you have been making.":"Take a card. It will be used against you.");
+  }
+}
+function reward(head,line){
+  $("rwHead").textContent=head; $("rwSay").textContent=line;
+  var opts=shuffle(POOL.slice()).slice(0,3);
+  var box=$("rwCards"); box.innerHTML="";
+  opts.forEach(function(k){
+    var el=document.createElement("button");
+    el.type="button"; el.style.all="unset"; el.style.cursor="pointer";
+    el.innerHTML=cardHTML(k,"pickcard");
+    el.onclick=function(){ sTap(); G.p.deck.push(k); hide("ovReward",true); nextFight(); };
+    box.appendChild(el);
+  });
+  hide("ovReward",false);
+}
+$("skipBtn").onclick=function(){ sTap(); heal(G.p,6); hide("ovReward",true); nextFight(); };
+
+function lose(){ finish(false); }
+function finish(w){
+  G.over=true;
+  var n=parseInt(lsGet("eff_runs","0"),10)+1; lsSet("eff_runs",String(n));
+  drawCreature($("endArt"),SPECS[w?"hero":"effigy"],"idle",0);
+  $("endHead").textContent=w?"NOTHING LEFT TO STAND UP.":"IT WAS MADE OF YOU.";
+  $("endBody").textContent=w?"Three effigies, all of them yours, all of them down."
+    :(G.foe&&G.foe.isEffigy?"Your own cards finished you on floor "+(G.floor+1)+".":"You fell on floor "+(G.floor+1)+", before it even stood up.");
+  $("againBtn").textContent="Again ("+n+")";
+  hide("ovEnd",false);
+}
+
+/* ===================== loop + wiring ===================== */
+function frame(t){
+  if(G&&!G.over&&G.foe) drawCreature($("foeArt"),SPECS[G.foe.s],(performance.now()<moodUntil)?"hit":"idle",t);
+  if(G&&G.p) drawCreature($("meArt"),SPECS.hero,"idle",t+500);
+  if(!$("ovStart").hidden) drawCreature($("titleArt"),SPECS.effigy,"idle",t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+document.addEventListener("click",function(ev){
+  var c=ev.target.closest&&ev.target.closest(".card");
+  if(c&&c.dataset.i!==undefined){ if(busy) return; ac(); var i=parseInt(c.dataset.i,10); sel=(sel===i?null:i); sTap(); render(); }
+});
+$("playBtn").onclick=playSel;
+$("buryBtn").onclick=burySel;
+$("endBtn").onclick=endTurn;
+$("startBtn").onclick=function(){ ac(); hide("ovStart",true); newRun(); };
+$("againBtn").onclick=function(){ ac(); hide("ovEnd",true); newRun(); };
+$("sndBtn").onclick=function(){ muted=!muted; $("sndBtn").textContent=muted?"OFF":"SND"; };
+$("pile").onclick=function(){ sTap(); };
+
+var n0=parseInt(lsGet("eff_runs","0"),10);
+$("runCount").textContent=n0>0?("You have done this "+n0+(n0===1?" time.":" times.")):"";
+})();
+</script>
+</body>
+</html>
