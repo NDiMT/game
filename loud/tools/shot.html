@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#0b0a10}canvas{display:block;image-rendering:pixelated}</style>
+<canvas id=c></canvas>
+<script src=../src/stage.js></script><script>
+const q=new URLSearchParams(location.search);
+(async()=>{for(const f of (q.get('js')||'creatures-skull.js,rooms.js').split(',')){await new Promise(r=>{const s=document.createElement('script');s.src='../src/'+f;s.onload=r;s.onerror=r;document.head.append(s)})}
+const W=+(q.get('w')||195),H=+(q.get('h')||215),z=+(q.get('z')||2);
+const o={room:q.get('room')||'',time:+(q.get('t')||1.3),speak:+(q.get('speak')||0),grow:+(q.get('grow')||0)};
+if(q.get('pal'))o.palette=q.get('pal').split(',').map(x=>'#'+x);
+const asp=W/H,h=Math.max(3.05,2.75/asp);if(!q.get('port'))o.frame=[h,-.42,0,0];
+const k=await Stage.portrait(q.get('c')||'',W,H,o);
+k.style.cssText='width:'+W*z+'px;height:'+H*z+'px';document.getElementById('c').replaceWith(k);document.title='done'})();
+</script>
