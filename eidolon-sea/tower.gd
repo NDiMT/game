@@ -12,11 +12,46 @@ func _build() -> void:
 	for p in pools: full[p] = false; kept[p] = float(pools[p].bottom); over[p] = 0.0
 	for w in J.ways: ways[w.a + ">" + w.b] = [w, false]; ways[w.b + ">" + w.a] = [w, true]; for q in [[w.a, w.b], [w.b, w.a]]: adj.get_or_add(q[0], []).append(q[1])
 	for m in J.movers: movers[m] = {"d": J.movers[m], "y": 0.0}
-	_stone()
-func _stone() -> void: pass
+	sea_sh = "sea_tower"; snap = false; shy = 0.97; if FileAccess.file_exists("res://models/tower.glb"): _stone()
+var nodes := {}; var stone := []; var pond: ShaderMaterial; var wheels := []; var tug := {"cistern3": 1.0, "basin5": 1.0}
+func _stone() -> void:                                                        # the building of tools/tower/house.py: what never moves, what does, the pools' water, the wheels (surface 'cut': what is drawn only on one side of the water)
+	var b := model("res://models/tower.glb"); stone = [mat("tower"), mat("tower_cut")]; pond = mat("pool"); pond.render_priority = 1
+	for g: MeshInstance3D in meshes(b):
+		var n := String(g.name); nodes[n] = g; var k: Dictionary = J.kit.nodes.get(n, {})
+		for i in g.mesh.get_surface_count(): g.set_surface_override_material(i, pond if n.begins_with("pool_") else stone[1 if g.mesh.surface_get_material(i).resource_name == "cut" else 0])
+		if n.begins_with("wheel_"): wheels.append([g, g.transform.basis, k.of, k.r, 1.0])
+	var bx := []; var lo := Vector4.ONE * -99.0; var hi := lo; var i := 0
+	for p in pools: var r: Array = pools[p].rect; bx.append(Vector4(r[0], r[1], r[2], r[3])); lo[i] = pools[p].bottom; hi[i] = pools[p].rim + 0.45; i += 1
+	while bx.size() < 4: bx.append(Vector4.ZERO)
+	for m in stone: m.set_shader_parameter("pool_box", bx); m.set_shader_parameter("pool_lo", lo); m.set_shader_parameter("pool_hi", hi)
+func _more() -> void:                                                         # what floats goes with the water, wheels with their chains; the water of each pool, and its thread down the wall while it runs out
+	if nodes.is_empty(): return
+	var y := Vector4.ONE * -99.0; var i := 0
+	for p in pools:
+		var h: float = kept[p]; var on: bool = h > pools[p].bottom + 0.03; if on: y[i] = h - 0.14
+		nodes["pool_" + p].position.y = h - 0.14; nodes["pool_" + p].visible = on and sea < h; nodes["spout_" + p].visible = on and not full[p]; i += 1
+	var fl := []; for m in movers:
+		var g: Node3D = nodes[m]; g.position.y = movers[m].y; var d: Dictionary = movers[m].d
+		if d.kind == "float" and d.get("pool") == null and absf(g.position.y - sea - LIFT) < 0.02 and fl.size() < 6: var hs := 0.72 if m.begins_with("raft") else 0.40; fl.append(Vector4(g.position.x, g.position.z, hs, hs))
+	while fl.size() < 6: fl.append(Vector4.ZERO)
+	for w in wheels: w[0].transform.basis = w[1] * Basis(Vector3.RIGHT, movers[w[2]].y / w[3])
+	for p in tug: tug[p] = minf(tug[p] + 0.03, 1.0); var pl: Node3D = nodes["pull_" + p]; pl.position.y = (movers.lift3.y if p == "cistern3" else 26.1) - (0.35 * sin(PI * tug[p]) if p == "cistern3" else 0.0)
+	if way and ways[way_from + ">" + way_to][0].has("inside") and minf(pos.distance_to(place(way_from)), pos.distance_to(place(way_to))) > 0.25: hero.visible = false
+	sea_m.set_shader_parameter("raft", fl)
+	for m in stone: m.set_shader_parameter("pool_y", y); m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.4) if hero.visible else Vector4(0, -99, 0, 0.4)); m.set_shader_parameter("lit", 1.0)
 func _begin() -> void:
-	var t := OS.get_environment("TRIAL").to_int(); at = trials[t].start; _reach(t)
-func _reach(t: int) -> void: trial = t; home = trials[t].start; home_sea = trials[t].sea; print("SEA trial %d %s" % [t + 1, trials[t].name])
+	var t := OS.get_environment("TRIAL").to_int(); at = trials[t].start; _reach(t); turn = eye_to; sea = home_sea; want = sea; cy = _high(); title.text = "The drowned house"; far = 1.0 if t == 0 and shot_dir == "" else 0.0
+	sea_m.set_shader_parameter("shore_t", load("res://tex/shore_tower.png")); var f: Array = J.foam; sea_m.set_shader_parameter("map", Vector4(f[0], f[1], f[2], f[3])); sea_m.set_shader_parameter("body", Vector4(5.6, -10.5, -11.5, 1.15)); sea_m.set_shader_parameter("mid", mid)
+func _pose(q: Dictionary) -> void:
+	if q.has("b"): turn = deg_to_rad(q.b - 45.0)
+	for p in pools: full[p] = p in q.get("full", []) or sea >= pools[p].rim; kept[p] = 0.0; _carry(0.0); kept[p] = q.get(p, float(pools[p].rim if full[p] else pools[p].bottom))
+	_carry(0.0); pos = place(at); cy = q.get("cy", _high()); far = q.get("far", 0.0); if q.has("trial"): trial = int(q.trial)
+func _reach(t: int) -> void: trial = t; new_t = now; since = now; helped = false; home = trials[t].start; home_sea = trials[t].sea; shown = false; show_goal(); print("SEA trial %d %s" % [t + 1, trials[t].name])
+func show_goal() -> void:                                                      # the eye looks at the door to reach first, then goes to where the puzzle is best seen
+	var g := place(trials[trial].mark); var b := rad_to_deg(atan2(g.x, g.z)) if trials[trial].goal != J.goal else 45.0; look_to(trials[trial].bearing if absf(wrapf(b - trials[trial].bearing, -180.0, 180.0)) < 62.0 else lerp_angle_deg(b, trials[trial].bearing, 0.25))
+func lerp_angle_deg(a: float, b: float, k: float) -> float: return a + wrapf(b - a, -180.0, 180.0) * k
+var shown := false
+func look_to(b: float) -> void: eye_to = turn + wrapf(deg_to_rad(b) - PI * 0.25 - turn, -PI, PI)      # the eye goes round by itself, till the finger turns it
 
 # ---- what the sea does
 func stands(pool) -> float: return sea if pool == null or pool == "" else maxf(sea, kept[pool])      # the water in a pool, or outside
@@ -29,11 +64,13 @@ func deck(m: String) -> float:
 func _carry(dt: float) -> void:
 	for p in pools:
 		over[p] = over[p] + dt if sea >= pools[p].rim - 0.05 else 0.0; if over[p] > 0.25: full[p] = true      # it runs in over the rim
-		kept[p] = move_toward(kept[p], pools[p].rim if full[p] else pools[p].bottom, dt * 5.0)
+		kept[p] = float(pools[p].rim) if full[p] else move_toward(kept[p], pools[p].bottom, dt * 2.4)
 	for m in movers: movers[m].y = deck(m)
 func place(n: String) -> Vector3:
+	if n.begins_with("pull_"): return nodes[n].position + Vector3(0, 0.75, 0)
 	var p: Dictionary = places[n if n != "in" else J.goal]; if p.has("on"): return Vector3(p.at[0], movers[p.on].y + p.get("up", 0.0), p.at[1])
 	return Vector3(p.at[0], p.y, p.at[1])
+func hides(n: String) -> bool: return not places[n].has("on")              # (under the bell's dome she is seen)
 func pool_of(n: String): var p: Dictionary = places[n]; return p.get("pool", movers[p.on].d.get("pool") if p.has("on") else null)
 func spots() -> Array: return places.keys()
 func nexts(n: String) -> Array: return adj.get(n, [])
@@ -42,10 +79,10 @@ func open(a: String, b: String) -> bool:
 	if not ways.has(a + ">" + b): return false
 	var w: Dictionary = ways[a + ">" + b][0]; var pa: Dictionary = places[a]; var pb: Dictionary = places[b]
 	if (pa.has("on") or pb.has("on")) and pa.get("on") != pb.get("on") and absf(place(a).y - place(b).y) > STEP + 0.001: return false
-	if w.has("ruin"): var v := stands(w.get("pool")); if v < w.ruin or v > w.ruin + WADE: return false
+	if w.has("ruin"): var v := stands(w.get("pool")); if v < w.ruin - 0.05 or v > w.ruin + WADE + 0.04: return false
 	for h in w.get("deep", []): if sea > h + WADE: return false
 	for g in (w.gate if w.get("gate") is Array else [w.gate] if w.has("gate") else []): var y: float = movers[g.of].y; if y < g.get("min", -99.0) or y > g.get("max", 99.0): return false
-	return stands(pool_of(b)) <= place(b).y + WADE or shelter(b)
+	return stands(pool_of(b)) <= place(b).y + WADE + 0.04 or shelter(b)
 func road(a: String, b: String) -> Array:                                     # the ends go with what they stand on
 	var q: Array = ways[a + ">" + b]; var w: Dictionary = q[0]; var r := [place(w.a)]; for p in w.get("pts", []): r.append(v3(p) if p.size() == 3 else Vector3(p[0], movers[p[3]].y + p[1], p[2]))
 	r.append(place(w.b)); if q[1]: r.reverse()
@@ -66,16 +103,57 @@ func _meets() -> Array:                                                       # 
 		else: var f: Dictionary = movers[d.of].d; if f.get("pool") == null: r.append(d.top - y + f.low - LIFT)
 	return r
 func _came(n: String) -> void:
-	got += 1; for t in trials.size(): if trials[t].start == n and t > trial: _reach(t)
+	since = now; got += 1; for t in trials.size(): if trials[t].start == n and t > trial: _reach(t)
 	if n == J.goal: at = "in"
 	elif places[n].has("sluice") and trip.size() == 0 and want_sluice == n: _drain(n)
 var want_sluice := ""
-func _drain(n: String) -> void: var p: String = places[n].sluice; if sea < pools[p].rim: full[p] = false; print("SEA sluice %s" % p)
+func _drain(n: String) -> void:                                               # she pulls the chain: the pool lets its water go
+	var p: String = places[n].sluice; tug[p] = 0.0; want_sluice = ""; idle = 0.0
+	if sea < pools[p].rim: since = now if full[p] else since; full[p] = false; print("SEA sluice %s" % p)
+func _other(p: Vector2) -> bool:
+	want_sluice = ""; var k := view().y / cam.size
+	for n in places:
+		if not places[n].has("sluice"): continue
+		if p.distance_to(cam.unproject_position(place("pull_" + places[n].sluice))) < 0.95 * k and p.distance_to(cam.unproject_position(place(n) + Vector3(0, 0.5, 0))) > 0.55 * k:
+			if at == n and not way: _drain(n)
+			else: want_sluice = n; call_to(n)
+			return true
+	return false
 func _back_again() -> void:
+	since = now - (8.0 if deaths > 1 else 0.0); look_to(trials[trial].bearing)
 	for p in pools: full[p] = p in trials[trial].get("full", []); kept[p] = float(pools[p].rim if full[p] else pools[p].bottom); over[p] = 0.0
 func _centre() -> float: return cy
+func _pace_of(to: String, i: int) -> float: return 11.0 if ways[way_from + ">" + way_to][0].has("inside") else super(to, i)
+func _high() -> float: return (maxf(pos.y, minf(sea - 1.5, pos.y + 6.0)) if lost < 0.0 else maxf(home_sea, pos.y)) * 0.866 + 2.6      # the eye goes up with her, and with the sea over her
+func sun_by() -> Vector3: return Vector3(ex.x * 2.7, cy / 0.866 + 6.5, ex.y * 2.7)
+var was_way := false; var far := 0.0                                          # far: the eye stands back and sees the whole house, as the level begins and as it ends
 func _process(dt: float) -> void:
-	var y := maxf(pos.y, minf(sea - 1.5, pos.y + 6.0)) if lost < 0.0 else maxf(home_sea, pos.y); cy = lerpf(cy, y * 0.866 + 2.6, 1.0 - exp(-minf(dt, 0.25) * 2.2)); super(dt)
+	var h := minf(dt, 0.25); cy = lerpf(cy, _high(), 1.0 - exp(-h * 2.2)); if done: far = smoothstep(1.0, 6.5, end_t)
+	elif far > 0.0: far = maxf(0.0, far - h / (3.4 if not held else 1.6)) if now > 1.4 else far
+	super(dt); if way and not was_way: _follow()
+	if not shown and now - new_t > 4.6 and mode != 2: shown = true; if not way: look_to(trials[trial].bearing)
+	was_way = way
+func _eye(dt: float) -> void: var c := cy; var u := smoothstep(0.0, 1.0, far); size = lerpf(SIZE, 40.0, u); cy = lerpf(c, 14.6, u); super(dt); cy = c
+const SIZE := 22.0
+func _follow() -> void:                                                       # she goes round the house, out of sight: the eye goes with her
+	var p := place(way_to); var off := absf(wrapf(atan2(p.x, p.z) - PI * 0.25 - turn, -PI, PI)); if off > 1.15: look_to(rad_to_deg(atan2(p.x, p.z)))
+
+# ---- what to do: at each new puzzle the door to reach and what there is to work with; the next step itself only to one who has been stuck for long (models/tower.json, help: it knows it from everywhere)
+var new_t := -9.0; var since := 0.0; var helped := false; var pointed := ""
+func _next() -> Array:
+	var t: Dictionary = trials[trial]; var a := now - maxf(new_t, 2.6 if trial == 0 else -9.0); if a < 0.4 or far > 0.05: return ["", ""]
+	if a < 4.6: return [t.aim, "tap " + t.mark]
+	if a < 11.5: return [t.say, ""]
+	if now - since < (12.0 if helped else float(t.wait)) or held: return ["", ""]
+	var m := _help(); if m == "": return ["", ""]
+	helped = true; var w := m.split(" "); if w[0] == "sea": return ["", "up" if float(w[1]) > sea else "down"]
+	var n := "pull_" + w[1] if w[0] == "sluice" else w[1]; if pointed != n: pointed = n; var p := place(n); if absf(wrapf(atan2(p.x, p.z) - PI * 0.25 - turn, -PI, PI)) > 1.1: look_to(rad_to_deg(atan2(p.x, p.z)))
+	return ["", "tap " + n]
+func _help() -> String:
+	var f := []; for p in J.pools.keys(): if full[p]: f.append(p)
+	f.sort(); var s := snappedf(sea, 0.1)
+	for l in trials[trial].help.get(at + "|" + ",".join(f), []): if s >= l[0] - 0.06 and s <= l[1] + 0.06: return "" if l[2] == "lost" else l[2]
+	return ""
 
 # ---- the end: she goes into the light, and the sea makes the whole building whole
 func _sea_end(dt: float) -> void: sea = lerpf(sea, J.get("sea_end", top), (1.0 - exp(-dt * 0.9)) * smoothstep(0.2, 1.5, end_t))

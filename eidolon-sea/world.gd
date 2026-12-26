@@ -8,7 +8,7 @@ const INK := Color(0.36, 0.27, 0.42); const LIFT := 0.30; const WADE := 0.95; co
 var rest := -5.7; var top := 7.9; var home_sea := -5.7; var home := ""; var size := 22.6; var mid := Vector2.ZERO      # how low and high the sea goes; where it returns to and where she comes out again when she is lost; the picture's height; the axis of what stands in it
 var sea := -5.7; var sv := 0.0; var now := 0.0; var mv := 0.0; var want := -5.7; var stir := 0.0; var run := 0.0; var wet_y := -5.7; var flow := 0.0
 var held := false; var mode := 0; var y0 := 0.0; var x0 := 0.0; var press_at := Vector2.ZERO; var moved := 0.0; var heard := 0.0; var pull := 0.0; var spin := 0.0; var quick := 0.0; var let_go := 9.0
-var cam: Camera3D; var turn := 0.0; var tv := 0.0; var swirl := 0.0; var ty := 0.0; var zoom := 0.0; var px := 0.02; var mats := []; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D; var ex := Vector2(0.70711, -0.70711); var ev := Vector2(0.70711, 0.70711)
+var cam: Camera3D; var turn := 0.0; var tv := 0.0; var swirl := 0.0; var ty := 0.0; var zoom := 0.0; var px := 0.02; var mats := []; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D; var sea_sh := "sea"; var snap := true; var shy := 0.45; var eye_to := NAN; var ex := Vector2(0.70711, -0.70711); var ev := Vector2(0.70711, 0.70711)
 var hero: Node3D; var hero_m: ShaderMaterial; var hap: AnimationPlayer; var hk := 1.0; var at := ""; var pos := Vector3.ZERO; var yaw := 0.0; var speed := 0.0; var look := 0.0; var lean := 0.0; var axis := Vector3(0, 0, -1)
 var way := false; var way_i := 0; var way_u := 0.0; var way_from := ""; var way_to := ""; var trip := []; var trip_t := 0.0; var hid := ""; var breath := 0.0
 var done := false; var end_t := 0.0; var clear := 0.0; var idle := 0.0; var taught := {}; var ring := Vector4(0, 0, -1, 0); var poke := Vector3(0, 0, -1)
@@ -38,6 +38,8 @@ func _centre() -> float: return 0.35                                         # w
 func _face() -> float: return 0.8                                            # which way she looks as she stands
 func _back_again() -> void: pass                                             # lost, and come out of her door again
 func _pose(_q: Dictionary) -> void: pass                                     # for a still
+func _other(_p: Vector2) -> bool: return false                                # a tap on something that is no place
+func hides(_n: String) -> bool: return true                                   # a door she goes in at, out of sight
 func _auto(_dt: float) -> void: pass
 func sun_by() -> Vector3: return Vector3(-0.4, 7.6, -0.1)                     # the sun stands behind this
 
@@ -74,7 +76,7 @@ func _water() -> void:                                                        # 
 	for i in n: for j in n: v.append(Vector3(V[i], 0, V[j]))
 	for i in n - 1: for j in n - 1: var a := i * n + j; if V[j] > -34.0: ix.append_array([a, a + n, a + 1, a + 1, a + n, a + n + 1])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
-	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat("sea"); sea_m.set_shader_parameter("rip_t", Vector4.ONE * -99.0); sea_m.set_shader_parameter("rip_k", Vector4.ZERO); sea_m.set_shader_parameter("mid", mid); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-70, -2, -70), Vector3(140, 4, 140)); add_child(block)
+	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat(sea_sh); sea_m.set_shader_parameter("rip_t", Vector4.ONE * -99.0); sea_m.set_shader_parameter("rip_k", Vector4.ZERO); sea_m.set_shader_parameter("mid", mid); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-70, -2, -70), Vector3(140, 4, 140)); add_child(block)
 	back_m = mat("back"); var bq := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(80, 80); bq.mesh = qm; bq.material_override = back_m; cam.add_child(bq); bq.position = Vector3(0, 0, -160)
 
 func _label(p: int, wgt: int) -> Label:
@@ -91,7 +93,9 @@ func _layout() -> void:
 # ---- the eye
 func _eye(dt: float) -> void:
 	if mode != 2:                                                              # let go, it glides on a little and comes to rest; near one of its four corners, in it
-		turn += tv * dt; tv *= exp(-dt * 5.0); var q := roundf(turn / (PI * 0.5)) * PI * 0.5; if absf(q - turn) < 0.26: turn += (q - turn) * (1.0 - exp(-dt * 3.0 * smoothstep(0.6, 0.0, absf(tv))))
+		turn += tv * dt; tv *= exp(-dt * 5.0); var q := roundf(turn / (PI * 0.5)) * PI * 0.5
+		if not is_nan(eye_to): tv = lerpf(tv, clampf((eye_to - turn) * 2.2, -1.5, 1.5), 1.0 - exp(-dt * 6.0)); if absf(eye_to - turn) < 0.01: eye_to = NAN
+		elif snap and absf(q - turn) < 0.26: turn += (q - turn) * (1.0 - exp(-dt * 3.0 * smoothstep(0.6, 0.0, absf(tv))))
 	swirl += (clampf(absf(tv) * 0.9, 0.0, 1.0) - swirl) * minf(1.0, dt * 6.0)
 	var s := view(); var asp := s.x / maxf(s.y, 1.0); var z := smoothstep(0.0, 1.0, zoom); var h := lerpf(maxf(size, 0.513 * size / asp), maxf(13.2, 8.0 / asp), z); ty += (0.022 * sin(now * 0.35) - ty) * minf(1.0, dt * 2.0)
 	var th := PI * 0.25 + turn + ty; var B := Basis(Vector3.UP, th) * Basis(Vector3.RIGHT, -PI / 6.0); cam.size = h; cam.global_transform = Transform3D(B, B.z * 75.0 + B.y * _centre()); ex = Vector2(cos(th), -sin(th)); ev = Vector2(sin(th), cos(th)); block.rotation.y = th
@@ -135,14 +139,14 @@ func _drag(p: Vector2) -> void:                                               # 
 	if moved < 18.0: y0 = p.y; x0 = p.x; return
 	if mode == 0: var d := (p - press_at).abs(); mode = 2 if d.x > d.y * 1.15 else 1
 	idle = 0.0; if mode == 1: pull += y0 - p.y
-	else: spin += p.x - x0
+	else: spin += p.x - x0; eye_to = NAN
 	y0 = p.y; x0 = p.x
 func _release(p: Vector2) -> void:
 	if not held: return
 	held = false; let_go = 0.0; mode = 0; if moved < 18.0: _tap(p)
 func _tap(p: Vector2) -> void:
 	if done or lost >= 0.0: return
-	poke = Vector3(p.x, p.y, 0.0); var best := ""; var bd := 1e9; var k := view().y / cam.size
+	poke = Vector3(p.x, p.y, 0.0); var best := ""; var bd := 1e9; var k := view().y / cam.size; if _other(p): return
 	for n in spots():
 		for c in near(n):
 			var d := p.distance_to(cam.unproject_position(c))
@@ -199,17 +203,17 @@ func _give() -> void:
 func _go(a: String, b: String) -> void: way = true; way_from = a; way_to = b; way_i = 0; way_u = 0.0; idle = 0.0
 func _door_by(n: String) -> String:                                           # a door she can reach from here at once
 	for m in nexts(n):
-		if shelter(m): return m
+		if shelter(m) and open(n, m): return m
 	return ""
 func waits() -> bool: return way and way_u == 0.0 and way_i == hop(way_from, way_to) and not open(way_from, way_to)      # she stands at the edge, ready, till what she is to step onto comes
 func _turn_back() -> void: var n := way_from; way_from = way_to; way_to = n; way_i = road(way_from, way_to).size() - 1 - way_i; way_u = 0.0
 func _small(dt: float) -> void:
 	if lost >= 0.0: _lost(dt); return
 	var deep := water(pos) - pos.y; trip_t += dt
-	if waits() and (trip_t > 9.0 or (deep > 0.45 and _door_by(way_from) != "")): trip = []; _turn_back()
+	if waits() and (trip_t > 9.0 or (deep > shy and _door_by(way_from) != "")): trip = []; _turn_back()
 	if not way and not done and at != "in":
 		var d := _door_by(at)
-		if deep > 0.45 and not shelter(at) and d != "": hid = at; trip = []; _go(at, d)      # the sea comes: she goes in at the door
+		if deep > shy and not shelter(at) and d != "": hid = at; trip = []; _go(at, d)      # the sea comes: she goes in at the door
 		elif hid != "" and water(place(hid)) < place(hid).y + 0.2 and open(at, hid): trip = [hid]; hid = ""      # and comes out again when it has gone
 		if not way and trip.size() > 0:
 			if trip[0] == at: trip.pop_front()
@@ -236,7 +240,7 @@ func _small(dt: float) -> void:
 		pos = place(at); speed = 0.0; if hap.current_animation == "walk": hap.speed_scale = 1.0; hap.play("idle", 0.3)
 		look = maxf(0.0, look - dt); yaw = lerp_angle(yaw, _face() + 0.5 * sin(now * 14.0) * clampf(look - 1.0, 0.0, 0.5), 1.0 - exp(-dt * 3.0))
 	_stand(); if done or at == "in": return
-	var safe := shelter(way_to) if way else shelter(at); breath = breath + dt if deep > WADE + 0.03 and not safe else maxf(0.0, breath - 2.0 * dt); hero.visible = not (safe and not way and deep > 0.3)
+	var safe := shelter(way_to) if way else shelter(at); breath = breath + dt if deep > WADE + 0.03 and not safe else maxf(0.0, breath - 2.0 * dt); hero.visible = not (safe and not way and deep > 0.3 and hides(at))
 	var u := _under(); if u != "": _lose(u, Vector3(sin(yaw), 0, cos(yaw)))
 	elif breath > 0.7: _lose("drown", Vector3(pos.x - mid.x, 0, pos.z - mid.y).normalized())
 func _pace_of(to: String, _i: int) -> float: return 1.75 if hid == "" else 3.4 if shelter(to) else 1.75

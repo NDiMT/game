@@ -40,7 +40,7 @@ func _build() -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var dq := QuadMesh.new(); dq.size = Vector2(2, 2); mm.mesh = dq; mm.instance_count = 40; for i in 40: mm.set_instance_transform(i, Transform3D())
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; drip_m = mat("drip"); drip_m.render_priority = 1; mi.material_override = drip_m; mi.custom_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24)); add_child(mi)
 func _on() -> void:                                                          # she is awake: on to the great building
-	if ResourceLoader.exists("res://tower.tscn"): get_tree().change_scene_to_file("res://tower.tscn")
+	if FileAccess.file_exists("res://models/tower.glb"): get_tree().change_scene_to_file("res://tower.tscn")
 	else: super()
 func _begin() -> void: at = "balcony"; home = "door"; title.text = "Wake her."; sea_m.set_shader_parameter("shore_t", load("res://tex/shore.png"))
 func _carry(_dt: float) -> void:                                              # her hands float on the sea
