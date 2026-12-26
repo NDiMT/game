@@ -36,7 +36,7 @@ def her(Q, Y):
     return (a(0, 0) * (1 - f[:, 0]) + a(1, 0) * f[:, 0]) * (1 - f[:, 1]) + (a(0, 1) * (1 - f[:, 0]) + a(1, 1) * f[:, 0]) * f[:, 1] + 0.15 * np.linalg.norm(q - c, axis=1)
 def KEEP(Q, Y, r):
     e = 0.2; d = her(Q, Y); n = np.stack([her(Q + [e, 0], Y) - her(Q - [e, 0], Y), her(Q + [0, e], Y) - her(Q - [0, e], Y)], 1); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]; Q = Q + n * np.maximum(r + 1.0 - d, 0)[:, None]
-    c, h = np.array([2.3, -0.2]), np.array([2.4, 2.9]); w = Q - c; o = h + r + 0.2 - np.abs(w); m = o.min(1) > 0; j = o.argmin(1); a = np.arange(len(Q)); Q = Q.copy(); Q[a, j] += np.where(m, np.sign(w[a, j] + 1e-9) * o[a, j], 0)
+    c, h = np.array([2.3, -0.2]), np.array([2.4, 2.9]); w = Q - c; o = h + r + 0.2 + 1.1 * np.clip((Y - 6.0) / 2.0, 0, 1)[:, None] - np.abs(w); m = o.min(1) > 0; j = o.argmin(1); a = np.arange(len(Q)); Q = Q.copy(); Q[a, j] += np.where(m, np.sign(w[a, j] + 1e-9) * o[a, j], 0)
     for k in range(4):
         R, T = axes(k); hx = R @ [-0.60, -0.06]; x = Q @ R - hx; v = Q @ T; end = 1.73 * np.minimum(Y + 9.9, 13.0); hw = 2.3 + 1.5 * np.clip(v / (1.74 * (Y + 9.9)), 0, 1) + r + 0.15; Q = Q + R * (np.where((v > 0) & (v < end), np.sign(x + 1e-9) * np.maximum(hw - np.abs(x), 0), 0))[:, None]
     return Q

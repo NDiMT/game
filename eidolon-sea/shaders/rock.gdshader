@@ -8,7 +8,7 @@ uniform float clear_k = 0.0; uniform sampler2D plane_t : filter_nearest, repeat_
 const float STRATA = 0.045;      // wide soft layers in the stone
 uniform float there[24];      // (only a building's set is told: how much of each stone is there, round.gd)
 uniform bool some = false; varying vec3 wp; varying vec3 wn; varying vec4 k; varying vec4 st; varying vec2 ey; varying flat float is;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = MODEL_NORMAL_MATRIX * NORMAL; k = COLOR; st = texelFetch(plane_t, ivec2(0, int(UV.x + 0.5)), 0); ey = vec2(dot(wp.xz, ex), dot(wp.xz, ev)); is = some ? there[int(UV.x + 0.5)] : 1.0; if (is <= 0.0) VERTEX = vec3(0.0, -99.0, 0.0); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = MODEL_NORMAL_MATRIX * NORMAL; k = COLOR; st = texelFetch(plane_t, ivec2(0, int(UV.x + 0.5)), 0); ey = vec2(dot(wp.xz, ex), dot(wp.xz, ev)); is = some ? there[int(UV.x + 0.5)] : aside(st.xyz); if (is <= 0.0) VERTEX = vec3(0.0, -99.0, 0.0); }
 void fragment() {
 	if (is < 1.0) { ivec2 o = ivec2(FRAGCOORD.xy) & ivec2(3); int a = o.x ^ o.y; if (is < (float(((a & 1) << 3) | ((o.x & 1) << 2) | (a & 2) | ((o.x & 2) >> 1)) + 0.5) / 16.0) discard; }
 	float lv = level(wp.xz), kind = floor(k.a * 3.0 + 0.5), dn = st.z - wp.y; vec3 n = normalize(wn), c;

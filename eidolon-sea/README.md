@@ -13,7 +13,7 @@ edge and steps over as it comes level; under the water she holds out for 0.7 s; 
 sea settles there. The first way the finger goes (18 px) says whether it is the sea or the eye. Let go, the eye glides on and rests at the nearest quarter.
 **The sun** is whole and clear of the sea at every height ("the water should not look as if it swallows the sun"): it stands behind what she climbs and goes up before the sea.
 
-**Rocks and water lilies** (the owner: "a little richer round about, rocks, water lilies"): `tools/rocks.py <models> tools/rocks_woman.py` makes them for a level (few
+**Rocks and water lilies** (between two corners a tall stone would pass before the great woman as the eye turns: it is away, `aside` in `round.gdshaderinc`) (the owner: "a little richer round about, rocks, water lilies"): `tools/rocks.py <models> tools/rocks_woman.py` makes them for a level (few
 seconds, only numpy): faceted stones in her own colours that the sea covers and leaves, with moss and coral under it, small pools and foam
 found from each stone's own planes; lilies that float at every height, never on a stone or before her. `round.gd` puts them into a level.
 
@@ -50,7 +50,8 @@ puzzle is best seen; it follows her round the house; the finger always wins. One
 
 **She is never lost from sight, and every touch answers** (a fresh player looked for her for 35 of their first 53 moves, and tapped ledges that kept silent): where a wall hides her she shows
 through it, pale (`shaders/ghost.gdshader`; the depth is asked at five heights of her, so a post before her does not do it), also while she walks inside the house; the doorway she stands in lights up; at a drowned
-door she stays in its light. Sent where she cannot go, the way shows in dots, in red what is missing of it (`_dots`: a ledge in ruins, a floor too high or low, a place under water). What her hand works (the
+door she stays in its light. Sent where she cannot go, the way shows in dots, in red what is missing of it (`_dots`: a ledge in ruins, a floor too high or low, a place under water). A small quiet light stands wherever she can step now, and comes as a floor comes level. A white ring about her
+fills as the water climbs on her and turns red when she cannot hold out longer; when she is lost one line says why (`_why`). What her hand works (the
 ring, the wheel) and the lion's mouth that it opens are the sea's green, and nothing else over the water is; a tap on the lion is a tap on its chain. No help comes while one is trying things: only after 7 s of
 stillness (2.2 s for one who does as it shows).
 

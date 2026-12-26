@@ -108,7 +108,7 @@ func _eye(dt: float) -> void:
 	var th := PI * 0.25 + turn + ty; var B := Basis(Vector3.UP, th) * Basis(Vector3.RIGHT, -PI / 6.0); cam.size = h; cam.global_transform = Transform3D(B, B.z * 75.0 + B.y * _centre()); ex = Vector2(cos(th), -sin(th)); ev = Vector2(sin(th), cos(th)); block.rotation.y = th
 	px = h / maxf(s.y, 1.0) * (s.y / maxf(get_window().size.y, 1.0)); sea_m.set_shader_parameter("px_u", px)
 	# the sun: whole, always clear of the sea. It stands behind what she climbs; as the sea comes up it goes up before it. The sea is lost in the air on this side of it
-	var over := -cam.global_transform.origin.dot(B.y); var r := lerpf(2.1, 1.9, z); var fl := 0.866 * sea + 0.5 * FAR.y * 0.80 + over; var c := cam.unproject_position(sun_by()) / s; var y := (0.5 - c.y) * h; var lo := fl + r + 0.25; y = lo + 0.5 * (y - lo + sqrt((y - lo) * (y - lo) + 0.5)); var hi := h * 0.5 - r - 0.3; y = hi - 0.5 * (hi - y + sqrt((hi - y) * (hi - y) + 0.1)); c = Vector2(c.x + (0.58 + 0.9 * sin(turn)) / (h * asp), 0.5 - y / h)
+	var over := -cam.global_transform.origin.dot(B.y); var r := lerpf(2.1, 1.55, z); var fl := 0.866 * sea + 0.5 * FAR.y * 0.80 + over; var c := cam.unproject_position(sun_by()) / s; var y := (0.5 - c.y) * h; var lo := fl + r + 0.25; y = lo + 0.5 * (y - lo + sqrt((y - lo) * (y - lo) + 0.5)); var hi := h * 0.5 - r - 0.3; y = hi - 0.5 * (hi - y + sqrt((hi - y) * (hi - y) + 0.1)); c = Vector2(c.x + (0.58 + 0.9 * sin(turn)) / (h * asp), 0.5 - y / h)
 	for m in [back_m, sea_m]: m.set_shader_parameter("sun", c); m.set_shader_parameter("sun_r", r / (h * asp))
 	back_m.set_shader_parameter("far_v", 0.5 - (0.866 * sea + 3.25 + over) / h); back_m.set_shader_parameter("u_h", h); sea_m.set_shader_parameter("far_l", FAR)
 const FAR := Vector2(-0.5, 15.0)                                               # behind its axis the sea begins to be lost in the air, and is lost
@@ -154,7 +154,7 @@ func _release(p: Vector2) -> void:
 func _tap(p: Vector2) -> void:
 	if done or lost >= 0.0: return
 	poke = Vector3(p.x, p.y, 0.0); var best := ""; var bd := 1e9; var k := view().y / cam.size
-	if mark_k > 0.3 and mark_what.begins_with("tap ") and p.distance_to(cam.unproject_position(place(mark_what.substr(4)) + Vector3(0, 0.3, 0))) < 1.1 * k: _marked(mark_what.substr(4)); return      # what the screen shows to touch is what is touched
+	if mark_k > 0.3 and mark_what.begins_with("tap ") and p.distance_to(cam.unproject_position(spot_of(mark_what.substr(4)))) < 1.1 * k: _marked(mark_what.substr(4)); return      # what the screen shows to touch is what is touched
 	if _other(p): return
 	for n in spots():
 		if n == at and not way: continue
@@ -279,9 +279,10 @@ func _lost(dt: float) -> void:
 # ---- what to do next, shown only while it is new or she waits
 func _teach(dt: float) -> void:
 	var say := ""; var mk := ""; var s := view()
-	if done: say = "Again" if end_t > 11.5 else ""
+	if done: say = again if end_t > 11.5 else ""
+	elif lost >= 0.0: say = _why()
 	elif (not way or waits()) and lost < 0.0 and now > 2.4: var n := _next(); say = n[0]; mk = n[1]
-	if say + mk != hint: hint = say + mk; var p2 := cam.unproject_position(place(mk.substr(4)) + Vector3(0, 0.3, 0)) / s if mk.begins_with("tap") else Vector2.ZERO; print("SEA hint %s | %s | %.3f %.3f | sea %.1f" % [mk if mk != "" else "-", say, p2.x, p2.y, sea])
+	if say + mk != hint: hint = say + mk; var p2 := cam.unproject_position(spot_of(mk.substr(4))) / s if mk.begins_with("tap") else Vector2.ZERO; print("SEA hint %s | %s | %.3f %.3f | sea %.1f" % [mk if mk != "" else "-", say, p2.x, p2.y, sea])
 	if say != line_to:
 		line_k = move_toward(line_k, 0.0, dt * 6.0)
 		if line_k <= 0.0: line_to = say; line.text = say
@@ -291,10 +292,13 @@ func _teach(dt: float) -> void:
 	if poke.z >= 0.0: poke.z = poke.z + dt if poke.z < 0.5 else -1.0
 	mark_t += dt; mark.queue_redraw()
 
+var again := "Again"
+func _why() -> String: return ""                                            # what took her
+func spot_of(n: String) -> Vector3: return place(n) + Vector3(0, 0.12, 0)      # where a mark for it is drawn
 func _draw_mark() -> void:
 	var s := view(); var c := Color(1, 1, 1)
 	if breath > 0.05 and lost < 0.0:                                           # the sea stands over her: how long she can still hold out
-		var hp := cam.unproject_position(pos + Vector3(0, 0.7, 0)); mark.draw_arc(hp, 46.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - breath / 0.7), 48, Color(c, 0.95), 5.0, true)
+		var hp := cam.unproject_position(pos + Vector3(0, 0.7, 0)); mark.draw_arc(hp, 46.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - breath / 0.7), 48, Color(0.95, 0.27, 0.17), 6.0, true)
 	if drops.w >= 0.0:                                                          # the drops she throws up as the sea takes her
 		var o := cam.unproject_position(Vector3(drops.x, drops.y, drops.z)); var k := s.y / cam.size; var t := drops.w
 		for i in 11: var h := fposmod(sin(i * 12.9) * 43.7, 1.0); var ang := i * 2.399; var v := Vector2(cos(ang) * (0.7 + 0.9 * h), -(2.6 + 2.2 * h)); var q := Vector2(cos(ang) * 0.2, 0) + v * t + Vector2(0, 5.2 * t * t); if q.y < 0.25 * absf(sin(ang)): mark.draw_circle(o + q * k, k * (0.035 + 0.04 * h) * (1.0 - 0.5 * t), Color(c, 0.9 * (1.0 - smoothstep(0.55, 1.1, t))), true, -1.0, true)
@@ -310,7 +314,7 @@ func _draw_mark() -> void:
 		for i in 30: var q := i / 29.0; mark.draw_circle(p0.lerp(y, q), 13.0 * q + 2.0, Color(c, 0.13 * a * q))
 		mark.draw_circle(y, 28.0, Color(c, 0.6 * a), true, -1.0, true); mark.draw_arc(y, 42.0, 0.0, TAU, 48, Color(c, 0.9 * a), 3.5, true)
 	else:
-		var p := cam.unproject_position(place(mark_what.substr(4)) + Vector3(0, 0.12, 0)); var t := fmod(mark_t, 1.7) / 1.7; mark.draw_set_transform(p, 0.0, Vector2(1.0, 0.5)); mark.draw_arc(Vector2.ZERO, lerpf(20.0, 70.0, t), 0.0, TAU, 56, Color(c, (1.0 - t) * mark_k), 5.0, true); mark.draw_circle(Vector2.ZERO, 17.0, Color(c, 0.75 * mark_k), true, -1.0, true); mark.draw_set_transform(Vector2.ZERO)
+		var p := cam.unproject_position(spot_of(mark_what.substr(4))); var t := fmod(mark_t, 1.7) / 1.7; mark.draw_set_transform(p, 0.0, Vector2(1.0, 0.5 if spot_of(mark_what.substr(4)).y - place(mark_what.substr(4)).y < 0.3 else 1.0)); mark.draw_arc(Vector2.ZERO, lerpf(20.0, 70.0, t), 0.0, TAU, 56, Color(c, (1.0 - t) * mark_k), 5.0, true); mark.draw_circle(Vector2.ZERO, 17.0, Color(c, 0.75 * mark_k), true, -1.0, true); mark.draw_set_transform(Vector2.ZERO)
 
 # full sharpness, lowered only when it truly helps; the page then gives a smaller canvas (never scaling_3d_scale: in a browser the sea loses its depth with it)
 func _pace(ms: float) -> void:

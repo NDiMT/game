@@ -95,5 +95,5 @@ void fragment() {
 	w = mix(w, vec3(0.97, 1.0, 1.0), (1.0 - 0.6 * clear_k) * 0.95 * wall * (1.0 - smoothstep(fw - fe, fw + fe, d)));      // (never over a floor just under the water, nor within her balcony's rails; thinner where she stands close about it: between her and her hand)
 	if (ring.z >= 0.0) { float rr = length(wp.xz - ring.xy), s = 0.0; for (int i = 0; i < 3; i++) { float q = ring.z * 2.4 - float(i) * 0.9; s += (1.0 - smoothstep(0.03, 0.16, abs(rr - q))) * step(0.0, q) * exp(-q * 0.5); } w = mix(w, vec3(1.0), clamp(s, 0.0, 0.6) * (1.0 - k)); }
 	float far = clamp((-hv + far_l.x + 0.55 * hz) / (far_l.y + far_l.x), 0.0, 1.0); far = far * far * (3.0 - 2.0 * far);
-	ALBEDO = w + (an(FRAGCOORD.xy + 7.0) - 0.5) / 255.0; ALPHA = 1.0 - far;
+	ALBEDO = w + (an(FRAGCOORD.xy + 7.0) - 0.5) / 255.0; ALPHA = (1.0 - far) * smoothstep(0.98, 1.5, length((u0 - sun) * vec2(1.0, VIEWPORT_SIZE.y * px.x) / sun_r));      // (no wave ever lies over the sun)
 }

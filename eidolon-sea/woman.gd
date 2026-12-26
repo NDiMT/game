@@ -43,7 +43,7 @@ func _build() -> void:
 func _on() -> void:                                                          # she is awake: on to the great building
 	if FileAccess.file_exists("res://models/tower.glb"): get_tree().change_scene_to_file("res://tower.tscn")
 	else: super()
-func _begin() -> void: at = "balcony"; home = "door"; title.text = "Wake her."; sea_m.set_shader_parameter("shore_t", load("res://tex/shore.png"))
+func _begin() -> void: at = "balcony"; home = "door"; again = ""; title.text = "Wake her."; sea_m.set_shader_parameter("shore_t", load("res://tex/shore.png"))
 func _carry(_dt: float) -> void:                                              # her hands float on the sea
 	if not done: pl = clampf(sea + LIFT, L.low, L.top); pr = clampf(sea + LIFT, R.low, R.top)
 	L.pose(pl); R.pose(pr); great.set_shader_parameter("arm", PackedVector3Array([L.S, L.e, L.w, R.S, R.e, R.w]))
@@ -91,7 +91,8 @@ func _sea_end(dt: float) -> void: sea = lerpf(sea, TOP + 0.15 + 0.03 * sin(now *
 func _finish(dt: float) -> void:
 	if not done and at == "in": done = true; held = false; end_t = 0.0; hero.visible = false; print("SEA end")
 	if not done: return
-	end_t += dt; var t := end_t; clear = smoothstep(0.4, 3.0, t); zoom = clampf((t - 0.5) / 4.5, 0.0, 1.0); wake = smoothstep(2.2, 2.9, t); turn = lerp_angle(turn, 0.0, 1.0 - exp(-dt * 1.2)); tv = 0.0
+	end_t += dt; var t := end_t; if t > 12.8 and not auto: _on(); return      # and by itself on to the next
+	clear = smoothstep(0.4, 3.0, t); zoom = clampf((t - 0.5) / 4.5, 0.0, 1.0); wake = smoothstep(2.2, 2.9, t); turn = lerp_angle(turn, 0.0, 1.0 - exp(-dt * 1.2)); tv = 0.0
 	pl = lerpf(pl, 7.35, smoothstep(0.2, 3.0, t))                              # awake, she moves by herself: her hand comes down beside her face
 	if t > 5.6 and t < 5.95: wake = 1.0 - sin((t - 5.6) / 0.35 * PI)
 	white.modulate.a = smoothstep(8.0, 10.0, t) * 0.97; logo.modulate.a = smoothstep(9.4, 10.6, t)

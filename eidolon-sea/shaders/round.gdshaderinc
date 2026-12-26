@@ -1,5 +1,6 @@
 // What stands and floats round her (after common.gdshaderinc): shared by the stones, their foam and the lilies
 uniform vec2 sun = vec2(0.5, 0.17); uniform float sun_r = 0.2; uniform float warm = 0.0; uniform float far_v = 0.6; uniform float u_h = 22.6; uniform vec2 far_l = vec2(-0.5, 15.0); uniform vec2 mid = vec2(-0.6, -0.07);      // the sky's own and the sea's, given to these too (round.gd)
+float aside(vec3 s) { float x = abs(dot(s.xy, ex)), v = dot(s.xy, ev); return max(smoothstep(2.3, 3.6, x), max(1.0 - smoothstep(0.0, 1.5, v), 1.0 - smoothstep(-2.6, -1.0, s.z - sea))); }      // between two corners a tall stone would pass before her as the eye turns: it is away (s: its middle, its top)
 float gone(float x, float v) { float f = clamp((far_l.x + 0.474 + dot(mid, ev) - v + 0.55 * haze(x)) / (far_l.y + far_l.x), 0.0, 1.0); return f * f * (3.0 - 2.0 * f); }      // how far a place on the sea is lost in the pale air, as sea.gdshaderinc has it (x along the picture, v toward the eye)
 vec3 air(vec2 u, vec2 vp) {                                                   // the sky behind this very point, as back.gdshader paints it: what is far goes into it (KEEP THE TWO THE SAME)
 	float asp = vp.x / vp.y, up = (far_v - u.y) * u_h - 0.4 * haze((u.x - 0.5) * u_h * asp);

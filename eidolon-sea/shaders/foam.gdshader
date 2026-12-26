@@ -7,7 +7,7 @@ uniform sampler2D plane_t : filter_nearest, repeat_disable; uniform sampler2D de
 uniform vec4 rip_t = vec4(-9.0); uniform vec4 rip_k = vec4(0.0); uniform float stir = 0.0; uniform float clear_k = 0.0;      // the same as the sea's
 varying vec3 wp; varying vec4 q; varying vec2 ey;                            // q: how far from the stone, the way round, how much it shows, a number of its own
 void vertex() {
-	vec4 s = texelFetch(plane_t, ivec2(0, INSTANCE_ID), 0); float y = min(sea, s.z - 0.10), show = (1.0 - smoothstep(-0.05, 0.22, sea - s.z)) * (some ? there[INSTANCE_ID] : 1.0), a = VERTEX.x, r = 9.0; vec2 d = vec2(cos(a), sin(a)), nn = d;
+	vec4 s = texelFetch(plane_t, ivec2(0, INSTANCE_ID), 0); float y = min(sea, s.z - 0.10), show = (1.0 - smoothstep(-0.05, 0.22, sea - s.z)) * (some ? there[INSTANCE_ID] : aside(s.xyz)), a = VERTEX.x, r = 9.0; vec2 d = vec2(cos(a), sin(a)), nn = d;
 	if (show > 0.0) for (int i = 1; i < planes; i++) { vec4 p = texelFetch(plane_t, ivec2(i, INSTANCE_ID), 0); float c = dot(p.xy, d); if (c > 0.05) { float g = max(p.w - p.z * y, 0.0) / c; if (g < r) { r = g; nn = p.xy; } } }
 	nn = normalize(nn + d * 1.2); wp = vec3(s.x, 0.0, s.y); wp.xz += d * r + nn * VERTEX.y / max(dot(nn, normalize(nn)), 0.5); wp.y = level(wp.xz) + 1.6 * px_u; q = vec4(VERTEX.y, a, show, s.w * 6.2831853);
 	ey = vec2(dot(wp.xz, ex), dot(wp.xz, ev)); VERTEX = show > 0.0 ? wp : vec3(0.0, -99.0, 0.0);

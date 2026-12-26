@@ -79,6 +79,9 @@ func place(n: String) -> Vector3:
 	var p: Dictionary = places[n if n != "in" else J.goal]; if p.has("on"): return Vector3(p.at[0], movers[p.on].y + p.get("up", 0.0), p.at[1])
 	return Vector3(p.at[0], p.y, p.at[1])
 func hides(_n: String) -> bool: return false                                # (in a drowned doorway, or under the bell's dome, she stands in its light and is seen)
+func spot_of(n: String) -> Vector3: return place(n) + Vector3(0, 0.62 if places.has(n) and shelter(n) and hides_in(n) else 0.12, 0)      # (a door's mark stands in its opening, never on what is before its foot)
+func hides_in(n: String) -> bool: return not places[n].has("on")
+func _why() -> String: return "The sea went over her head." if how == "drown" else "What the sea leaves\nfalls to ruin."
 func pool_of(n: String): var p: Dictionary = places[n]; return p.get("pool", movers[p.on].d.get("pool") if p.has("on") else null)
 func spots() -> Array: return places.keys()
 func nexts(n: String) -> Array: return adj.get(n, [])
@@ -181,9 +184,19 @@ func _dots(a: String, b: String) -> Array:
 		for e in m: var c := p.lerp(q, (e + 0.5) / m); var x := bad or water(c) - c.y > WADE + 0.04; red = red or x; out.append([c, x])
 	if not red: for o in out: o[1] = true
 	return out
+var near_k := {}                                                                # where she can step now, from where she stands: a small quiet light, that comes as it comes level; and how high the water stands about her, a ring that fills
+func _here(k: float) -> void:
+	var on := []; if not way and at != "in" and trip.is_empty(): on = nexts(at).filter(func(n): return open(at, n) and not (mark_k > 0.2 and mark_what == "tap " + n))
+	for n in nexts(at) if at != "in" else []: near_k[n] = move_toward(near_k.get(n, 0.0), 1.0 if n in on else 0.0, minf(get_process_delta_time(), 0.1) * 3.0)
+	for n in near_k:
+		var u: float = near_k[n]; if u <= 0.0 or n not in nexts(at) or hidden(place(n)): continue
+		var up := spot_of(n).y - place(n).y > 0.3; mark.draw_set_transform(cam.unproject_position(spot_of(n)), 0.0, Vector2(1.0, 1.0 if up else 0.5)); var r := k * 0.13 * (1.0 + 1.1 * sin(PI * u)); mark.draw_circle(Vector2.ZERO, r + 3.0, Color(0.30, 0.16, 0.30, 0.30 * u), true, -1.0, true); mark.draw_circle(Vector2.ZERO, r, Color(1, 1, 1, 0.85 * u), true, -1.0, true)
+	mark.draw_set_transform(Vector2.ZERO)
+	var f := clampf((water(pos) - pos.y) / (WADE + 0.03), 0.0, 1.0); if f > 0.35 and breath <= 0.05 and not shelter(way_to if way else at): mark.draw_arc(cam.unproject_position(pos + Vector3(0, 0.7, 0)), 46.0, -PI * 0.5, -PI * 0.5 + TAU * f, 48, Color(1, 1, 1, 0.85 * smoothstep(0.35, 0.6, f)), 5.0, true)
 func _draw_mark() -> void:
-	super(); if gap_t > 2.4 or gap.is_empty(): return
-	var k := view().y / cam.size; var al := smoothstep(0.0, 0.2, gap_t) * (1.0 - smoothstep(1.7, 2.4, gap_t)); var i := 0
+	super(); var k := view().y / cam.size; if not done and lost < 0.0 and far <= 0.0: _here(k)
+	if gap_t > 2.4 or gap.is_empty(): return
+	var al := smoothstep(0.0, 0.2, gap_t) * (1.0 - smoothstep(1.7, 2.4, gap_t)); var i := 0
 	for o in gap:
 		var p := cam.unproject_position(o[0] + Vector3(0, 0.10, 0)); var u := clampf(gap_t * 9.0 - i * 0.6, 0.0, 1.0); var rr: float = k * (0.105 if o[1] else 0.07) * u * (1.0 + (0.22 * sin(gap_t * 9.0) if o[1] else 0.0)); i += 1
 		mark.draw_circle(p, rr + 3.0, Color(0.30, 0.16, 0.30, 0.45 * al * u), true, -1.0, true); mark.draw_circle(p, rr, Color(0.95, 0.27, 0.17, al * u) if o[1] else Color(1, 1, 1, al * u), true, -1.0, true)
@@ -204,9 +217,9 @@ func _next() -> Array:
 	return ["", "tap " + n]
 func _help() -> String:
 	var f := []; for p in J.pools.keys(): if full[p]: f.append(p)
-	f.sort(); var s := snappedf(sea, 0.1)
-	for l in trials[trial].help.get(at + "|" + ",".join(f), []): if s >= l[0] - 0.06 and s <= l[1] + 0.06: return "" if l[2] == "lost" else l[2]
-	return ""
+	f.sort(); var s := snappedf(sea, 0.1); var best := ""; var bd := 0.21       # (the nearest of what it knows: a finger stops between two of its steps)
+	for l in trials[trial].help.get(at + "|" + ",".join(f), []): var d := maxf(maxf(l[0] - s, s - l[1]), 0.0); if d < bd: bd = d; best = l[2]
+	return "" if best == "lost" else best
 
 # ---- the end: she goes into the light, and the sea makes the whole building whole
 func _sea_end(dt: float) -> void: sea = lerpf(sea, J.get("sea_end", top), (1.0 - exp(-dt * 0.9)) * smoothstep(0.2, 1.5, end_t))

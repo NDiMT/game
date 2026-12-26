@@ -48,8 +48,8 @@ MATS = [
     ('cloth',  (h('b7a3b4'), 1),   h('d93f34'), CLOTH),      # flags, awnings, curtains
     ('cloth2', (h('c4b1be'), 1),   h('f7e6c8'), CLOTH),
     ('cloth3', (h('b0a0b8'), 1),   h('f0a62e'), CLOTH),
-    ('leaf',   (h('c7b0bd'), .55), h('4f9a4d'), LEAF),
-    ('leaf2',  (h('bfa9bb'), .55), h('2f7f5b'), LEAF),
+    ('leaf',   (h('a7ab84'), .85), h('4f9a4d'), LEAF),
+    ('leaf2',  (h('93997a'), .85), h('2f7f5b'), LEAF),
     ('flower', (h('e3c2c4'), .5),  h('ea5a86'), LEAF),
     ('pot',    (h('cf8268'), .8),  h('cf5a34'), PLAIN),
     ('chain',  (h('8d7288'), 1),   h('b98330'), CHAIN),      # drawn only under the world height kept in uv.x
