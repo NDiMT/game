@@ -2000,6 +2000,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     of her door again; one sheet of sea without end or edge, melting into the air; a lit arch on her head. Nobody may lose her by doing what
     the screen says (a second swipe up, a drag right after the tap once did): `eidolon-sea/tools/rules_check.gd` proves it; run it after any
     change of the control. Fresh players found this, not our own autoplay.
+  - **It must read as water** (the owner, 26/12, of the seamless sea: "can we make it a little clearer that it goes in and out of water?"): a flat
+    swell and the sun's road, foam that follows her true outline (`tex/shore.png` by `tools/shore.py`: run it again whenever her body, arms or the gate change),
+    rings that leave her while the sea moves, stone wet and dripping as it comes out, drying from the top. Still: nothing of the water's light over her
+    under it, no drawn white dashes, no cube, no horizon.
   - **The owner, 24/12: "remember the water puzzle must have logic too"**: every sea puzzle must be sayable in three plain lines
     (goal, what stops you, what you have). Here: cover her eyes; the sea never rises over Ione's feet; her hands float on
     the sea, up and down (since 26/12; before, they stayed as stone where it was let go). Harder ones come from stops (what holds one floating thing while others go on up).

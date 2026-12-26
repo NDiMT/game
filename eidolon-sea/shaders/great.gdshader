@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/wet.gdshaderinc"
 uniform sampler2D stone_t : filter_linear_mipmap_anisotropic; uniform sampler2D alive_t : filter_linear_mipmap_anisotropic; uniform sampler2D open_t : filter_linear_mipmap_anisotropic; uniform sampler2D shade_t : filter_linear_mipmap;
 uniform float wake = 0.0; uniform vec4 foot = vec4(0.0, -99.0, 0.0, 0.4);
 uniform vec3 arm[6];   // shoulder, elbow, wrist of each arm: where one lies near her it shades her a little
@@ -13,7 +14,8 @@ void fragment() {
 	float lv = level(wp.xz), sh = texture(shade_t, UV).r; vec3 c;
 	if (wp.y > lv) {
 		c = texture(stone_t, UV).rgb; c = mix(c * vec3(0.80, 0.70, 0.84), c, smoothstep(0.15, 0.85, sh));
-		float up = 1.0 - smoothstep(0.0, 1.5, wp.y - lv); c = mix(c, c * vec3(0.93, 1.02, 1.03), 0.5 * up * step(0.0, sea + 90.0));              // the sea's light on what stands just over it
+		float up = 1.0 - smoothstep(0.0, 1.5, wp.y - lv); c = mix(c, c * vec3(0.93, 1.02, 1.03), 0.5 * up * (1.0 - 0.8 * smoothstep(0.0, 0.7, wet_y - wp.y)) * step(0.0, sea + 90.0));              // the sea's light on what stands just over it
+		float face = smoothstep(-0.60, -0.30, wp.x) * (1.0 - smoothstep(0.55, 0.80, abs(wp.z + 0.07))) * smoothstep(4.7, 5.1, wp.y); c = wetted(c, normalize(wn), wp, lv, wp.xz - vec2(-0.86, -0.07), 34.0, (1.0 - face) * (1.0 - smoothstep(0.55, 0.85, wp.y) * (1.0 - smoothstep(3.6, 4.4, wp.y))), 0.0 + 0.5 * smoothstep(4.2, 4.8, wp.y));      // (no lines of water on her face, they would be tears, nor on her smooth breast, seams; no gloss there either: her form is uneven under the picture)
 		float d = length((wp - foot.xyz) * vec3(1.0, 1.6, 1.0)); c *= mix(vec3(0.80, 0.74, 0.84), vec3(1.0), smoothstep(foot.w * 0.35, foot.w * 1.3, d));
 	} else {
 		c = texture(alive_t, UV).rgb; float e = wake * smoothstep(6.3, 6.6, wp.y) * (1.0 - smoothstep(7.5, 7.7, wp.y)) * smoothstep(-0.55, -0.35, wp.x) * (1.0 - smoothstep(1.0, 1.2, abs(wp.z + 0.14)));

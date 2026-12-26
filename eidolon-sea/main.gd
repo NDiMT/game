@@ -9,28 +9,33 @@ const FLOOR := 0.27; const STEP := 8.16; const MID := -0.14; const KEEN := 1.8; 
 const GATE_ON := Vector3(-0.172, 8.47, -0.328); const GATE_AT := Vector3(-0.320, 8.47, 0.129); const GATE_IN := Vector3(-1.271, 8.47, -0.181)      # where she steps onto the gate's floor, before its opening, lost in its light (tools/gate.py prints them)
 
 class Arm:                                                                    # one arm, sleeve and hand: made ready for every height of the palm (tools/arms.py), here only looked up
-	var low := 0.0; var top := 0.0; var at := []; var m: ShaderMaterial; var S: Vector3; var e: Vector3; var w: Vector3; var palm: Vector3; var tip: Vector3; var side: Vector3
+	var low := 0.0; var top := 0.0; var at := []; var m: ShaderMaterial; var S: Vector3; var e: Vector3; var w: Vector3; var palm: Vector3; var tip: Vector3; var side: Vector3; var cuff: Vector3; var nail: Vector3; var heel: Vector3
 	static func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 	func make(J: Dictionary, file: String, mt: ShaderMaterial) -> MeshInstance3D:
 		low = J.low; top = J.top; m = mt
 		for q in J.at: var o := {}; at.append(o); for k in q: o[k] = v3(q[k])
 		var b := FileAccess.get_file_as_bytes(file); var hd := b.slice(0, 16).to_int32_array(); var n := hd[0]; var W := 1024; var o := 16; var ix := b.slice(o, o + hd[1] * 12).to_int32_array(); o += hd[1] * 12; var kd := b.slice(o, o + n * 4).to_float32_array(); o += n * 4; var px := W * hd[2] * hd[3]
+		var lo := [0, 0, 0]; var ly := [9.0, 9.0, 9.0]      # what hangs lowest, there the drops fall from: of the sleeve and of the hand as the arm hangs, of the hand as it is held out
+		for i in n:
+			for k in 3: var y := b.decode_half(o + (i + (12 * hd[2] * W if k == 2 else 0)) * 8 + 2); if y < ly[k] and (kd[i] > 0.5) == (k > 0): ly[k] = y; lo[k] = i
+		for f in at.size(): for k in 3: var j: int = o + (f * hd[2] * W + lo[k]) * 8; at[f][["cuff", "nail", "heel"][k]] = at[f].e + Vector3(b.decode_half(j), b.decode_half(j + 2), b.decode_half(j + 4))
 		m.set_shader_parameter("pos_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBAH, b.slice(o, o + px * 8)))); o += px * 8; m.set_shader_parameter("nor_t", ImageTexture.create_from_image(Image.create_from_data(W, hd[2] * hd[3], false, Image.FORMAT_RGBA8, b.slice(o, o + px * 4)))); m.set_shader_parameter("rows", hd[2])
 		var v := PackedVector3Array(); var u := PackedVector2Array(); var u2 := PackedVector2Array(); v.resize(n); u.resize(n); u2.resize(n)
+		m.set_shader_parameter("a_up", at[0].S - at[0].e); m.set_shader_parameter("a_low", at[0].w - at[0].e)
 		for i in n: u[i] = Vector2(kd[i], 0); u2[i] = Vector2(i % W, i >> 10)
 		for i in range(0, ix.size(), 3): var t := ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t
 		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = u; ar[Mesh.ARRAY_TEX_UV2] = u2; ar[Mesh.ARRAY_INDEX] = ix; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); var g := MeshInstance3D.new(); g.mesh = me; g.material_override = m; g.custom_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24)); return g
 	func pose(h: float) -> void:
 		var x := (clampf(h, low, top) - low) / (top - low) * (at.size() - 1); var i := mini(int(x), at.size() - 2); var t := x - i; var a: Dictionary = at[i]; var b: Dictionary = at[i + 1]
-		S = a.S.lerp(b.S, t); e = a.e.lerp(b.e, t); w = a.w.lerp(b.w, t); palm = a.palm.lerp(b.palm, t); tip = a.tip.lerp(b.tip, t); side = a.side.lerp(b.side, t)
+		S = a.S.lerp(b.S, t); e = a.e.lerp(b.e, t); w = a.w.lerp(b.w, t); palm = a.palm.lerp(b.palm, t); tip = a.tip.lerp(b.tip, t); side = a.side.lerp(b.side, t); cuff = a.cuff.lerp(b.cuff, t); nail = a.nail.lerp(b.nail, t); heel = a.heel.lerp(b.heel, t)
 		m.set_shader_parameter("f0", i); m.set_shader_parameter("f1", i + 1); m.set_shader_parameter("ft", t); m.set_shader_parameter("e0", a.e); m.set_shader_parameter("e1", b.e)
 
 var L := Arm.new(); var R := Arm.new(); var pl := -1.25; var pr := -1.25
 var sea := REST; var sv := 0.0; var now := 0.0; var mv := 0.0; var held := false; var want := REST; var y0 := 0.0; var from := REST; var ask := 0.0; var press_at := Vector2.ZERO; var press_t := 0.0; var moved := 0.0; var stop_k := 0.0
-var cam: Camera3D; var size := 22.6; var cy := 0.35; var ty := 0.0; var zoom := 0.0; var mats := []; var great: ShaderMaterial; var gate: ShaderMaterial; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D
+var cam: Camera3D; var size := 22.6; var cy := 0.35; var ty := 0.0; var zoom := 0.0; var mats := []; var great: ShaderMaterial; var gate: ShaderMaterial; var sea_m: ShaderMaterial; var back_m: ShaderMaterial; var block: MeshInstance3D; var drip_m: ShaderMaterial; var flow := 0.0; var stir := 0.0
 var hero: Node3D; var hap: AnimationPlayer; var hk := 1.0; var at := "balcony"; var pos := Vector3.ZERO; var yaw := 0.0; var way := false; var way_i := 0; var way_u := 0.0; var way_from := ""; var way_to := ""; var speed := 0.0; var look := 0.0
 var done := false; var end_t := 0.0; var wake := 0.0; var clear := 0.0; var idle := 0.0; var taught := {}; var ring := Vector4(0, 0, -1, 0); var poke := Vector3(0, 0, -1)
-var lost := -1.0; var vel := Vector3.ZERO; var wet := -1.0; var lean := 0.0; var axis := Vector3.RIGHT; var drops := Vector4(0, 0, 0, -1); var deaths := 0; var gone := 0.0; var how := ""; var heard := 0.0; var hero_m: ShaderMaterial
+var lost := -1.0; var vel := Vector3.ZERO; var wet := -1.0; var lean := 0.0; var axis := Vector3.RIGHT; var drops := Vector4(0, 0, 0, -1); var deaths := 0; var gone := 0.0; var how := ""; var wet_y := REST; var run := 0.0; var heard := 0.0; var hero_m: ShaderMaterial
 var ui: CanvasLayer; var title: Label; var line: Label; var white: ColorRect; var logo: Label; var mark: Control; var mark_k := 0.0; var mark_t := 0.0; var mark_what := ""; var line_k := 0.0; var line_to := ""; var hint := ""; var music: AudioStreamPlayer
 var auto := false; var play := ""; var shot_dir := ""; var beat := 0; var beat_t := 0.0; var fr := []; var was := 0.0; var tq := 2.0; var fixed: bool = Engine.get_meta("pace_fixed", false); var qk: float = Engine.get_meta("pace", 1.0); var qp := 1.0
 
@@ -38,7 +43,7 @@ func mat(sh: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader 
 func meshes(n: Node) -> Array: return n.find_children("*", "MeshInstance3D", true, false)
 
 func _ready() -> void:
-	for k in ["auto", "fall", "drown", "gap", "monkey"]: if OS.get_cmdline_user_args().has(k): auto = true; play = k
+	for k in ["auto", "sway", "fall", "drown", "gap", "monkey"]: if OS.get_cmdline_user_args().has(k): auto = true; play = k
 	shot_dir = OS.get_environment("SHOT_DIR"); var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/arms.json"))
 	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 160.0; add_child(cam); cam.current = true
 	var st := GLTFState.new(); var doc := GLTFDocument.new(); doc.append_from_buffer(FileAccess.get_file_as_bytes("res://models/great.glb"), "", st); var b := doc.generate_scene(st); add_child(b); great = mat("great")
@@ -65,8 +70,10 @@ func _sea() -> void:                                                          # 
 	for i in n: for j in n: v.append(Vector3(V[i] + V[j], 0, V[j] - V[i]) * 0.70711)
 	for i in n - 1: for j in n - 1: var a := i * n + j; if V[j] > -34.0: ix.append_array([a, a + n, a + 1, a + 1, a + n, a + n + 1])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
-	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat("sea"); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-70, -2, -70), Vector3(140, 4, 140)); add_child(block)
+	block = MeshInstance3D.new(); block.mesh = m; sea_m = mat("sea"); sea_m.set_shader_parameter("shore_t", load("res://tex/shore.png")); sea_m.set_shader_parameter("rip_t", Vector4.ONE * -99.0); sea_m.set_shader_parameter("rip_k", Vector4.ZERO); block.material_override = sea_m; block.custom_aabb = AABB(Vector3(-70, -2, -70), Vector3(140, 4, 140)); add_child(block)
 	back_m = mat("back"); var bq := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(80, 80); bq.mesh = qm; bq.material_override = back_m; cam.add_child(bq); bq.position = Vector3(0, 0, -150)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var dq := QuadMesh.new(); dq.size = Vector2(2, 2); mm.mesh = dq; mm.instance_count = 40; for i in 40: mm.set_instance_transform(i, Transform3D())
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; drip_m = mat("drip"); drip_m.render_priority = 1; mi.material_override = drip_m; mi.custom_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24)); add_child(mi)
 
 func _label(px: int, wgt: int) -> Label:
 	var l := Label.new(); var f := FontVariation.new(); f.base_font = load("res://fonts/CormorantGaramond-Variable.ttf"); f.variation_opentype = {"wght": wgt}; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", px); l.add_theme_color_override("font_color", INK); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(l); return l
@@ -167,14 +174,17 @@ func _process(dt: float) -> void:
 	elif lost >= 0.0 and wet > 1.0: want = REST; sea = move_toward(sea, REST, dt * clampf((sea - REST) * 4.5, 0.6, 13.0) * smoothstep(0.95, 1.25, wet))      # she is lost: the sea goes back to where it was
 	else: sea += clampf((want - sea) * (1.0 - exp(-dt * SWIFT)), -45.0 * dt, (1.6 if over_her() and sea > FLOOR - GAP - 0.04 else 45.0) * dt)
 	sv = (sea - was_at) / maxf(dt, 0.001); stop_k = move_toward(stop_k, 1.0 if held and ask > 0.02 else 0.0, dt * 3.0); mv += (clampf(absf(sv) / 9.0, 0.0, 1.0) - mv) * minf(1.0, dt * 3.0)
+	stir = maxf(minf(mv * 1.4, 1.0), stir - dt * 0.35); run += (clampf(sv / 5.0, -1.0, 1.0) - run) * minf(1.0, dt * 6.0); wet_y = maxf(sea, wet_y - (wet_y - sea + 0.556) * (1.0 - exp(-0.45 * dt))); flow = fmod(flow + dt * (0.5 + 0.45 * minf(wet_y - sea, 5.0)) * smoothstep(0.0, 0.3, wet_y - sea), 256.0)      # the way the sea goes; how high the stone is still wet from it: it dries from the top
 	pl = clampf(sea + GAP, L.low, L.top); pr = clampf(sea + GAP, R.low, R.top)      # her hands float on it
 	_finish(dt); _arms(); _small(dt); _eye(dt); _teach(dt); block.position.y = sea
 	if ring.z >= 0.0: ring.z = ring.z + dt if ring.z < 4.0 else -1.0
 	if drops.w >= 0.0: drops.w = drops.w + dt if drops.w < 1.2 else -1.0
 	_give()
 func _give() -> void:
-	for m in mats: m.set_shader_parameter("sea", sea); m.set_shader_parameter("now", now); m.set_shader_parameter("mv", mv)
-	var bw := [2.55, 2.45, 2.3, 2.1, 2.05, 1.9, 1.9, 1.95, 1.7, 1.4, 1.25, 1.0]; var bi := clampf((sea + 6.0) / 1.3, 0.0, 10.99); sea_m.set_shader_parameter("body", Vector4(-0.78, -0.07, lerpf(bw[int(bi)], bw[int(bi) + 1], fmod(bi, 1.0)), 0)); sea_m.set_shader_parameter("hand_l", L.palm); sea_m.set_shader_parameter("hand_r", R.palm)      # how wide she is at the water, and her hands: the shallows about her
+	for m in mats: m.set_shader_parameter("sea", sea); m.set_shader_parameter("now", now); m.set_shader_parameter("mv", mv); m.set_shader_parameter("wet_y", wet_y); m.set_shader_parameter("run", run)
+	var rt: Vector4 = sea_m.get_shader_parameter("rip_t"); var ri := rt.max_axis_index(); if rt[ri] < now - 3.0 or rt[ri] > now: rt = Vector4(now - 0.3, now - 1.05, now - 1.8, now - 2.55); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", Vector4.ONE * (0.30 + 0.70 * mv))      # (after a leap of time, as in a still: as if the sea had moved so all along)
+	elif now - rt[ri] > lerpf(2.6, 0.75, smoothstep(0.05, 0.5, mv)): var rk: Vector4 = sea_m.get_shader_parameter("rip_k"); ri = rt.min_axis_index(); rt[ri] = now; rk[ri] = 0.30 + 0.70 * minf(mv * 1.5, 1.0); sea_m.set_shader_parameter("rip_t", rt); sea_m.set_shader_parameter("rip_k", rk)      # a ring leaves her: often while the sea moves, now and then while it is still
+	sea_m.set_shader_parameter("sunk", smoothstep(0.02, 0.12, absf(pl - clampf(sea + GAP, L.low, L.top))) * smoothstep(6.8, 7.4, sea)); sea_m.set_shader_parameter("stir", stir); sea_m.set_shader_parameter("bare", Vector4(R.S.x, 0.0, R.S.z, 0.7 * smoothstep(4.45, 4.95, sea) * smoothstep(5.75, 5.35, sea)) if sea > 3.0 else Vector4(R.palm.x, 0.0, R.palm.z, 0.6 * smoothstep(0.9, 0.3, absf(sea - R.palm.y))));      # (thin foam about a small thing just going under: the top of her shoulder, her free hand) drip_m.set_shader_parameter("em", PackedVector3Array([L.nail, L.cuff, L.heel, R.nail, R.cuff, R.heel, Vector3(1.64, 0.08, 0.46), Vector3(1.63, 0.08, -0.45), Vector3(1.22, 0.08, 0.47), Vector3(-2.35, 4.26, 0.84)])); for m in [great, L.m, R.m]: m.set_shader_parameter("flow", flow)      # what the drops fall from: her nails, cuffs and hands' heels, the balcony's corners, her veil's hem
 	sea_m.set_shader_parameter("ring", ring); sea_m.set_shader_parameter("clear_k", clear); great.set_shader_parameter("wake", wake); sea_m.set_shader_parameter("lostp", Vector4(pos.x, pos.y + 0.62, pos.z, gone if lost >= 0.0 and hero.visible else 0.0)); var into := clampf((GATE_AT - pos).dot((GATE_AT - GATE_IN).normalized()), 0.0, 1.1) if pos.y > 8.3 else 0.0; var gl := smoothstep(0.08, 0.92, into); hero_m.set_shader_parameter("glow", gl); gate.set_shader_parameter("lit", 1.0 + 0.25 * gl); for m in [great, gate, L.m, R.m]: m.set_shader_parameter("foot", Vector4(pos.x, pos.y, pos.z, 0.42 if lost < 0.0 else 0.01)); back_m.set_shader_parameter("warm", clear)
 
 func _small(dt: float) -> void:
@@ -279,12 +289,12 @@ func _look() -> void:                                                         # 
 	set_process(false); white.visible = false; title.visible = false
 	for q in JSON.parse_string(OS.get_environment("LOOK")):
 		sea = q.get("sea", REST); pl = q.get("l", L.low); pr = q.get("r", R.low); at = q.get("at", "balcony"); wake = q.get("wake", 0.0); clear = q.get("clear", 0.0); zoom = q.get("zoom", 0.0); now = q.get("t", 5.0)
-		_layout(); _arms(); pos = Vector3(q.p[0], q.p[1], q.p[2]) if q.has("p") else place(at); yaw = q.get("yaw", 0.8); mv = q.get("mv", 0.0); _eye(0.0); hero.global_transform = Transform3D(Basis(Vector3.UP, yaw - PI * 0.5).scaled(Vector3.ONE * hk), pos); hap.seek(0.5, true); block.position.y = sea; _give()
+		_layout(); _arms(); pos = Vector3(q.p[0], q.p[1], q.p[2]) if q.has("p") else place(at); yaw = q.get("yaw", 0.8); mv = q.get("mv", 0.0); wet_y = q.get("wet", sea); flow = q.get("flow", 0.0); stir = q.get("stir", minf(mv * 1.4, 1.0)); run = q.get("run", 0.0); _eye(0.0); hero.global_transform = Transform3D(Basis(Vector3.UP, yaw - PI * 0.5).scaled(Vector3.ONE * hk), pos); hap.seek(0.5, true); block.position.y = sea; _give()
 		for i in 3: await get_tree().process_frame
 		await _shot(q.n)
 	get_tree().quit()
 
-func _auto(dt: float) -> void:                                                # plays itself: auto the way; fall, drown, gap: the ways to be lost, then the way; monkey: a careless thumb
+func _auto(dt: float) -> void:                                                # plays itself: auto the way; sway: the sea down and up again on the way; fall, drown, gap: the ways to be lost, then the way; monkey: a careless thumb
 	beat_t += dt; var s := get_viewport().get_visible_rect().size; var c := Vector2(s.x * 0.5, s.y * 0.85); var up := func(k: float, t: float) -> void: _drag(c - Vector2(0, s.y * k * smoothstep(0.0, t, beat_t)))
 	if play == "monkey": _monkey(s); return
 	match beat:
@@ -298,11 +308,15 @@ func _auto(dt: float) -> void:                                                # 
 			elif not way and beat_t > 0.8: _beat()
 		4: if beat_t > 0.5: _press(c); beat = beat if play != "fall" else 29; _beat()
 		5: up.call(0.24, 2.4); if beat_t > 2.8: _release(c - Vector2(0, 700)); _beat()
-		6: if beat_t > 1.2: _tap(cam.unproject_position(place("gate") + Vector3(0, 0.5, 0))); _beat()
+		6:
+			if play == "sway" and beat_t > 1.0: _press(c); beat = 39; _beat()
+			elif beat_t > 1.2: _tap(cam.unproject_position(place("gate") + Vector3(0, 0.5, 0))); _beat()
 		7: if done: beat = 9; _beat()
 		10: if beat_t > 12.0: get_tree().quit()
 		20: up.call(0.20, 1.2); if lost >= 0.0: _again()
 		30: up.call(-0.20, 1.0); if lost >= 0.0: _again()
+		40: up.call(-0.15, 2.0); if beat_t > 2.2: _release(c + Vector2(0, 700)); _beat()
+		41: if beat_t > 2.0: play = "auto"; beat = 3; beat_t = 9.0
 func _again() -> void: play = "auto"; beat = 1; beat_t = -99.0; _wait_back()
 func _wait_back() -> void:
 	while lost >= 0.0 or way: await get_tree().process_frame
