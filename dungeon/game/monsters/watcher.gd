@@ -9,6 +9,7 @@ func think(dt: float) -> void:
 	var h: Dictionary = prey()
 	if h.is_empty(): _idle(); return
 	var d: Vector3 = p - h.p; d.y = 0; var far := d.length(); var sees: bool = play.solid.sees(head(), h.p + Vector3.UP * 1.3); turn_to(h.p, dt, 4.0)
+	if play.solid.floor_at(p) < -50.0: walk_to(h.p, k.speed * 1.6, dt, false); return     # over a pit nobody can reach it: it comes back first
 	if sees and far < 17.0 and may_strike():
 		_n += 1; _took = 0.0; yaw = atan2(p.x - h.p.x, p.z - h.p.z); begin("sweep" if _n % 3 == 0 else "eye", p, [h.id]); return
 	var off: float = wrapf(atan2(-d.x, -d.z) - h.yaw, -PI, PI)               # it wants to be looked at

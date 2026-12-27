@@ -123,7 +123,7 @@ func _walk(dt: float) -> void:
 		if o.alive():
 			var d := Vector3(p.x - o.p.x, 0, p.z - o.p.z); var gap := d.length()
 			if gap < 0.95 and absf(o.p.y - p.y) < 1.5: p = s.resolve(p + (d / gap if gap > 0.05 else Vector3(cos(yaw), 0, -sin(yaw))) * (0.95 - gap) * minf(1.0, dt * 9.0), H.r)
-	if ground and _thrown <= 0.0 and not (_leap and _dodge > 0.0): p = _off_the_edge(p, before)
+	if _thrown <= 0.0 and not (_leap and _dodge > 0.0): p = _off_the_edge(p, before)      # also in the air: a stair beside a pit is no way into it
 	var f: float = s.floor_at(p)
 	if ground and f < p.y and f > p.y - 0.4: _step_y += p.y - f; p.y = f; v.y = 0.0     # down the stairs without hopping
 	elif f >= p.y - 0.001:
@@ -131,7 +131,7 @@ func _walk(dt: float) -> void:
 		if not ground and v.y < -4.0: _dip_v += v.y * 0.09; hands.act("land"); play.feel.emit("land", clampf(-v.y / 10.0, 0.2, 1.0))
 		p.y = f; v.y = 0.0; ground = true
 	else: ground = false; v.y -= 24.0 * dt; p.y += v.y * dt
-	if ground and f > -4.0: if s.fits(p, H.r + 0.25): safe = p
+	if ground and f > -4.0: if s.fits(p, H.r + 0.25) and (not _pits or [Vector3(0.7, 0, 0), Vector3(-0.7, 0, 0), Vector3(0, 0, 0.7), Vector3(0, 0, -0.7)].all(func(d): return s.floor_at(p + d) > -50.0)): safe = p
 
 ## Monsters are solid. Walking brings him no closer than Table.near: from there he sees whom he fights; past his shoulder he may squeeze by.
 func _solid(m: Node) -> bool: return m.hp > 0.0 and not m.doomed and m.state != "rise" and m.low() < p.y + 1.5 and m.low() + m.k.h > p.y + 0.3 and not (m.k.has("fly") and m.state == "strike")
@@ -209,7 +209,8 @@ func _flying(dt: float) -> void:
 
 func push(dir: Vector3, own := false) -> void: _shove = (_shove + dir).limit_length(11.0); if not own: _thrown = 0.45
 func shake(k: float) -> void: _shake = maxf(_shake, k)
-func _drown() -> void: place(safe, yaw); play.look.fade = 0.8; hurt(Table.DROWN, Vector3.ZERO, true)
+func _drown() -> void:                                          # out again, on his feet and still: whoever came back in the air and moving fell again at once
+	place(safe, yaw); ground = true; _shove = Vector3.ZERO; _thrown = 0.0; _dodge = 0.0; _leap = false; play.look.fade = 0.8; hurt(Table.DROWN, Vector3.ZERO, true)
 
 ## Turns a little towards whom the blade could reach, and steps closer
 func reach_for(reach: float) -> void:

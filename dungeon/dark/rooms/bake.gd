@@ -10,6 +10,7 @@ const Pack := preload("res://dark/pack.gd")
 func _init() -> void:
 	Kit.fresh = true; Shape.taken = {}; var out := {}; var t := Time.get_ticks_msec()
 	for m: Dictionary in Kit.new().get_method_list(): if Kit.PIECES.has(m.name.trim_prefix("_")): Kit.mesh(m.name.trim_prefix("_"))
+	for k: String in Kit.FAR: Kit.mesh(k + "'")
 	for n: String in Room.shapes():
 		for kind: String in Room.shapes()[n].for:
 			var r := Room.make({"shape": n, "seed": 1, "kind": kind, "step": 1}); var b := Build.new(null, r, {"seed": 1, "mood": "moon", "name": "nave", "end": "win0", "moon": Color.WHITE}); b._cuts(); b._vault()

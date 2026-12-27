@@ -26,6 +26,8 @@ var _jobs := []
 var _shell: RefCounted
 var _flames: MultiMeshInstance3D
 
+func _notification(what: int) -> void:                          # the stone and its furniture (dark/rooms/build.gd, dress.gd) hold each other: untie them, or every room stays in memory
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_d) and _d.get("build") and "dress" in _d.build: _d.build.dress = null
 func setup(room: Dictionary) -> void:
 	r = room; visible = false
 	if Look.dark: _d = load("res://dark/rooms/view.gd").new(); add_child(_d); _d.setup(r); light = _d.light; things = _d.things; return

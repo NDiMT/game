@@ -35,6 +35,10 @@ func put(kind: String, p: Vector3, state := "idle") -> Node:
 func hero(p: Vector3, yaw := 0.0) -> void: p.y = play.solid.floor_at(p); play.me.place(p, yaw); play.me.pitch = 0.0; play.me.v = Vector3.ZERO; play.me._thrown = 0.0; play.me._shove = Vector3.ZERO
 func middle() -> Vector3:                                        # an open place
 	var i: Rect2 = play.room.inner; var c := Vector3(i.get_center().x, 0, i.get_center().y); var l: Array = play.host.places(); l = l.filter(func(q): return play.solid.fits(q, 1.6) and absf(q.y) < 0.1); l.sort_custom(func(a, b): return a.distance_to(c) < b.distance_to(c)); return l[0]
+func middle_of_pit() -> Vector3:
+	var r: Dictionary = play.room; var c: Vector2 = play.room.inner.get_center(); var best := Vector3.INF
+	for i in r.hgt.size(): if r.hgt[i] < -50.0: var q := Vector3((i % r.w + 0.5) * 1.5, 0, (i / r.w + 0.5) * 1.5); if best == Vector3.INF or Vector2(q.x, q.z).distance_to(c) < Vector2(best.x, best.z).distance_to(c): best = q
+	return best
 func flat(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
 func tap(n: String) -> void: input.press(n); input.release(n)
 
@@ -44,7 +48,7 @@ func _all() -> void:
 	var link := Parts.SimLink.new(); link.open(Parts.Line.new("p0", 0, 0, 0), "TEST", true); link.poll(DT)
 	play = Play.new(); play.bare = Parts.Bare.new(); root.add_child(play); play.setup(look, input, link); play.threat.connect(func(p, side, s): heard.append([p, side, s]))
 	seed(5)
-	_bodies(); _edges(); _crowd(); _behind(); _hollow()
+	_bodies(); _edges(); _crowd(); _behind(); _hollow(); _ends()
 	print("FIGHTS bad ", bad); quit(bad)
 
 func _bodies() -> void:
@@ -87,6 +91,20 @@ func _edges() -> void:
 		hero(p, yaw); input.move = Vector2(0, 1); play.me._dodges = 1.0; tap("dodge"); all += 1; var seen := [false]; run_(1.2, func(): if play.me.p.y < -1.5: seen[0] = true)
 		down += int(seen[0])
 	input.move = Vector2.ZERO; ok("a dodge into the pit still falls", all > 3 and down > all / 2, "%d of %d" % [down, all])
+	var again := 0; var times := 0                                 # keeps walking on into the pit after it has put him back
+	for tries in 400:
+		var p := Vector3(randf_range(i.position.x, i.end.x), 0, randf_range(i.position.y, i.end.y)); if absf(play.solid.floor_at(p)) > 3.0 or not play.solid.fits(Vector3(p.x, play.solid.floor_at(p), p.z), 0.4): continue
+		var yaw := randf() * TAU; var d := Vector3(-sin(yaw), 0, -cos(yaw)); if play.solid.floor_at(p + d * 1.2) > -50.0 or play.solid.floor_at(p + d * 2.4) > -50.0: continue
+		hero(p, yaw); input.move = Vector2(0, 1); play.me._dodges = 1.0; tap("dodge"); var n := [0, false]
+		run_(3.0, func(): var deep: bool = play.me.p.y < -1.5; n[0] += int(deep and not n[1]); n[1] = deep)
+		if n[0] > 0: times += 1; again += n[0] - 1
+	input.move = Vector2.ZERO; ok("who has fallen comes back on firm ground and does not fall twice", times > 3 and again == 0, "%d more falls after %d" % [again, times])
+	var over := [0.0]; var stays := 0; var from := middle_of_pit(); var stands: Array = play.host.places().filter(func(q): return flat(q, from) > 6.5 and flat(q, from) < 12.0); stands.shuffle()
+	for q: Vector3 in stands.slice(0, 8):
+		hero(q); var w: Node = put("watcher", from); w.p.y = 0.0; w.hp = 9999.0; over[0] = 0.0
+		run_(12.0, func(): play.me.life = 9999.0; if play.solid.floor_at(w.p) < -50.0: over[0] += DT)
+		stays += int(over[0] > 5.0); w.free(); play.monsters.clear()
+	ok("what flies does not stay over the pit, out of reach", stands.size() > 3 and stays == 0, "%d of %d" % [stays, mini(8, stands.size())])
 
 func _crowd() -> void:
 	for where in ["open", "corner"]:
@@ -129,3 +147,10 @@ func _hollow() -> void:
 			play.monsters.clear(); var q := put("hollow", c + Vector3(0, 0, -2.0)); q.rest = 99.0; run_(0.05); q.struck(500.0, Vector3.ZERO, "p0", Table.FIRE if fire else 0); run_(3.4)
 			if not play.monsters.is_empty(): back += 1; var y: Node = play.monsters.values()[0]; y.struck(500.0, Vector3.ZERO, "p0", 0); run_(3.4); twice += int(not play.monsters.is_empty())
 		ok("burned they stay down" if fire else "some get up again, once", (back == 0 if fire else back > 3 and back < 16) and twice == 0, "%d of 24, twice %d" % [back, twice])
+
+func _ends() -> void:                                             # no fight goes on for ever
+	room("nave"); var c := middle(); hero(c); put("slime", c + Vector3(0, 0, -6.0)).rest = 99.0; play.host.waves = [{"slime": 2}, {"slime": 2}]; play.host._wave_t = 0.0
+	run_(1.0); var before: int = play.host.waves.size(); play.host.since = play.host.TOO_LONG + 1.0; run_(0.1); ok("after %d s what has not come yet stays away" % play.host.TOO_LONG, before == 2 and play.host.waves.is_empty() and play.monsters.size() == 1, "%d waves, then %d" % [before, play.host.waves.size()])
+	room("nave"); hero(c); var m: Node = play.host._new("slime", c + Vector3(0, 0, -6.0), 0.0, "loud", 1.0); m.enter("idle"); m.rest = 9999.0; var n := [0, ""]
+	run_(80.0, func(): play.me.life = 9999.0; var w: String = m.blow.get("what", ""); n[0] += int(w == "call" and n[1] != "call"); n[1] = w; for x in play.monsters.values(): if x != m: play.monsters.erase(x.id); x.free())
+	ok("a loud one is hoarse after four calls", n[0] == 4, "%d calls in 80 s" % n[0])

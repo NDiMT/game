@@ -31,8 +31,8 @@ func _all() -> void:
 		seg = {}; var r := Room.make({"shape": n, "seed": 3, "kind": Room.shapes()[n].for[0], "step": 1, "floor": 0, "at": 1}); r.things = r.things.filter(func(t): return t.kind == "pillar")
 		var w := View.new(); root.add_child(w); w.setup(r); var b: RefCounted = w.build
 		while not w.step(1 << 30): pass
-		for k: String in b.set_: if not k in ["torch", "links", "hook", "bowl", "skulls", "roots"]: _cut(Build._bays[k] if Build._bays.has(k) else Kit.mesh(k), b.set_[k].map(func(e): return e[0]))
-		for c in w.get_children(): if c is MeshInstance3D and str(c.name) in ["Floor", "Walls"]: _cut(c.mesh, [c.transform])
+		for k: String in b.set_: if not k in ["torch", "links", "hook", "bowl"]: _cut(Build._bays[k] if Build._bays.has(k) else Kit.mesh(k), b.set_[k].map(func(e): return e[0]))
+		for c in w.get_children(): if c is MeshInstance3D and str(c.name) in ["Floor", "Walls", "Odds"]: _cut(c.mesh, [c.transform])
 		var s := Solid.new(r); var sum := 0.0; var many := 0; var off := []; var out := [0, 0]
 		for iz in int(r.h * 6): for ix in int(r.w * 6):
 			var p := Vector3(ix * 0.25 + 0.11, 0, iz * 0.25 + 0.13); if not r.inner.has_point(Vector2(p.x, p.z)) or absf(Room.height(r, p.x, p.z)) > 0.01 or not s.fits(p, 0.05): continue

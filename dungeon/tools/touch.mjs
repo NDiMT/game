@@ -4,7 +4,7 @@ const out=process.argv[2],[wh,dpr="2"]=(process.argv[3]||"844x390@2").split("@")
 await ctx.addInitScript({path:path.join(root,"tools/room_stub.js")});
 let bad=0;const say=(ok,...t)=>{if(!ok)bad++;console.log(ok?"ok ":"BAD",...t);},wait=ms=>new Promise(k=>setTimeout(k,ms));
 async function open(hash){const p=await ctx.newPage(),o={p,last:null};p.on("console",m=>{const t=m.text();if(t.startsWith("BELIEF "))o.last=JSON.parse(t.slice(7));else if(/SCRIPT ERROR|USER ERROR/.test(t))say(false,t.slice(0,200));});
-  await p.goto(s.url+"/?"+Math.random()+"#report=0.1"+hash);await p.waitForFunction(()=>window.__up,{timeout:45000});await wait(700);o.c=await ctx.newCDPSession(p);
+  await p.goto(s.url+"/?"+Math.random()+"#report=0.1"+hash);await p.waitForFunction(()=>window.__up,undefined,{timeout:90000});await wait(700);o.c=await ctx.newCDPSession(p);
   o.t=(type,pts)=>o.c.send("Input.dispatchTouchEvent",{type,touchPoints:pts.map(([id,x,y])=>({id,x,y,radiusX:6,radiusY:6,force:1}))});o.tap=async(x,y)=>{await o.t("touchStart",[[0,x,y]]);await wait(120);await o.t("touchEnd",[]);await wait(350);};return o;}
 // the size of an art pixel in CSS px, as core/look.gd chooses it, is read from the picture of the menu's own places
 const a=await open("&seed=5"),px=await a.p.evaluate(()=>{const c=document.getElementById("canvas");return {w:c.clientWidth,h:c.clientHeight};});

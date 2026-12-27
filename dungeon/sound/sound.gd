@@ -54,6 +54,7 @@ var look: Node
 var forge := Score.new()
 var made := {}                                                  # name -> [AudioStreamWAV ..]
 var log_: Variant = null                                        # tools: an Array that gets every voice as it starts
+var still := false                                              # main.hold(): the game stands still, only the score goes on
 var hurry := false                                              # everything at once, for tools
 var lost := 0                                                    # voices that had to go or never came, for tools
 var danger := 0.0                                               # 0..1, what the score follows
@@ -338,7 +339,7 @@ func _process(dt: float) -> void:
 	if _hidden: return
 	forge.budget = 0 if hurry else 9000 if play == null else 2500 if play.phase == "fight" else 4500       # in the menu nobody minds
 	if not _busy and not _todo.is_empty(): _work()
-	if play and is_instance_valid(play) and play.room and play.me:
+	if play and not still and is_instance_valid(play) and play.room and play.me:
 		_beasts(dt); _flying(); _on_the_floor(); _friends_do(); _mine(); _place(dt)
 	for w: Variant in _loops.keys():
 		var l: Dictionary = _loops[w]; var goal: float = l.want if l.get("asked", -1.0) >= _t - 0.05 else -70.0; l.db = move_toward(l.db, goal, dt * (90.0 if goal > l.db else 60.0)); l.p.volume_db = l.db

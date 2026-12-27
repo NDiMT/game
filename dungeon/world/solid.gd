@@ -12,10 +12,13 @@ var shut := {}                                                 # door id -> bool
 var far := {}                                                  # door id -> bool: the doorway at the other end
 var _boxes := {}                                               # tile index -> Array[Rect2]
 var _rounds := {}                                              # tile index -> Array[[x, z, radius, bottom, top, thing id]]
+var _tall: Array = []                                           # [Rect2, top]: the seat of the King (dark/king/throne.gd solids())
 var _gates := {}                                               # tile index -> Array[[Rect2, door id, is far]]
 
 func _init(room: Dictionary) -> void:
 	r = room
+	if r.get("spec", {}).get("kind", "") == "boss" and r.has("boss"):
+		var b := Vector3(r.boss[0], r.boss[1], r.boss[2]); _tall = [[Rect2(b.x - 1.65, b.z - 2.9, 3.3, 2.1), b.y + 1.3], [Rect2(b.x - 1.3, b.z - 2.75, 2.6, 0.6), b.y + 4.4]]
 	for p in r.piers: _box(Rect2(p[0] - 0.42, p[1] - 0.42, 0.84, 0.84))
 	for d in r.doors:
 		shut[d.id] = true; far[d.id] = true
@@ -72,6 +75,13 @@ func resolve(p: Vector3, q: float) -> Vector3:
 				var b := Rect2(x * T, z * T, T, T)
 				if x < 0 or z < 0 or x >= r.w or z >= r.h or r.hgt[z * r.w + x] == Room.ROCK: list.append(b.grow(THICK)); continue
 				if r.hgt[z * r.w + x] < p.y + STEP - Room.LEVEL: continue
+				if r.ramp[z * r.w + x]:                                    # the side of a stair: only as much of it as is too high to step on
+					var way: Vector2 = Vector2(Room.DIRS[r.ramp[z * r.w + x] - 1]); var side := a.y - b.position.y if way.x != 0.0 else a.x - b.position.x
+					if side < 0.0 or side > T:
+						var from := clampf((p.y + maxf(STEP, q * Room.LEVEL / T + 0.02) - r.hgt[z * r.w + x]) / Room.LEVEL, 0.0, 1.0) * T; if from >= T - 0.01: continue
+						var hi := b.end; if way.x + way.y > 0.0: b.position += way * from
+						else: hi += way * from
+						b.end = hi; list.append(b); continue
 				var n := a.clamp(b.position + Vector2(0.001, 0.001), b.end - Vector2(0.001, 0.001))
 				if Room.height(r, n.x, n.y) > p.y + STEP: list.append(b)
 		for g in _gates.get(i, []):
@@ -84,6 +94,10 @@ func resolve(p: Vector3, q: float) -> Vector3:
 				var o := [a.x - b.position.x, b.end.x - a.x, a.y - b.position.y, b.end.y - a.y]; var k := o.find(o.min())
 				a += [Vector2(-o[0] - q, 0), Vector2(o[1] + q, 0), Vector2(0, -o[2] - q), Vector2(0, o[3] + q)][k]
 			moved = true
+		for o: Array in _tall:
+			if p.y > o[1] - 0.1: continue
+			var w := minf(q, 0.75); var n := a.clamp(o[0].position, o[0].end); var d := a - n; var l := d.length(); if l >= w: continue      # a great body leans over it
+			a = n + d / l * w if l > 0.0001 else Vector2(a.x, o[0].end.y + w); moved = true
 		for o in _rounds.get(i, []):
 			if p.y > o[4] - 0.1 or p.y + 1.5 < o[3]: continue
 			var d := a - Vector2(o[0], o[1]); var l := d.length()
@@ -106,6 +120,7 @@ func ray(a: Vector3, b: Vector3, things := true) -> float:
 	if absf(d.y) > 0.001:                                          # the vault
 		var top: float = r.storeys * 3.0
 		if b.y > top and a.y < top: best = (top - a.y) / d.y
+	for o: Array in _tall: var e := _enter(o[0], a, d); if e < best and a.y + d.y * e < o[1]: best = e
 	var seen := {}
 	var n := maxi(1, ceili(len_ / 0.5))
 	var t0 := 0.0

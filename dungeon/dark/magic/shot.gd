@@ -3,7 +3,7 @@ extends Node3D
 const Shape := preload("res://dark/magic/shape.gd")
 const Glow := preload("res://dark/things/glow.gd")
 #             core: kind, radius, tail                 lamp: colour, strength, reach
-const CORE := {"fireball": [0, 0.24, 1.5], "ember": [0, 0.085, 0.5], "bolt": [1, 0.11, 1.0], "orb": [2, 0.17, 0.8], "bead": [3, 0.075, 0.75], "pierce": [1, 0.07, 1.7], "eye": [0, 0.10, 0.9], "arrow": [5, 0.016, 1.5], "knife": [5, 0.02, 0.8], "shield": [5, 0.06, 0.9], "bone": [5, 0.04, 0.7]}
+const CORE := {"fireball": [0, 0.24, 1.5], "ember": [0, 0.085, 0.5], "bolt": [1, 0.11, 1.0], "orb": [2, 0.17, 0.8], "bead": [3, 0.075, 0.75], "pierce": [1, 0.07, 1.7], "eye": [0, 0.10, 0.9], "arrow": [5, 0.026, 2.2], "knife": [5, 0.035, 1.3], "shield": [5, 0.06, 0.9], "bone": [5, 0.04, 0.7]}
 const LAMP := {"fireball": [Color(1.0, 0.44, 0.12), 9.0, 7.5], "ember": [Color(1.0, 0.44, 0.12), 3.0, 3.5], "bolt": [Color(0.35, 0.65, 1.0), 3.6, 5.0], "orb": [Color(0.3, 0.55, 1.0), 5.0, 6.0], "bead": [Color(1.0, 0.75, 0.32), 3.2, 3.6], "pierce": [Color(0.4, 0.7, 1.0), 3.0, 4.5], "eye": [Color(1.0, 0.22, 0.10), 2.4, 4.5], "wave": [Color(0.6, 0.8, 1.0), 3.0, 5.0]}
 #             what it leaves behind: kind, seconds between, size, seconds, wild
 const TRAIL := {"bolt": ["cold", 0.03, 0.012, 0.35, 0.5], "orb": ["cold", 0.03, 0.02, 0.5, 0.8], "fireball": ["ember", 0.016, 0.03, 0.7, 1.1], "ember": ["ember", 0.05, 0.01, 0.35, 0.4], "pierce": ["cold", 0.02, 0.01, 0.25, 0.7], "bead": ["life", 0.05, 0.01, 0.35, 0.3], "eye": ["ink", 0.05, 0.022, 0.5, 0.4], "gob": ["ink", 0.04, 0.03, 0.6, 0.5], "bone": ["dust", 0.07, 0.16, 0.5, 0.2], "wave": ["cold", 0.02, 0.012, 0.3, 1.4]}
@@ -25,8 +25,8 @@ func fly(kind: String) -> void:
 		"trap": _m.add_child(jaws()[0])
 		"wave": _m.add_child(_crescent())
 	if CORE.has(kind): var c: Array = CORE[kind]; add_child(Shape.core(c[0], c[1], c[2])); if kind == "eye": get_child(1).position.z = 0.16
-	if kind in ["arrow", "knife", "pierce", "shield"]: for x in _m.find_children("*", "MeshInstance3D", true, false): x.material_override.set_shader_parameter("bright", 2.6)      # what flies must be seen
-	if kind in ["arrow", "knife"]: _m.scale = Vector3.ONE * 1.25
+	if kind in ["arrow", "knife", "pierce", "shield", "trap", "gob", "bone"]: for x in _m.find_children("*", "MeshInstance3D", true, false): x.material_override.set_shader_parameter("bright", 9.0 if kind == "gob" else 4.0)      # what flies must be seen
+	if kind in ["arrow", "knife"]: _m.scale = Vector3.ONE * 1.5
 static func jaws() -> Array:                                      # [node, one jaw, the other]
 	var n := Node3D.new(); n.add_child(Shape.body("magic/plate")); var a := Shape.body("magic/jaw"); var b := Shape.body("magic/jaw"); b.rotation.y = PI; var h := Node3D.new(); h.add_child(b); n.add_child(a); n.add_child(h); a.position.y = 0.03; h.position.y = 0.03; return [n, a, h]
 func _crescent() -> MeshInstance3D:

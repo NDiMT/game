@@ -5,6 +5,7 @@ const Table := preload("res://game/table.gd")
 const Room := preload("res://world/room.gd")
 const Run := preload("res://game/run.gd")
 const Pack := preload("res://net/pack.gd")
+const TOO_LONG := 90.0                                         # s of a fight after which what has not come yet stays away: nobody hacks at slimes for five minutes
 const LONGEST := 24.0                                          # s until the next wave comes even if the last one still stands
 
 var play: Node
@@ -91,6 +92,7 @@ func tick(dt: float) -> void:
 		"calm", "fight":
 			var alive := _fallen.size()
 			for m in play.monsters.values(): alive += 1 if m.hp > 0.0 and m.kind != "grave" else 0
+			if phase == "fight" and since > TOO_LONG: waves.clear()
 			if phase == "fight" and not waves.is_empty() and ((alive <= 1 and _wave_t > 1.2) or (_wave_t > LONGEST and alive <= 2 + _players())): spawn(waves.pop_front(), false); _wave_t = 0.0; play.link.tell("wave", [])
 			elif alive == 0 and waves.is_empty() and _wave_t > 0.4: cleared()
 			elif phase == "calm" and alive == 0: _wave_t = 1.0; set_phase("fight")

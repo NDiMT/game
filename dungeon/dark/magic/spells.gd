@@ -11,6 +11,7 @@ static func flash(play: Node, kind: String, from: Vector3, to: Vector3, size: fl
 	burst(play.view, fx, play.view.light, kind, from, to, size)
 static func burst(home: Node, fx: Node, light: Node, kind: String, from: Vector3, to: Vector3, size: float) -> void:
 	var way := from - to; way.y *= 0.3; way = way.normalized() if way.length() > 0.05 else Vector3.UP; var up := Vector3.UP; var own: Node = fx.n if "n" in fx and fx.n else fx
+	if kind == "nova" and from.distance_to(keg) < 0.2: kind = "boom"; keg = Vector3.INF
 	match kind:
 		"hit": fx.throw("star", from, 1, Vector3.ZERO, 0.0, 0.24 + 0.1 * size, 0.09); fx.ink(from, way * 2.6 + up, 9); fx.throw("chip", from, 3, way * 2.5 + up * 2.0, 1.6, 0.03, 0.8); fx.throw("spark", from, 4, way * 3.0 + up, 2.0, 0.01, 0.25)
 		"crit": fx.throw("star", from, 2, Vector3.ZERO, 0.0, 0.42 + 0.12 * size, 0.13); fx.throw("ring", from, 1, Vector3.ZERO, 0.0, 0.75, 0.2); fx.ink(from, way * 4.0 + up * 1.5, 20); fx.throw("chip", from, 6, way * 3.0 + up * 2.6, 2.4, 0.042, 1.0); fx.throw("spark", from, 14, way * 5.0 + up, 3.5, 0.012, 0.4); light.add(from, 2.2, 0.16, Color(1.0, 0.75, 0.45), 4.5)
@@ -22,8 +23,10 @@ static func burst(home: Node, fx: Node, light: Node, kind: String, from: Vector3
 			light.add(from + up, 2.4, 0.7, Color(1.0, 0.85, 0.45), 5.0); _node(home, kind, from, to, 1.0)
 		"burst": light.add(from + up * 0.6, minf(5.0, 1.8 + size * 1.0), 0.42, Color(1.0, 0.46, 0.13), 6.0 + size); fx.throw("ember", from, 22, up * 2.0, 2.6 + size * 1.4, 0.05, 0.9); fx.throw("spark", from, 16, up * 2.5, 4.0 + size, 0.01, 0.6); fx.throw("ash", from + up * 0.4, 5, up * 0.9, 0.8 + size * 0.4, 0.55 + 0.1 * size, 1.5); own.mark(from, size * 0.75, 7.0, "scorch"); own.splash(from, 6); _node(home, kind, from, to, size)
 		"nova": light.add(from + up * 0.7, minf(3.6, 1.2 + size * 0.4), 0.42, Color(0.35, 0.65, 1.0), 5.0 + size); _node(home, kind, from, to, size); own.mark(from, minf(size * 0.6, 2.2), 4.0, "frost"); _ring(fx, "cold", from, size, clampi(int(size * 6), 10, 26))
+		"boom": burst(home, fx, light, "slam", from, to, size * 0.85); burst(home, fx, light, "burst", from + up * 0.8, to, size * 0.62); fx.throw("smoke", from + up, 7, up * 1.1, 1.2, 0.8, 1.8); fx.throw("ember", from + up * 0.5, 30, up * 3.0, 5.0, 0.05, 1.3)      # a keg
 		"slam": light.add(from + up * 1.2, minf(3.6, 1.2 + size * 0.4), 0.45, Color(1.0, 0.40, 0.12), 5.0 + size); _node(home, kind, from, to, size); _ring(fx, "dust", from, size, clampi(int(size * 4), 8, 16)); _ring(fx, "chip", from, size, clampi(int(size * 5), 8, 20)); own.splash(from, 14, 1.6)
 		_: _node(home, kind, from, to, size); light.add(to, 1.8, 0.14, Color(0.45, 0.75, 1.0), 4.0); fx.throw("cold", to, 6, up, 2.4, 0.01, 0.3)
+static var keg := Vector3.INF                                   # where one has just been broken (dark/things/prop.gd): the game asks for the cold "nova" there, a keg is fire
 static func _ring(fx: Node, kind: String, from: Vector3, size: float, n: int) -> void:
 	for i in n:
 		var a := i * TAU / n + randf() * 0.25; var d := Vector3(cos(a), 0, sin(a))

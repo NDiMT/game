@@ -20,4 +20,4 @@ static func power(l: Node, id: int, s: float) -> void:
 		if l.has_method("power"): l.power(id, s)
 		elif "flashes" in l and l.flashes.has(id): l.flashes[id][1] = s * 0.25
 static func move(l: Node, id: int, p: Vector3) -> void: if id and is_instance_valid(l): l.move(id, p)
-static func remove(l: Node, id: int) -> void: if id and is_instance_valid(l): l.remove(id)
+static func remove(l: Variant, id: int) -> void: if id and is_instance_valid(l): l.remove(id)

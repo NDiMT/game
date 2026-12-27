@@ -5,7 +5,9 @@ extends Node3D
 ##   shards(place, thing)   a thing of props.gd breaks      mark(place, radius, seconds, kind)   blood scorch water frost
 ## Five draws for all of it. Numbers are capped: with four players and eight monsters the oldest go first, the picture stays readable.
 const Look := preload("res://dark/look.gd")
+const Arc := preload("res://dark/magic/arc.gd")
 const MOST := {"line": 200, "bit": 170, "puff": 56, "flash": 14, "stain": 26}
+const THIN := [1.0, 0.7, 0.4]                                    # so much of the smoke by tier
 #              draw, falls, drag, bounces, tail (seconds of its way that are seen), colour, own light
 const WAYS := {"chip": ["bit", 14.0, 0.4, 0.38, 0.0, Color(0.36, 0.31, 0.24), 0.03], "stone": ["bit", 15.0, 0.3, 0.25, 0.0, Color(0.26, 0.25, 0.25), 0.03], "ink": ["bit", 12.0, 0.3, 0.0, 0.035, Color(0.30, 0.012, 0.016), 0.16], "ice": ["bit", 13.0, 0.3, 0.3, 0.0, Color(0.42, 0.72, 0.95), 0.75], "clay": ["bit", 14.0, 0.4, 0.3, 0.0, Color(0.55, 0.42, 0.34), 0.08], "splinter": ["bit", 12.0, 0.7, 0.3, 0.02, Color(0.46, 0.27, 0.14), 0.08], "gold": ["bit", 13.0, 0.3, 0.5, 0.0, Color(1.0, 0.62, 0.18), 0.55],
 	"spark": ["line", 9.0, 1.2, 0.35, 0.034, Color(3.6, 2.0, 0.7), 0.0], "ember": ["line", -0.7, 1.7, 0.0, 0.03, Color(3.4, 0.95, 0.14), 0.0], "life": ["line", -0.9, 1.1, 0.0, 0.05, Color(1.5, 2.6, 0.8), 0.0], "cold": ["line", -0.2, 1.8, 0.0, 0.03, Color(0.7, 1.9, 3.2), 0.0], "water": ["line", 10.0, 0.2, 0.0, 0.03, Color(0.42, 0.58, 0.75), 0.0],
@@ -30,7 +32,8 @@ func _floor(p: Vector3) -> float: return solid.floor_at(p) if solid else 0.0
 func _wild(w: float) -> Vector3: return Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * w
 func _put(draw: String, x: Dictionary) -> void:
 	var a: Array = _all[draw]
-	if a.size() >= int(MOST[draw]): a.pop_front()
+	var most: float = MOST[draw]; if draw == "puff": most *= THIN[Look.now.tier if Look.now else 0]      # smoke is the dearest: each puff is painted over the others
+	while a.size() >= most: a.pop_front()
 	x.l = x.all; a.append(x)
 
 func throw(kind: String, p: Vector3, count: int, way := Vector3.ZERO, wild := 1.0, size := 0.05, life := 0.6) -> void:
@@ -48,6 +51,12 @@ func stain(p: Vector3, r: float, life := 7.0) -> void: mark(p, r, life, "blood")
 func mark(p: Vector3, r: float, life: float, kind: String) -> void:
 	for x: Dictionary in _all.stain: if x.k == MARK[kind] and x.p.distance_squared_to(p) < r * r * 0.2 and x.s >= r * 0.8 and kind == "blood": x.l = maxf(x.l, x.all * 0.8); return      # no heap of puddles in one place
 	_put("stain", {"p": Vector3(p.x, _floor(p) + 0.012 + 0.0004 * (_all.stain.size() % 9), p.z), "v": Vector3.ZERO, "all": life, "s": r, "k": MARK[kind], "r": randf(), "t": 0.0})
+var _arcs := {}                                                  # who strikes -> arc.gd
+func arc(who: Object, hilt: Vector3, point: Vector3, col := Color(1.6, 1.7, 1.8)) -> void:      # the light a blade draws: called each frame of a blow with the two ends of the blade; when the calls stop it fades and frees itself
+	var id := who.get_instance_id(); var a: Variant = _arcs.get(id)
+	if not is_instance_valid(a) or a.over(): for k: int in _arcs.keys(): if not is_instance_valid(_arcs[k]): _arcs.erase(k)
+	if not is_instance_valid(a) or a.over(): a = Arc.new(); a.col = col; add_child(a); _arcs[id] = a
+	a.edge(hilt, point)
 func splash(p: Vector3, n: int, strong := 1.0) -> void:            # the floor is wet nearly everywhere
 	if not wet: return
 	var y := _floor(p) + 0.03

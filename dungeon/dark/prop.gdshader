@@ -1,5 +1,6 @@
 shader_type spatial;render_mode unshaded;
 // Baked sculpture that stands still (many copies in one draw): CUSTOM0 = surface number * 16, occlusion. Instance colour r = shade, g = moss, b = damp
+#define DARK_FINE
 #include "res://dark/surface.gdshaderinc"
 #include "res://dark/floor.gdshaderinc"
 uniform vec3 stone_tone=vec3(.19,.195,.205);uniform float mossy=0.;varying vec3 lp;varying vec3 ln;varying flat float id;varying float ao;varying vec3 wp;varying vec3 wn;varying vec3 wax_;varying flat vec4 ic;varying flat vec3 off;

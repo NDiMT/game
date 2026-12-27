@@ -43,13 +43,14 @@ static func wicks(kind_: String) -> Array:                       # [place of the
 	return o
 
 func setup(t: Dictionary) -> void:
-	kind = t.kind; mat = Look.shader("things/thing"); mat.set_shader_parameter("dark_density", 56.0); part(kind)
+	kind = t.kind; mat = Look.shader("things/thing"); mat.set_shader_parameter("dark_density", 56.0); if not t.get("laid", false): part(kind)      # laid: the room draws it (dark/rooms/view.gd), here are only its flames
 	match kind:
 		"chest": lid = part("chest_lid"); lid.position = Vector3(0, 0.47, -0.275)
 		"spikes": lid = part("spike"); lid.position.y = -0.92; lid.visible = false; mat.set_shader_parameter("heat", 0.0)
-		"stall": who = load("res://dark/things/merchant.gd").new() if ResourceLoader.exists("res://dark/things/merchant.gd") else null; if who: add_child(who); who.position = Vector3(0, 0, -0.80)
+		"stall": if not t.has("later"): guest()
 	var w := wicks(kind); if not w.is_empty(): add_child(flames(w))
 	set_process(kind in ["chest", "spikes", "keg", "shrine", "stall"])
+func guest() -> void: who = load("res://dark/things/merchant.gd").new(); add_child(who); who.position = Vector3(0, 0, -0.80)      # the merchant; a piece of work of its own when a room is made (later)
 static func flames(w: Array) -> MultiMeshInstance3D:
 	var q: QuadMesh = _flat.get_or_add("q", QuadMesh.new()); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = w.size(); var box := AABB()
 	for i in w.size(): var p: Vector3 = w[i][0]; mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(w[i][1], w[i][2], 1)), p)); mm.set_instance_custom_data(i, Color(fmod(i * 0.618 + 0.13, 1.0), w[i][3], w[i][4], 0)); box = AABB(p, Vector3.ZERO) if i == 0 else box.expand(p)
@@ -89,4 +90,5 @@ func smash() -> void:                                            # shards of its
 	var fx := get_tree().get_first_node_in_group("fx")
 	if fx and "n" in fx and fx.n: fx = fx.n                             # art/fx.gd carries dark/magic/fx.gd
 	if fx and fx.has_method("shards"): fx.shards(global_position, kind)
+	if kind == "keg": preload("res://dark/magic/spells.gd").keg = global_position
 	queue_free()

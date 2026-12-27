@@ -1,5 +1,5 @@
 // node dark/things/bake/bake.mjs [name ...]   dark/{things,magic}/sdf/<name>.json -> dark/{things,magic}/mesh/<name>.json; dark/arms/bake/bake.mjs with its mesher and library, read by dark/arms/mesh.gd
-// <name>.json: {src: [glsl files beside it], all: {for every part}, bones: {name: [parent or "", joint x y z, end x y z]}, parts: {part: {fn, box, cell, tris, bones: [..], soft, ao, aoh, edge, crease, keep, share, away}}}
+// <name>.json: {src: [glsl files beside it], all: {for every part}, bones: {name: [parent or "", joint x y z, end x y z]}, parts: {part: {fn, box, cell, tris, bones: [..], soft, ao, aoh, edge, crease, keep, share, away, thin}}}  (thin: corners of the far mesh closer than this many metres become one, for things the mesher cannot make coarse)
 // fn is vec3 fn(vec3 p) = distance, material (dark/surface.gdshaderinc numbers), paint 0..1 (grime and rust put there on purpose).
 // One buffer, gzipped: x y z as int16/8192 (differences, plane by plane), normal as int8/127, then a byte each: material*16, occlusion, edge, paint, two bones (4 bits each), weight of the first; triangles as in tools/bake.
 import fs from "node:fs";import path from "node:path";import zlib from "node:zlib";import {createRequire} from "node:module";import {fileURLToPath} from "node:url";
@@ -28,16 +28,22 @@ function weigh(r,use,bones,scale,soft){const names=Object.keys(bones),W=Buffer.a
     for(const u of use){const B=bones[u];if(!B)throw Error("no bone "+u);const s=B.slice(1,4),e=B.length>6?B.slice(4,7):s,d=segd(p,s,e)*(B[7]||1),x=[names.indexOf(u),d];if(d<a[1]){b=a;a=x;}else if(d<b[1])b=x;}
     let w=1;if(b[0]>=0&&soft>0){const k=Math.min(1,(b[1]-a[1])/soft);w=.5+.5*k*(2-k);}if(b[0]<0)b[0]=a[0];W[i*2]=a[0]*16+b[0];W[i*2+1]=Math.round(w*255);}
   return W;}
+function thin(g,c){const of=new Map(),at=new Map(),to=[],o={n:0,V:[],K:[],C:[],W:[],I:[]},m=[];
+  for(let i=0;i<g.n;i++){const L=Math.hypot(g.K[i*3],g.K[i*3+1],g.K[i*3+2])||1,s=[0,1,2].map(j=>Math.round(g.V[i*3+j]/c)).join(),k=s+"|"+[0,1,2].map(j=>Math.round(g.K[i*3+j]/L*.9)).join();
+    if(!of.has(k)){of.set(k,o.n++);o.K.push(0,0,0);for(let j=0;j<4;j++)o.C.push(g.C[i*4+j]);o.W.push(g.W[i*2],g.W[i*2+1]);m.push(s);}const q=of.get(k);to.push(q);if(!at.has(s))at.set(s,[0,0,0,0]);const a=at.get(s);for(let j=0;j<3;j++){a[j]+=g.V[i*3+j];o.K[q*3+j]+=g.K[i*3+j]/L;}a[3]++;}
+  for(const s of m){const a=at.get(s);o.V.push(a[0]/a[3],a[1]/a[3],a[2]/a[3]);}
+  const have=new Set();for(let i=0;i<g.I.length;i+=3){const t=[to[g.I[i]],to[g.I[i+1]],to[g.I[i+2]]],s=t.map(x=>m[x]);if(s[0]===s[1]||s[1]===s[2]||s[0]===s[2])continue;const k=[...s].sort().join("|")+t.join();if(!have.has(k)){have.add(k);o.I.push(...t);}}
+  return o;}
 const lib=fs.readFileSync(path.join(dark,"arms/bake/lib.glsl"),"utf8");let bad=0;
 for(const n of names){if(bad)break;const e=all[n],src=[].concat(e.src||n+".glsl").map(f=>fs.readFileSync(path.join(e.dir,"sdf",f),"utf8")).join("\n"),bones=e.bones||{all:["",0,0,0]};
-  const mk=()=>({n:0,V:[],K:[],C:[],I:[],W:[]}),A=mk(),B=mk(),rep=[];let edge=0;
+  const mk=()=>({n:0,V:[],K:[],C:[],I:[],W:[]}),A=mk();let B=mk();const rep=[];let edge=0;
   for(const [pn,o] of Object.entries(e.parts)){
     const q={cell:.05,tris:3000,scale:1,at:[0,0,0],u:{},share:.25,away:3,soft:0,...e.all,...o};q.far=q.share?Math.max(24,Math.round(q.tris*q.share)):0;if(q.share)edge=+(q.away*.0059).toFixed(4);
     const t=Date.now(),r=await p.evaluate(a=>window.bake(a),{lib,src,...q}).catch(x=>({error:x.message}));
     if(r.error){console.log("FAIL",n,pn,r.error.split("    at ")[0].slice(0,900));bad=1;break;}
     const put=(g,y)=>{const x=raw(y),w=weigh(x,q.bones||[Object.keys(bones)[0]],bones,q.scale,q.soft);for(const i of x.I)g.I.push(i+g.n);for(const v of x.V)g.V.push(v);for(const v of x.K)g.K.push(v);for(const v of x.C)g.C.push(v);for(const v of w)g.W.push(v);g.n+=x.n;};
     put(A,r);if(q.share)put(B,r.far||r);rep.push(`${pn} ${r.t}t of ${r.from} ${Date.now()-t}ms`);}
-  if(bad)break;
+  if(bad)break;if(e.all&&e.all.thin)B=thin(B,e.all.thin);
   const S=(e.all&&e.all.scale)||1,bn=Object.keys(bones),[an,ad]=pack(A),out={parts:{all:{n:an,t:A.I.length/3,d:ad}}};if(edge){const [fn,fd]=pack(B);out.parts.all.f={n:fn,t:B.I.length/3,e:edge,d:fd};}
   out.bones=bn.map(k=>[k,bn.indexOf(bones[k][0]),...bones[k].slice(1,4).map(x=>+(x*S).toFixed(4))]);
   fs.mkdirSync(path.join(e.dir,"mesh"),{recursive:true});const s=JSON.stringify(out);fs.writeFileSync(path.join(e.dir,"mesh",n+".json"),s);

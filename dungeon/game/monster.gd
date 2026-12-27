@@ -61,6 +61,7 @@ var _way := Vector3.INF
 var _way_t := 0.0
 var _burn_t := 0.0
 var _call_t := 4.0
+var _calls := 0                                                # a loud one is hoarse after four
 # one's own guess of what the host will say
 var _debt := 0.0
 var _debt_at := 0
@@ -86,7 +87,7 @@ func forward() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 func on(bit: int) -> bool: return marks & bit > 0
 func enter(s: String) -> void: state = s; t = 0.0
 func move_of(n: String) -> Dictionary: return k.moves[n]
-func harm(n: String) -> float: return k.moves[n].dmg * Table.harder(play.spec.at, play.spec.floor, maxi(1, play.link.seats.size())) * (1.25 if rule != "" else 1.0) * (0.75 if on(Table.ON.rot) else 1.0)
+func harm(n: String) -> float: return k.moves[n].dmg * Table.harder(play.spec.at, play.spec.floor, maxi(1, play.link.seats.size())) * play.company() * (1.25 if rule != "" else 1.0) * (0.75 if on(Table.ON.rot) else 1.0)
 
 # ------------------------------------------------------------------ the host
 func host_tick(dt: float) -> void:
@@ -103,7 +104,7 @@ func host_tick(dt: float) -> void:
 	elif ice > 0.0: pass
 	elif not blow.is_empty(): _attack_tick()
 	elif not aware(): _unaware(dt)
-	elif rule == "loud" and _call_t < 0.0: _call_t = 11.0; begin("call", p)
+	elif rule == "loud" and _call_t < 0.0 and _calls < 4: _calls += 1; _call_t = 11.0; begin("call", p)
 	else: think(dt * (0.55 if slow > 0.0 else 1.0))
 	_apart(dt); _fall(dt)
 	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0)

@@ -1,1 +1,1 @@
-{"src": ["kit.glsl", "rooms.glsl"], "all": {"aoh": 0.04, "edge": 0.012, "crease": 0.8}, "parts": {"a": {"fn": "cover", "box": [-0.86, -0.01, -0.46, 0.9, 1.08, 0.46], "cell": 0.0115, "tris": 3200, "share": 0.25, "away": 15}}}
+{"src": ["kit.glsl", "rooms.glsl"], "all": {"thin": 0.055, "aoh": 0.04, "edge": 0.012, "crease": 0.8}, "parts": {"a": {"fn": "cover", "box": [-0.86, -0.01, -0.46, 0.9, 1.08, 0.46], "cell": 0.0115, "tris": 3200, "share": 0.25, "away": 15}}}

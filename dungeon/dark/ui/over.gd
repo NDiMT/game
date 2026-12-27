@@ -12,10 +12,14 @@ func show_page(m: String) -> void:
 	var was := mode; mode = m; at = ""; _since = 0.0
 	if was == "": input.clear(); input.on = false
 	if m == "" : input.on = true
-	if was == "" and m != "end" and play.link.seats.size() < 2: look.get_parent().set_process(false); _held = Time.get_ticks_msec()      # alone: everything stands still
+	if was == "" and m != "end" and play.link.seats.size() < 2: _hold(true); _held = Time.get_ticks_msec()      # alone: everything stands still
 	if m in ["", "end"] and _held > 0:
-		var gone := Time.get_ticks_msec() - _held; _held = 0; look.get_parent().set_process(true)
+		var gone := Time.get_ticks_msec() - _held; _held = 0; _hold(false)
 		for q: Node in play.monsters.values(): if q.get("blow") is Dictionary and q.blow.has("at"): q.blow.at += gone                        # a blow that was under way comes as late as it would have
+func _hold(yes: bool) -> void:
+	var top := look.get_parent()
+	if top.has_method("hold"): top.hold(yes)
+	else: top.set_process(not yes)
 func back() -> void:
 	if mode == "book": show_page("pause")
 	elif mode == "pause": show_page("")
@@ -30,9 +34,8 @@ func _process(dt: float) -> void:
 	elif mode == "end": show_page("")
 	if mode != "": _since += dt
 func leave() -> void:                                               # back to the door
-	var top := look.get_parent(); if _held > 0: _held = 0; top.set_process(true)
-	if top.has_method("leave"): top.leave(); return
-	top.play = null; top.hud = null; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; input.clear(); input.taken = []; input.loose = false; input.called.disconnect(play.ping); play.close(); top.call("_menu", ""); hud.queue_free()
+	var top := look.get_parent(); if _held > 0: _held = 0; _hold(false)
+	top.leave()
 func _draw() -> void:
 	first()
 	match mode:

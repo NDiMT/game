@@ -5,30 +5,52 @@ const Look := preload("res://dark/look.gd")
 const Room := preload("res://world/room.gd")
 const Stones := preload("res://dark/nave/dress.gd")            # part(name): the sculptures of the proof
 static var _parts := {}
+static var _thing: ShaderMaterial
+const Mesh_ := preload("res://dark/arms/mesh.gd")
 var b: RefCounted
 var v: Node3D
 var r: Dictionary
 var place: Dictionary
 var rng := RandomNumberGenerator.new()
+var big := {}
+var carved := {}                                                # the same for sculptures of dark/things
 var small := {}                                                 # sculpture -> [[Transform3D, Color], ...], all of a kind in one call
 func _init(build: RefCounted) -> void: b = build; v = b.v; r = b.r; place = b.place; rng.seed = place.seed + 7
-func jobs() -> Array: return [_niches, _tombs, _fires, _end, _hang, _ground, _roots, _sky, _seat, _dim, _show]
+func jobs() -> Array: return [_niches, _tombs, _fires, _end, _hang, _banners, _ground, _roots, _sky, _seat, _ways, _dim]      # and _show, when the things have laid theirs as well
 static func arrays(name: String) -> Array:                      # of a sculpture of the proof: fine with the coarse one behind it, the levels, the coarse one alone
 	if Stones._json.is_empty(): Stones._json = JSON.parse_string(FileAccess.get_file_as_string("res://dark/nave/mesh/stones.json"))
 	var p: Dictionary = Stones._json.parts[name]; var x: Array = Stones.Files._part(p, false); var f: Array = Stones.Files._part(p.f, false); var g := f.duplicate(true); var ix: PackedInt32Array = f[Mesh.ARRAY_INDEX].duplicate(); var n := int(p.n)
 	for i in ix.size(): ix[i] += n
 	for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_CUSTOM0]: var all: Variant = x[k]; all.append_array(f[k]); x[k] = all
-	return [x, {float(p.f.e) * 2.4: ix}, g]
+	return [x, {float(p.f.e) * 2.4: ix}, thin(g, THIN[name]) if THIN.has(name) else g]
+const THIN := {"mother": 0.06, "guard": 0.055, "pray": 0.05, "lying": 0.06, "wax": 0.028}      # statues far away: corners that lie so close together become one
+static func thin(a: Array, cell: float) -> Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var of := {}; var to := PackedInt32Array(); to.resize(v.size()); var p := PackedVector3Array(); var k := PackedVector3Array(); var many := PackedInt32Array(); var q := PackedByteArray(); var o := PackedInt32Array()
+	for i in v.size():
+		var g := [Vector3i((v[i] / cell).round()), Vector3i((n[i] * 0.9).round())]
+		if not of.has(g): of[g] = p.size(); p.append(Vector3.ZERO); k.append(Vector3.ZERO); many.append(0); q.append_array(c.slice(i * 4, i * 4 + 4))
+		to[i] = of[g]; p[to[i]] += v[i]; k[to[i]] += n[i]; many[to[i]] += 1
+	var place := {}                                               # corners of one spot with different normals stay together
+	for g: Array in of: if not place.has(g[0]): place[g[0]] = [Vector3.ZERO, 0]
+	for g: Array in of: var i: int = of[g]; place[g[0]][0] += p[i]; place[g[0]][1] += many[i]
+	for g: Array in of: p[of[g]] = place[g[0]][0] / float(place[g[0]][1])
+	for i in k.size(): k[i] = k[i].normalized() if k[i].length() > 0.001 else Vector3.UP
+	for i in range(0, ix.size(), 3):
+		var x := to[ix[i]]; var y := to[ix[i + 1]]; var z := to[ix[i + 2]]
+		if (p[y] - p[x]).cross(p[z] - p[x]).length_squared() > 1e-10: o.append_array([x, y, z])
+	var r := a.duplicate(); r[Mesh.ARRAY_VERTEX] = p; r[Mesh.ARRAY_NORMAL] = k; r[Mesh.ARRAY_CUSTOM0] = q; r[Mesh.ARRAY_INDEX] = o; return r
 static func part(name: String) -> Mesh:                         # name' is only the coarse one, for small copies
 	if not _parts.has(name):
 		var m := Kit.baked(name)
 		if m == null: var a := arrays(name.trim_suffix("'")); m = ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a[2] if name.ends_with("'") else a[0], [], {} if name.ends_with("'") else a[1], Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		_parts[name] = m
 	return _parts[name]
-func one(name: String, t: Transform3D, c := Color(1, 0.3, 0.3)) -> void: v.many(part(name), b.prop, [[t, c]])      # alone, so that it goes coarse for itself far away
+func one(name: String, t: Transform3D, c := Color(1, 0.3, 0.3)) -> void: big.get_or_add(name, []).append([t, c])      # fine from near, coarse from far
 func lay(name: String, t: Transform3D, c := Color(1, 0.3, 0.3)) -> void:
 	if not small.has(name): small[name] = []
 	small[name].append([t, c])
+func lay_thing(name: String, t: Transform3D) -> void: carved.get_or_add(name, []).append([t, Color.WHITE])
 func fire(at: Vector3, s: float, reach: float, w := 0.8, shadow := true, sparks := true) -> void:
 	v.light.lamp(at + Vector3.UP * 0.55, place.fire, s, reach, shadow); v.flames.append([at, w, w * 1.4, rng.randf(), w * 60.0, 0.0]); v.flames.append([at + Vector3(0.10, 0, 0.05), w * 0.6, w * 0.8, rng.randf(), w * 36.0, 0.0])
 	if sparks: v.fires.append(at)
@@ -63,7 +85,7 @@ func _fires() -> void:
 		n += 1
 		if n % 3 == 0: wax(at(f, Vector3(-0.3, 0.99, 0.0), 0.3), 0.6); candle(f * Vector3(-0.3, 1.5, 0.3), 2.0, 4.4)
 	for f: Transform3D in b.has_.bones:
-		for y: float in [1.0, 1.9]: b.put("skulls", at(f, Vector3(0, y + 0.01, -0.24)))
+		for y: float in [1.0, 1.9]: lay_thing("ossuary", at(f, Vector3(0, y + 0.01, -0.22)))
 func _end() -> void:
 	if not b.end or b.end.name != "apse": return
 	var k: float = b.end.k; var p := Vector3(b.end.x, b.end.y + 0.78 * k, b.box.position.y - 0.75); one("mother", Transform3D(Basis.from_scale(Vector3.ONE * 2.05 * k), p), Color(1.0, 0.4 if place.name == "cistern" else 0.1, 0.5))
@@ -76,14 +98,16 @@ func _hang() -> void:
 			var p := Vector3(c.x + sx * hx * 0.52, 3.3 if tall else 3.0, c.y - hz * (0.42 if sx < 0 else 0.60)); b.put("bowl", Transform3D(Basis(Vector3.UP, rng.randf()), p)); _chain(p + Vector3.UP * 1.25); fire(p + Vector3.UP * 0.26, 14.0 if tall else 10.0, 11.0, 0.74); b.block(p + Vector3.UP * 0.1, Vector3(0.6, 0.16, 0.6), 0.4)
 	for i in (5 if tall else 2):                                       # chains that hold nothing any more
 		var x := c.x + rng.randf_range(-0.8, 0.8) * hx; var z := c.y + rng.randf_range(-0.9, 0.7) * hz; var y := rng.randf_range(3.6, 6.5) if tall else rng.randf_range(3.2, 4.2); _chain(Vector3(x, y, z)); if i % 2: b.put("hook", Transform3D(Basis(Vector3.UP, rng.randf() * 3.0), Vector3(x, y, z)))
-	if tall:
+func _banners() -> void:
+	var c: Vector2 = b.box.get_center(); var hz: float = b.box.size.y * 0.5
+	if b.spring > 6.0:
 		var g := PlaneMesh.new(); g.size = Vector2.ONE; g.subdivide_width = 9; g.subdivide_depth = 12; var n := 0
 		for p: Array in r.piers:                                          # torn banners before the shafts of the wall
 			var sx := 1.0 if absf(p[0] - b.box.position.x) < 0.4 else -1.0 if absf(p[0] - b.box.end.x) < 0.4 else 0.0
 			if not p[2] or sx == 0.0 or absf(p[1] - c.y) > hz - 1.0 or not b.cuts.any(func(q): return absf(q - p[1]) < 0.4): continue
 			n += 1; if n % 2 == 0 and place.name != "nave": continue
 			var m := MeshInstance3D.new(); var w := 1.15; var l := rng.randf_range(2.4, 3.3); m.mesh = g; m.material_override = Look.shader("cloth"); m.material_override.set_shader_parameter("size", Vector2(w, l)); m.material_override.set_shader_parameter("dye", place.dye)
-			m.position = Vector3(p[0] + sx * 0.98, 6.7, p[1]); m.rotation.y = sx * PI / 2; m.custom_aabb = AABB(Vector3(-1.5, -5, -1), Vector3(3, 6, 2)); v.add_child(m); b.put("rod", Transform3D(Basis(Vector3.UP, sx * PI / 2), m.position))
+			m.position = Vector3(p[0] + sx * 0.98, 6.7, p[1]); m.rotation.y = sx * PI / 2; m.custom_aabb = AABB(Vector3(-1.5, -5, -1), Vector3(3, 6, 2)); v.add_child(m); v.cull.watch(m, m.position - Vector3.UP * 3.5, 3.6); b.put("rod", Transform3D(Basis(Vector3.UP, sx * PI / 2), m.position))
 func _chain(p: Vector3) -> void:                                 # from p up into the vault
 	var y := p.y; var top: float = b.over(p.x, p.z)
 	while y < top: b.put("links" if y < 5.4 else "links_far", Transform3D(Basis(Vector3.UP, rng.randf() * 3.0), Vector3(p.x, y, p.z))); y += 1.3
@@ -99,21 +123,40 @@ func _ground() -> void:                                         # what has come 
 func _roots() -> void:
 	if place.name != "cistern": return
 	var n := 0
-	for f: Transform3D in b.tops: n += 1; if n % 3 == 0 and b.spring > 6.0 and f.basis.z.z < 0.5: b.put("roots", f)
+	for f: Transform3D in b.bare: n += 1; if n % 3 != 0 and b.spring > 6.0 and f.basis.z.z < 0.5: lay_thing("drowned" if n % 9 == 2 else "roots", at(f, Vector3(0, 3.3, 0), 0.0, 2.0))
 func _sky() -> void:                                            # the light of the sky under a hole
 	for q: Vector4 in b.holes: if q.w > 1.5: v.light.lamp(Vector3(q.x, b.spring + 0.5, q.z), Color(place.moon.r, place.moon.g, place.moon.b), 7.0, 11.0, false, 0.0, false)
 func _seat() -> void:                                           # the seat of the King, under the hole in his roof
 	if r.spec.get("kind", "") != "boss" or not r.has("boss") or not FileAccess.file_exists("res://dark/king/throne.gd"): return
-	var t: Node3D = load("res://dark/king/throne.gd").new(); t.position = Vector3(r.boss[0], r.boss[1], r.boss[2]); v.add_child(t); t.setup(0); t.add_to_group("dark_things")
+	var t: Node3D = load("res://dark/king/throne.gd").new(); t.position = Vector3(r.boss[0], r.boss[1], r.boss[2]); v.add_child(t); t.setup(0); t.add_to_group("dark_things"); v.cull.watch(t, t.position, 7.0)
 	for x: Transform3D in t.shadows(): b.solid.append(x)
 	for g: Array in t.glows(): v.light.lamp(g[0], g[1], g[2], g[3], false, 0.4)
-	v.light.ambient = place.ambient * 2.2; v.light.lamp(Vector3(r.boss[0], 7.0, r.boss[2] + 7.0), Color(place.moon.r, place.moon.g, place.moon.b) * 0.5, 16.0, 17.0, false, 0.0, false)      # one has to see where one steps
+	v.light.ambient = place.ambient * 1.3; v.light.lamp(Vector3(r.boss[0], 7.0, r.boss[2] + 7.0), Color(place.moon.r, place.moon.g, place.moon.b) * 0.5, 16.0, 17.0, false, 0.0, false)      # one has to see where one steps
 	for sx: float in [-1.0, 1.0]:                                    # two fires behind him: he is seen before them
 		var p := Vector3(r.boss[0] + sx * 4.6, 2.5, r.boss[2] - 3.4); b.put("bowl", Transform3D(Basis(), p)); _chain(p + Vector3.UP * 1.25); fire(p + Vector3.UP * 0.26, 15.0, 11.0, 0.8, sx > 0.0)
+func _ways() -> void:                                           # candles at the feet of each door that leads on and a lamp before it, which grows when the bars go up (view.gd): one finds the way from anywhere
+	for d in r.doors:
+		if int(d.id) == 0: continue
+		for x: float in [-1.22, 1.22]: var p := Room.from_door(d, Vector3(x, 0, -0.24)); wax(Transform3D(Basis(Vector3.UP, x * 2.0 + float(d.id)), p), 1.15 if x < 0.0 else 0.9)
+		var id: int = v.light.lamp(Room.from_door(d, Vector3(0, 2.3, -1.5)), place.candle, 3.2, 7.5, false, 0.3); v.light.lamps[id].way = true; v.ways[d.id] = id
 func _dim() -> void:                                            # where nothing burns for a long way somebody has put candles at the foot of the wall; first where one comes in
 	var e: Vector3 = Room.from_door(Room.door(r, 0), Vector3(0, 0, -4.0)); var l: Array = b.tops.duplicate(); l.sort_custom(func(p, q): return p.origin.distance_squared_to(e) < q.origin.distance_squared_to(e)); var n := 0; var most := 5 if place.mood == "candle" else 2
 	for f: Transform3D in l:
 		var p := f * Vector3(0.9, 0, 0.16); p.y = Room.height(r, p.x, p.z); var q := p + Vector3.UP * 1.0; if n >= most or absf(p.y) > 3.0: continue
 		if v.light.lamps.values().any(func(k): return k.p.distance_to(q) < (4.6 if place.mood == "candle" else 6.5) and k.r > 3.0): continue
 		n += 1; wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p), 1.25); wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p + f.basis.x * 0.42), 0.8); v.light.lamp(p + f.basis.z * 0.35 + Vector3.UP * 0.75, place.candle, 5.0, 7.0, false, 0.4)
-func _show() -> void: for k: String in small: v.many(part(k + "'"), b.prop, small[k])
+func _show() -> void:
+	for k: String in small: v.cull.add(v, k + "_small", part(k + "'"), null, b.prop, small[k])
+	for k: String in carved:
+		if _thing == null:
+			_thing = Look.shader("things/thing"); _bare = Look.shader("things/thing"); _thing.set_shader_parameter("moss", 0.7)
+			for m: ShaderMaterial in [_thing, _bare]: m.set_shader_parameter("dark_density", 56.0)
+		v.cull.add(v, k, Mesh_.mesh("things/" + k), coarse("things/" + k), _bare if k in ["bones", "candles"] else _thing, carved[k])
+	for k: String in big: v.cull.add(v, k, part(k), part(k + "'"), b.prop, big[k])
+static var _bare: ShaderMaterial
+static var _coarse := {}
+static func coarse(path: String) -> ArrayMesh:                   # the far mesh that lies behind a sculpture of dark/things, alone
+	if not _coarse.has(path):
+		var s: Dictionary = (Mesh_.mesh(path).get("_surfaces")[0] as Dictionary).duplicate(); var l: Array = s.get("lods", []); if l.size() < 2: return null
+		s.index_data = l[1]; s.index_count = (l[1] as PackedByteArray).size() / (4 if int(s.vertex_count) > 65535 else 2); s.lods = []; var m := ArrayMesh.new(); m.set("_surfaces", [s]); _coarse[path] = m
+	return _coarse[path]

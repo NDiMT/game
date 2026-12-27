@@ -5,7 +5,7 @@
 // It says, as text: {"me":id,"peers":[ids]} {"in":id} {"out":id} {"no":"reason"}. Everything binary goes to the others as [length of id][id][bytes].
 "use strict";
 const http=require("http"),crypto=require("crypto");
-const MAX_MSG=4096,MAX_PEERS=8,MAX_ROOMS=2000,MAX_PER_ADDRESS=24,RATE=90,IDLE=20000;
+const MAX_MSG=4096,MAX_PEERS=8,MAX_ROOMS=2000,MAX_PER_ADDRESS=24,RATE=90,IDLE=50000;
 const rooms=new Map(),per=new Map();
 const frame=(op,b)=>{const n=b.length,h=n<126?Buffer.from([128|op,n]):Buffer.from([128|op,126,n>>8,n&255]);return Buffer.concat([h,b]);};
 const server=http.createServer((q,r)=>{r.writeHead(200,{"content-type":"text/plain"});r.end("dungeon relay\n");});

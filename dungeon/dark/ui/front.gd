@@ -89,6 +89,10 @@ func _class(s: Rect2) -> void:
 	for i in 2: var q := Vector2(x + i * ((Kit.wide(k.does1) if full else 60) + 54), y + bh * 0.5); Kit.ring(self, q + Vector2(17, 0), 34); Kit.mid(self, Kit.icon("s:%s%d" % [c, i + 1], 24), q + Vector2(17, 0)); Kit.text(self, k["skill%d" % (i + 1)], q + Vector2(40, -3 if full else 4), Kit.GOLD); Kit.text(self, k["does%d" % (i + 1)] if full else "", q + Vector2(40, 11), Kit.DIM)
 func _party(s: Rect2) -> void:
 	dark(0.55); corner(back); var m := roundf(look.art.x * 0.5); var w := minf(214.0, s.size.x * 0.5 - 8); var h := minf(170.0, s.size.y - 34); var y := roundf(s.position.y + 26 + maxf(0, (s.size.y - 34 - h) * 0.4)); var bh := maxf(u(46), 34.0); Kit.text(self, "Make a party", Vector2(m, y - 10), Color.WHITE, "caps", 1)
+	var top := look.get_parent(); var no: String = top.alone_because() if top and top.has_method("alone_because") else ""
+	if no != "":                                                      # no line to anybody: say so before somebody tries
+		var r := Rect2(m - w, y, w * 2, h); Kit.hang(self, Rect2(r.position + Vector2(0, 7), r.size - Vector2(0, 7))); Kit.rod(self, r.position.x - 5, r.position.y, r.size.x + 10, "iron"); Kit.mid(self, Kit.icon("nightlight", 40), Vector2(m, y + 38), Color(0.4, 0.4, 0.45))
+		Kit.block(self, no, Vector2(m, y + 80), r.size.x - 40, Kit.BONE, 1); button("alone", Rect2(m - 75, r.end.y - bh - 12, 150, bh), "Go alone", play.bind("alone"), "", true); return
 	for i in 2:
 		var r := Rect2(m - w - 7 if i == 0 else m + 7, y, w, h); Kit.hang(self, Rect2(r.position + Vector2(0, 7), r.size - Vector2(0, 7))); Kit.rod(self, r.position.x - 5, r.position.y, w + 10, "bronze" if i == 0 else "iron"); var c := roundf(r.get_center().x)
 		if h > 120: Kit.mid(self, Kit.icon("nightlight" if i == 0 else "choir", 56 if h > 175 else 40), Vector2(c, y + (46 if h > 175 else 33)))

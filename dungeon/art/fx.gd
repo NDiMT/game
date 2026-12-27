@@ -14,4 +14,6 @@ func burst(p: Vector3, count: int, speed := 4.0) -> void: n.burst(p, count, spee
 func throw(kind: String, p: Vector3, count: int, way := Vector3.ZERO, wild := 1.0, size := 0.05, life := 0.6) -> void: n.throw(kind, p, count, way, wild, size, life)
 func ink(p: Vector3, way: Vector3, count: int) -> void: n.ink(p, way, count)
 func stain(p: Vector3, r: float, life := 7.0) -> void: n.stain(p, r, life)
+## the light a blade leaves in the air: each frame of a blow, by whoever strikes, with both ends of the blade in the world and the light of the weapon:   get_tree().call_group("fx", "arc", self, hilt, point, colour)
+func arc(who: Object, hilt: Vector3, point: Vector3, col := Color(1.6, 1.7, 1.8)) -> void: if n.has_method("arc"): n.arc(who, hilt, point, col)
 func _get(p: StringName) -> Variant: return n.get(p) if n else null

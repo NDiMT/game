@@ -1,0 +1,19 @@
+// node tools/time.mjs [page folder] [WxH@ratio] [slow=1] [kbps=0] [out=/x-] [args="tier=low"]   how long the page takes: opening -> title, and the last tap (on Play, or on the hero at the first visit) -> the first moving picture. slow = how many times slower a processor, kbps = the line (0 as fast as it goes)
+// The drawing here is done by the processor (no graphics chip), so compare the script lines (loaded, started, title), not the frames.
+import {serve,browser} from "./lib.mjs";
+const a=process.argv.slice(2),o=Object.fromEntries(a.filter(x=>/^\w+=/.test(x)).map(x=>x.split(/=(.*)/s).slice(0,2))),r=a.filter(x=>!/^\w+=/.test(x)),dir=r.find(x=>!/^\d+x\d+/.test(x)),[wh,dpr="3"]=(r.find(x=>/^\d+x\d+/.test(x))||"844x390@3").split("@"),[w,h]=wh.split("x").map(Number);
+const s=await serve(dir),b=await browser(),c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:+dpr,hasTouch:true,isMobile:true}),p=await c.newPage(),d=await c.newCDPSession(p),wait=ms=>new Promise(k=>setTimeout(k,ms));
+let sp={},belief=[],errors=0;p.on("console",m=>{const t=m.text();if(t.startsWith("BELIEF ")){belief.push(Date.now());return;}const q=t.match(/^SPOTS (\w+) (.*)/);if(q){sp[q[1]]=Object.fromEntries(JSON.parse(q[2]).map(z=>[z[0],z.slice(1)]));return;}if(m.type()==="error"){errors++;console.log("  error",t.slice(0,300));}else if(o.say)console.log("  ",t.slice(0,200));});
+p.on("pageerror",e=>{errors++;console.log("PAGE",e.message);});
+if(+o.slow>1)await d.send("Emulation.setCPUThrottlingRate",{rate:+o.slow});if(+o.kbps)await d.send("Network.emulateNetworkConditions",{offline:false,latency:60,downloadThroughput:o.kbps*125,uploadThroughput:1e5});
+await p.addInitScript(()=>{window.__gaps=[];let l=0;const f=t=>{if(l&&t-l>150)window.__gaps.push([Math.round(l),Math.round(t-l)]);l=t;requestAnimationFrame(f);};requestAnimationFrame(f);new PerformanceObserver(q=>{for(const e of q.getEntries())if(e.name==="first-contentful-paint")window.__fcp=e.startTime;}).observe({type:"paint",buffered:true});});
+const t0=Date.now();await p.goto(s.url+"/#cls=knight&spots=1&report=0.05&seed=5&"+(o.args||""),{waitUntil:"commit"});let shots=0;
+const watch=(async()=>{if(!o.out)return;while(!(await p.evaluate(()=>window.__up).catch(()=>1))&&shots<9){await p.screenshot({path:`${o.out}load${shots++}.png`}).catch(()=>{});await wait(700);}})();
+await p.waitForFunction(()=>window.__up,undefined,{timeout:90000});const up=await p.evaluate(()=>({now:performance.now(),t:window.__times,fcp:window.__fcp}));await watch;const f=x=>Math.round(x)+" ms";
+console.log("first picture",f(up.fcp||0)," loaded",f(up.t.loaded)," engine started",f(up.t.start),"->",f(up.t.running||0)," title",f(up.now));
+const till=async(q,ms)=>{const e=Date.now()+ms;while(Date.now()<e){if(q())return true;await wait(20);}return false;};
+if(!await till(()=>sp.front?.play,30000)){console.log("no Play button");process.exit(1);}await wait(+(o.stay||4000));if(o.out)await p.screenshot({path:o.out+"title.png"});const n0=await p.evaluate(()=>performance.now()),tap=async n=>{const [x,y]=sp.front[n];await p.touchscreen.tap(x,y);};let t1=Date.now();await tap("play");
+if(await till(()=>sp.front.hero1,8000)){for(let i=0;i<2&&!belief.length;i++){await wait(+(o.stay||4000)/2);t1=Date.now();if(sp.front.hero0)await tap("hero0");}}      // the first visit asks who goes down: once to look at him, once to take him
+if(!await till(()=>belief.length,60000)){console.log("Play did not begin");errors++;}else{console.log("Play -> first moving picture",f(belief[0]-t1));}
+await wait(2500);const g=(await p.evaluate(()=>window.__gaps)).filter(q=>q[0]>n0-50);console.log("still pictures longer than 150 ms after Play:",g.slice(0,12).map(q=>q[1]).join(" ")||"none","ms");if(o.out)await p.screenshot({path:o.out+"play.png"});
+await b.close();s.close();console.log("TIME errors",errors);process.exit(errors?1:0);

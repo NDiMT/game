@@ -1,6 +1,7 @@
 extends Node
 ## Pictures of rooms, and what they cost (a tool).  tools/shot.sh dark/rooms/stage.tscn 1264x584 out=<png> set="nave:fight:nave:moon,well::cistern:fire" cols=2
 ##   set    shape:kind:place:mood:end:at, all but the first may be empty, joined with ,
+##   to     instead of the door, before a sculpture of dress.gd or a kind of wall of build.gd: to=drowned far=2, to=shelf
 ##   in     metres inside the entrance (1.2)     turn, pitch degrees     eye=x,y,z,yaw,pitch from the middle of the room instead     seed     only=1 no things     mon=1 grey figures where monsters stand     zoom     tier
 const Look := preload("res://core/look.gd")
 const Room := preload("res://world/room.gd")
@@ -28,6 +29,9 @@ func _ready() -> void:
 		if old: old.queue_free()
 		old = v; var d0 := Room.door(r, 0); var p := Room.from_door(d0, Vector3(0, 1.62, -float(a.in))); var yaw := Room.yaw_out(d0) + PI + deg_to_rad(float(a.turn)); var pitch := float(a.pitch)
 		if a.has("eye"): var e: PackedFloat64Array = a.eye.split_floats(","); var c: Vector2 = r.inner.get_center(); p = Vector3(c.x + e[0], e[1], c.y + e[2]); yaw = deg_to_rad(e[3]); pitch = e[4]
+		if a.has("to"):                                          # to=<sculpture or kind of wall>: 'far' metres (2.5) before the first one of its kind
+			var l: Array = v._d.build.dress.carved[a.to].map(func(q): return q[0]) if v._d.build.dress.get("carved") and v._d.build.dress.carved.has(a.to) else v._d.build.has_.get(a.to, [])
+			if l: var f: Transform3D = l[0]; p = f.origin + f.basis.z.normalized() * float(a.get("far", "2.5")) + f.basis.x * 0.3; p.y = Room.height(r, p.x, p.z) + 1.62; yaw = atan2(f.basis.z.x, f.basis.z.z)
 		look.cam.position = p; look.cam.rotation = Vector3(deg_to_rad(pitch), yaw, 0)
 		if a.has("mon"): for q: Array in r.liked: var m := preload("res://art/visuals.gd").make(["slime", "imp", "bats", "clerk"][int(q[0]) % 4], int(q[2])); v.add_child(m); m.position = Vector3(q[0], q[1], q[2]); m.look_at(Vector3(p.x, q[1], p.z), Vector3.UP, true); m.set_state("idle", 0.3)
 		for i in int(a.frames): v.light.tick(0.05, p); await get_tree().process_frame

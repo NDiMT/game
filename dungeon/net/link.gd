@@ -1,6 +1,6 @@
 extends RefCounted
 ## Who is here, who decides, what is true now and what has happened: one message layer over any transport (offline, room, relay, fault).
-## Every message is whole: [version, number, clock, term (> 0: I decide), seats, {peer: [last event heard, its clock, held ms]}, events, state].
+## Every message is whole: [version, number, clock, term (> 0: I decide), seats, {peer: [last event heard, its clock, held ms]}, events, state, (ms I may be silent now, see busy())].
 ## State is absolute and may be lost. Events are numbered, ride in every message until everybody meant has said so, and arrive once and in order.
 ##
 ##   open(transport, code, create)   close()
@@ -8,6 +8,8 @@ extends RefCounted
 ##   me, host, seats (ids in the order they came; 4 at most), is_host()
 ##   state_fn      func(bytes: int) -> Variant, asked before every message
 ##   tell(kind, args, to)            to: "" everybody and me, HOST whoever decides, or one id. Heard as signal event(from, kind, args), also by myself
+##   busy(ms)      says to all: I am about to build something and cannot speak for up to ms. Call it right before; the next ordinary message ends it
+##   someone()     while "looking": somebody is behind that door, even if he has not said a word yet
 ##   around(id)    [older state, newer state, 0..1 (a little more when late)] for what is shown now, or [] ; newest(id)
 ##   when(id, t)   my clock when something that happens at t on id's clock is shown here ; now() my clock in ms
 signal event(from: String, kind: String, args: Array)
@@ -23,6 +25,8 @@ const SEATS := 4
 const EVERY := 50                                              # ms between messages
 const SOONEST := 34                                            # when something happened
 const SILENT := 7000                                           # ms without a word: gone
+const LONG := 45000                                            # the longest one waits for somebody who is known to be there but busy (a slow phone building its first room)
+const EMPTY := 6000                                            # so long nobody at all behind the door: there is nobody
 
 var status := "off"
 var why := ""
@@ -44,13 +48,14 @@ var _n := 1
 var _seq := 0
 var _sent := 0
 var _soon := false
-var _since := 0
+var _polled := 0
+var _waited := 0                                               # ms of looking, only while this machine itself is awake
 
 func now() -> int: return Time.get_ticks_msec()
 func is_host() -> bool: return host == me and status == "in"
 
 func open(transport: RefCounted, code_: String, create: bool) -> void:
-	_t = transport; code = code_; _create = create; status = "opening"; why = ""; _since = now()
+	_t = transport; code = code_; _create = create; status = "opening"; why = ""; _waited = 0
 	peers.clear(); _away.clear(); seats = []; host = ""; term = 0; _out.clear()
 	_t.open(code_, create); changed.emit()
 
@@ -71,6 +76,11 @@ func alone() -> void:
 	for id in peers.keys(): _gone(id)
 	_take(); changed.emit()
 
+func busy(ms: int) -> void:
+	if _t and _t.state == "up" and status in ["looking", "in"]: _send(now(), clampi(ms, 0, LONG)); _t.poll(0.0)
+func someone() -> bool:                                         # those who only look themselves (term 0, but talking) do not count
+	return peers.values().any(func(p: Dictionary) -> bool: return p.seq < 0 or p.term > 0)
+
 func tell(kind: String, args: Array = [], to := "") -> void:
 	if to == HOST and host != "": to = host
 	if to != me and not (to == "" and peers.is_empty()): _out.append([_n, to, kind, args]); _n += 1; _soon = true
@@ -84,9 +94,9 @@ func poll(dt: float) -> void:
 		"failed": _fail(_t.why); return
 		"up":
 			if status == "opening":
-				me = _t.me; status = "looking"; _since = now()
+				me = _t.me; status = "looking"; _waited = 0
 				if _create: _take()
-				changed.emit()
+				else: changed.emit()
 	for m in _t.inbox.duplicate():
 		match m[0]:
 			"in": _away.erase(m[1]); _meet(m[1])
@@ -95,15 +105,18 @@ func poll(dt: float) -> void:
 	if _t == null: return
 	_t.inbox.clear()
 	var t := now()
-	if status == "looking" and t - _since > 6000: _fail("nobody"); return
+	if status == "looking":
+		_waited += clampi(t - _polled, 0, 250)                             # by our own frames: a machine that stood still itself has not waited
+		_polled = t
+		if _waited > (LONG if someone() else EMPTY): _fail("nobody"); return
 	for id in peers.keys():
-		if t - peers[id].last > SILENT: _gone(id)
+		if t - peers[id].last > maxi(LONG if status == "looking" and peers[id].seq < 0 else SILENT, peers[id].busy): _gone(id)
 	if status in ["looking", "in"] and _t.state == "up" and t - _sent >= (SOONEST if _soon else EVERY): _send(t)
 
 # ------------------------------------------------------------------ people
 func _meet(id: String) -> Dictionary:
 	if not peers.has(id):
-		peers[id] = {"seq": -1, "got": -1, "acked": _n - 1, "last": now(), "heard": 0, "clock": 0, "off": 0.0, "near": INF, "near2": INF, "turn": 0, "delay": 110.0, "rtt": 0.0, "snaps": [], "term": 0}
+		peers[id] = {"seq": -1, "got": -1, "acked": _n - 1, "last": now(), "heard": 0, "clock": 0, "off": 0.0, "near": INF, "near2": INF, "turn": 0, "delay": 110.0, "rtt": 0.0, "snaps": [], "term": 0, "busy": 0}
 	return peers[id]
 
 func _gone(id: String) -> void:
@@ -132,7 +145,7 @@ func _take() -> void:
 	decides.emit(me); changed.emit()
 
 # ------------------------------------------------------------------ messages
-func _send(t: int) -> void:
+func _send(t: int, quiet := 0) -> void:
 	var ack := {}; var low := 1 << 60
 	for id in peers:
 		var p: Dictionary = peers[id]
@@ -142,7 +155,7 @@ func _send(t: int) -> void:
 	_seq += 1; _soon = false; _sent = t
 	var count := mini(_out.size(), 24); var b: PackedByteArray
 	while true:
-		var m := [VERSION, _seq, t, term if host == me else 0, seats if host == me else [], ack, _out.slice(0, count), null]
+		var m := [VERSION, _seq, t, term if host == me else 0, seats if host == me else [], ack, _out.slice(0, count), null] + ([quiet] if quiet else [])
 		var head := Pack.encode(m).size()
 		if head > _t.most * 0.7 and count > 1: count = count / 2; continue
 		if state_fn.is_valid(): m[7] = state_fn.call(_t.most - head - 8)
@@ -159,7 +172,7 @@ func _read(id: String, b: PackedByteArray) -> void:
 		if status == "looking" and Pack.whole(m[3]) > 0: _fail("version")
 		return
 	var p := _meet(id); var t := now()
-	p.last = t
+	p.last = t; p.busy = clampi(Pack.whole(m[8]), 0, LONG) if m.size() > 8 else 0
 	if m[1] <= p.seq: return                                        # late: a newer one has been here
 	p.seq = m[1]; p.heard = t; p.clock = m[2]
 	# clocks: the quickest message of the last seconds says how far apart they are, the slow ones how long to wait

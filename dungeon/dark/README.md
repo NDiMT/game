@@ -6,6 +6,8 @@ A 24 second proof of a second look for the game: full colour, 3D in crisp pixels
 - The web page: `node dark/tools/web.mjs /tmp/nave`, then serve that folder, or `node dark/tools/shot.mjs /tmp/nave out.png 844x390@2 "start=6.4" 3`
 - One figure alone: `dark/beasts/stage.sh out=... set="hound:wind:0.6:0"`, `dark/arms/shot.sh out=... set="hollow:walk:0.4:20:2"`
 
+This file tells of that film. How the whole game is drawn now is written in `ARCHITECTURE.md`, "The dark look"; numbers below are those of the film.
+
 It is a film played by the engine, not a level: camera and blows are written down in `proof.gd`. Nothing listens to the player yet.
 
 ## How it works

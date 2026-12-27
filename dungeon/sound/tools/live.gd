@@ -1,15 +1,11 @@
 extends "res://main.gd"
 ## The real game with a bot, heard:   sound/tools/live.sh /x.wav 60 cls=knight seed=5 path=1,1     path= begins in that room, kit= things, mute=Effects|Music   log=/x.txt every voice that starts. The last line tells what the ear cost.
-const Sound := preload("res://sound/sound.gd")
-var sound: Node
-var _of: Node
 var _us := 0
 var _worst := 0
 var _n := 0
-func _ready() -> void: sound = Sound.new(); add_child(sound); sound.log_ = []; super(); sound.set_process(false); if args.has("mute"): sound.effects(0.0) if args.mute == "Effects" else sound.music(0.0)
+func _ready() -> void: super(); sound.log_ = []; sound.set_process(false); if args.has("mute"): sound.effects(0.0) if args.mute == "Effects" else sound.music(0.0)
 func _process(dt: float) -> void:
 	super(dt)
-	if play != _of: _of = play; if play: sound.setup(play, look)
 	if args.has("path") and play and _t > 0.5:
 		var p := []; for x in str(args.path).split(","): p.append(int(x))
 		args.erase("path"); play._enter(p, false); play.host.enter()

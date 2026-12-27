@@ -15,6 +15,8 @@ var _spots := {}
 func setup(look_: Node, note_ := "") -> void:
 	if preload("res://core/look.gd").dark: set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _d = load("res://dark/ui/front.gd").new(); add_child(_d); _d.setup(look_, note_); _d.chosen.connect(chosen.emit); return
 	look = look_; look.heard.connect(_heard); note = note_; set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func say(t: String) -> void: note = t; if _d: _d.note = t                      # while busy
+func at_door() -> bool: return _d.page == "title" if _d else not typing
 func _process(_dt: float) -> void: if look: queue_redraw()
 func _box(n: String, r: Rect2, t: String, big := true) -> void:
 	_spots[n] = r; var c: Array = look.pal; draw_rect(r.grow(1), c[0]); draw_rect(r, c[3])

@@ -42,8 +42,8 @@ func _low() -> float:                                           # the height the
 	return y
 func jobs() -> Array:
 	var o := [_cuts, _end]
-	for k: String in ["plain", "blind", "niche", "tomb", "tri", "door", "passage", "pier", "torch", "column", "capital", "clere", "corbel", place.end] + _all(): if not Kit.has(k): o.append(Kit.mesh.bind(k))
-	for y in range(0, r.h, 3): o.append(_floor.bind(y, mini(y + 3, r.h)))
+	for k: String in ["plain", "blind", "niche", "tomb", "tri", "door", "passage", "pier", "torch", "column", "capital", "clere", "corbel", place.end] + _all(): if not Kit.has(k): o.append(Kit.mesh.bind(k)); if k in Kit.FAR: o.append(Kit.mesh.bind(k + "'"))
+	for y in range(0, r.h, 2): o.append(_floor.bind(y, mini(y + 2, r.h)))
 	o.append(_floor_done)
 	for w in r.walls: if w.in == 0: o.append(_wall.bind(w))
 	o.append(_wall_done)
@@ -56,7 +56,8 @@ func _all() -> Array:
 	return o
 func air(a: ShaderMaterial) -> void:                            # what hangs in the air here
 	a.set_shader_parameter("fog_colour", Vector3(place.fog.r, place.fog.g, place.fog.b)); a.set_shader_parameter("fog_thick", place.thick); a.set_shader_parameter("lift", _low()); a.set_shader_parameter("abyss", Vector4(place.abyss.r, place.abyss.g, place.abyss.b, 1.0))
-	a.set_shader_parameter("hole", Vector4(holes[0].x, holes[0].z, holes[0].w, 0.5) if holes and holes[0].w > 1.6 else Vector4(0, 0, 1, 0)); a.set_shader_parameter("bank_k", 0.0); a.set_shader_parameter("wall_z", box.position.y); a.set_shader_parameter("box_lo", Vector3(box.position.x, -99, -99)); a.set_shader_parameter("box_hi", Vector3(box.end.x, spring + rise, 99))
+	a.set_shader_parameter("hole", Vector4(holes[0].x, holes[0].z, holes[0].w, 0.5) if holes and holes[0].w > 1.6 else Vector4(0, 0, 1, 0)); a.set_shader_parameter("bank_k", 0.0); var h2: Vector4 = holes[1] if holes.size() > 1 else holes[0] if holes and holes[0].w <= 1.6 else Vector4.ZERO; a.set_shader_parameter("hole2", Vector4(h2.x, h2.z, h2.w, 1.0 if h2.w > 0.0 else 0.0)); a.set_shader_parameter("hole_y", Vector2.ONE * (spring + rise + 0.2))
+	a.set_shader_parameter("wall_z", box.position.y); a.set_shader_parameter("box_lo", Vector3(box.position.x, -99, -99)); a.set_shader_parameter("box_hi", Vector3(box.end.x, spring + rise, 99))
 
 # ------------------------------------------------------------------ the vault as a height
 func over(x: float, z: float) -> float:                          # height of the vault over a place
@@ -140,7 +141,7 @@ func _floor_done() -> void: shape(_s, "Floor"); _s = null
 # ------------------------------------------------------------------ walls
 var set_ := {}                                                  # piece of the kit -> [[Transform3D, Color], ...]
 var end := {}                                                   # the great window or the great niche: {name, x, y, k, from, to}
-var has_ := {"niche": [], "tomb": [], "bones": [], "hearth": [], "shelf": [], "shelf_burnt": [], "drain": [], "blind": [], "crack": []}; var tops: Array = []      # for dress.gd: frames of the walls that have them
+var has_ := {"niche": [], "tomb": [], "bones": [], "hearth": [], "shelf": [], "shelf_burnt": [], "drain": [], "blind": [], "crack": []}; var bare: Array = []; var tops: Array = []      # for dress.gd: frames of the walls that have them
 func put(piece: String, t: Transform3D, c := Color.WHITE) -> void:
 	if not set_.has(piece): set_[piece] = []
 	set_[piece].append([t, c])
@@ -166,7 +167,7 @@ func _end() -> void:                                            # the widest str
 	put(end.name, Transform3D(Basis.from_scale(Vector3(k, k, 1.0)), Vector3(x, y, box.position.y)))
 	if end.name.begins_with("win"):
 		var g := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(Kit.W * 2.0, 9.45) * k; g.mesh = q; g.position = Vector3(x, y + q.size.y * 0.5, box.position.y - 0.52); g.material_override = Look.shader("glass"); g.name = "Glass"; v.add_child(g)
-		v.light.glass(Rect2(x - Kit.W * k, y, Kit.W * 2.0 * k, 9.45 * k), box.position.y - 0.5, v.Light.picture("res://dark/tex/glass_%s_%s.png.bin" % [end.name, place.name]))
+		v.light.glass(Rect2(x - Kit.W * k, y, Kit.W * 2.0 * k, 9.45 * k), box.position.y - 0.5, "%s_%s" % [end.name, place.name])
 var _blank := 0
 func _wall(w: Dictionary) -> void:
 	if w.in > 0: return                                            # the passages are made as one piece
@@ -175,6 +176,7 @@ func _wall(w: Dictionary) -> void:
 	elif w.kind in ["arch", "shelves", "plain"]: piece = _pick(w.kind); if piece == "window" and not outer(w): piece = "blind"
 	put(piece, f); if has_.has(piece): has_[piece].append(f)
 	if w.kind != "door": tops.append(f)
+	if piece in ["plain", "crack", "blind"] and w.kind != "torch": bare.append(f)
 	if _s == null: _s = Shape.new()
 	_s.kind = 0; _s.id = 0
 	if end and w.dir == 3 and outer(w) and w.x > end.from and w.x < end.to: return
@@ -224,7 +226,7 @@ func _piers() -> void:
 			for sx: float in [-1.0, 1.0]:                                      # windows in the heads of the side bays; the moon does not come through them
 				put("clere", Transform3D(Basis(Vector3.UP.cross(Vector3.RIGHT * -sx), Vector3.UP, Vector3.RIGHT * -sx), Vector3(c.x + sx * (hx - 0.02), spring, (cuts[i] + cuts[i + 1]) * 0.5)))
 func _passages() -> void:
-	for d in r.doors: var m := MeshInstance3D.new(); m.mesh = Kit.mesh("passage"); m.material_override = stone; m.position = Vector3(d.x, d.y, d.z); m.rotation.y = v._face(d.dir) + PI; v.passages[d.id].add_child(m)
+	for d in r.doors: var m := MeshInstance3D.new(); m.mesh = Kit.mesh("passage"); m.material_override = stone; m.position = Vector3(d.x, d.y, d.z); m.rotation.y = v._face(d.dir) + PI; v.passages[d.id].add_child(m); v.cull.watch(m, Room.from_door(d, Vector3(0, 0, 3.0)), 7.0)
 	for w in r.walls: if w.in > 0 and w.kind == "torch": var f := frame(w); f.origin += f.basis.z * 0.0; v.many(Kit.mesh("torch"), stone, [[f, Color.WHITE]], false, v.passages[w.in - 1])
 
 # ------------------------------------------------------------------ vault: webs and ribs of a bay, kept for the next room as wide as this one
@@ -233,10 +235,10 @@ func _vault() -> void:
 	var hx := box.size.x * 0.5
 	for i in cuts.size() - 1:
 		var hz: float = (cuts[i + 1] - cuts[i]) * 0.5; var key := "%.2f %.2f %.2f %.1f" % [hx, hz, rise, spring]
-		if not _bays.has(key): var m := Kit.baked(key); _bays[key] = m if m else Vault.bay(key, hx, hz, rise)
+		for k: String in [key, key + "'"]: if not _bays.has(k): var m := Kit.baked(k); _bays[k] = m if m else Vault.bay(k, hx, hz, rise)
 		put(key, Transform3D(Basis(), Vector3(box.get_center().x, spring, cuts[i] + hz)))
 	var last := "arch %.2f %.2f" % [hx, rise]
-	if not _bays.has(last): var m := Kit.baked(last); _bays[last] = m if m else Vault.last(last, hx, rise)
+	for k: String in [last, last + "'"]: if not _bays.has(k): var m := Kit.baked(k); _bays[k] = m if m else Vault.last(k, hx, rise)
 	put(last, Transform3D(Basis(), Vector3(box.get_center().x, spring, box.end.y)))
 # ------------------------------------------------------------------ things that are part of the building
 func thing(t: Dictionary) -> bool:
@@ -245,9 +247,25 @@ func thing(t: Dictionary) -> bool:
 	if place.mood == "hole" and int(t.id) % 3 == 0: put("stump", Transform3D(b, at)); return true
 	var y := over(t.x, t.z); put("column", Transform3D(b, at)); put("band", Transform3D(b, at + Vector3.UP * 2.35)); put("capital", Transform3D(b, Vector3(t.x, y - 0.1, t.z))); return true
 
+const ODDS := ["hook", "rod", "ring", "band", "base"]          # small things there are few of: all in one mesh, one call
+static var _odd := {}
+func _odds() -> void:
+	var a := []; a.resize(Mesh.ARRAY_MAX); var v0 := PackedVector3Array(); var n0 := PackedVector3Array(); var t0 := PackedFloat32Array(); var u0 := PackedVector2Array(); var c0 := PackedByteArray(); var i0 := PackedInt32Array()
+	for k: String in ODDS:
+		if not set_.has(k): continue
+		if not _odd.has(k): _odd[k] = Kit.mesh(k).surface_get_arrays(0)
+		var x: Array = _odd[k]; var ix: PackedInt32Array = x[Mesh.ARRAY_INDEX]; var tt: PackedFloat32Array = x[Mesh.ARRAY_TANGENT]
+		for e: Array in set_[k]:
+			var t: Transform3D = e[0]; var b := t.basis; var from := v0.size(); v0.append_array(t * (x[Mesh.ARRAY_VERTEX] as PackedVector3Array)); n0.append_array(Transform3D(b, Vector3.ZERO) * (x[Mesh.ARRAY_NORMAL] as PackedVector3Array)); u0.append_array(x[Mesh.ARRAY_TEX_UV]); c0.append_array(x[Mesh.ARRAY_CUSTOM0])
+			for i in range(0, tt.size(), 4): var q := b * Vector3(tt[i], tt[i + 1], tt[i + 2]); t0.push_back(q.x); t0.push_back(q.y); t0.push_back(q.z); t0.push_back(tt[i + 3])
+			for i in ix: i0.push_back(i + from)
+		set_.erase(k)
+	if v0.is_empty(): return
+	a[Mesh.ARRAY_VERTEX] = v0; a[Mesh.ARRAY_NORMAL] = n0; a[Mesh.ARRAY_TANGENT] = t0; a[Mesh.ARRAY_TEX_UV] = u0; a[Mesh.ARRAY_CUSTOM0] = c0; a[Mesh.ARRAY_INDEX] = i0
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); var o := MeshInstance3D.new(); o.mesh = m; o.material_override = stone; o.name = "Odds"; v.add_child(o)
 func _show() -> void:                                           # all pieces of the kit, a call each
 	var m := []; for k: String in set_: m.append(k)
-	for k: String in m: var n: MultiMeshInstance3D = v.many(_bays[k] if _bays.has(k) else Kit.mesh(k), stone, set_[k]); n.name = k.replace(".", "_").replace(" ", "_")
+	for k: String in m: v.cull.add(v, k, _bays[k] if _bays.has(k) else Kit.mesh(k), Kit.mesh(k + "'") if k in Kit.FAR else _bays.get(k + "'"), stone, set_[k])
 
 # ------------------------------------------------------------------ light
 func _lights() -> void:
@@ -312,5 +330,5 @@ func _roof() -> void:                                          # the vault as sl
 			if gone and from >= 0: var a := box.position.x + from * s.x; var b := box.position.x + i * s.x; moon.append(Transform3D(Basis.from_scale(Vector3(b - a, 0.3, s.y + 0.02)), Vector3((a + b) * 0.5, y, p.y))); from = -1
 			elif not gone and from < 0: from = i
 
-func leaf() -> Node3D: return Node3D.new()
+func leaf() -> Node3D: return load("res://dark/things/door.gd").leaf()
 func bars() -> Node3D: return Node3D.new()

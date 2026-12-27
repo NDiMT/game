@@ -1,6 +1,7 @@
 shader_type spatial;
 // Things: stone, wood, iron, wax, bone and embers with worn edges, dirt in the grooves, moss and damp. Meshes of dark/things/bake (CUSTOM0 material*16, occlusion; CUSTOM1 edge, paint).
 render_mode unshaded,cull_back,shadows_disabled,ambient_light_disabled,fog_disabled;
+#define DARK_FINE
 #include "res://dark/surface.gdshaderinc"
 #include "res://dark/floor.gdshaderinc"
 uniform vec3 dye:source_color=vec3(.42,.035,.035);   // cloth, sealing wax

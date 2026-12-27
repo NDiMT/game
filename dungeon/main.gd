@@ -1,6 +1,6 @@
 extends Node
-## The beginning of everything: picture, input, line, menu, run. Settings come as name=value from the command line (after --) or from the page's address (#a=1&b=2):
-##   look=dark (or old)   tier=high|middle|low (dark look; without it, it finds its own)   info=1 (prints tier, frame time, draws, triangles)
+## The beginning of everything: sound, picture, input, line, menu, run. leave() goes back from a run to the menu. Settings come as name=value from the command line (after --) or from the page's address (#a=1&b=2):
+##   look=old (the first look, only in the project folder: the packages leave it out)   tier=high|middle|low (dark look; without it, it finds its own)   info=1 (prints tier, frame time, draws, triangles)
 ##   open=CODE join=CODE alone=1   via=relay|room   relay=ws://...   lag= jitter= loss= (0..1)   seed=   name=   bot=walk   cls=<class>   life=<hero's life, for tests>   report=<every s, 1 = 0.5> (tests/tools)   shot=<png> at=<s>
 const Files := preload("res://core/files.gd")
 const Look := preload("res://core/look.gd")
@@ -11,10 +11,12 @@ const Hud := preload("res://ui/hud.gd")
 const Menu := preload("res://ui/menu.gd")
 const Bot := preload("res://game/bot.gd")
 const RoomLine := preload("res://net/room.gd")
-const LOOK := "old"                                            # the look when nobody says which
+const Sound := preload("res://sound/sound.gd")
+const LOOK := "dark"                                           # the look when nobody says which
 const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 var args := {}
+var sound: Node
 var look: Node
 var input: Node
 var link: RefCounted
@@ -31,9 +33,8 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		var n := JavaScriptBridge.get_interface("Net")
 		if n:
-			n.up()
 			for s in str(n.args).split("&", false): _arg(s)
-	Look.dark = args.get("look", LOOK) == "dark"
+	Look.dark = args.get("look", LOOK) != "old" or not FileAccess.file_exists("res://core/screen.gdshader"); sound = Sound.new(); add_child(sound)      # first of all: it makes its sounds while one reads the title
 	look = Look.make()
 	if Look.dark: look.settle(args); load("res://dark/pack.gd").fill(); load("res://dark/rooms/kit.gd").baked("")      # reads all figures and stones once
 	add_child(look); input = Input_.new(); input.look = look; add_child(input)
@@ -42,6 +43,10 @@ func _ready() -> void:
 	elif args.has("join"): _go("join", args.join)
 	elif args.has("alone"): _go("alone", "")
 	else: _menu("")
+	if OS.has_feature("web"):                                       # the loading page goes when there is something to see instead of it
+		for i in 2: await RenderingServer.frame_post_draw
+		var page := JavaScriptBridge.get_interface("Net")
+		if page: page.up()
 
 func _arg(s: String) -> void:
 	var k := s.split("=", true, 1); args[k[0]] = k[1] if k.size() > 1 else "1"
@@ -50,11 +55,30 @@ func _menu(note: String, busy := false) -> void:
 	if menu: menu.queue_free()
 	menu = Menu.new(); look.hud.add_child(menu); menu.setup(look, note); menu.busy = busy; menu.chosen.connect(_go)
 
+## Back to the door. Nothing of the run stays: tests/rounds_test.gd counts.
+func leave() -> void:
+	if play == null: return
+	var p := play; play = null; Look.play = null; hold(false); sound.leave(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	input.clear(); input.taken = []; input.loose = false; input.calls = false; input.bot = null
+	look.pain = 0.0; look.fade = 0.0; look.flash = 0.0; look.gain = 1.0; hud.queue_free(); hud = null; p.close(); _menu("")
+func hold(still: bool) -> void: set_process(not still); sound.still = still       # pause, alone
+
+## "" when there is a way to other people, else why not, in plain words. The web page brings its own way; the app needs the address of a server/relay.js: relay= or dungeon/relay in project.godot (tools/android.sh RELAY=wss://...)
+func alone_because() -> String:
+	if RoomLine.here() or relay() != "" or args.has("via"): return ""
+	return "This page has no way to other people. Alone it works" if OS.has_feature("web") else "Friends need a server, and this copy knows none. Alone it works"
+func relay() -> String: return str(args.get("relay", ProjectSettings.get_setting("dungeon/relay", "")))
+
+func _notification(what: int) -> void:                          # the back button of a phone: like Escape; at the very door it closes the game
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or look == null: return
+	if play == null and menu and menu.at_door(): get_tree().quit(); return
+	for down: bool in [true, false]: var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.physical_keycode = KEY_ESCAPE; e.pressed = down; Input.parse_input_event(e)
+
 func _line() -> RefCounted:                                     # the way to the others: the page's own room when there is one, else the relay
 	var via: String = args.get("via", "room" if RoomLine.here() else "relay"); var t: RefCounted
 	if via == "room": t = RoomLine.new()
 	else:
-		t = load("res://net/relay.gd").new(); t.url = args.get("relay", ProjectSettings.get_setting("dungeon/relay", "ws://127.0.0.1:7777"))
+		t = load("res://net/relay.gd").new(); t.url = relay() if relay() != "" else "ws://127.0.0.1:7777"
 	if args.has("lag") or args.has("loss") or args.has("jitter"): t = load("res://net/fault.gd").new(t, float(args.get("lag", "0")), float(args.get("jitter", "0")), float(args.get("loss", "0")))
 	return t
 
@@ -64,17 +88,19 @@ func _go(what: String, code: String) -> void:
 		for i in 4: code += LETTERS[randi() % LETTERS.length()]
 	_want = what; _menu("Opening the door" if what == "open" else "Looking for " + code, true)
 	if what == "alone": link.open(load("res://net/offline.gd").new(), "", true)
+	elif alone_because() != "": _menu(alone_because())
 	else: link.open(_line(), code.to_upper(), what == "open")
 
-const WHY := {"nobody": "Nobody is behind that door", "full": "Four are already in there", "taken": "That door is taken, try again", "version": "The others play another version", "unreachable": "No way through", "busy": "Too many doors are open", "lost": "The line is dead"}
+const WHY := {"nobody": "Nobody is behind that door", "full": "Four are already in there", "taken": "That door is taken, try again", "version": "The others play another version", "unreachable": "No way through. The server does not answer", "busy": "Too many doors are open", "lost": "The line is dead"}
 func _changed() -> void:
 	match link.status:
 		"in":
 			if play:
 				if link.why == "lost": play.said.emit("The others are gone. You go on alone")
 				return
+			link.busy(30000)                                            # the next lines take a slow phone seconds: tell the others not to give up on me
 			menu.queue_free(); menu = null; look.theme(0)
-			play = Play.new(); Look.play = play; add_child(play); play.called = str(args.get("name", "")).left(12); play.cls = args.cls if args.get("cls", "") in Play.Table.CLASSES else play.cls; play.setup(look, input, link); hud = Hud.new(); look.hud.add_child(hud); hud.setup(play)
+			play = Play.new(); Look.play = play; add_child(play); play.called = str(args.get("name", "")).left(12); play.cls = args.cls if args.get("cls", "") in Play.Table.CLASSES else play.cls; play.setup(look, input, link); hud = Hud.new(); look.hud.add_child(hud); hud.setup(play); sound.setup(play, look)
 			for s in link.seats: play._seated(s)
 			if args.has("life"): play.me.most = float(args.life); play.me.life = play.me.most
 			if args.has("bot"): input.bot = Bot.new(play)
@@ -83,8 +109,11 @@ func _changed() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt; dt = minf(dt, 0.1)
-	Files.warm(3000)
-	if play == null: link.poll(dt); return
+	if not Look.dark: Files.warm(3000)
+	if play == null:
+		link.poll(dt)
+		if link.status == "looking" and menu and menu.busy and link.someone(): menu.say("Somebody is down there. Knocking")
+		return
 	play.tick(dt)
 	if play and play.phase in ["over", "won"] and play.since > 3.0 and (input.pressed("attack") or args.has("bot")): play.again()
 	if _t > 4.0: _slow = maxf(_slow, dt)

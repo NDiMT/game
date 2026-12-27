@@ -6,6 +6,7 @@ const Look := preload("res://dark/look.gd")
 const Light := preload("res://dark/light.gd")
 const Place := preload("res://dark/rooms/place.gd")
 const Build := preload("res://dark/rooms/build.gd")
+const Cull := preload("res://dark/rooms/cull.gd")
 const Figures := preload("res://dark/figures.gd")
 var r: Dictionary
 var place: Dictionary
@@ -13,9 +14,11 @@ var light: Node
 var things := {}
 var leaves := {}                                               # door id -> [near hinge, far hinge]
 var build: RefCounted
+var cull: RefCounted                                          # leaves out what is behind one or behind a wall (cull.gd)
 var flames: Array = []                                          # [foot, width, height, seed, squares, calm (1 a candle), door of its passage or -1]
 var fires: Array = []                                           # where sparks rise
 var _bars := {}
+var ways := {}                                                 # door id -> its lamp
 var passages := {}                                             # door id -> Node3D, hidden while its door is shut
 var _want := {}
 var _jobs := []
@@ -23,13 +26,14 @@ var _look: Node
 
 func setup(room: Dictionary) -> void:
 	r = room; visible = false; place = Place.of(r.spec); _look = Look.now
-	light = Light.new(true); light.name = "Light"; light.gather = true; light.moon = place.moon; light.ambient = place.ambient; add_child(light)
+	light = Light.new(true); light.name = "Light"; light.gather = true; light.moon = place.moon; light.ambient = place.ambient; light.own = place.own; light.own_reach = 11.0; add_child(light)
 	for d in r.doors: var p := Node3D.new(); p.name = "Passage%d" % d.id; p.visible = d.id == 0; add_child(p); light.shine(d.id, d.id == 0); passages[d.id] = p
-	build = Build.new(self); _jobs = build.jobs()
-	for t in r.things: _jobs.append(_thing.bind(t))
+	cull = Cull.new(r); process_priority = 50; build = Build.new(self); _jobs = build.jobs()
+	for t in r.things:
+		_jobs.append(_thing.bind(t)); if t.kind == "stall": _jobs.append(func() -> void: if things.has(t.id) and things[t.id].has_method("guest"): things[t.id].guest())
 	for d in r.doors: _jobs.append(_door.bind(d))
-	_jobs.append(build._show)
-	_jobs.append(_flames)
+	_jobs.append(build.dress._show); _jobs.append(build._odds); _jobs.append(build._show)
+	_jobs.append_array([_flames, _heaven, _dust])
 
 func step(budget := 1 << 30) -> bool:                          # microseconds; true when the room stands
 	var t := Time.get_ticks_usec()
@@ -43,8 +47,11 @@ func activate() -> void:
 		if not _look.tiered.is_connected(_tier): _look.tiered.connect(_tier); _look.resized.connect(_size)
 		_size()
 var _motes: ShaderMaterial
+var _specks: MultiMeshInstance3D
 func _size() -> void: if _motes and _look: _motes.set_shader_parameter("art", Vector2(_look.art))
-func _tier(t: int) -> void: light.tier(t); if _blobs: _blobs.visible = t == 2
+func _tier(t: int) -> void:
+	light.tier(t); cull.tier(t); if _specks: _specks.multimesh.visible_instance_count = [420, 340, 200][t]
+	if _blobs: _blobs.visible = t == 2
 
 func many(mesh: Mesh, mat: Material, list: Array, custom := false, to: Node = null) -> MultiMeshInstance3D:   # list: [[Transform3D, Color], ...]
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = not custom; mm.use_custom_data = custom; mm.mesh = mesh; mm.instance_count = list.size()
@@ -61,18 +68,24 @@ func _flames() -> void:
 		if not by.has(k): by[k] = []
 		by[k].append([Transform3D(Basis.from_scale(Vector3(f[1], f[2], 1)), f[0]), Color(f[3], f[4], f[5], 0)])
 	for k in by: many(q, Look.shader("flame"), by[k], true, passages[k] if k >= 0 else self)
+func _heaven() -> void:
 	var sky := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 60; sm.height = 120; sm.radial_segments = 24; sm.rings = 12; sky.mesh = sm; sky.material_override = Look.shader("sky"); sky.material_override.set_shader_parameter("moon", build.sky); sky.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000); add_child(sky)
-	var rng := RandomNumberGenerator.new(); rng.seed = 5; var dust := []; var b: Rect2 = r.inner
+func _dust() -> void:
+	var q := QuadMesh.new(); var rng := RandomNumberGenerator.new(); rng.seed = 5; var dust := []; var b: Rect2 = r.inner
 	for i in 420: dust.append([Transform3D.IDENTITY, Color(rng.randf(), rng.randf(), rng.randf(), 0.0 if i < 340 or fires.is_empty() else 1.0 + i % mini(fires.size(), 4))])
 	_motes = Look.shader("mote"); _motes.render_priority = 10; var fv := PackedVector3Array(fires.slice(0, 4)); fv.resize(4); _motes.set_shader_parameter("fires", fv)
 	_motes.set_shader_parameter("lo", Vector3(b.position.x, 0.1, b.position.y)); _motes.set_shader_parameter("hi", Vector3(b.end.x, build.spring + 2.0, b.end.y)); _motes.set_shader_parameter("ash", 1.0 if place.name == "archive" else 0.0)
-	many(q, _motes, dust, true).custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
+	_specks = many(q, _motes, dust, true); _specks.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
 	_blobs = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var pm := PlaneMesh.new(); pm.size = Vector2(2, 2); mm.mesh = pm; mm.instance_count = 20; mm.visible_instance_count = 0; _blobs.multimesh = mm; _blobs.material_override = Look.shader("rooms/blob"); _blobs.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000); _blobs.visible = false; add_child(_blobs)
 
 func _thing(t: Dictionary) -> void:
 	if build.thing(t): return                                      # part of the building
-	var n: Node3D = load("res://art/props.gd").make(t); n.position = Vector3(t.x, t.y, t.z); n.rotation.y = t.yaw; add_child(n); things[t.id] = n
-	if t.kind == "wheel" and r.storeys > 1: n.position.y += 1.5          # out of the way of the great window
+	if t.kind in ["bones", "candles"]:                              # they never move: all of a kind in one call
+		build.dress.lay_thing(t.kind, Transform3D(Basis(Vector3.UP, t.yaw), Vector3(t.x, t.y, t.z))); if t.kind == "bones": return
+		t = t.duplicate(); t.laid = true
+	if t.kind == "stall": t = t.duplicate(); t.later = true
+	# a wheel in a high room hangs out of the way of the great window; its place is set before it makes its lamp
+	var n: Node3D = load("res://art/props.gd").make(t); n.position = Vector3(t.x, t.y + (1.5 if t.kind == "wheel" and r.storeys > 1 else 0.0), t.z); n.rotation.y = t.yaw; add_child(n); things[t.id] = n; cull.watch(n, n.position, 2.6)
 
 # ------------------------------------------------------------------ doors
 static func _face(dir: int) -> float: return [-PI / 2, PI, PI / 2, 0.0][dir]
@@ -80,9 +93,9 @@ func _door(d: Dictionary) -> void:
 	var o := []; var D: Variant = load("res://dark/things/door.gd") if FileAccess.file_exists("res://dark/things/door.gd") else null
 	for z in [0.0, Room.PASSAGE]:
 		var h := Node3D.new(); var to: Node3D = self if z == 0.0 else passages[d.id]; h.position = Room.from_door(d, Vector3(-0.84 if z == 0.0 else 0.84, 0, z)); h.rotation.y = _face(d.dir) + (PI if z > 0.0 else 0.0); to.add_child(h)
-		var leaf: Node3D = D.leaf(int(d.id)) if D else build.leaf(); h.add_child(leaf); leaf.position = Vector3(0.84, 0, 0); o.append(h)
+		var leaf: Node3D = D.leaf(int(d.id)) if D else build.leaf(); h.add_child(leaf); leaf.position = Vector3(0.84, 0, 0);  o.append(h); cull.watch(leaf, h.position, 3.6)
 	leaves[d.id] = o
-	var b: Node3D = D.bars() if D else build.bars(); b.position = Room.from_door(d, Vector3(0, 2.75, 0)); b.rotation.y = _face(d.dir); b.visible = false; b.set_meta("y", d.y); add_child(b); _bars[d.id] = b
+	var b: Node3D = D.bars() if D else build.bars(); b.position = Room.from_door(d, Vector3(0, 2.75, -0.19)); b.rotation.y = _face(d.dir); b.visible = false; b.set_meta("y", d.y); add_child(b); _bars[d.id] = b
 func _go(n: Node3D, what: String, to: float, speed: float) -> void: _want[n] = [what, to, speed]
 func door(id: int, open: bool) -> void:                        # the leaf swings out into the passage
 	if open: passages[id].visible = true; light.shine(id, true)
@@ -94,6 +107,7 @@ func _leaf(h: Node3D, open: bool) -> void:
 	if not h.has_meta("yaw"): h.set_meta("yaw", h.rotation.y)
 	_go(h, "swing", 1.72 if open else 0.0, 3.6 if open else 5.0)
 func bars(down: bool) -> void:
+	for id in ways: light.power(ways[id], 3.2 if down else 7.5)
 	for id in _bars:
 		var b: Node3D = _bars[id]
 		if down: b.visible = true
@@ -112,7 +126,8 @@ func _process(dt: float) -> void:
 		else: n.position.y = n.get_meta("y") + v; n.visible = v < 2.7
 		if v == w[1]: _want.erase(n)
 	if not visible or _look == null: return
-	var c: Camera3D = _look.cam; var p := c.global_position; var f := -c.global_basis.z * Vector3(1, 0, 1); f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD
+	var c: Camera3D = _look.cam; cull.tick(c); var p := c.global_position; var f := -c.global_basis.z * Vector3(1, 0, 1); f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD
+	for id in leaves: for h: Node3D in leaves[id]: if h.get_child(0).visible: h.get_child(0).side(p, absf(h.get_meta("swing", 0.0)) > 0.001)
 	var y := Room.height(r, p.x, p.z); var up := p.y - y                    # the one who looks throws a shadow too
 	if up > 1.0 and up < 3.0:
 		var me := p - f * 0.22; var s := f.cross(Vector3.UP)

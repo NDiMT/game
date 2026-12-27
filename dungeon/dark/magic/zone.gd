@@ -5,7 +5,7 @@ const Shot := preload("res://dark/magic/shot.gd")
 const Glow := preload("res://dark/things/glow.gd")
 const Prop := preload("res://dark/things/prop.gd")
 #              lamp: colour, strength, reach, height
-const LAMP := {"circle": [Color(1.0, 0.82, 0.42), 2.4, 5.5, 0.9], "fire": [Color(1.0, 0.42, 0.11), 7.0, 7.0, 0.8], "light": [Color(1.0, 0.80, 0.45), 8.0, 9.0, 1.5], "frost": [Color(0.35, 0.65, 1.0), 2.2, 5.0, 0.7], "warn": [Color(1.0, 0.26, 0.05), 0.0, 4.0, 0.35], "cone": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "line": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "ring": [Color(1.0, 0.30, 0.07), 3.0, 8.0, 2.0]}
+const LAMP := {"trap": [Color(1.0, 0.72, 0.32), 1.5, 3.4, 0.55], "snare": [Color(1.0, 0.72, 0.32), 3.0, 4.0, 0.7], "circle": [Color(1.0, 0.82, 0.42), 2.4, 5.5, 0.9], "fire": [Color(1.0, 0.42, 0.11), 7.0, 7.0, 0.8], "light": [Color(1.0, 0.80, 0.45), 8.0, 9.0, 1.5], "frost": [Color(0.35, 0.65, 1.0), 2.2, 5.0, 0.7], "warn": [Color(1.0, 0.26, 0.05), 0.0, 4.0, 0.35], "cone": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "line": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "ring": [Color(1.0, 0.30, 0.07), 3.0, 8.0, 2.0]}
 var _kind := ""
 var _r := 1.0
 var _k := 0.0
@@ -30,7 +30,7 @@ func lie(kind: String, r: float) -> void:
 		"ring": _rise = Shape.rise(3, Shape.outline(kind, 1.0), 0.85)
 		"circle": _rise = Shape.rise(1, Shape.outline(kind, r - 0.07), 1.0)
 		"frost": _rise = Shape.rise(2, Shape.outline(kind, r * 0.96), 0.9); var i := MeshInstance3D.new(); i.mesh = preload("res://dark/arms/mesh.gd").mesh("magic/ice"); i.material_override = Shape.Look.shader("magic/ice"); i.scale = Vector3(r, 1.0, r); add_child(i); _parts.append(i)
-		"trap", "snare": _parts.assign(Shot.jaws()); _parts[0].scale = Vector3.ONE * maxf(1.0, big / 0.62 * 0.85); add_child(_parts[0])
+		"trap", "snare": _parts.assign(Shot.jaws()); _parts[0].scale = Vector3.ONE * maxf(1.0, big / 0.62 * 0.85); add_child(_parts[0]); for x in _parts[0].find_children("*", "MeshInstance3D", true, false): x.material_override.set_shader_parameter("bright", 3.2)
 		"decoy": var d := Shape.body("magic/decoy", Color(0.34, 0.40, 0.33)); add_child(d); _parts.append(d)
 		"volley": _arrows(26)
 		"fire": _burn(clampi(int(r * r * 7.0), 12, 34))
@@ -41,7 +41,7 @@ func _burn(n: int) -> void:
 	for i in n: var a := i * 2.39996; var l := _r * 0.90 * sqrt((i + 0.5) / n); var s := (0.75 + 0.6 * fmod(i * 0.618, 1.0)) * (1.15 - 0.45 * l / _r); w.append([Vector3(cos(a) * l, 0, sin(a) * l), 0.42 * s, 0.80 * s, 17.0 + i % 3, 0.0])
 	_fires = Prop.flames(w); add_child(_fires)
 func _arrows(n: int) -> void:
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = preload("res://dark/arms/mesh.gd").mesh("magic/arrow"); mm.instance_count = n; _rain = MultiMeshInstance3D.new(); _rain.multimesh = mm; _rain.material_override = Shape.body("magic/arrow", Color(0.5, 0.06, 0.05)).material_override; _rain.custom_aabb = AABB(Vector3(-_r - 1, -0.5, -_r - 1), Vector3(_r * 2 + 2, 9, _r * 2 + 2)); add_child(_rain)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = preload("res://dark/arms/mesh.gd").mesh("magic/arrow"); mm.instance_count = n; _rain = MultiMeshInstance3D.new(); _rain.multimesh = mm; var one := Shape.body("magic/arrow", Color(0.5, 0.06, 0.05)); _rain.material_override = one.material_override; one.free(); _rain.custom_aabb = AABB(Vector3(-_r - 1, -0.5, -_r - 1), Vector3(_r * 2 + 2, 9, _r * 2 + 2)); add_child(_rain)
 func _enter_tree() -> void:
 	_fx = get_tree().get_first_node_in_group("fx"); _light = Glow.of(self)
 	if LAMP.has(_kind) and _lamp == 0: var l: Array = LAMP[_kind]; _lamp = Glow.lamp(_light, _at(), l[0], 0.0 if _danger else l[1] * 0.1, l[2], 0.5, _kind in ["fire", "light"])

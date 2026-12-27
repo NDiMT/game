@@ -15,7 +15,7 @@ if(web){srv=await serve();br=await browser();const [wh,d="1"]=(o.size||"844x390@
   if(via==="room"){await ctx.addInitScript("window.__line="+JSON.stringify({lag:+(o.lag||60),jitter:+(o.jitter||40),loss:+(o.loss||.03)}));await ctx.addInitScript({path:path.join(root,"tools/room_stub.js")});}
   kill.push(async()=>{await br.close();srv.close();});}
 async function start(i){logs[i]=[];
-  if(web){const p=await ctx.newPage();p.on("console",m=>line(i,m.text()));p.on("pageerror",e=>odd.push(i+": PAGE "+e.message));await p.goto(srv.url+"/?"+i+"#"+common(i).join("&"));await p.waitForFunction(()=>window.__up,{timeout:45000});
+  if(web){const p=await ctx.newPage();p.on("console",m=>line(i,m.text()));p.on("pageerror",e=>odd.push(i+": PAGE "+e.message));await p.goto(srv.url+"/?"+i+"#"+common(i).join("&"));await p.waitForFunction(()=>window.__up,undefined,{timeout:90000});
     stop[i]=()=>p.close({runBeforeUnload:false});shot[i]=t=>p.screenshot({path:o.shots+i+(t?"-"+t:"")+".png"});logs[i].page=p;return;}
   const extra=via==="relay"&&(o.lag||o.loss)?["lag="+(o.lag||0),"jitter="+(o.jitter||0),"loss="+(o.loss||0)]:[],g=["--path",root,"main.tscn"],user=["--",...common(i),...extra,...(o.shots?["shot="+o.shots+i+".png","at="+(o.at||20)]:[])];
   const c=o.shots?spawn("xvfb-run",["-a","-s","-screen 0 2600x1400x24","godot","--rendering-driver","opengl3","--audio-driver","Dummy","--resolution",(o.size||"844x390").split("@")[0],...g,...user],{detached:true}):spawn("godot",["--headless",...g,...user],{detached:true});

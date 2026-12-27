@@ -26,6 +26,7 @@ var pal: Array[Color] = []
 var tier := 0
 var own := false                                                # it finds its tier by itself
 var info := false
+var cold := false                                               # warm=0: nothing is drawn beforehand (dark/warm.gd), to measure what that is worth
 var air: ShaderMaterial                                         # the pass over the finished picture; its settings belong to the place
 var out: ShaderMaterial
 var _v3: SubViewport
@@ -35,7 +36,10 @@ var _rect: ColorRect
 var _out: TextureRect
 
 static func shader(path: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load("res://dark/%s.gdshader" % path); return m
+	if not _shaders.has(path): _shaders[path] = load("res://dark/%s.gdshader" % path)
+	var m := ShaderMaterial.new(); m.shader = _shaders[path]; return m
+static var held: Array[GDScript] = []                            # likewise scripts: one that nobody uses is thrown away and costs up to 10 ms again (dark/warm.gd)
+static var _shaders := {}                                        # held on to: reading one takes 5 ms
 
 func _init() -> void:
 	preload("res://dark/light.gd").begin(); now = self; for c in PAL: pal.append(Color(c))
@@ -60,10 +64,12 @@ func _ready() -> void:
 	var a: ShaderMaterial = _g[0].get_child(0).material; a.set_shader_parameter("src", _v3.get_texture()); a.set_shader_parameter("dir", Vector2(1, 0)); a.set_shader_parameter("first", 1.0)
 	var b: ShaderMaterial = _g[1].get_child(0).material; b.set_shader_parameter("src", _g[0].get_texture()); b.set_shader_parameter("dir", Vector2(0, 1)); b.set_shader_parameter("first", 0.0)
 	out.set_shader_parameter("src", _v3.get_texture()); out.set_shader_parameter("glow", _g[1].get_texture()); ramp("nave"); _out.texture = _v2.get_texture()
-	get_window().size_changed.connect(_fit); _fit()
+	get_window().size_changed.connect(_fit); _fit(); if not cold: add_child(load("res://dark/warm.gd").new())
 
 func ramp(place: String) -> void:                                # the colours of a place: dark/tex/ramp_<place>.png.bin, made by dark/tools/ramp.py
-	out.set_shader_parameter("lut", ImageTexture.create_from_image(preload("res://dark/light.gd").picture("res://dark/tex/ramp_%s.png.bin" % place)))
+	if not _ramps.has(place): _ramps[place] = ImageTexture.create_from_image(preload("res://dark/light.gd").picture("res://dark/tex/ramp_%s.png.bin" % place))
+	out.set_shader_parameter("lut", _ramps[place])
+static var _ramps := {}
 
 func _input(e: InputEvent) -> void: heard.emit(e)
 
@@ -79,11 +85,11 @@ func theme(_floor: int) -> void: RenderingServer.global_shader_parameter_set("g_
 
 # ------------------------------------------------------------------ how much this machine can bear
 func settle(a: Dictionary) -> void:
-	info = a.has("info"); own = not a.has("tier"); if own and (a.has("shot") or a.has("film")): own = false; set_tier(0)      # pictures for looking at
+	cold = a.get("warm", "1") == "0"; info = a.has("info"); own = not a.has("tier"); if own and (a.has("shot") or a.has("film")): own = false; set_tier(0)      # pictures for looking at
 	elif not own: set_tier(maxi(0, TIERS.find(a.tier)))
 	elif OS.has_feature("web") or OS.has_feature("mobile"): set_tier(1)         # a phone begins in the middle
 func set_tier(t: int) -> void:
-	tier = clampi(t, 0, 2); air.set_shader_parameter("steps", STEPS[tier]); air.set_shader_parameter("mirror", MIRROR[tier]); _v3.mesh_lod_threshold = [4.6, 7.0, 10.0][tier]; _t = 0.0; _n = 0; _easy = 0.0
+	tier = clampi(t, 0, 2); air.set_shader_parameter("steps", STEPS[tier]); air.set_shader_parameter("mirror", MIRROR[tier]); _v3.mesh_lod_threshold = [4.6, 7.5, 15.0][tier]; _t = 0.0; _n = 0; _easy = 0.0
 	if is_inside_tree(): _fit()
 	tiered.emit(tier)
 const SLOW := 1.0 / 40.0                                        # a second slower than this: down

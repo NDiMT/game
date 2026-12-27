@@ -11,7 +11,7 @@ var _want := 0.0
 var _joy := 0.0
 var _flame: Node3D
 func _init() -> void:
-	var mat := Look.shader("arms/body"); mat.set_shader_parameter("dark_density", 72.0); mat.set_shader_parameter("dye", Color(0.36, 0.30, 0.55)); _rig = Rig.new("things/merchant", mat)
+	var mat := Look.shader("arms/body"); mat.set_shader_parameter("dark_density", 72.0); mat.set_shader_parameter("dye", Color(0.11, 0.09, 0.30)); mat.set_shader_parameter("rim", 1.7); _rig = Rig.new("things/merchant", mat)
 	var m := MeshInstance3D.new(); m.mesh = _rig.mesh; m.material_override = mat; m.custom_aabb = AABB(Vector3(-1.2, -0.2, -1.2), Vector3(2.4, 3.4, 2.4)); add_child(m)
 	_flame = Node3D.new(); add_child(_flame); _flame.add_child(Prop.flames([[Vector3.ZERO, 0.085, 0.17, 8.0, 2.0]])); _rig.hang("panl", _flame, Vector3(0, -0.24, 0)); step(0.0)
 func act(name_: String, k: float) -> void:

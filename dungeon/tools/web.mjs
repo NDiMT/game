@@ -1,24 +1,19 @@
 #!/usr/bin/env node
-// node tools/web.mjs [folder]   the web page of the game: untouched engine + the project as text in game.json. Default build/web.
+// node tools/web.mjs [folder] [relay=wss://...]   the web page of the game: untouched engine + the project in game.json. Default build/web.
+// game.json: {files: [{path, text | b64}], meshes: b64 of the deflated stream that web/mesh.js unfolds}. What goes in: tools/pack.mjs. The pictures and letters of the loading page (web/bake.py) go into index.html itself, so that they stand at once.
 // The engine comes from the export template web_nothreads_release.zip (GODOT_TPL=path to it, else the installed templates).
-import fs from "node:fs";import path from "node:path";import os from "node:os";import {fileURLToPath} from "node:url";import {execFileSync} from "node:child_process";
-const root=path.join(path.dirname(fileURLToPath(import.meta.url)),".."),out=path.resolve(process.argv[2]||path.join(root,"build/web"));
+import fs from "node:fs";import path from "node:path";import os from "node:os";import zlib from "node:zlib";import {execFileSync} from "node:child_process";import {pack,root,settle} from "./pack.mjs";
+const args=process.argv.slice(2),o=Object.fromEntries(args.filter(a=>/^\w+=/.test(a)).map(a=>a.split(/=(.*)/s).slice(0,2))),out=path.resolve(args.find(a=>!/^\w+=/.test(a))||path.join(root,"build/web"));
 const tpl=process.env.GODOT_TPL||path.join(os.homedir(),".local/share/godot/export_templates/4.8.stable/web_nothreads_release.zip");
-const SKIP=new Set([".godot","build","tests","server","web",".git"]),TEXT=/\.(gd|tscn|tres|gdshader|gdshaderinc|json|txt|godot)$/,BIN=/\.(bin|png|wav|ogg)$/;
-const DEV=/^dark\/(.*\/)?((tools|bake|sdf)(\/|$)|\w*(stage|try|scene|proof|test)\.(gd|tscn)$)|^dark\/pack\.bin$/;       // what only makes the dark look, not the game
-const files=[];
-(function walk(d){for(const f of fs.readdirSync(path.join(root,d),{withFileTypes:true})){const p=path.posix.join(d,f.name);if(DEV.test(p))continue;
-  if(f.isDirectory()){if(!SKIP.has(f.name)&&p!=="art/sdf"&&p!=="tools")walk(p);}
-  else if(TEXT.test(p)){let t=fs.readFileSync(path.join(root,p),"utf8");files.push({path:p,text:t});}
-  else if(BIN.test(p))files.push({path:p,b64:fs.readFileSync(path.join(root,p)).toString("base64")});}})("");
-// the meshes of dark/*/mesh as the engine keeps them (dark/pack.gd): the .json files go without their bodies then. Without a godot at hand they go as they are, and the page reads them slowly
-const bin=path.join(os.tmpdir(),`pack-${process.pid}.bin`);
-try{execFileSync(process.env.GODOT||"godot",["--headless","--path",root,"-s","dark/tools/pack.gd","--","out="+bin],{stdio:"pipe",timeout:300000});}catch(e){console.log("no dark/pack.bin: "+e.message.split("\n")[0]);}
-if(fs.existsSync(bin)){files.push({path:"dark/pack.bin",b64:fs.readFileSync(bin).toString("base64")});fs.unlinkSync(bin);
-  for(const f of files)if(/^dark\/(?!nave|rooms)\w+\/mesh\/\w+\.json$/.test(f.path))f.text=JSON.stringify(JSON.parse(f.text),(k,v)=>k==="d"&&typeof v==="string"?undefined:v);}
-fs.mkdirSync(out,{recursive:true});
+const {files,folded}=pack();settle(files,o);fs.mkdirSync(out,{recursive:true});
+files.push({path:".godot/global_script_class_cache.cfg",data:Buffer.from("list=[]\n"),text:true});      // the engine asks for it and complains
 const names={"godot.wasm":"index.wasm","godot.js":"index.js","godot.audio.worklet.js":"index.audio.worklet.js","godot.audio.position.worklet.js":"index.audio.position.worklet.js"};
 for(const [a,b] of Object.entries(names))if(!fs.existsSync(path.join(out,b))||fs.statSync(path.join(out,b)).mtimeMs<fs.statSync(tpl).mtimeMs)fs.writeFileSync(path.join(out,b),execFileSync("unzip",["-p",tpl,a],{maxBuffer:1<<27}));
-fs.writeFileSync(path.join(out,"game.json"),JSON.stringify({wasm:fs.statSync(path.join(out,"index.wasm")).size,files}));
-fs.copyFileSync(path.join(root,"web/index.html"),path.join(out,"index.html"));
-console.log(`${out}: ${files.length} files, game.json ${(fs.statSync(path.join(out,"game.json")).size/1024).toFixed(0)}K, engine ${(fs.statSync(path.join(out,"index.wasm")).size/1048576).toFixed(1)}M`);
+const game=JSON.stringify({files:files.map(f=>f.text?{path:f.path,text:f.data.toString()}:{path:f.path,b64:f.data.toString("base64")}),meshes:zlib.deflateSync(folded,{level:9}).toString("base64")});
+fs.writeFileSync(path.join(out,"game.json"),game);fs.copyFileSync(path.join(root,"web/mesh.js"),path.join(out,"mesh.js"));
+const put=(s,a,b)=>{if(!s.includes(a))throw Error("web/index.html has no "+a);return s.replace(a,()=>b);},uri=(f,t)=>`data:${t};base64,`+fs.readFileSync(path.join(root,"web",f)).toString("base64");
+let html=fs.readFileSync(path.join(root,"web/index.html"),"utf8");html=put(html,"SIZE={wasm:0,game:0};/*SIZES*/",`SIZE={wasm:${fs.statSync(path.join(out,"index.wasm")).size},game:${Buffer.byteLength(game)}};`);
+html=put(html,"url(room.webp)",`url(${uri("room.webp","image/webp")})`);html=put(html,"url(letters.woff2)",`url(${uri("letters.woff2","font/woff2")})`);html=put(html,'src="title.webp"',`src="${uri("title.webp","image/webp")}"`);
+fs.writeFileSync(path.join(out,"index.html"),html);
+let raw=0,gz=0;const kb=n=>(n/1024).toFixed(0)+"K";for(const f of ["index.html","mesh.js","game.json"]){const b=fs.readFileSync(path.join(out,f)),z=zlib.gzipSync(b,{level:9}).length;raw+=b.length;gz+=z;console.log(`  ${f} ${kb(b.length)}, gzipped ${kb(z)}`);}
+const w=fs.readFileSync(path.join(out,"index.wasm"));console.log(`${out}: ${files.length+1} files in the game; all but the engine ${kb(raw)}, gzipped ${kb(gz)}; engine ${kb(w.length)}, gzipped ${kb(zlib.gzipSync(w).length)}`);

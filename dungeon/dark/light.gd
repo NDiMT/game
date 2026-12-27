@@ -20,6 +20,8 @@ var moon_wide := 13.0
 var window := Rect2()                                             # the window with coloured glass the moon shines through (x, y in the world), and its z; see glass()
 var window_z := 0.0
 var bodies: Array = []
+var own := Color(0.62, 0.80, 1.0) * 1.9                            # what the hero carries himself: a weak wide light round his eye, so that floor and shape are readable up to own_reach; see surface.gdshaderinc
+var own_reach := 0.0                                            # 0: none (stages, the proof)
 var wet := Vector4(-9, 0, 0, 0)                                 # the water on the floor, see floor.gdshaderinc; -9: as in the nave of the proof
 var cast := CAST                                                  # so many of them now (tiers)
 var gather := false
@@ -116,8 +118,14 @@ func lamp(p: Vector3, c: Color, strength := 6.0, reach := 9.0, shadow := false, 
 func move(id: int, p: Vector3) -> void:
 	if lamps.has(id): lamps[id].p = p
 var _glass: Texture2D
-func glass(where: Rect2, z: float, img: Image) -> void:
-	window = where; window_z = z; _glass = ImageTexture.create_from_image(img)
+static var _glasses := {}
+static func pane(name: String) -> ImageTexture:                   # dark/tex/glass_<name>, kept once read
+	if not _glasses.has(name): var i := picture("res://dark/tex/glass_%s.png.bin" % name); i.generate_mipmaps(); _glasses[name] = ImageTexture.create_from_image(i)
+	return _glasses[name]
+func glass(where: Rect2, z: float, what: Variant) -> void:          # the name of a pane, or a picture of one
+	window = where; window_z = z
+	if what is String: _glass = pane(what)
+	else: what.generate_mipmaps(); _glass = ImageTexture.create_from_image(what)
 	if not _asleep: RenderingServer.global_shader_parameter_set("d_window", _glass)    # img: half of what the glass does to the light (grey .5 = nothing), top row first
 func power(id: int, s: float) -> void:
 	if lamps.has(id): lamps[id].s = s
@@ -143,6 +151,7 @@ func _worth(l: Dictionary, id: int, eye: Vector3, way: Vector3) -> float:      #
 	var r := d.length(); var w := r / (sqrt(float(l.s)) * float(l.r)) * 10.0         # what it gives to the picture: strong and wide counts, far does not
 	if way != Vector3.ZERO and r > l.r and d.dot(way) < -float(l.r) * 0.5: w *= 2.2
 	if l.has("flash"): w *= 0.35
+	if l.has("way"): w *= 0.22                                     # what shows the way out is never left out
 	return w * (0.85 if _u.has(id) else 1.0)
 func _choose(dt: float, eye: Vector3) -> void:
 	var way := Vector3.ZERO; var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -198,6 +207,8 @@ func tick(dt: float, eye: Vector3) -> void:
 		var slot := _slots.find(id); if slot >= 0: sh = slot + 0.9 * _shade[slot]; _img.set_pixel(slot, 3, Color(p.x, p.y, p.z, l.r))      # the number of the square, and behind the point how dark
 		_img.set_pixel(i, 0, Color(p.x, p.y, p.z, l.r)); _img.set_pixel(i, 1, Color(c.r * s, c.g * s, c.b * s, sh))
 	_img.set_pixel(0, 2, Color(moon_dir.x, moon_dir.y, moon_dir.z)); _img.set_pixel(1, 2, moon); _img.set_pixel(2, 2, ambient); _img.set_pixel(5, 2, Color(window.position.x, window.position.y, 1.0 / maxf(window.size.x, 0.01), 1.0 / maxf(window.size.y, 0.01))); _img.set_pixel(6, 2, Color(window_z, 1.0 if window.size.x > 0.0 else 0.0, 0)); _img.set_pixel(4, 2, Color(moon_at.x, moon_at.y, moon_at.z, moon_wide))
+	var side := Vector3.ZERO; var cam := get_viewport().get_camera_3d() if is_inside_tree() else null; if cam: side = cam.global_basis.x * -0.45
+	_img.set_pixel(4, 3, Color(eye.x + side.x, eye.y + 0.40, eye.z + side.z)); _img.set_pixel(5, 3, Color(own.r, own.g, own.b, own_reach))      # from over his left shoulder: things keep their shape
 	_img.set_pixel(7, 2, Color(wet.x, wet.y, wet.z, wet.w)); _tex.update(_img)
 	_fresh -= 1
 	if _frame % every == 0 or _frame < 4 or _fresh > 0:
