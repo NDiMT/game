@@ -100,6 +100,7 @@ func world_clock() -> float: return (link.now() if link.is_host() or not link.pe
 func after(s: float, what: Callable) -> void: _later.append([s, what])
 func _gold() -> int: return me.kit.gold if me else 0
 func seat(id: String) -> int: return maxi(0, link.seats.find(id))
+func late() -> float: return 1.0 if phase != "fight" or spec.kind == "boss" else 1.0 + maxf(0.0, since - Table.TOO_LONG) / 45.0      # a fight that drags on: whoever is left grows weak
 func company() -> float: return Table.company([cls] + others.values().filter(func(o): return link.seats.has(o.id)).map(func(o): return o.cls))      # who I am in this with, see Table
 
 # ------------------------------------------------------------------ rooms

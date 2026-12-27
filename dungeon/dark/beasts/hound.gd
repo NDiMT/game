@@ -5,7 +5,7 @@ var _gone := false
 const FEET := {"fl": Vector3(0.275, 0.275, 0.20), "fr": Vector3(-0.275, 0.275, 0.20), "bl": Vector3(0.17, 0.375, -0.86), "br": Vector3(-0.17, 0.375, -0.86)}   # wrist and hock at rest
 const TOE := {"f": Vector3(0, -0.245, 0.17), "b": Vector3(0, -0.345, 0.14)}                                  # from there to the ball of the foot
 func _build(_id: int) -> void:
-	tints({5: Vector3(0.50, 0.50, 0.58), 8: Vector3(0.95, 0.34, 0.30), 7: Vector3(1.25, 1.20, 1.10), 12: Vector3(0.28, 0.27, 0.31), 14: Vector3(1.0, 0.24, 0.05)}); mat.set_shader_parameter("pale", 0.80); mat.set_shader_parameter("grey", 0.5); mat.set_shader_parameter("rim", 1.1)
+	tints({5: Vector3(0.88, 0.94, 1.20), 8: Vector3(1.25, 0.32, 0.28), 7: Vector3(1.25, 1.20, 1.10), 12: Vector3(0.28, 0.27, 0.31), 14: Vector3(1.0, 0.24, 0.05)}); mat.set_shader_parameter("pale", 0.80); mat.set_shader_parameter("grey", 0.5); mat.set_shader_parameter("rim", 1.3); mat.set_shader_parameter("face", Vector4(0, 1.06, 1.20, 0.42))
 	model("hound", AABB(Vector3(-1.6, -0.2, -2.2), Vector3(3.2, 2.6, 4.6))); tall = 1.45; last = 3.0; beat = [0.9, 0.42]
 	solid = [["hips", Vector3(0, 1.0, -0.8), Vector3(0, 1.1, -0.4), 0.14], ["chest", Vector3(0, 1.05, -0.2), Vector3(0, 1.1, 0.35), 0.24], ["neck", Vector3(0, 1.22, 0.4), Vector3(0, 1.12, 0.95), 0.12], ["head", Vector3(0, 1.1, 1.0), Vector3(0, 0.98, 1.4), 0.09]]
 	for q in [["l", 1.0], ["r", -1.0]]: for l in ["fl", "bl"]: for i in ["1", "2", "3"]: var b: String = l[0] + str(q[0]) + i; var n: int = rig.names[b]; solid.append([b, rig.joint[n], rig.tip[n], 0.055])
@@ -54,12 +54,19 @@ func _walk(dt: float) -> void:                                  # 1.15 m a strid
 		_foot(l, o, pitch)
 
 func _wind(k: float, t: float) -> void:
-	var sh := sin(t * 47.0) * 0.006 * k
-	var p := between(k, [[0.0, {}], [0.30, {"+hips": Vector3(0, -0.10, -0.10), "neck": Vector3(-0.15, 0, 0), "head": Vector3(-0.15, 0.0, 0), "jaw": Vector3(-0.30, 0, 0)}],
-		[0.78, {"+hips": Vector3(0, -0.36, -0.34), "hips": Vector3(0.10, 0, 0), "loin": Vector3(0.08, 0, 0), "chest": Vector3(0.20, 0, 0), "neck": Vector3(0.04, 0, 0), "neck2": Vector3(-0.36, 0, 0), "head": Vector3(-0.85, 0, 0.12), "jaw": Vector3(0.28, 0, 0), "+fl0": Vector3(0, 0.11, 0), "+fr0": Vector3(0, 0.11, 0), "tail1": Vector3(0.5, 0, 0)}],
-		[1.0, {"+hips": Vector3(0, -0.42, -0.42), "hips": Vector3(0.12, 0, 0), "loin": Vector3(0.10, 0, 0), "chest": Vector3(0.24, 0, 0), "neck": Vector3(-0.04, 0, 0), "neck2": Vector3(-0.42, 0, 0), "head": Vector3(-0.92, 0, 0.18), "jaw": Vector3(0.42, 0, 0), "+fl0": Vector3(0, 0.13, 0), "+fr0": Vector3(0, 0.13, 0), "tail1": Vector3(0.7, 0, 0)}]])
-	apply(p); rig.shift("hips", Vector3(sh, 0, 0)); rig.turn("head", Vector3(sh * 3.0, 0, sh * 5.0)); var q := smoothstep(0.1, 0.8, k)
-	_stand({"fl": [Vector3(0.05, 0, 0.20) * q, 0.0], "fr": [Vector3(-0.05, 0, 0.12) * q, 0.0], "bl": [Vector3(0.04, 0, 0.06) * q, 0.12 * q], "br": [Vector3(-0.04, 0, -0.10) * q, 0.25 * q]})
+	var sh := sin(t * 47.0) * 0.006 * k; var q := smoothstep(0.1, 0.72, k); var p: Dictionary
+	if how == "bite":                                         # on the spot: it goes up on its haunches, the neck stands straight, the jaws hang open over you
+		p = between(k, [[0.0, {}], [0.25, {"+hips": Vector3(0, -0.14, 0.02), "neck": Vector3(0.20, 0, 0), "head": Vector3(0.10, 0.0, 0), "jaw": Vector3(-0.30, 0, 0)}],
+			[0.72, {"+hips": Vector3(0, -0.30, -0.30), "hips": Vector3(-0.42, 0, 0), "loin": Vector3(-0.10, 0, 0), "chest": Vector3(-0.16, 0, 0), "neck": Vector3(-0.48, 0, 0), "neck2": Vector3(-0.18, 0, 0), "head": Vector3(0.62, 0, 0.22), "jaw": Vector3(0.62, 0, 0), "tail1": Vector3(-0.4, 0, 0)}],
+			[1.0, {"+hips": Vector3(0, -0.32, -0.36), "hips": Vector3(-0.48, 0, 0), "loin": Vector3(-0.12, 0, 0), "chest": Vector3(-0.20, 0, 0), "neck": Vector3(-0.56, 0, 0), "neck2": Vector3(-0.22, 0, 0), "head": Vector3(0.72, 0, 0.30), "jaw": Vector3(0.80, 0, 0), "tail1": Vector3(-0.5, 0, 0)}]])
+		apply(p); rig.shift("hips", Vector3(sh, 0, 0)); rig.turn("head", Vector3(sh * 3.0, 0, sh * 5.0))
+		_stand({"fl": [Vector3(0.10, 0.20, 0.10) * q, 0.9 * q], "fr": [Vector3(-0.08, 0.0, -0.06) * q, 0.0], "bl": [Vector3(0.06, 0, 0.10) * q, 0.10 * q], "br": [Vector3(-0.06, 0, -0.04) * q, 0.20 * q]}); return
+	# the charge: chest to the floor between forelegs thrown wide, the haunches high behind like a drawn spring, the jaws open along the ground. Seen from the front it gets wider and no lower
+	p = between(k, [[0.0, {}], [0.28, {"+hips": Vector3(0, -0.10, -0.08), "neck": Vector3(-0.25, 0, 0), "head": Vector3(-0.15, 0.0, 0), "jaw": Vector3(-0.30, 0, 0)}],
+		[0.72, {"+hips": Vector3(0, 0.08, -0.30), "hips": Vector3(0.42, 0, 0), "loin": Vector3(0.10, 0, 0), "chest": Vector3(0.10, 0, 0), "neck": Vector3(-0.34, 0, 0), "neck2": Vector3(-0.40, 0, 0), "head": Vector3(-0.42, 0, 0.14), "jaw": Vector3(0.42, 0, 0), "+fl0": Vector3(0.03, 0.15, 0), "+fr0": Vector3(-0.03, 0.15, 0), "tail1": Vector3(-0.9, 0, 0)}],
+		[1.0, {"+hips": Vector3(0, 0.10, -0.40), "hips": Vector3(0.47, 0, 0), "loin": Vector3(0.12, 0, 0), "chest": Vector3(0.12, 0, 0), "neck": Vector3(-0.40, 0, 0), "neck2": Vector3(-0.46, 0, 0), "head": Vector3(-0.44, 0, 0.20), "jaw": Vector3(0.70, 0, 0), "+fl0": Vector3(0.04, 0.17, 0), "+fr0": Vector3(-0.04, 0.17, 0), "tail1": Vector3(-1.2, 0, 0)}]])
+	apply(p); rig.shift("hips", Vector3(sh, 0, 0)); rig.turn("head", Vector3(sh * 3.0, 0, sh * 5.0))
+	_stand({"fl": [Vector3(0.24, 0, 0.16) * q, 0.0], "fr": [Vector3(-0.24, 0, 0.08) * q, 0.0], "bl": [Vector3(0.06, 0, 0.0) * q, 0.12 * q], "br": [Vector3(-0.06, 0, -0.14) * q, 0.25 * q]})
 func _charge(k: float) -> void:                                  # one long leap, jaws first; they shut at the end
 	var r := rig; var up := sin(PI * clampf(k * 1.08, 0.0, 1.0)); var bite := smoothstep(0.62, 0.74, k)
 	if how == "bite": up *= 0.15

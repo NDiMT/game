@@ -9,7 +9,7 @@ var _gone := false
 var _glow := 0.35
 func _build(_id: int) -> void:
 	paint([Vector3(0.020, 0.024, 0.052), Vector3(0.052, 0.068, 0.110), Vector3(0.100, 0.160, 0.205), Vector3(0.185, 0.300, 0.370), Vector3(0.330, 0.500, 0.580)])
-	tints({6: Vector3(0.6, 0.6, 0.7), 9: Vector3(1.9, 1.75, 1.45), 12: Vector3(0.35, 0.36, 0.40), 8: Vector3(0.9, 0.55, 0.55), 14: Vector3(0.55, 1.1, 0.75)}); put("cloth2", Vector3(0.34, 0.44, 0.66)); put("rim", 1.25)
+	tints({6: Vector3(0.6, 0.6, 0.7), 9: Vector3(1.9, 1.75, 1.45), 12: Vector3(0.35, 0.36, 0.40), 8: Vector3(0.9, 0.55, 0.55), 14: Vector3(0.55, 1.1, 0.75)}); put("cloth2", Vector3(0.34, 0.44, 0.66)); put("rim", 1.25); put("twist", 46.0)
 	put("core", Vector4(0.03, 0.80, 0.47, 0.20))
 	model("bloat", AABB(Vector3(-1.6, -0.2, -1.8), Vector3(3.2, 2.6, 4.2))); tall = 1.5; last = 2.6; beat = [0.7, 0.22]
 	solid = [["belly", Vector3(-0.18, 0.40, 0.0), Vector3(0.18, 0.40, 0.05), 0.40], ["mass", Vector3(0, 0.80, 0.0), Vector3(0, 0.95, 0.0), 0.33], ["hump", Vector3(-0.22, 1.10, -0.14), Vector3(-0.27, 1.28, 0.0), 0.20]]

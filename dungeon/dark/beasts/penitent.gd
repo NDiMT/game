@@ -22,7 +22,7 @@ var _was_ := ""
 var _off: Array = []                                           # when he dies: [middle, basis, speed, turning] of each plate
 func beats(m: String) -> Array: return [0.95, 1.2] if m == "roll" else [0.8, 0.2]
 func _build(_id: int) -> void:
-	skin(); tints({0: Vector3(1.95, 2.12, 2.36), 2: Vector3(0.50, 0.52, 0.60), 3: Vector3(0.50, 0.40, 0.38), 5: Vector3(0.9, 0.85, 0.8), 6: Vector3(0.85, 0.72, 0.50), 7: Vector3(1.1, 1.0, 0.85), 8: Vector3(0.66, 0.75, 0.90), 10: Vector3(0.75, 0.95, 0.8), 12: Vector3(0.5, 0.45, 0.4), 14: Vector3(1.0, 0.42, 0.14)})
+	skin(); tints({0: Vector3(1.40, 2.00, 3.00), 2: Vector3(0.50, 0.52, 0.60), 3: Vector3(0.50, 0.40, 0.38), 5: Vector3(0.9, 0.85, 0.8), 6: Vector3(0.85, 0.72, 0.50), 7: Vector3(1.1, 1.0, 0.85), 8: Vector3(0.66, 0.75, 0.90), 10: Vector3(0.75, 0.95, 0.8), 12: Vector3(0.5, 0.45, 0.4), 14: Vector3(1.0, 0.42, 0.14)})
 	mat.set_shader_parameter("dead", 1.0); mat.set_shader_parameter("grey", 0.25); mat.set_shader_parameter("rim", 1.2); mat.set_shader_parameter("dark_density", 56.0); mat.set_shader_parameter("flayed", 1.0); mat.set_shader_parameter("slabs", 23)
 	model("penitent", AABB(Vector3(-2.6, -0.4, -2.6), Vector3(5.2, 4.2, 5.4))); tall = 2.45; last = 4.4; beat = [0.95, 1.2]
 	solid = [["hub", C - Vector3(0.1, 0, 0), C + Vector3(0.1, 0, 0), 0.64], ["hub", C - Vector3(0, 0.1, 0), C + Vector3(0, 0.1, 0), 0.64], ["hub", C - Vector3(0, 0, 0.1), C + Vector3(0, 0, 0.1), 0.64], ["head", Vector3(0, 1.62, 0.6), Vector3(0, 1.85, 0.55), 0.26], ["hips", Vector3(0, 0.7, -0.17), Vector3(0, 1.1, -0.2), 0.32]]

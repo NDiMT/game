@@ -16,7 +16,7 @@ const MONSTERS := {
 	"it": {"r": 1.7, "h": 4.2, "near": 2.65, "hp": 5600.0, "speed": 1.9, "sight": 30.0, "tough": 0.85, "turn": 1.5, "purse": 60, "moves": {
 		"bite": {"wind": 1.0, "reach": 3.6, "arc": 60.0, "dmg": 24.0, "dur": 0.25, "after": 0.3, "leap": 2.0},
 		"stomp": {"wind": 1.05, "reach": 9.5, "arc": 180.0, "dmg": 14.0, "dur": 1.15, "after": 0.3, "leap": 0.0, "speed": 9.0},
-		"spit": {"wind": 0.9, "reach": 0.0, "arc": 32.0, "dmg": 6.8, "dur": 0.3, "after": 0.7, "leap": 0.0, "speed": 10.0},
+		"spit": {"wind": 0.9, "reach": 0.0, "arc": 32.0, "dmg": 5.5, "dur": 0.3, "after": 0.7, "leap": 0.0, "speed": 10.0},
 		"leap": {"wind": 1.25, "reach": 3.7, "arc": 180.0, "dmg": 24.0, "dur": 0.35, "after": 0.7, "leap": 9.0, "through": true},
 		"swallow": {"wind": 1.1, "reach": 1.2, "arc": 0.0, "dmg": 6.0, "dur": 0.35, "after": 0.9, "leap": 0.0, "far": 10.0}}},
 	"slimelet": {"r": 0.36, "h": 0.6, "hp": 32.0, "speed": 3.6, "sight": 7.0, "look": "slime", "size": 0.55, "purse": 1, "crowd": true, "moves": {"hop": {"wind": 0.55, "reach": 1.5, "arc": 65.0, "dmg": 4.9, "dur": 0.2, "after": 0.6, "leap": 1.2}}},
@@ -33,9 +33,10 @@ const HERO := {"life": 100.0, "speed": 5.2, "r": 0.34, "eye": 1.56, "skull_eye":
 static func touch(k: Dictionary) -> float: return k.r + HERO.r
 static func near(k: Dictionary) -> float: return k.get("near", k.r + HERO.r + 0.5)
 const CLASSES := ["knight", "ranger", "mage", "cleric"]
-const LIFE := {"knight": 145.0, "ranger": 180.0, "mage": 174.0, "cleric": 83.0}
+const LIFE := {"knight": 145.0, "ranger": 187.0, "mage": 176.0, "cleric": 80.0}
 const SWORD := {"every": 0.44, "at": 0.13, "reach": 2.5, "arc": 42.0, "dmg": 22.0}
 const UNAWARE := 2.5                                            # how much more a blow hurts who has not seen you
+const TOO_LONG := 90.0                                         # s of a fight after which what has not come yet stays away and every blow against them counts for more (play.late): nobody hacks at slimes for five minutes
 const TURNS := 2                                                # so many strike at one hero at the same time
 const AT_ONCE := 5                                              # so many monsters stand in a room at the same time, and two more for every hero; the others come later
 const UP_AGAIN := 2.3                                           # s a dead soldier lies before he gets up
@@ -63,7 +64,11 @@ const ON := {"burns": 1, "slow": 2, "ice": 4, "rot": 8, "held": 16, "sees": 32, 
 
 ## How much harder it gets: with the friends, along a floor, with the floors
 static func tougher(players: int, at: int, floor_: int) -> float: return 1.54 * (1.0 + 0.85 * (players - 1) + 0.06 * (players - 1) * (players - 2)) * (1.0 + 0.07 * (at - 1)) * (1.0 + 0.8 * floor_)
-const BLOWS := [1.0, 1.27, 1.71, 1.82]                          # for one to four
-## Somebody who heals and somebody who stands in front carry a party, two who only shoot have nobody: blows count for that. Alone: 1
-static func company(who: Array) -> float: return 1.0 if who.size() < 2 else 0.87 + (0.18 if who.has("cleric") else 0.0) + (0.13 if who.has("knight") else 0.0)
+const BLOWS := [1.0, 1.36, 1.71, 1.82]                          # for one to four
+## Somebody who heals and somebody who stands in front carry a party, those who only shoot have nobody: blows count for that. Alone: 1.
+## Mage and cleric as a pair freeze and stun a whole room in turns: they win 95 of 100 at 1.25
+static func company(who: Array) -> float:
+	var heals := who.has("cleric"); var front := who.has("knight"); var two := who.size() == 2
+	if who.size() < 2: return 1.0
+	return (1.1 if two else 1.15) if heals and front else ((1.55 if who.has("mage") else 1.25) if two else 1.05) if heals else (1.0 if two else 0.92) if front else 0.89
 static func harder(at: int, floor_: int, players := 1) -> float: return BLOWS[clampi(players, 1, 4) - 1] * 0.465 * (1.0 + 0.04 * (at - 1)) * (1.0 + 0.35 * floor_)

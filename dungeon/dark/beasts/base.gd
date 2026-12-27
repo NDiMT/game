@@ -41,6 +41,9 @@ func hang(name_: String, bone: String, place: Vector3) -> Node3D:
 func set_state(name_: String, k: float) -> void: _state = name_; _k = k
 func hurt(_dir := Vector3.ZERO) -> void: _hurt = 1.0
 func die() -> void: _die = 0.0
+const CHIEFS := ["", "armoured", "splitting", "thieving", "loud"]
+func mark(bits: int) -> void: mat.set_shader_parameter("marks", bits & 15)       # 1 burns 2 slow 4 frozen 8 rot
+func rule(name_: String) -> void: mat.set_shader_parameter("chief", maxi(0, CHIEFS.find(name_)))
 func angry(v: float) -> void: _angry = v
 func _act(_s: String, _q: float, _dt: float) -> void: pass
 func _dying(k: float) -> void: mat.set_shader_parameter("die", k)

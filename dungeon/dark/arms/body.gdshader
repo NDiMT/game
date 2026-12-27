@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded,cull_back,shadows_disabled,ambient_light_disabled,fog_disabled;
 #define DARK_BODY
 #include "res://dark/surface.gdshaderinc"
+#include "res://dark/beasts/marks.gdshaderinc"
 uniform float near=0.;          // 1: in the viewer's own hands, never goes into a wall
 uniform float calm=.35;         // how much of the picture's bumps is left on metal
 uniform int engrave=0;          // 1: the sword's line of gold
@@ -52,10 +53,11 @@ void fragment(){
 	if(engrave==1){vec2 q=vec2(floor(lp.y*230.),floor(abs(lp.z)*400.));float k=q.x-28.;        // marks of nobody's alphabet in the fuller, gold where it has not fallen out
 		if(q.y<2.&&k>0.&&k<92.&&abs(l.x)>.6){float ch=floor(k/6.),x=mod(k,6.),h=d_h21(vec2(ch,3.));bool on=(q.y<1.&&x<4.)||(x==floor(h*4.))||(x==floor(fract(h*17.)*4.)&&lp.z>0.);
 			if(on&&d_h21(vec2(k,9.))>.18){a=vec3(.85,.52,.16);r=.3;m=.9;g=.10;}else a*=.45;}}
+	if(marks>0||chief>0)body_marks(tp,l,cell*.35+big*.65-.5,int(id+.5),a,b,r,m,g);
 	vec3 n=dark_turn(l,b,normalize(NORMAL)),wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
 	if(hurt>0.){a=mix(a,a*1.7+vec3(.085,.055,.048),hurt*.7);g+=hurt*.025;}      // struck: paler for a moment, never one flat colour
 	vec3 v=normalize(CAMERA_POSITION_WORLD-wp),o=dark_shade(wp,wn,v,a,r,m,g,ao);
-	{float f=1.-max(dot(wn,v),0.),k=pow(f,2.4)*(.25+.75*max(dot(wn,rdir),0.))*(.4+.6*ao);if(near<.5)o+=(room*.55+vec3(.055,.095,.165))*d_step(k,3.)*(.09+a*1.2)*rim;          // an edge of light: nobody is lost against the dark
+	{float f=1.-max(dot(wn,v),0.),k=pow(f,2.4)*(.25+.75*max(dot(wn,rdir),0.))*(.4+.6*ao);if(near<.5)o+=(room*.55+vec3(.055,.095,.165))*d_step(k,3.)*(.09+a*1.2)*rim*(1.+1.6*smoothstep(4.,11.,length(VERTEX)));          // an edge of light: nobody is lost against the dark
 	o+=a*(1.-m*.6)*(room*.10+vec3(.028,.044,.072))*(.55+.45*wn.y)*ao*rim;}
 	if(near>.5){                                                                                   // what the room throws over the shoulder of the one who looks: his own hands are never lost in the dark
 		vec3 k=normalize(vec3(-.18,.68,.71)),f=mix(vec3(dot(room,vec3(.4,.4,.2))),room,.38)*1.15+vec3(.034,.056,.098);f*=1.45;f/=1.+1.1*max(f.r,max(f.g,f.b));     // near a fire it does not burn out

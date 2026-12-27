@@ -31,9 +31,15 @@ func _act(name_: String, k: float, dt: float) -> void:
 		"after", "rise": speed_ = 7.0; _after(k)
 		"stun": speed_ = 12.0; _stun(k, shake)
 		_: _stand(1.0)
+	if guard > 0.0 and name_ in ["idle", "walk"]: _shield(smoothstep(0.0, 1.0, guard))
 	if _twitch > 0.0 and name_ in ["idle", "walk", "sleep"]: rig.turn("head", shake * 0.10 * _twitch); rig.turn("handr", shake * 0.05 * _twitch); rig.turn("chest", Vector3(0, 0, 0.05 * shake.x * _twitch))
 	rig.pose(dt, speed_)
 var speed_ := 11.0
+var guard := 0.0                                                # 0..1, the monster sets it: the shield is up
+func _shield(g: float) -> void:                                 # the dead arm is thrown across him by the shoulder; he looks over the rim, the sword waits behind it
+	rig.turn("chest", Vector3(0.10, -0.38, -0.05) * g); rig.turn("head", Vector3(-0.06, 0.44, -0.10) * g); rig.shift("hips", Vector3(0, -0.07, 0) * g)
+	rig.turn("arml", Vector3(-1.60, 0.0, -0.22) * g); rig.turn("forel", Vector3(-0.75, -1.35, 0.0) * g)
+	rig.turn("armr", Vector3(0.45, 0.0, -0.25) * g); rig.turn("forer", Vector3(-0.85, 0, 0) * g); rig.turn("handr", Vector3(-0.35, 0, 0) * g)
 
 func _walk(k: float) -> void:                                   # the right leg carries, the left is dragged after it
 	_stand(0.6); var t := k * 1.05 + seed_; var p := fposmod(t, 1.0); var step := sin(p * TAU); var lift := maxf(0.0, sin(p * TAU)); var drag := smoothstep(0.45, 0.9, p) - smoothstep(0.0, 0.42, p)
@@ -44,7 +50,7 @@ func _walk(k: float) -> void:                                   # the right leg 
 ## The wind-up: he sinks, turns the shoulder away, the sword goes far back beside the hip with its point on you; the head stands still. Then a shudder.
 func _wind(k: float, shake: Vector3) -> void:
 	if how == "chop":
-		var u := smoothstep(0.0, 0.8, k); _stand(1.0 - u); rig.turn("chest", Vector3(-0.62, 0.30, 0.0) * u); rig.turn("hips", Vector3(-0.12, 0.1, 0) * u); rig.turn("armr", Vector3(-2.75, 0.1, -0.15) * u); rig.turn("forer", Vector3(-0.75, 0, 0) * u); rig.turn("handr", Vector3(-1.35, 0, 0) * u); rig.turn("head", Vector3(0.45, -0.2, 0.0) * u + shake * 0.05 * u); rig.shift("hips", Vector3(0, -0.02, -0.10) * u); return
+		var u := smoothstep(0.0, 0.8, k); _stand(1.0 - u); var last2 := smoothstep(0.78, 1.0, k); rig.turn("chest", Vector3(-0.34 - 0.10 * last2, 0.42, 0.10) * u); rig.turn("hips", Vector3(-0.10, 0.22, 0) * u); rig.turn("armr", Vector3(-2.35, 0.1, -0.42) * u); rig.turn("forer", Vector3(-0.42 - 0.25 * last2, 0, 0) * u); rig.turn("handr", Vector3(1.05, 0, 0) * u + shake * 0.03 * last2); rig.turn("arml", Vector3(-0.95, 0.1, 0.55) * u); rig.turn("forel", Vector3(-0.5, 0.3, 0) * u); rig.turn("legl", Vector3(-0.55, 0.1, 0.10) * u); rig.turn("shinl", Vector3(0.45, 0, 0) * u); rig.turn("legr", Vector3(0.28, 0, -0.10) * u); rig.turn("shinr", Vector3(0.25, 0, 0) * u); rig.turn("head", Vector3(0.45, -0.2, 0.0) * u + shake * 0.05 * u); rig.shift("hips", Vector3(0, -0.02, -0.10) * u); return
 	var u := smoothstep(0.0, 0.62, k); var last_ := smoothstep(0.70, 1.0, k); _stand(1.0 - u)
 	rig.shift("hips", Vector3(-0.03, -0.17 - 0.05 * last_, -0.20 - 0.08 * last_) * u); rig.turn("hips", Vector3(0.12, -0.55, 0.04) * u); rig.turn("chest", Vector3(0.26, -0.52, -0.10) * u + shake * 0.030 * last_)
 	rig.turn("head", Vector3(-0.60, 0.98, -0.12) * u + shake * 0.07 * last_)

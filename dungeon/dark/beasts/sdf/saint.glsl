@@ -32,7 +32,7 @@ float s_capd(vec3 p){float a=atan(p.x,p.z);float t=max(1.80-p.y,0.);vec2 R=vec2(
  float fo=(.004+.050*t)*(s_plt(a*5.+PI*.5)-.45)+.010*t*sin(a*23.+3.*sin(p.y*20.));return (length(p.xz/R)-1.)*min(R.x,R.y)-fo;}
 vec2 s_cape(vec3 p){float a=atan(p.x,p.z),d=s_capd(p);float low=1.445+.045*s_plt(a*5.)+.055*sst(.6,.9,vnoise(vec3(a*5.,3.,8.)))+.012*vnoise(vec3(a*40.,3.,1.));
  float e=max(max(abs(d)-.013,low-p.y),p.y-1.80);e=max(e,-(abs(a)-.10-.30*max(1.66-p.y,0.))*.2);
- vec2 r=vec2(e*.72,CLOTH);r=U(r,vec2(max(max(abs(d-.003)-.015,abs(p.y-low-.022)-.014),.06-abs(a))*.72,GOLD));
+ vec2 r=vec2(e*.72,SILK);r=U(r,vec2(max(max(abs(d-.003)-.015,abs(p.y-low-.026)-.018),.06-abs(a))*.72,GOLD));
  // the collar
  vec3 q=p-vec3(0.,1.74,-.01);float h=q.y,ca=atan(q.x,-q.z),w=1.75;float cr=(length(q.xz/vec2(1.05,1.))-(.120+.42*h+.6*h*h));float top=.27-.030*ca*ca+.035*vnoise(vec3(ca*7.,2.,1.))-.02;
  float c=max(max(abs(cr-.006*sin(ca*16.))-.011,max(-h,h-top)),(abs(ca)-w)*.1);c=max(c,-(abs(ca-.72-.05*sin(h*30.))-.10*sst(.08,.25,h))*.12-step(h,.08));

@@ -4,7 +4,7 @@ const WRIST := Vector3(0.226, 0.054, 0.488)
 var _gait := 0.0
 var _lie := 0.0
 func _build(id: int) -> void:
-	paint([Vector3(0.020, 0.022, 0.046), Vector3(0.054, 0.058, 0.086), Vector3(0.100, 0.130, 0.152), Vector3(0.180, 0.240, 0.275), Vector3(0.320, 0.410, 0.450)])
+	paint([Vector3(0.022, 0.030, 0.060), Vector3(0.062, 0.086, 0.130), Vector3(0.120, 0.190, 0.240), Vector3(0.220, 0.340, 0.410), Vector3(0.380, 0.540, 0.620)]); put("face", Vector4(0.0, 0.42, 0.40, 0.14))
 	tints({8: Vector3(0.95, 0.42, 0.38), 7: Vector3(1.0, 0.95, 0.85), 12: Vector3(0.28, 0.38, 0.62), 14: Vector3(0.55, 1.1, 0.75)}); put("rim", 1.9); put("core", Vector4(0.0, 0.34, 0.38, 0.12)); put("power", 0.9); put("dark_density", 72.0); put("thin_", Vector3(0.10, 0.13, 0.12))
 	model("crawler", AABB(Vector3(-1.0, -0.2, -1.6), Vector3(2.0, 1.8, 3.2))); tall = 0.6; last = 1.8; beat = [0.55, 0.2]; _gait = seed_
 	solid = [["chest", Vector3(0, 0.27, -0.08), Vector3(0, 0.33, 0.12), 0.12], ["head", Vector3(0, 0.45, 0.33), Vector3(0, 0.38, 0.37), 0.08], ["base", Vector3(0, 0.12, -0.36), Vector3(0, 0.17, -0.2), 0.07], ["t2", Vector3(0, 0.03, -0.55), Vector3(0, 0.03, -0.8), 0.05]]

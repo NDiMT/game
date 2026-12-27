@@ -34,7 +34,7 @@ var _cv := Vector3.ZERO
 var _cw := Vector3.ZERO
 
 func _build(_id: int) -> void:
-	skin(); tints({2: Vector3(0.50, 0.55, 0.66), 3: Vector3(0.52, 0.44, 0.42), 4: Vector3(0.95, 0.80, 0.52), 5: Vector3(0.50, 0.36, 0.62), 6: Vector3(1.55, 1.58, 1.60), 8: Vector3(1.75, 1.78, 1.80), 13: Vector3(2.2, 1.9, 1.5), 11: Vector3(0.42, 0.40, 0.36), 12: Vector3(0.4, 0.4, 0.4)})
+	skin(); tints({2: Vector3(0.50, 0.55, 0.66), 3: Vector3(0.52, 0.44, 0.42), 4: Vector3(1.75, 1.42, 0.80), 5: Vector3(0.09, 0.86, 1.62), 6: Vector3(1.75, 2.45, 3.6), 8: Vector3(1.75, 1.78, 1.80), 13: Vector3(2.2, 1.9, 1.5), 11: Vector3(0.42, 0.40, 0.36), 12: Vector3(0.4, 0.4, 0.4)})
 	mat.set_shader_parameter("silk", 1.0); mat.set_shader_parameter("dead", 1.0); mat.set_shader_parameter("grey", 0.15); mat.set_shader_parameter("rim", 1.3)
 	model("saint", AABB(Vector3(-2.4, -0.4, -2.6), Vector3(4.8, 4.4, 5.2))); tall = 2.4; last = 3.4; beat = [1.05, 0.30]
 	solid = [["hips", Vector3(0, 0.25, -0.05), Vector3(0, 0.75, 0), 0.32], ["spine", Vector3(0, 0.8, 0), Vector3(0, 1.35, 0), 0.24], ["chest", Vector3(0, 1.4, 0), Vector3(0, 1.65, 0), 0.24], ["cage", Vector3(0, 1.88, 0.03), Vector3(0, 1.90, 0.03), 0.12], ["hands", Vector3(0, 1.42, 0.35), Vector3(0, 1.75, 0.38), 0.06], ["tr1", Vector3(0, 0.12, -0.5), Vector3(0, 0.05, -1.0), 0.16]]

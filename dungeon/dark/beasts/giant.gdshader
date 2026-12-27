@@ -63,7 +63,7 @@ void fragment(){
 	if(mail){vec3 x=abs(l);ivec2 u=ivec2(x.y>max(x.x,x.z)?q.xz:x.x>x.z?q.zy:q.xy);int i=(u.x+(u.y>>1&1)*2)&3,j=u.y&1;                     // rows of rings: light above, a dark hole below
 		float v=dot(a,vec3(.3,.5,.2));a=mix(vec3(v),a,.35)*.8+.02;a*=j==1?(i==1?1.45:i==2?1.0:.52):(i==0||i==3?.70:.32);r=.42;m=.75;}
 	if(k==2||k==3){float v=dot(a,vec3(.35,.5,.15));a=mix(mix(vec3(.105,.112,.128),vec3(.112,.064,.038),float(k==3)),a,.42);b=normalize(mix(l,b,.55));r=max(r,.47);}   // quieter than on a wall: the forms speak
-	if(k==6){b=normalize(mix(l,b,.22));float v=dot(a,vec3(.35,.5,.15));a*=mix(1.,.115/max(v,.02),.45);}                                  // the weave is not to shine in stripes
+	if(k==6){b=normalize(mix(l,b,.22));float v=dot(a,vec3(.35,.5,.15));a*=mix(1.,.115/max(v,.02),.45);if(silk>.5)a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),.85);}                                  // the weave is not to shine in stripes
 	if(k==5){float v=dot(a,vec3(.35,.5,.15));a=mix(a,v*vec3(1.42,1.30,1.32)+.010,pale);}
 	if(k==8&&dead>.5&&w<=(flayed>.5?.36:.50)){float v=dot(a,vec3(.45,.45,.10));a=mix(vec3(v),a,.16)*vec3(1.05,1.02,.98)+vec3(.030,.030,.032);r=max(r,.62);b=normalize(mix(l,b,.6));}
 	{float y=dot(a,vec3(.35,.5,.15)),far=clamp(d_level(lp)*.38,0.,.72);a=mix(a,mix(vec3(y),a,.9)*(k==0?1.:clamp(.085/max(y,.01),.35,2.2)),k==14||k==13||raw>.5?0.:far*.8);a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),k==4||k==14||k==13||raw>.5?0.:grey);}      // far off: quieter, the big forms speak
@@ -85,15 +85,16 @@ void fragment(){
 	{float hv=dot(a,vec3(.4,.4,.2));a=mix(a,vec3(.62,.30,.20)*(.25+hv*3.),hurt*.34);g+=hurt*.05;}      // struck: lit up from within, the wounds first
 	float up=l.y;                                                                // marks: painted on, texel by texel
 	if((marks&8)>0){float f=vn(tp*5.+9.)+s*.25;if(f>.46){a=mix(a,vec3(.030,.052,.016)+a*vec3(.25,.42,.12),.80);r=.30;m=0.;if(f>.72)a=vec3(.13,.17,.03);}}
-	if((marks&6)>0){float ice=(marks&4)>0?.75:.40,f=vn(tp*8.)+up*.35+s*.35;if(f>.95-ice*.85){a=mix(a,vec3(.34,.50,.62)*(.75+.5*s1),.50+ice*.35);r=.28;m=0.;g+=.05*ice;}}
+	if((marks&6)>0){float ice=(marks&4)>0?.75:.40,f=vn(tp*8.)+up*.35+s*.35;if(f>.95-ice*.85){a=mix(a,vec3(.075,.21,.42)*(.7+.7*s1)*(.55+3.*dot(a,vec3(.35,.5,.15))),.50+ice*.35);if(f>1.25-ice*.5)a=vec3(.30,.52,.74);r=.22;m=0.;g+=.05*ice;}}
 	if((marks&1)>0){float f=vn(vec3(tp.x*6.,tp.y*3.-floor(d_time*12.)*.16,tp.z*6.))+s*.22;if(f>.65){a=f>.84?vec3(1.,.62,.18):f>.73?vec3(.90,.24,.03):vec3(.30,.045,.012);g+=f>.82?1.5:f>.73?.85:.45;m=0.;}else a*=f>.56?.30:.75;}
 	if(chief==1){vec3 u=tp*vec3(3.4,3.0,3.4)+vec3(.5,.5*mod(floor(tp.x*3.4+.5),2.),.5),c=abs(fract(u)-.5);float ed=max(c.y,abs(l.x)>.6?c.z:c.x),on=d_h31(floor(u)+3.);                                     // black plates nailed over everything soft, bright at the edge
 		if((k==0||k==5||k==6||k==8)&&on>.34&&ed<.46&&w<.5){vec2 h=vec2(abs(l.x)>.6?c.z:c.x,c.y);bool rv=length(h-.34)<.075;a=rv?vec3(.60,.64,.70):ed>.415?vec3(.40,.45,.52):vec3(.075,.092,.125)*(.8+.5*s1);m=.30;r=.36;b=normalize(mix(l,b,.3));}}
 	else if(chief==2){float f=abs(vn(tp*3.4+5.)-.5)+abs(vn(tp*7.3)-.5)*.35;float be=.75+.25*sin(floor(d_time*8.)*.55);if(f<.060){a=f<.026?vec3(1.,.42,.12):vec3(.75,.06,.03);g+=(f<.026?3.4:1.5)*be;m=0.;}else if(f<.085)a*=.25;}       // it is about to come apart
 	else if(chief==3){vec3 u=tp*11.;float f=d_h31(floor(u)+3.);vec3 c=fract(u)-.5;c-=l*dot(c,l);float h=length(c);if(f>.66&&h<.36&&k!=14){a=h<.14?vec3(.30,.16,.03):h>.27?vec3(1.,.78,.30):vec3(.72,.46,.10);m=.6;r=.22;g+=h>.27?.30:.10;}else if(f>.66&&h<.46)a*=.35;}      // other people's coins, sewn on
-	else if(chief==4){float w_=fract(length(lp-vec3(0.,1.5,.2))*1.6-d_time*1.4),t=abs(w_-.5);if(t<.045){a=vec3(.95,.72,.34);g+=.75;}else if(t<.10)a*=.45;b=normalize(b+l*.0);}                                   // the sound runs through it in rings
+	else if(chief==4){float w_=fract(length(lp-vec3(0.,1.5,.2))*1.6-d_time*1.4),t=abs(w_-.5);if(t<.030&&s>-.22){a=vec3(.62,.36,.10);g+=.35;}else if(t<.075)a*=.5;}                                   // the sound runs through it in rings
 	vec3 n=dark_turn(l,b,normalize(NORMAL));if(k==14){g*=angry*2.2+.35;}
 	vec3 wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
 	vec3 vw=normalize(CAMERA_POSITION_WORLD-wp);float f=1.-max(dot(wn,vw),0.);
-	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao*ao*.55+ao*.45)+vec3(.15,.27,.46)*d_step(pow(f,4.)*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim);}
+	float off_=smoothstep(4.,11.,length(VERTEX));          // far off the edge of light is broader: nobody is lost against the dark
+	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao*ao*.55+ao*.45)+vec3(.15,.27,.46)*d_step(pow(f,mix(4.,2.9,off_))*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim*(1.+.3*off_)+a*vec3(.34,.31,.35)*off_*(.35+.65*ao));}
 }

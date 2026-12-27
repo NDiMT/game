@@ -271,7 +271,7 @@ func _onwards(input: Node, dt: float) -> void:
 func _aim(input: Node, p: Vector3, dt: float) -> float:            # turns towards a place as a hand does; returns how far off it still is
 	var me: Node = play.me; var d: Vector3 = p - me.eye(); var flat := Vector2(d.x, d.z).length()
 	var yaw: float = wrapf(atan2(-d.x, -d.z) + _err.x - me.yaw, -PI, PI); var pitch: float = clampf(atan2(d.y, maxf(flat, 0.4)), -1.2, 1.2) + _err.y * 0.6 - me.pitch
-	input.turn(Vector2(-clampf(yaw * 9.0 * dt, -6.5 * dt, 6.5 * dt), clampf(pitch * 9.0 * dt, -4.0 * dt, 4.0 * dt)))
+	var g := minf(9.0 * dt, 0.8); input.turn(Vector2(-clampf(yaw * g, -6.5 * dt, 6.5 * dt), clampf(pitch * g, -4.0 * dt, 4.0 * dt)))      # g: on a slow machine (films) it would swing past
 	return absf(wrapf(atan2(-d.x, -d.z) - me.yaw, -PI, PI))
 func _walk(input: Node, goal: Vector3, near: float, dt: float, straight := false) -> void:
 	var me: Node = play.me

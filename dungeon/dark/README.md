@@ -5,6 +5,7 @@ A 24 second proof of a second look for the game: full colour, 3D in crisp pixels
 - A picture: `tools/shot.sh dark/proof.tscn 1264x584 out=/tmp/a.png t=5.2,11.5,23 cols=1 zoom=3 info=1` (`t` seconds; `info=1` prints draws and triangles)
 - The web page: `node dark/tools/web.mjs /tmp/nave`, then serve that folder, or `node dark/tools/shot.mjs /tmp/nave out.png 844x390@2 "start=6.4" 3`
 - One figure alone: `dark/beasts/stage.sh out=... set="hound:wind:0.6:0"`, `dark/arms/shot.sh out=... set="hollow:walk:0.4:20:2"`
+- All figures side by side in the nave: `dark/beasts/family.sh out=/x.png dists=2.5,6,12 set="hound:wind:.9:bite,hero-knight:rest:1"`; does every kind hold together: `dark/beasts/family.sh check=1` (see `family.gd`)
 
 This file tells of that film. How the whole game is drawn now is written in `ARCHITECTURE.md`, "The dark look"; numbers below are those of the film.
 

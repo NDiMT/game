@@ -235,7 +235,7 @@ func strike(m: Node, dmg: float, dir: Vector3, bits_ := 0, src := "attack", echo
 	var k: float = m.takes(p, bits_, d)
 	if k > 1.2: how = "crit"
 	elif k < 0.7: how = "block"
-	d = maxf(1.0, d * k); var n := roundi(d); dealt_by[src] = dealt_by.get(src, 0) + n; far_sum += Vector2(m.p.distance_to(p) * n, n)
+	d = maxf(1.0, d * k * play.late()); var n := roundi(d); dealt_by[src] = dealt_by.get(src, 0) + n; far_sum += Vector2(m.p.distance_to(p) * n, n)
 	if bits_ & Table.FIRE: m.fire_by_me = 1.0 + kit.s("fire")
 	m.shown_hit(n, dir, bits_); play.claim(m, n, dir, bits_, kit.s("fire"))
 	play.number.emit(m.middle() + Vector3.UP * m.k.h * 0.4, n, how); play.feel.emit("hit", clampf(d / 40.0, 0.2, 1.0)); _stop = maxf(_stop, 0.045 if d < 30.0 else 0.08)

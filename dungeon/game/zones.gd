@@ -49,7 +49,7 @@ func _for_me(z: Dictionary, dt: float) -> void:
 	var me: Node = play.me
 	match z.kind:
 		"circle", "smoke":
-			if me.alive() and inside(z, me.p): me.heal(z.num * dt * ((0.8 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true)                   # meant for the others, above all for who needs it
+			if me.alive() and inside(z, me.p): me.heal(z.num * dt * ((0.62 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true)                   # meant for the others, above all for who needs it
 			elif me.skull and z.flags & 2 and inside(z, me.p):
 				me.rising += dt
 				if me.rising > 2.0: me.rising = 0.0; play.link.tell("grow", [play.link.me, 0.45, me.p])

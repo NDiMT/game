@@ -9,7 +9,8 @@ var _breath: MeshInstance3D
 var _bm: ShaderMaterial
 var _elbow := {"r": Vector3(-0.7, 1.6, -0.1), "l": Vector3(0.7, 1.6, -0.1)}
 func _build(_id: int) -> void:
-	tints({2: Vector3(0.46, 0.56, 0.74), 3: Vector3(0.34, 0.36, 0.44), 4: Vector3(0.9, 0.8, 0.6), 5: Vector3(0.34, 0.33, 0.36), 6: Vector3(0.62, 0.17, 0.16), 7: Vector3(1.2, 1.2, 1.15), 8: Vector3(1.65, 1.70, 1.80), 11: Vector3(0.52, 0.53, 0.54), 0: Vector3(0.95, 0.97, 1.0), 9: Vector3(0.50, 0.46, 0.46), 12: Vector3(0.5, 0.5, 0.5)}); mat.set_shader_parameter("dead", 1.0); mat.set_shader_parameter("grey", 0.85); mat.set_shader_parameter("rim", 1.7); mat.set_shader_parameter("seal", Vector3(G.x, 2.72, G.z + 0.113))
+	tints({2: Vector3(0.36, 0.56, 1.00), 3: Vector3(0.28, 0.40, 0.66), 4: Vector3(0.9, 0.8, 0.6), 5: Vector3(0.13, 0.26, 0.80), 6: Vector3(1.05, 0.085, 0.13), 7: Vector3(1.2, 1.2, 1.15), 8: Vector3(1.65, 1.70, 1.80), 11: Vector3(0.52, 0.53, 0.54), 0: Vector3(0.95, 0.97, 1.0), 9: Vector3(0.50, 0.46, 0.46), 12: Vector3(0.5, 0.5, 0.5)}); mat.set_shader_parameter("dead", 1.0); mat.set_shader_parameter("grey", 0.85); mat.set_shader_parameter("rim", 1.7); mat.set_shader_parameter("seal", Vector3(G.x, 2.72, G.z + 0.113))
+	mat.set_shader_parameter("face", Vector4(0, 2.50, 0.32, 0.26))
 	model("executioner", AABB(Vector3(-3.0, -0.3, -3.2), Vector3(6.0, 5.4, 6.8))); tall = 2.9; last = 4.2; beat = [1.7, 0.9]
 	solid = [["hips", Vector3(0, 0.35, 0), Vector3(0, 1.3, 0), 0.36], ["chest", Vector3(0, 1.55, -0.05), Vector3(0, 2.2, -0.15), 0.42], ["chest", Vector3(-0.45, 2.3, -0.05), Vector3(0.45, 2.25, -0.05), 0.28], ["head", Vector3(0, 2.4, 0.25), Vector3(0, 2.55, 0.3), 0.13], ["cape2", Vector3(-0.2, 1.4, -0.52), Vector3(-0.2, 0.5, -0.62), 0.22], ["cape2", Vector3(0.2, 1.4, -0.52), Vector3(0.2, 0.5, -0.62), 0.22], ["seal", G + Vector3(0, -0.8, 0), G + Vector3(0, 1.1, 0), 0.045]]
 	for x: float in [-0.29, 0.0, 0.29]: solid.append(["seal", Vector3(G.x + x, 2.35, G.z), Vector3(G.x + x, 3.2, G.z), 0.15])
@@ -42,9 +43,18 @@ func _act(s: String, k: float, dt: float) -> void:
 			_seal(Vector3(-0.98, 2.17, 0.46), Basis(Vector3.UP, 0.10) * Basis(Vector3.BACK, PI - 0.035), 0.42, INF, -1.0); _feet(Vector3(0.04, 0, 0.10), Vector3(-0.06, 0, -0.06))
 		"rise": _rise(k); speed = 9.0
 		"walk": _walk(dt); speed = lerpf(6.0, 16.0, _tip)
-		"wind": a = k; speed = 13.0; _wind(k, t)
-		"strike": a = 1.0; speed = 42.0; _blow(k)
-		"after": a = 1.0 - k; speed = 6.0; _blow(1.0)
+		"wind":
+			a = k; speed = 13.0;
+			if how in ["forms", "next"]: _word(k, 0.0, t)
+			else: _wind(k, t)
+		"strike":
+			a = 1.0; speed = 42.0;
+			if how in ["forms", "next"]: _word(1.0, smoothstep(0.0, 0.45, k), t)
+			else: _blow(k)
+		"after":
+			a = 1.0 - k; speed = 6.0;
+			if how in ["forms", "next"]: _word(1.0 - smoothstep(0.35, 1.0, k), 1.0, t)
+			else: _blow(1.0)
 		"stun":
 			r.shift("hips", Vector3(0.05 * sin(t * 2.6), -0.16, -0.05)); r.turn("spine", Vector3(0.22, 0.1 * sin(t * 2.6), 0.06 * sin(t * 2.6 + 0.6))); r.turn("chest", Vector3(0.18, 0, 0)); r.turn("head", Vector3(0.35, 0.3 * sin(t * 2.6 - 0.6), 0.2 * sin(t * 2.6)))
 			r.turn("arml1", Vector3(-0.35, 0, -0.1)); r.turn("arml2", Vector3(-0.3, 0, 0)); _seal(Vector3(-0.95, 2.10, 0.62), Basis(Vector3.UP, 0.1) * Basis(Vector3.RIGHT, 0.14) * Basis(Vector3.BACK, PI), 0.55, INF, -1.0); _feet(Vector3(0.10, 0, 0.14), Vector3(-0.10, 0, -0.10))
@@ -94,6 +104,25 @@ func _wind(k: float, t: float) -> void:
 		var b := swung(th.x, th.y, th.z); var end := g - b.y * lerpf(0.56, 0.24, smoothstep(0.45, 0.75, k) * (1.0 - smoothstep(0.92, 1.0, k))); var free := Vector3(0.62, 0.95, 0.32); _fist("l", free.lerp(end, smoothstep(0.10, 0.34, k)), b.y if h.x > 0.5 else Vector3.BACK)
 	else: _fist("l", Vector3(0.62, 0.95, 0.32), Vector3.BACK)
 	rig.turn("jaw", Vector3(0.25 * k, 0, 0)); _feet(p["@l"], p["@r"], 0.0, 0.45 * smoothstep(0.55, 1.0, k))
+
+## What he does without a blow: the stone stays on its foot beside him. k 0..1 up, down 0..1 the end of it
+## "forms": the open left hand goes up as high as it reaches, the stone is lifted a hand's breadth; then both come down together, like a judge's hammer, and the writs fall
+## "next": the head goes back until the throat shows, the jaw drops, the left arm opens wide to the side; then it sweeps in: come
+func _word(k: float, down: float, t: float) -> void:
+	var u := smoothstep(0.0, 0.62, k); var e := smoothstep(0.70, 1.0, k) * (1.0 - down); var sh := 0.010 * sin(t * 43.0) * e; var lift := 0.0
+	rig.shift("hips", Vector3(-0.05, -0.07 - 0.10 * u * down, 0.05 * u)); rig.turn("hips", Vector3(0.02, 0.05, 0.02))
+	if how == "forms":
+		var v := u * (1.0 - down); lift = 0.30 * smoothstep(0.30, 0.85, k) * (1.0 - down)
+		rig.turn("spine", Vector3(0.12 - 0.26 * v + 0.16 * u * down, 0.10 * v, -0.06 * v)); rig.turn("chest", Vector3(0.17 - 0.34 * v + 0.12 * u * down, 0.16 * v, -0.10 * v)); rig.turn("neck", Vector3(0.10 * v, 0, 0)); rig.turn("head", Vector3(0.18 * v + 0.10 * u * down + sh * 3.0, 0, sh * 3.0)); rig.turn("jaw", Vector3(0.10 + 0.20 * v, 0, 0))
+		_open_hand(Vector3(0.62, 0.95, 0.32).lerp(Vector3(0.74, 3.42, 0.34) + Vector3(sh, 0.10 * e, 0), v).lerp(Vector3(0.50, 1.02, 0.92), u * down), Vector3.UP.lerp(Vector3(0.1, -0.35, 1.0), 1.0 - v).normalized())
+		rig.turn("padl", Vector3(0, 0, 0.45 * v)); rig.shift("padl", Vector3(-0.05, 0.08, 0) * v)
+	else:
+		var v := u * (1.0 - down); rig.turn("spine", Vector3(0.12 - 0.46 * v, 0.06 * v, 0)); rig.turn("chest", Vector3(0.17 - 0.52 * v + 0.10 * u * down, 0.10 * v, 0)); rig.turn("neck", Vector3(-0.42 * v, 0, 0)); rig.turn("head", Vector3(-0.62 * v + 0.10 * u * down + sh * 2.0, 0, sh * 5.0)); rig.turn("jaw", Vector3(0.10 + 0.62 * v + sh * 4.0, 0, 0))
+		_open_hand(Vector3(0.62, 0.95, 0.32).lerp(Vector3(1.62, 2.10, 0.10) + Vector3(0, 0.10 * e, sh), v).lerp(Vector3(0.10, 1.62, 0.78), u * down), Vector3(1, 0.15, 0.1).lerp(Vector3(-0.8, 0.2, 0.5), u * down).normalized())
+		rig.turn("padl", Vector3(0, 0, 0.30 * v)); rig.turn("padr", Vector3(0, 0, -0.30 * v))
+	_seal(Vector3(-0.98, 2.17 + lift, 0.46), Basis(Vector3.UP, 0.10) * Basis(Vector3.BACK, PI - 0.035), 0.42, INF, -1.0); _feet(Vector3(0.10, 0, 0.16), Vector3(-0.10, 0, -0.10))
+func _open_hand(at: Vector3, fingers: Vector3) -> void:          # the left one, empty; its fingers point that way
+	rig.reach("arml1", "arml2", "handl", at, Vector3(1.0, -0.6, -0.5), Basis(Quaternion(Vector3.DOWN, fingers) if fingers.dot(Vector3.UP) < 0.99 else Quaternion(Vector3.BACK, PI))); rig.turn("fingl", Vector3(0, 0, -0.35))
 
 func _blow(k: float) -> void:                                    # the stone is down at 0.14; it jumps once, the body falls after it and settles
 	var d := smoothstep(0.0, 0.14, k); var hop := maxf(0.0, sin((k - 0.14) / 0.16 * PI)) * 0.07 if k > 0.14 and k < 0.30 else 0.0; var sag := smoothstep(0.14, 0.40, k); var rest_ := smoothstep(0.55, 1.0, k)

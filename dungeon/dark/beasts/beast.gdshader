@@ -3,7 +3,9 @@ shader_type spatial;
 render_mode unshaded,cull_back,shadows_disabled,ambient_light_disabled,fog_disabled;
 #define DARK_BODY
 #include "res://dark/surface.gdshaderinc"
+#include "res://dark/beasts/marks.gdshaderinc"
 uniform vec4 bone[96];
+uniform vec4 face=vec4(0.,9.,0.,0.);   // the middle of its head at rest and how far around it everything is a little paler: one must find it at once (w 0 = none)
 uniform vec3 tint[15];
 uniform float pale=0.;             // 0 tanned hide .. 1 the skin of something long dead
 uniform float dead=0.;             // 1: flesh is skin without life, its veins show
@@ -44,7 +46,7 @@ void fragment(){
 	if(k==0&&l.z>.6&&abs(lp.z-seal.z)<.05){vec2 o=tp.xy-seal.xy;o=vec2(-o.x,-o.y);float z=1./64.,c=ink(o),ix=ink(o+vec2(z,0.)),iy=ink(o+vec2(0.,z)),jx=ink(o-vec2(z,0.)),jy=ink(o-vec2(0.,z));
 		b=normalize(b+vec3((ix-jx),(iy-jy),0.)*.75);float v=dot(a,vec3(.35,.5,.15));a=mix(a,v*vec3(1.05,1.04,1.0),.6);bool in_=length(o-vec2(0.,.10))<.20;a*=c>.5?1.9:c<-.5?.14:in_?.34:.80;if(c<.5&&max(max(ix,jx),max(iy,jy))>.5)a*=.45;if(c<-.5)w=0.;}
 	{float y=dot(a,vec3(.35,.5,.15)),far=clamp(d_level(lp)*.38,0.,.72);a=mix(a,mix(vec3(y),a,.9)*(k==0?1.:clamp(.085/max(y,.01),.35,2.2)),k==14||k==13||raw>.5?0.:far*.8);a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),k==4||k==14||k==13||raw>.5?0.:grey);}      // far off: quieter, the big forms speak
-	a*=tint[k];
+	a*=tint[k];float near_=face.w>0.?smoothstep(1.,.45,length(lp-face.xyz)/face.w):0.,ao_=mix(ao,1.,near_*.45);if(k!=14&&k!=13)a*=1.+.9*near_;
 	float lum=dot(a,vec3(.3,.6,.1));
 	// dirt: cold, dull, lies in the hollows
 	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-d_level(lp)*.7),0.,1.);d=floor(d*3.+.5)/3.;a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
@@ -60,8 +62,10 @@ void fragment(){
 		else if(k==8){a=a*a*3.4*vec3(.60,.32,.30)+vec3(.012,.005,.005);a*=mix(vec3(1.),vec3(.62,.34,.32),o*(1.-i)*(1.-raw));r=mix(r,.38,.8);}else{a=mix(a,red+a*.10,o*.72);r=mix(r,.24,i*.9);m*=1.-o*.7;}}
 	if(die>0.){float f=vn(tp*9.)*.62+s2*.30+s1*.08;if(f<die*1.1-.05)discard;if(f<die*1.1-.015){a=vec3(.55,.11,.02);g=1.1;}}
 	{float hv=dot(a,vec3(.4,.4,.2));a=mix(a,vec3(.62,.30,.20)*(.25+hv*3.),hurt*.34);g+=hurt*.05;}      // struck: lit up from within, the wounds first
+	if(marks>0||chief>0)body_marks(tp,l,s,k,a,b,r,m,g);
 	vec3 n=dark_turn(l,b,normalize(NORMAL));if(k==14){g*=1.+angry*1.5;}
 	vec3 wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
 	vec3 vw=normalize(CAMERA_POSITION_WORLD-wp);float f=1.-max(dot(wn,vw),0.);
-	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao*ao*.55+ao*.45)+vec3(.15,.27,.46)*d_step(pow(f,4.)*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim);}
+	float off_=smoothstep(4.,11.,length(VERTEX));          // far off the edge of light is broader: nobody is lost against the dark
+	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao_*ao_*.55+ao_*.45)+vec3(.15,.27,.46)*d_step(pow(f,mix(4.,2.9,off_))*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim*(1.+.3*off_)+a*vec3(.34,.31,.35)*off_*(.35+.65*ao));}
 }

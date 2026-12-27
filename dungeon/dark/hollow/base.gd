@@ -50,5 +50,5 @@ func capsules() -> Array:
 	var g := body.global_transform
 	for c: Array in solid: var i: int = rig.names[c[0]]; var t: Transform3D = g * (rig.at(c[0]) as Transform3D); var j: Vector3 = rig.joint[i]; out.append([t * ((c[1] as Vector3) - j), t * ((c[2] as Vector3) - j), float(c[3])])
 	return out
-func mark(_bits: int) -> void: pass
-func rule(_name: String) -> void: pass
+func mark(bits: int) -> void: mat.set_shader_parameter("marks", bits & 15)        # painted by dark/beasts/marks.gdshaderinc
+func rule(name_: String) -> void: mat.set_shader_parameter("chief", maxi(0, ["", "armoured", "splitting", "thieving", "loud"].find(name_)))

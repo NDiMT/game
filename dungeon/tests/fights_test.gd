@@ -150,7 +150,7 @@ func _hollow() -> void:
 
 func _ends() -> void:                                             # no fight goes on for ever
 	room("nave"); var c := middle(); hero(c); put("slime", c + Vector3(0, 0, -6.0)).rest = 99.0; play.host.waves = [{"slime": 2}, {"slime": 2}]; play.host._wave_t = 0.0
-	run_(1.0); var before: int = play.host.waves.size(); play.host.since = play.host.TOO_LONG + 1.0; run_(0.1); ok("after %d s what has not come yet stays away" % play.host.TOO_LONG, before == 2 and play.host.waves.is_empty() and play.monsters.size() == 1, "%d waves, then %d" % [before, play.host.waves.size()])
+	run_(1.0); var before: int = play.host.waves.size(); play.host.since = Table.TOO_LONG + 45.0; run_(0.1); ok("after %d s what has not come yet stays away and every blow counts for more" % Table.TOO_LONG, absf(play.late() - 2.0) < 0.1 and before == 2 and play.host.waves.is_empty() and play.monsters.size() == 1, "%d waves, then %d" % [before, play.host.waves.size()])
 	room("nave"); hero(c); var m: Node = play.host._new("slime", c + Vector3(0, 0, -6.0), 0.0, "loud", 1.0); m.enter("idle"); m.rest = 9999.0; var n := [0, ""]
 	run_(80.0, func(): play.me.life = 9999.0; var w: String = m.blow.get("what", ""); n[0] += int(w == "call" and n[1] != "call"); n[1] = w; for x in play.monsters.values(): if x != m: play.monsters.erase(x.id); x.free())
 	ok("a loud one is hoarse after four calls", n[0] == 4, "%d calls in 80 s" % n[0])

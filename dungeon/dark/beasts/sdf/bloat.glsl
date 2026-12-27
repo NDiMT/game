@@ -92,14 +92,14 @@ vec2 b_ll(vec3 p){return b_foot(p,vec3(.24,.24,-.40),vec3(.40,.20,-.68),vec3(.27
 vec2 b_rl(vec3 p){return b_foot(p,vec3(-.26,.24,-.42),vec3(-.44,.13,-.64),vec3(-.50,.05,-.90),vec3(-.56,.045,-1.02));}
 // ---------------------------------------------------------------- rope and rags
 float b_twist(vec2 c,float s,float r){float a=atan(c.y,c.x);return length(c)-r*(1.+.20*cos(3.*a+s));}
-vec2 b_rope(vec3 p){float c=b_core(p)-.004,h=b_h(p),a=b_an(p);float d=b_twist(vec2(c,h-.024),a*46.,.027);d=min(d,b_twist(vec2(c-.004,h+.030+.012*sin(a*2.+1.)),a*46.+2.,.026));
+vec2 b_rope(vec3 p){float c=b_core(p)-.004,h=b_h(p),a=b_an(p);float d=length(vec2(c-.002,h-.024))-.029;d=min(d,length(vec2(c-.006,h+.032+.012*sin(a*2.+1.)))-.028);      // round and plain: horde.gdshader twists it (twist)
  vec3 k=p-vec3(-.335,.262,.455);d=min(d,b_twist(vec2(length(k.xy)-.040,k.z-.012),atan(k.x,k.y)*9.,.024));d=min(d,sdEll(k,vec3(.040,.046,.034))+.004*sin(k.y*150.+k.x*90.));   // the knot
  return vec2(d*.7,WOOD);}
 vec2 b_end(vec3 p){vec3 a=vec3(-.340,.245,.500),b=vec3(-.352,-.06,.520);a=vec3(-.34,.80,.50);b=vec3(-.34,.22,.50);vec3 q=along(p,a,b,vec3(1.,0.,0.));float d=b_twist(q.xz,q.y*70.,.021);d=max(d,max(-q.y,q.y-.55));
  float f=1e3;for(int i=0;i<5;i++){float g=float(i)*1.2566;vec3 s=vec3(cos(g)*.010,.54,sin(g)*.010);f=min(f,sdCone(q,s,s+vec3(cos(g)*.022,.07,sin(g)*.022),.008,.003));}return vec2(min(d*.75,f),WOOD);}
 vec2 b_rag(vec3 p){float c=b_core(p),h=b_h(p),a=b_an(p);                                                      // what they wore, wet, held by the rope, in strips to the floor; the knee comes through
  float k=sdCone(p,vec3(.50,.50,.44),vec3(.44,.10,.52),.070,.05);c=smin(c,k,.05);c=smin(c,sdCone(p,vec3(-.10,.26,.20),vec3(-.36,.27,.47),.13,.085),.06);
- float low=sst(-.02,-.34,h);float f=(.026*sin(a*9.+2.5*sin(a*2.)+p.y*2.)+.012*sin(a*23.+p.y*7.))*low;float d=abs(c-.022-.060*low*low-f)-.010;
+ float low=sst(-.02,-.34,h);float f=(.026*sin(a*9.+2.5*sin(a*2.)+p.y*2.)+.006*sin(a*23.+p.y*7.))*low;float d=abs(c-.022-.060*low*low-f)-.010;
  float cut=ridge(a*2.07+.35*sin(p.y*5.+floor(a*2.07)*3.));float slit=(.12+.50*low)*(.6+.6*h11(floor(a*2.07+.5)))-cut;                                                                      // gaps between the strips, wider below
  float hem=.012+.20*pow(h11(floor(a*2.07)*5.3+2.),2.)+.03*sin(a*31.);d=max(d,max(h+.006,hem-p.y));d=max(d,slit*.10);
  float o=length((p-vec3(.47,.36,.52))*vec3(1.,.8,1.))-.150-.03*sin(atan(p.x-.47,p.y-.36)*7.);o=min(o,length((p-vec3(-.24,.10,.60))*vec3(.75,1.,1.))-.20-.03*sin(atan(p.x+.24,p.y-.1)*8.));d=max(d,-o);d=max(d,.004-p.y);return vec2(d*.6,RAG);}

@@ -11,9 +11,9 @@ var _look := 0.0
 var _limp := 0.0
 func _build(id: int) -> void:
 	var t: float = [1.0, 0.86, 1.1][id % 3]
-	paint([Vector3(0.030, 0.026, 0.036), Vector3(0.088, 0.076, 0.084), Vector3(0.170, 0.170, 0.158), Vector3(0.300, 0.310, 0.280), Vector3(0.460, 0.470, 0.420)])
-	tints({6: Vector3(0.27, 0.80, 0.60) * t, 5: Vector3(0.80, 0.75, 0.75), 12: Vector3(0.6, 0.6, 0.7), 14: Vector3(1.35, 0.95, 0.25), 4: Vector3(1.25, 1.12, 0.9)})
-	put("cloth2", Vector3(0.40, 0.34, 0.46)); put("sack", Vector3(0.80, 0.84, 0.92)); put("rim", 2.0); put("veins", 0.5)
+	paint([Vector3(0.030, 0.030, 0.050), Vector3(0.080, 0.090, 0.115), Vector3(0.150, 0.190, 0.215), Vector3(0.270, 0.340, 0.370), Vector3(0.430, 0.520, 0.540)])
+	tints({6: Vector3(1.75, 1.50, 0.22) * t, 5: Vector3(0.80, 0.75, 0.75), 12: Vector3(0.6, 0.6, 0.7), 14: Vector3(1.35, 0.95, 0.25), 4: Vector3(1.25, 1.12, 0.9)})
+	put("cloth2", Vector3(0.22, 0.42, 0.95)); put("face", Vector4(0.0, 1.32, 0.33, 0.17)); put("sack", Vector3(0.80, 0.84, 0.92)); put("rim", 2.0); put("veins", 0.5)
 	model("robber", AABB(Vector3(-1.3, -0.3, -1.4), Vector3(2.6, 2.6, 2.8))); tall = 1.55; last = 2.2; beat = [0.45, 0.2]; _gait = seed_
 	solid = [["chest", Vector3(0, 1.0, -0.02), Vector3(0, 1.2, 0.05), 0.16], ["hips", Vector3(0, 0.62, -0.05), Vector3(0, 0.85, -0.05), 0.15], ["head", Vector3(0, 1.30, 0.20), Vector3(0, 1.38, 0.20), 0.13], ["sack", Vector3(0.03, 0.95, -0.34), Vector3(0.03, 1.10, -0.33), 0.20]]
 	for b: String in ["la1", "la2", "ra1", "ra2", "ll1", "ll2", "rl1", "rl2"]: var n: int = rig.names[b]; solid.append([b, rig.joint[n], rig.tip[n], 0.05])
@@ -43,7 +43,7 @@ func _act(s: String, k: float, dt: float) -> void:
 			speed = 6.0; var c := sin(t * 2.6); r.shift("hips", Vector3(0, -0.42, -0.06)); r.turn("hips", Vector3(0.18, 0, 0)); r.turn("chest", Vector3(0.36 + 0.02 * br, 0.05, 0)); r.turn("head", Vector3(0.30, 0.10 * c - 0.1, 0.12)); _feet(Vector3(0.06, 0, 0.05), Vector3(-0.06, 0, 0.0), 0.0, 0.0, 0.7)
 			_hands(Vector3(0.10, 0.50 + 0.03 * c, 0.46), Vector3(-0.12, 0.44, 0.44 + 0.02 * c)); lift = -0.15
 		"idle", "open":                                                # never still: weight from foot to foot, fingers, a look over each shoulder
-			var w := sin(t * 1.1); var q := pow(absf(sin(t * 0.55)), 6.0) * signf(sin(t * 0.55)); r.shift("hips", Vector3(0.035 * w, -0.05 + 0.012 * br, 0)); r.turn("hips", Vector3(0.05, 0.10 * w, 0.03 * w)); r.turn("chest", Vector3(0.10 + 0.03 * br, 0.08 * w, 0)); r.turn("head", Vector3(-0.38, 0.85 * q, 0.10 * w)); _feet(Vector3(0.02, 0, 0.09), Vector3(-0.02, 0, -0.08))
+			var w := sin(t * 1.1); var q := pow(absf(sin(t * 0.55)), 6.0) * signf(sin(t * 0.55)); r.shift("hips", Vector3(0.035 * w, -0.05 + 0.012 * br, 0)); r.turn("hips", Vector3(0.05, 0.10 * w, 0.03 * w)); r.turn("chest", Vector3(0.10 + 0.03 * br, 0.08 * w, 0)); r.turn("head", Vector3(-0.60, 0.85 * q, 0.10 * w)); _feet(Vector3(0.02, 0, 0.09), Vector3(-0.02, 0, -0.08))
 			_hands(LW + Vector3(-0.02, 0.10 + 0.03 * sin(t * 2.7), 0.13), RW + Vector3(0.02, 0.06 + 0.015 * br, 0.05)); sway = 0.05 * w
 		"walk":                                                        # on its toes, knees high, the open hand feels ahead
 			_gait += dt * 1.35; speed = 22.0; var g := _gait * TAU; var L := _step(_gait, 0.25, 0.17); var R := _step(_gait + 0.5, 0.25, 0.17); _feet(L[0], R[0], L[1], R[1])
