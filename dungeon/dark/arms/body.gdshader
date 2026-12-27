@@ -53,7 +53,7 @@ void fragment(){
 		if(q.y<2.&&k>0.&&k<92.&&abs(l.x)>.6){float ch=floor(k/6.),x=mod(k,6.),h=d_h21(vec2(ch,3.));bool on=(q.y<1.&&x<4.)||(x==floor(h*4.))||(x==floor(fract(h*17.)*4.)&&lp.z>0.);
 			if(on&&d_h21(vec2(k,9.))>.18){a=vec3(.85,.52,.16);r=.3;m=.9;g=.10;}else a*=.45;}}
 	vec3 n=dark_turn(l,b,normalize(NORMAL)),wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
-	if(hurt>0.){a=mix(a,vec3(.50,.13,.06),hurt*.32);g+=hurt*.08;}
+	if(hurt>0.){a=mix(a,a*1.7+vec3(.085,.055,.048),hurt*.7);g+=hurt*.025;}      // struck: paler for a moment, never one flat colour
 	vec3 v=normalize(CAMERA_POSITION_WORLD-wp),o=dark_shade(wp,wn,v,a,r,m,g,ao);
 	{float f=1.-max(dot(wn,v),0.),k=pow(f,2.4)*(.25+.75*max(dot(wn,rdir),0.))*(.4+.6*ao);if(near<.5)o+=(room*.55+vec3(.055,.095,.165))*d_step(k,3.)*(.09+a*1.2)*rim;          // an edge of light: nobody is lost against the dark
 	o+=a*(1.-m*.6)*(room*.10+vec3(.028,.044,.072))*(.55+.45*wn.y)*ao*rim;}

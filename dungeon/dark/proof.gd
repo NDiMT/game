@@ -161,7 +161,7 @@ func _hollow(s: float, dt: float) -> void:
 	hollow.set_state(st, k)
 func _hound(s: float, dt: float) -> void:
 	if not is_instance_valid(hound) or not hound.visible: return
-	var from := Vector3(-2.15, 0, -7.4); var mid := Vector3(-1.05, 0, -4.35); var hit := Vector3(-0.02, 0, -2.15); var out := Vector3(-0.50, 0, -2.30)
+	var from := Vector3(-1.25, 0, -7.6); var mid := Vector3(-0.42, 0, -4.35); var hit := Vector3(-0.02, 0, -2.15); var out := Vector3(-0.50, 0, -2.30)
 	hound.position = line(s, [[8.5, from, 1], [10.8, mid], [11.65, mid + Vector3(-0.05, 0, -0.2), 1], [12.00, hit], [12.40, out], [13.2, out]])
 	var eye := look.cam.global_position; hound.rotation.y = atan2(eye.x - hound.position.x, eye.z - hound.position.z) + line(s, [[8.5, 0.35], [10.2, 0.3], [11.0, 0.12], [12.0, 0.0], [12.4, 0.5]]) if s < 12.7 else hound.rotation.y
 	if s < 10.8: hound.set_state("walk", 0.0)
