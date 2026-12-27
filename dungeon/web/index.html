@@ -1,28 +1,58 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Dead Party</title>
-<meta name="claude:search" content="Dead Party, a first-person dungeon crawler and roguelite in dark, detailed pixel 3D, to play on a phone in landscape or with mouse and keyboard. Choose one of four dead heroes, pick the next door by its sign, fight through rooms and collect weapons and relics down to the King Below. Alone, or with up to three friends who join with four letters.">
+<meta name="claude:search" content="Dead Party, a first-person dungeon crawler and roguelite in dark, detailed pixel 3D, to play on a phone, always in landscape and on the whole screen, or with mouse and keyboard. Choose one of four dead heroes, pick the next door by its sign, fight through rooms and collect weapons and relics down to the King Below. Alone, or with up to three friends who join with four letters.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 /* The first picture stands before anything is loaded: the title of the game over the room it opens on (web/bake.py). The room lights up as far as the loading has come. */
 @font-face{font-family:Letters;src:url(letters.woff2) format("woff2");font-display:swap}
 html,body{margin:0;height:100%;background:#050406;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* The game is always lying down: a phone held upright gets it turned by a quarter (body.turned), a tall window a lying piece in its middle. The script below sets the size. */
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#050406;container-type:size}
+.turned #stage{transform-origin:0 0;transform:translateX(var(--w)) rotate(90deg)}
+.turned>div[style*="safe-area-inset"]{padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)!important}   /* what dark/ui/kit.gd measures the notch with */
 canvas{display:block;outline:none;touch-action:none}
-#wait{position:fixed;inset:0;background:#050406;color:#e6dcc4;font:700 17px/1.4 Letters,Georgia,serif;text-align:center;transition:opacity .45s;overflow:hidden}
+#wait{position:absolute;inset:0;background:#050406;color:#e6dcc4;font:700 17px/1.4 Letters,Georgia,serif;text-align:center;transition:opacity .45s;overflow:hidden}
 #wait div,#wait img{position:absolute}
 #room{inset:0;background:url(room.webp) center/cover;image-rendering:pixelated;opacity:.16;transition:opacity .6s}
 #dark{inset:0;background:radial-gradient(ellipse 60% 62% at 50% 34%,rgba(0,0,0,.55),rgba(0,0,0,0) 72%),linear-gradient(rgba(3,3,5,.2) 50%,rgba(3,3,5,.92))}
-#glow{left:50%;top:30%;width:70vw;height:46vw;margin:-23vw 0 0 -35vw;background:radial-gradient(closest-side,rgba(226,104,30,.30),rgba(226,104,30,0));animation:flame 2.3s ease-in-out infinite}
+#glow{left:50%;top:30%;width:70cqw;height:46cqw;margin:-23cqw 0 0 -35cqw;background:radial-gradient(closest-side,rgba(226,104,30,.30),rgba(226,104,30,0));animation:flame 2.3s ease-in-out infinite}
 @keyframes flame{0%,100%{opacity:.55;transform:scale(1)}21%{opacity:.8}37%{opacity:.62;transform:scale(1.02)}58%{opacity:1;transform:scale(1.05)}76%{opacity:.7}}
-#name{left:50%;top:9%;width:min(60vw,150vh);transform:translateX(-50%);image-rendering:pixelated}
-#foot{left:50%;bottom:max(13%,env(safe-area-inset-bottom));width:min(74vw,430px);transform:translateX(-50%)}
+#name{left:50%;top:9%;width:min(60cqw,150cqh);transform:translateX(-50%);image-rendering:pixelated}
+#foot{left:50%;bottom:max(13%,env(safe-area-inset-bottom));width:min(74cqw,430px);transform:translateX(-50%)}
 #foot div{position:static}
 #word{padding-bottom:11px;letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 8px #000;font-variant-numeric:tabular-nums}
 #rail{height:12px;padding:2px;background:#0b0908;border:2px solid #8a6a34;border-color:#b48b45 #7a5c2c #57401e #8f6d37;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000;overflow:hidden}
 #ember{height:100%;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(#ffc45e,#e2681e 45%,#8d2a10);transition:transform .25s}
 </style></head>
-<body><canvas id="canvas"></canvas>
+<body><div id="stage"><canvas id="canvas"></canvas>
 <div id="wait"><div id="room"></div><div id="dark"></div><div id="glow"></div><img id="name" src="title.webp" alt="Dead Party">
-<div id="foot"><div id="word">Waking the dead</div><div id="rail"><div id="ember"></div></div></div></div>
+<div id="foot"><div id="word">Waking the dead</div><div id="rail"><div id="ember"></div></div></div></div></div>
+<script>
+"use strict";
+/* Lying down and the whole screen, always.
+   Whole screen: a page may ask for it only while a finger or a button goes up, so the first touch asks, and on a phone every later one after it was left. With a mouse: the first click, and whenever the game catches the mouse again.
+   Then the phone is asked to lie down. Where either is refused (iPhones know no whole screen for a page, some frames forbid the turning) the picture itself is turned instead, and fingers with it: tools/web.mjs lets the engine ask Lie.at and Lie.by. */
+window.Lie=(function(){
+  var root=document.documentElement,stage=document.getElementById("stage"),L={turned:false},w=0,h=0,no=0,asked=false;
+  var thumb=function(){return matchMedia("(hover:none) and (pointer:coarse)").matches;};
+  function lay(){
+    var W=root.clientWidth,H=root.clientHeight;L.turned=H>W&&thumb();
+    if(L.turned){w=H;h=W;}else{w=W;h=Math.min(H,Math.round(W/1.7));if(W>=H*1.2)h=H;}
+    document.body.classList.toggle("turned",L.turned);var s=stage.style;s.setProperty("--w",W+"px");s.width=w+"px";s.height=h+"px";s.top=(L.turned?0:Math.round((H-h)/2))+"px";
+  }
+  Object.defineProperty(window,"innerWidth",{configurable:true,get:function(){return w;}});Object.defineProperty(window,"innerHeight",{configurable:true,get:function(){return h;}});   // the engine makes its picture as large as these say
+  L.at=function(e,r,c){return L.turned?[e.clientY*c.width/w,(root.clientWidth-e.clientX)*c.height/h]:[(e.clientX-r.x)*c.width/r.width,(e.clientY-r.y)*c.height/r.height];};       // where a finger is in the picture
+  L.by=function(e){return L.turned?[e.movementY,-e.movementX]:[e.movementX,e.movementY];};
+  var full=function(){return document.fullscreenElement||document.webkitFullscreenElement;};
+  function lie(){try{var p=screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape");if(p)p.catch(function(){});}catch(e){}}
+  function whole(){var f=root.requestFullscreen||root.webkitRequestFullscreen;if(full()||!f||no>2)return;asked=true;
+    try{var p=f.call(root,{navigationUI:"hide"});if(p)p.then(function(){no=0;lie();},function(){no++;});else setTimeout(lie,300);}catch(e){no++;}}
+  addEventListener("touchend",whole,true);addEventListener("mouseup",function(){if(!asked)whole();},true);
+  document.addEventListener("pointerlockchange",function(){if(document.pointerLockElement)whole();});
+  addEventListener("resize",lay);if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener("change",lay);new ResizeObserver(lay).observe(root);
+  lay();return L;
+})();
+</script>
 <script>
 "use strict";
 /* The game's line to other people: the page's own room. The engine calls it through net/room.gd.
@@ -64,7 +94,7 @@ window.Net=(function(){
   var $=function(i){return document.getElementById(i);},got={wasm:0,game:0},last=-1;
   function show(k){k=Math.max(last,Math.min(1,k));if(k===last||!$("word"))return;last=k;$("ember").style.transform="scaleX("+k.toFixed(3)+")";$("room").style.opacity=(.16+.6*k).toFixed(2);$("word").textContent="Waking the dead  "+Math.floor(k*100)+"%";}
   function moved(){show((got.wasm+got.game)/(SIZE.wasm+SIZE.game)*.92);}
-  function bad(m){var w=$("wait");if(!w){w=document.createElement("div");w.id="wait";w.innerHTML='<div id="foot"><div id="word"></div></div>';document.body.appendChild(w);}$("word").textContent=m;w.style.opacity=1;
+  function bad(m){var w=$("wait");if(!w){w=document.createElement("div");w.id="wait";w.innerHTML='<div id="foot"><div id="word"></div></div>';$("stage").appendChild(w);}$("word").textContent=m;w.style.opacity=1;
     w.style.pointerEvents="auto";w.addEventListener("click",function(){location.reload();});}
   document.addEventListener("contextmenu",function(e){e.preventDefault();});
   ["touchstart","touchmove","gesturestart"].forEach(function(t){document.addEventListener(t,function(e){if(e.cancelable&&!window.__bad)e.preventDefault();},{passive:false});});
