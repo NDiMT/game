@@ -17,6 +17,24 @@ So the four tones, the Bayer screen and SENTENCE's cartoon monsters are over for
 - The heroes stay skeletons, dignified: real armour, cloth, weight. Dry humour lives in the words, not in the shapes.
 - It must still run on a phone in a browser (gl_compatibility, no compute, few passes) and a fight must be readable at a glance: monsters are separated from the ground by rim light, value and warnings on the floor.
 
+**Approved by the player** after the first pictures of the proof ("yes, this style, make the whole game like this"). The pictures of `dark/proof.tscn` are the measure for everything that follows; nothing of the old look stays in the finished game.
+
+Bodies, in metres (what is drawn and what is hit are the same size; GAMEPLAY keeps the numbers in `game/table.gd`, the drawn figures follow them):
+
+| kind in the code | in the game | height | radius | where |
+|---|---|---|---|---|
+| `slime` / `slimelet` | the Bloat / a Crawler | 1.5 / 0.6 | 0.75 / 0.36 | drags itself |
+| `bats` | Wretches | 0.9 | 0.35 | hang, then fly at 1.25 |
+| `imp` | the Grave Robber | 1.55 stooped | 0.4 | runs |
+| `hound` | the Flayed Hound | 1.2 | 0.55 | |
+| `watcher` | the Lantern Saint | 2.4 | 0.5 | glides just over the floor |
+| `boulder` | the Penitent | 2.5 standing, a ball of 1.7 | 0.85 | |
+| `clerk` | the Executioner | 2.9 | 0.8 | elite |
+| `hollow` (new) | the Hollow | 1.8 | 0.42 | common |
+| `it` / `grave` | the King Below / a Root of his | 4.2 / 2.0 | 1.7 / 0.7 | boss |
+
+Triangles near / far (from about 9 m): common ones 9 / 2.5 thousand, big ones 14 / 4, the King 24 / 8, a friend 9 / 2.5. A whole picture in a fight stays under about 130 thousand.
+
 ## World
 The four of you died down here yesterday. You are skeletons now, it is embarrassing, and the thing at the bottom of the dungeon is wearing your bodies. Go down and get them back. Dry, funny, short lines.
 
