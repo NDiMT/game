@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Light becomes colour: glow, a curve with true black, and the colours of the place (dark/tools/ramp.py): hard = few of them, in whole steps, with a pattern of 4 x 4 between two; else a soft grade and smooth edges.
 uniform sampler2D src:filter_linear,repeat_disable;uniform sampler2D glow:filter_linear,repeat_disable;uniform sampler2D lut:filter_linear,repeat_disable;
-uniform float gain=1.;uniform float pain=0.;uniform float fade=0.;uniform float flash=0.;uniform float ramp=1.;uniform float bloom=1.;uniform float whisper=1.;uniform float hard=1.;
+uniform float gain=1.;uniform float pain=0.;uniform float fade=0.;uniform float flash=0.;uniform float ramp=1.;uniform float bloom=1.;uniform float whisper=.7;uniform float hard=1.;
 float y(vec3 c){return dot(c,vec3(.32,.54,.14));}
 vec3 look(vec3 c){c=pow(clamp(c,0.,1.),vec3(.62))*31.;float b=min(floor(c.b),30.);vec2 u=vec2(b*32.+c.r+.5,c.g+.5)/vec2(1024.,32.);return mix(textureLod(lut,u,0.).rgb,textureLod(lut,u+vec2(1./32.,0.),0.).rgb,c.b-b);}
 // a stair in an edge is laid along the edge: only where light changes much from one pixel to the next
