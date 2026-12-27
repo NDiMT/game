@@ -60,14 +60,14 @@ func _draw() -> void:
 		"class": _class(s)
 		"party": _party(s)
 		"join": _join(s)
-		"settings": dark(0.6); corner(back); var w := minf(s.size.x - 2 * maxf(u(44), 34) - 20, 320.0); var r := Rect2(roundf(look.art.x * 0.5 - w * 0.5), s.position.y, w, s.size.y); Kit.hang(self, Rect2(r.position + Vector2(0, 7), r.size - Vector2(0, 7))); Kit.rod(self, r.position.x - 5, r.position.y, w + 10, "iron"); settings(Rect2(r.position + Vector2(18, 18), r.size - Vector2(36, 36)))
+		"settings": dark(0.6); corner(back); var w := minf(s.size.x - 2 * maxf(u(44), 34) - 20, 320.0); var r := Rect2(roundf(Kit.art(look).x * 0.5 - w * 0.5), s.position.y, w, s.size.y); Kit.hang(self, Rect2(r.position + Vector2(0, 7), r.size - Vector2(0, 7))); Kit.rod(self, r.position.x - 5, r.position.y, w + 10, "iron"); settings(Rect2(r.position + Vector2(18, 18), r.size - Vector2(36, 36)))
 		"book": dark(0.72); corner(back); book(s)
 		"busy": _wait(s)
 	last()
 func _shade(y: float, h: float, k := 0.75) -> void:                  # the lower dark, in steps
-	for i in 8: Kit.fill(self, Rect2(0, y + h * i / 8.0, look.art.x, ceilf(look.art.y - y - h * i / 8.0)), Color(0.01, 0.01, 0.015, k / 8.0 * 1.6))
+	for i in 8: Kit.fill(self, Rect2(0, y + h * i / 8.0, Kit.art(look).x, ceilf(Kit.art(look).y - y - h * i / 8.0)), Color(0.01, 0.01, 0.015, k / 8.0 * 1.6))
 func _title(s: Rect2) -> void:
-	var a := Vector2(look.art); var m := roundf(a.x * 0.5); var bh := maxf(u(48), 34.0); var y := roundf(maxf(s.position.y - 2, a.y * 0.015)); _shade(a.y * 0.68, a.y * 0.32)
+	var a := Kit.art(look); var m := roundf(a.x * 0.5); var bh := maxf(u(48), 34.0); var y := roundf(maxf(s.position.y - 2, a.y * 0.015)); _shade(a.y * 0.68, a.y * 0.32)
 	Kit.glow(self, Vector2(m, y + 30), 190, Color(0, 0, 0, 0.55)); Kit.glow(self, Vector2(m, y + 40), 130, Color(Kit.EMBER, 0.10 + 0.03 * sin(_t * 3.1) + 0.02 * sin(_t * 7.7))); Kit.pic(self, "title", Vector2(m - Kit.size("title").x * 0.5, y))
 	var by := s.end.y - bh - 2; var w := maxf(Kit.wide("With friends", "caps") + 30.0, u(150)); var g := 8.0; var i := maxf(u(44), 34.0); var px := m - w - g * 0.5
 	var slim: bool = px < s.position.x + i + 62; if slim: px = s.position.x + i + 8; w = floorf((s.end.x - i * 2 - 13 - px - g) * 0.5)      # no room for the name: only the face
@@ -79,17 +79,23 @@ func _title(s: Rect2) -> void:
 	if note != "": Kit.tag(self, note, Vector2(m, by - 10), Kit.EMBER)
 	else: Kit.text(self, "Four went down. All four are still there", Vector2(m, by - 8), Kit.BONE, "serif", 1)
 func _class(s: Rect2) -> void:
-	var a := Vector2(look.art); var c: String = Backdrop.CLASSES[_who]; var k: Dictionary = Names.CLASS[c]; var bh := maxf(u(46), 34.0); var m := roundf(a.x * 0.5); _shade(a.y * 0.62, a.y * 0.38, 1.1); corner(back); Kit.text(self, "Who goes down?", Vector2(s.position.x + maxf(u(44), 34.0) + 12, s.position.y + roundf(maxf(u(44), 34.0) * 0.5) + 6), Color.WHITE, "caps")
+	var a := Kit.art(look); var c: String = Backdrop.CLASSES[_who]; var k: Dictionary = Names.CLASS[c]; var bh := maxf(u(46), 34.0); var m := roundf(a.x * 0.5); _shade(a.y * 0.62, a.y * 0.38, 0.8); corner(back); Kit.text(self, "Who goes down?", Vector2(s.position.x + maxf(u(44), 34.0) + 12, s.position.y + roundf(maxf(u(44), 34.0) * 0.5) + 6), Color.WHITE, "caps")
 	for i in 4:
 		var r: Rect2 = room.at(i) if room and is_instance_valid(room) else Rect2(); if r.size.y < 10: r = Rect2(m - 220 + i * 110, a.y * 0.2, 100, a.y * 0.45)
 		r = r.intersection(Rect2(0, 0, a.x, s.end.y - bh - 40)); spot("hero%d" % i, r, _pick.bind(i))
 		Kit.text(self, Names.CLASS[Backdrop.CLASSES[i]].name.trim_prefix("The "), Vector2(r.get_center().x, maxf(r.position.y - 4, s.position.y + 18)), Kit.GOLD if i == _who else Kit.DIM, "serif", 1); if i == _who: Kit.mid(self, "way:8@15", Vector2(r.get_center().x, maxf(r.position.y - 4, s.position.y + 18) + 11 + sin(_t * 4.0) * 1.5))
 	var y := s.end.y - bh - 2; button("choose", Rect2(s.end.x - 134, y, 134, bh), "Go down" if _go != "" else "This one", choose, "", true)
-	var x := s.position.x + 2; Kit.text(self, k.name, Vector2(x, y - 18), Color.WHITE, "caps"); Kit.text(self, k.line, Vector2(x, y - 3), Kit.BONE)
-	var full: bool = x + Kit.wide(k.does1) + Kit.wide(k.does2) + 98 < s.end.x - 138      # else only the names
-	for i in 2: var q := Vector2(x + i * ((Kit.wide(k.does1) if full else 60) + 54), y + bh * 0.5); Kit.ring(self, q + Vector2(17, 0), 34); Kit.mid(self, Kit.icon("s:%s%d" % [c, i + 1], 24), q + Vector2(17, 0)); Kit.text(self, k["skill%d" % (i + 1)], q + Vector2(40, -3 if full else 4), Kit.GOLD); Kit.text(self, k["does%d" % (i + 1)] if full else "", q + Vector2(40, 11), Kit.DIM)
+	# what he does, in one sentence, and his three buttons in the words one needs
+	var rows := 3; var h := clampf(floorf((s.size.y - 96.0) / 6.4), 19.0, 26.0); var ic := 24; var x := s.position.x + 2; var top := s.end.y - h * rows; var nw := 0.0
+	for i in 3: nw = maxf(nw, Kit.wide(k["skill%d" % i]))
+	var wide := ic + 12.0 + nw + 8.0; for i in 3: wide = maxf(wide, ic + 12.0 + nw + 8.0 + Kit.wide(k["does%d" % i]))
+	for i in 6: Kit.fill(self, Rect2(0, top - 38 + i * 3, x + wide + 24 - i * 4, a.y - top + 38 - i * 3), Color(0.01, 0.01, 0.015, 0.16))
+	Kit.text(self, k.name, Vector2(x, top - 20), Color.WHITE, "caps"); Kit.text(self, k.line, Vector2(x, top - 5), Kit.BONE)
+	for i in rows:
+		var q := Vector2(x, top + h * i + h * 0.5); var id := Kit.icon("s:%s%d" % [c, i], ic) if i > 0 else Kit.arm(Items.weapon({"knight": "w:sword:-:0", "ranger": "w:bow:-:0", "mage": "w:wand:-:0", "cleric": "w:censer:-:0"}[c]), ic)
+		Kit.mid(self, id, q + Vector2(ic * 0.5, 0)); Kit.text(self, k["skill%d" % i], q + Vector2(ic + 8, 4), Kit.GOLD); Kit.text(self, k["does%d" % i], q + Vector2(ic + 16 + nw, 4), Kit.BONE)
 func _party(s: Rect2) -> void:
-	dark(0.55); corner(back); var m := roundf(look.art.x * 0.5); var w := minf(214.0, s.size.x * 0.5 - 8); var h := minf(170.0, s.size.y - 34); var y := roundf(s.position.y + 26 + maxf(0, (s.size.y - 34 - h) * 0.4)); var bh := maxf(u(46), 34.0); Kit.text(self, "Make a party", Vector2(m, y - 10), Color.WHITE, "caps", 1)
+	dark(0.55); corner(back); var m := roundf(Kit.art(look).x * 0.5); var w := minf(214.0, s.size.x * 0.5 - 8); var h := minf(170.0, s.size.y - 34); var y := roundf(s.position.y + 26 + maxf(0, (s.size.y - 34 - h) * 0.4)); var bh := maxf(u(46), 34.0); Kit.text(self, "Make a party", Vector2(m, y - 10), Color.WHITE, "caps", 1)
 	var top := look.get_parent(); var no: String = top.alone_because() if top and top.has_method("alone_because") else ""
 	if no != "":                                                      # no line to anybody: say so before somebody tries
 		var r := Rect2(m - w, y, w * 2, h); Kit.hang(self, Rect2(r.position + Vector2(0, 7), r.size - Vector2(0, 7))); Kit.rod(self, r.position.x - 5, r.position.y, r.size.x + 10, "iron"); Kit.mid(self, Kit.icon("nightlight", 40), Vector2(m, y + 38), Color(0.4, 0.4, 0.45))
@@ -99,7 +105,7 @@ func _party(s: Rect2) -> void:
 		if h > 120: Kit.mid(self, Kit.icon("nightlight" if i == 0 else "choir", 56 if h > 175 else 40), Vector2(c, y + (46 if h > 175 else 33)))
 		var ty := r.end.y - bh - 48; Kit.block(self, "You get four letters. The others need them" if i == 0 else "Somebody sent you four letters? In you go", Vector2(c, ty), w - 24, Kit.BONE, 1); button(["open", "join"][i], Rect2(r.position.x + 14, r.end.y - bh - 14, w - 28, bh), ["Open a door", "Join them"][i], play.bind("open") if i == 0 else turn.bind("join"), "", i == 0)
 func _join(s: Rect2) -> void:
-	dark(0.6); corner(back); var m := roundf(look.art.x * 0.5); var c := minf(floorf(s.size.x / 12.0), maxf(u(48), 30.0)); var kh := clampf(u(48), 30, 60); var ky := s.end.y - kh * 2 - 2; var sz := Vector2(46, 52); var y := roundf(maxf(s.position.y + 20, (ky - sz.y) * 0.5 + 4)); Kit.text(self, "Four letters", Vector2(m, y - 8), Color.WHITE, "caps", 1)
+	dark(0.6); corner(back); var m := roundf(Kit.art(look).x * 0.5); var c := minf(floorf(s.size.x / 12.0), maxf(u(48), 30.0)); var kh := clampf(u(48), 30, 60); var ky := s.end.y - kh * 2 - 2; var sz := Vector2(46, 52); var y := roundf(maxf(s.position.y + 20, (ky - sz.y) * 0.5 + 4)); Kit.text(self, "Four letters", Vector2(m, y - 8), Color.WHITE, "caps", 1)
 	for i in 4:
 		var r := Rect2(m - 104 + i * 54, y, sz.x, sz.y); Kit.nine(self, "plate:gold" if i == code.length() else "plate", r)
 		if i < code.length(): Kit.text(self, code[i], r.position + Vector2(23, 40), Color.WHITE, "big", 1)
@@ -107,5 +113,5 @@ func _join(s: Rect2) -> void:
 	if code != "": var b := maxf(u(44), 34.0); button("wipe", Rect2(m + 116, y + 26 - b * 0.5, b, b), "", func() -> void: code = code.left(-1), "p:back@20")
 	for i in KEYS.length(): var r := Rect2(roundf(m - c * 6 + i % 12 * c) + 1, ky + i / 12 * kh + 1, c - 2, kh - 2); var on := hot(KEYS[i]) or pressed(KEYS[i]); Kit.nine(self, "plate:gold" if on else "plate", r, 12); Kit.text(self, KEYS[i], r.get_center() + Vector2(0, 7), Color.WHITE, "caps", 1); spot(KEYS[i], r, _letter.bind(KEYS[i]))
 func _wait(s: Rect2) -> void:
-	var m := (Vector2(look.art) * 0.5).round(); dark(0.7 if room or Backdrop.one else 1.0); Kit.glow(self, m - Vector2(0, 24), 60, Color(Kit.EMBER, 0.22 + 0.06 * sin(_t * 9.0))); Kit.mid(self, Kit.icon("nightlight", 56), m - Vector2(0, 28)); Kit.text(self, note + ".".repeat(1 + int(_t * 2.0) % 3), m + Vector2(-Kit.wide(note, "caps") * 0.5, 26), Color.WHITE, "caps")
+	var m := (Kit.art(look) * 0.5).round(); dark(0.7 if room or Backdrop.one else 1.0); Kit.glow(self, m - Vector2(0, 24), 60, Color(Kit.EMBER, 0.22 + 0.06 * sin(_t * 9.0))); Kit.mid(self, Kit.icon("nightlight", 56), m - Vector2(0, 28)); Kit.text(self, note + ".".repeat(1 + int(_t * 2.0) % 3), m + Vector2(-Kit.wide(note, "caps") * 0.5, 26), Color.WHITE, "caps")
 	if _t > 1.5: var bh := maxf(u(44), 32.0); button("back", Rect2(m.x - 60, s.end.y - bh, 120, bh), "Never mind", back)

@@ -38,6 +38,7 @@ var far_sum := Vector2.ZERO                                    # metres times da
 var hurt_how := {}                                             # the same by its move, for tests
 var hurt_by := {}                                              # kind -> life lost to it in this run, for the end and for tests
 var lying := 0.0                                               # s as a skull
+var warded := false                                             # the last blow ended on the shield
 var _refused := -1                                             # the room in which he has refused to die
 var _bob := 0.0
 var _dodge := 0.0
@@ -81,8 +82,8 @@ func dodging() -> bool: return _dodge > 0.0
 func safe_now() -> bool: return _dodge > 0.0 or not _fly.is_empty()
 
 ## bits: 1 monsters do not see him, 2 they like him, 4 they notice late, 8 the shield is up, 16 swallowed, 32 skulls in his arm wake quicker
-func bits() -> int: return int(unseen > 0.0) | (2 if kit.s("taunt") > 0.0 else 0) | (4 if kit.s("sly") > 0.0 else 0) | (8 if arts.get("up") else 0) | (16 if not held.is_empty() else 0) | (32 if kit.has("smelling") else 0)
-func state() -> Array: return [p.x, p.y, p.z, roundi(yaw * 100), roundi(pitch * 100), roundi(life), roundi(most), 1 if skull else 2 if waiting else 0, deed, deed_kind, bits(), roundi(guard)]
+func bits() -> int: return int(unseen > 0.0) | (2 if kit.s("taunt") > 0.0 else 0) | (4 if kit.s("sly") > 0.0 else 0) | (8 if arts.has_method("raised") and arts.raised() else 0) | (16 if not held.is_empty() else 0) | (32 if kit.has("smelling") else 0)
+func state() -> Array: return [p.x, p.y, p.z, roundi(yaw * 100), roundi(pitch * 100), roundi(life), roundi(most), 1 if skull else 2 if waiting else 0, deed, deed_kind, bits(), roundi(guard), roundi(arts.gauge() * 100.0)]
 func do(kind: String) -> void: deed = (deed + 1) % 1000; deed_kind = kind
 
 func tick(dt: float) -> void:
@@ -275,11 +276,13 @@ var _plate := 0.0
 # ------------------------------------------------------------------ taking
 ## Says whether it reached him. deep: nothing helps. who: the monster, shot: what it threw
 func hurt(dmg: float, from: Vector3, deep := false, who: Node = null, shot := {}) -> bool:
+	warded = false
 	if not alive() or play.phase == "over" or (who and who.doomed): return false
 	if not deep:
 		if safe_now(): play.feel.emit("miss", 1.0); return false
 		if halo > 0.0: halo = 0.0; play.flash("block", eye(), from, 1.0, true); play.feel.emit("block", 0.6); return false
-		if arts.block(from, who, shot, dmg): return true
+		if arts.block(from, who, shot, dmg): warded = true; return true
+		dmg *= arts.soft; arts.soft = 1.0
 	dmg *= 1.0 - minf(0.6, kit.s("hide")); if _mercy > 0.0 and not deep: dmg *= 0.5
 	if dmg <= 0.0: return false
 	_mercy = Table.MERCY; var by: String = who.kind if who else "the floor"
@@ -349,5 +352,6 @@ func _head(dt: float, turn: Vector2, speed: float, side: float) -> void:
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	cam.position = p + Vector3.UP * (_eye + _step_y + _dip - absf(sin(_bob)) * 0.045 * w - (0.16 * sin(PI * _dodge / H.dodge) if _dodge > 0.0 else 0.0)) + right * cos(_bob) * 0.02 * w
 	cam.rotation = Vector3(pitch + _dip * 0.35 + 0.02 * _shake * sin(_shake * 40.0), yaw, _roll + 0.03 * _shake * sin(_shake * 31.0))
+	if hands.has_method("gauge"): hands.gauge(arts.gauge())
 	hands.move(speed, _bob, turn, v.y if not ground else 0.0, dt * (0.12 if _stop > 0.0 else 1.0))
 	play.look.pain = move_toward(play.look.pain, 0.25 * clampf(1.0 - life / most * 3.0, 0.0, 1.0), dt * 1.3)

@@ -33,6 +33,16 @@ def _(i):
 def _(i):
     i.poly(i.smooth(P(8, 6, 20, 3, 32, 6, 32.4, 20, 27, 31, 20, 36.6, 13, 31, 7.6, 20)), "gold", 0, 2, 2.4); i.poly(i.smooth(P(10.6, 8.6, 20, 6.2, 29.4, 8.6, 29.6, 20, 25, 29, 20, 33, 15, 29, 10.4, 20)), "steel", 2.4, .9, 3, curve=.2, tint=.02)
     i.line(13, 24, 24, 9, .9, .3); i.line(17, 27, 28, 12, .45, .26); arrow(i, 21, 21, 38, 5, s=.9, z=5); i.shine(22, 20, 6, "holy", .8); i.dots(P(18, 17, 26, 24, 20, 25), .6, "holy")
+@add("embered")
+def _(i):
+    shield(i, 20, 23, 14, wood="darkwood", rim="iron", boss="rust")
+    for k, a in enumerate((-2.35, -1.96, -1.57, -1.18, -.79)):
+        x, y = 20 + np.cos(a) * 13.4, 23 + np.sin(a) * 13.4; hot = k in (1, 2); i.streak([(x - np.cos(a) * 3, y - np.sin(a) * 3), (x + np.cos(a) * 4, y + np.sin(a) * 4)], 1.7, "fire" if hot else "ghost", 7) if hot else i.dent(x, y, 1.8, 1, 1)
+        if hot: i.shine(x, y, 7, "fire", .8)
+@add("knell")
+def _(i):
+    for r, w in ((13.5, 1.), (17.2, .7)): i.streak([(20 + np.cos(t) * r, 20 + np.sin(t) * r) for t in np.linspace(-.7, .7, 7)], [.2, w * 1.5, .2], "holy"); i.streak([(20 + np.cos(t) * r, 20 + np.sin(t) * r) for t in np.linspace(2.44, 3.84, 7)], [.2, w * 1.5, .2], "holy")
+    shield(i, 20, 21, 10.4, wood="red", rim="steel", boss="gold"); sword(i, 33, 1, 22, 17, 1.7, z=9); i.dots(P(21, 13, 26, 18, 17, 15), .7, "fire")
 @add("quake")
 def _(i):
     i.poly(P(1, 30, 7, 27, 33, 27, 39, 31, 34, 37, 20, 39, 6, 37), "stone", 0, 1.6, 2)

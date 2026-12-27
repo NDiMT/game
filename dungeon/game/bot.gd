@@ -51,20 +51,21 @@ func drive(input: Node, dt: float) -> void:
 	if me.skull or not me.held.is_empty(): _as_skull(input, dt); return
 	if _hold > 0.0:
 		_hold -= dt
-		if _hold <= 0.0: input.release("skill1")
+		if _hold <= 0.0 or _let_go(): _hold = 0.0; input.release("skill1")
 	var m := _choose(); var fight: bool = play.phase in ["calm", "fight"]
 	if fight and not green and _avoid(input, dt): return
 	if _friend(input, dt): return
-	if fight and Room.passage_at(play.room, me.p.x, me.p.z) >= 0: _walk(input, Room.from_door(Room.door(play.room, 0), Vector3(0, 0, -1.6)), 0.4, dt); return
+	if fight and Room.passage_at(play.room, me.p.x, me.p.z) >= 0: _walk(input, Room.from_door(Room.door(play.room, 0), Vector3(0, 0, -1.6)), 0.4, dt, true, true); return
 	if fight and not m.is_empty():
 		if play.phase == "calm" and _look > 0.0: _look -= dt; _aim(input, m.p, dt); return
+		if play.den and not m.up and (me.p.distance_to(m.p) > 9.0 or not play.solid.sees(me.eye(), m.mid)): input.release("attack"); _walk(input, m.p, 0.3, dt, false, true); return      # a long way through the dark
 		_fight(input, m, dt)
 	elif fight: input.release("attack")
 	else: input.release("attack"); input.release("skill1"); _onwards(input, dt)
 
 func _remember() -> void:
 	var s := {}
-	for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed: s[m.id] = {"id": m.id, "p": m.p, "mid": m.p + Vector3.UP * (m.up + m.k.h * (0.5 if m.k.h < 2.0 else 0.6)), "state": m.state, "at": m.blow.get("at", 0), "what": m.blow.get("what", ""), "from": m.blow.get("from", m.p), "to": m.blow.get("to", m.p), "r": m.k.r, "kind": m.kind, "vel": m.vel, "yaw": m.yaw, "hp": m.hp, "bag": m.on(Table.ON.bag), "guard": m.guards()}
+	for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed: s[m.id] = {"id": m.id, "p": m.p, "mid": m.p + Vector3.UP * (m.up + m.k.h * (0.5 if m.k.h < 2.0 else 0.6)), "state": m.state, "at": m.blow.get("at", 0), "what": m.blow.get("what", ""), "from": m.blow.get("from", m.p), "to": m.blow.get("to", m.p), "r": m.k.r, "kind": m.kind, "vel": m.vel, "yaw": m.yaw, "hp": m.hp, "bag": m.on(Table.ON.bag), "guard": m.guards(), "up": m.aware() and m.kind != "grave", "key": m.on(Table.ON.key) or m.bearer}
 	_past.append([_t, s])
 	while _past.size() > 1 and _past[1][0] <= _t - late: _past.pop_front()
 	_seen = _past[0][1]
@@ -75,9 +76,10 @@ func _reach() -> float:
 	var w: Dictionary = play.me.kit.weapon
 	return w.reach - 0.3 if w.has("reach") else w.beam - 1.0 if w.has("beam") else w.range - 1.0 if w.has("range") else 15.0
 func _choose() -> Dictionary:
-	var best := {}; var bd := INF; var me: Node = play.me
+	var best := {}; var bd := INF; var me: Node = play.me; var task: String = play.den.get("task", ""); var busy: bool = task != "" and _seen.values().any(func(s): return s.up and s.p.distance_to(me.p) < 20.0)
 	for s in _seen.values():
-		if not play.monsters.has(s.id): continue
+		if not play.monsters.has(s.id) or (busy and not s.up and s.p.distance_to(me.p) > 5.0): continue
+		if task == "roots" and not busy and s.kind != "grave" or task == "key" and not busy and not s.key: if s.p.distance_to(me.p) > 7.0: continue
 		var d: float = s.p.distance_to(me.p) - (2.5 if s.id == _target else 0.0) - (3.0 if s.kind in ["watcher", "imp"] and _far() else 0.0) - (6.0 if s.bag else 0.0)
 		if s.kind == "it" and _seen.values().any(func(o): return o.kind == "grave"): d += 30.0 if hash(play.link.me) % 4 != 1 or play.link.seats.size() < 3 else -5.0
 		if s.kind == "grave": d -= 4.0
@@ -118,6 +120,9 @@ func _attack(input: Node, on: bool, far: float, dt: float) -> void:
 	if not on: input.release("attack")
 	elif not input.held("attack"): input.press("attack")
 
+func _let_go() -> bool:                                          # enough notches and somebody there who deserves them
+	var a: Variant = play.me.arts
+	return a.get("up") == true and a.notches > 2 and a.coming() > 0.4 and _near(play.me.p, 3.4) > (0 if a.notches > 3 else 1)
 func _near(p: Vector3, r: float) -> int: return _seen.values().filter(func(s): return s.p.distance_to(p) < r).size()
 func _tap(input: Node, n: String) -> void: input.press(n); input.release(n)
 func _skills(input: Node, m: Dictionary, far: float, by: float, sees: bool) -> void:
@@ -127,8 +132,8 @@ func _skills(input: Node, m: Dictionary, far: float, by: float, sees: bool) -> v
 	if a.ready("skill1") and _hold <= 0.0:
 		match me.kit.cls:
 			"knight":
-				if m.guard and by < 0.3 and far < 3.0 and not me.kit.has("secondsword"): input.press("skill1"); _hold = 0.3; return      # the bash opens a shield
-				if by < 0.25 and far < 11.0 and (m.guard or far > 3.2 or near > 1 or me.kit.has("secondsword") or me.kit.has("sixshields")): _tap(input, "skill1"); return
+				if me.kit.has("secondsword"): if by < 0.3 and far < 3.4: _tap(input, "skill1"); return
+				elif by < 0.3 and (m.guard and far < 3.0 or a.notches > 1 and (far < 2.6 or near > 1) or me.kit.has("sixshields") and far < 11.0): input.press("skill1"); _hold = 0.25; return      # gives back what it has gathered
 			"ranger": if by < 0.4 and far < 11.0 and (bunch > 1 or far < 5.0 or m.kind in ["hound", "it", "clerk", "imp"]): _tap(input, "skill1"); return
 			"mage": if near > 1 or (near > 0 and far < 2.8) or (me.kit.has("toss") and bunch > 1 and by < 0.3 and far < 12.0): _tap(input, "skill1"); return
 			"cleric": if (me.life < me.most * 0.75 or near > 1 or play.others.values().any(func(o): return o.alive() and o.life < o.most * 0.6 and o.p.distance_to(me.p) < 4.0)): _tap(input, "skill1"); return
@@ -156,7 +161,7 @@ func _avoid(input: Node, dt: float) -> bool:                      # true: this i
 		if not s.foe or s.gone or s.t < late: continue
 		var to: Vector3 = me.p + Vector3.UP - s.p; var f: Vector3 = s.v.normalized(); var along := to.dot(f); var off := (to - f * along).length()
 		if along > 0.0 and along < 7.0 and off < 1.1:
-			if me.kit.cls == "knight" and not me.kit.has("secondsword") and me.arts.ready("skill1") and _hold <= 0.0 and _will("b%d" % s.node.get_instance_id(), 0.3): input.press("skill1"); _hold = 0.7; return false
+			if me.kit.cls == "knight" and not me.kit.has("secondsword") and me.arts.ready("skill1") and _hold <= 0.0 and _will("b%d" % s.node.get_instance_id(), 0.45): input.press("skill1"); _hold = 0.8; return false
 			if not _will("s%d" % s.node.get_instance_id(), 0.8): continue
 			var side := Vector3(-f.z, 0, f.x); if side.dot(to) > 0.0: side = -side
 			_step(input, -side if not _free(me.p - side * -1.2) else side)
@@ -178,7 +183,7 @@ func _avoid(input: Node, dt: float) -> bool:                      # true: this i
 		if not danger: continue
 		var blind: bool = not play.in_view(s.p, s.r)                 # hears it, does not see it
 		var key := "%d:%d" % [s.id, s.at]
-		if me.kit.cls == "knight" and not me.kit.has("secondsword") and me.arts.ready("skill1") and not s.what in ["swallow"] and left < 0.5 and _hold <= 0.0 and not blind and _will("k" + key, 0.45): input.press("skill1"); _hold = left + 0.25; _aim(input, s.p, dt); return true
+		if me.kit.cls == "knight" and not me.kit.has("secondsword") and me.arts.ready("skill1") and not s.what in ["swallow"] and left < (0.21 if _will("p" + key, 0.3) else 0.6) and _hold <= 0.0 and not blind and (not Table.hard(m) or _will("p" + key, 0.3)) and _will("k" + key, 0.6): input.press("skill1"); _hold = left + (0.9 if _near(me.p, 5.0) > 1 else 0.3); _aim(input, s.p, dt); return true      # some of it in the last moment
 		if _hold > 0.0: _aim(input, s.p, dt); return true
 		if left < 0.16 and _will(key, 0.45 if blind else 0.68): _step(input, side if _free(me.p + side * 2.0) else -side); _tap(input, "dodge"); return false
 		if left < 0.45 and s.what in ["charge", "roll", "swallow", "lunge"] and _will("a" + key, 0.4 if blind else 0.75): _step(input, side if _free(me.p + side * 2.0) else -side); return true
@@ -241,7 +246,7 @@ func worth(o: Dictionary) -> float:
 	var life: float = play.me.life / play.me.most; var n := 1
 	for q in play.others.values(): life += clampf(float(q.life) / q.most, 0.0, 1.0); n += 1
 	life /= n; var x: float = {"skill": 3.0, "item": 2.8, "weapon": 1.9, "gold": 1.4, "life": 6.0 * (1.0 - life), "": 0.0, "?": 2.6}[o.pay]
-	x += {"shrine": 4.5 * (1.0 - life) + 0.8, "merchant": 4.0 * (1.0 - life) + 1.8, "treasure": 3.5, "elite": 1.8, "unknown": 0.4}.get(o.kind, 0.0)
+	x += {"shrine": 4.5 * (1.0 - life) + 0.8, "merchant": 4.0 * (1.0 - life) + 1.8, "treasure": 3.5, "encounter": 3.2, "elite": 1.8, "unknown": 0.4}.get(o.kind, 0.0)
 	return x - o.risk * (0.25 + 2.4 * (1.0 - life))
 func _door() -> int:
 	var best := 1; var bv := -INF
@@ -254,6 +259,7 @@ func _onwards(input: Node, dt: float) -> void:
 	var me: Node = play.me; _door_t += dt
 	if play.room.doors.size() < 2: return
 	if Room.passage_at(play.room, me.p.x, me.p.z) == 0: _walk(input, Room.from_door(Room.door(play.room, 0), Vector3(0, 0, -2.8)), 0.3, dt, true); return
+	if play.events.bot(self, input, dt): return
 	if play.phase == "clear" and play.spec.kind in ["merchant", "shrine", "treasure"] and _door_t < 14.0:
 		for t in play.room.things:
 			if t.kind in ["stall", "shrine", "chest"] and not play.used.has(t.id):
@@ -276,12 +282,12 @@ func _aim(input: Node, p: Vector3, dt: float) -> float:            # turns towar
 	var yaw: float = wrapf(atan2(-d.x, -d.z) + _err.x - me.yaw, -PI, PI); var pitch: float = clampf(atan2(d.y, maxf(flat, 0.4)), -1.2, 1.2) + _err.y * 0.6 - me.pitch
 	var g := minf(9.0 * dt, 0.8); input.turn(Vector2(-clampf(yaw * g, -6.5 * dt, 6.5 * dt), clampf(pitch * g, -4.0 * dt, 4.0 * dt)))      # g: on a slow machine (films) it would swing past
 	return absf(wrapf(atan2(-d.x, -d.z) - me.yaw, -PI, PI))
-func _walk(input: Node, goal: Vector3, near: float, dt: float, straight := false) -> void:
+func _walk(input: Node, goal: Vector3, near: float, dt: float, straight := false, look := false) -> void:
 	var me: Node = play.me
 	if Vector2(goal.x - me.p.x, goal.z - me.p.z).length() < near: return
 	var way: Vector3 = goal if straight else play.nav.toward(me.p, goal)
 	var s: Vector3 = way - me.p; s.y = 0; _step(input, s.normalized())
-	if _seen.is_empty() or play.phase not in ["calm", "fight"]: _aim(input, me.eye() + s, dt)
+	if look or _seen.is_empty() or play.phase not in ["calm", "fight"]: _aim(input, me.eye() + s, dt)
 	_stuck = _stuck + dt if me.p.distance_to(_last) < 1.2 * dt else maxf(0.0, _stuck - dt * 2.0)
 	if _stuck > 0.6: input.move = Vector2(_side, 0.4); if _stuck > 1.1: _stuck = 0.0; _side = -_side
 	_last = me.p

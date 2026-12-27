@@ -11,7 +11,8 @@ func _init() -> void:
 func _anchors() -> Dictionary: return n.anchors
 func setup(seat: int, cls: String) -> void: n.setup(seat, cls)
 func arm(id: String) -> void: n.arm(id)
-func act(what: String) -> void: n.act(what)
+func act(what: String) -> void: n.act(what if n.has_method("gauge") else what.rstrip("012345"))
+func gauge(k: float) -> void: if n.has_method("gauge"): n.gauge(k)
 func carry(on: bool) -> void: n.carry(on)
 func pose(speed: float, side: float, pitch: float, dt: float) -> void: n.pose(speed, side, pitch, dt)
 func _get(p: StringName) -> Variant: return n.get(p) if n else null

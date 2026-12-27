@@ -69,7 +69,8 @@ func show_state(s: Array, dt: float) -> void:
 	if mode != 0 and body.visible: body.act("shielddn")
 	body.visible = mode == 0 and bits & 16 == 0 and (p + Vector3.UP * 1.6).distance_to(play.look.cam.position) > 0.62; skull.visible = mode == 1
 	if mode == 0:
-		body.arm(play.arms.get(id, "")); body.carry(play.carries(id) != ""); body.pose(_speed, vel.dot(Vector3(cos(yaw), 0, -sin(yaw))) / 6.0, pitch, dt)
+		body.arm(play.arms.get(id, "")); body.carry(play.carries(id) != ""); if body.has_method("gauge"): body.gauge(Pack.num(Pack.at(y, 12)) * 0.01)
+		body.pose(_speed, vel.dot(Vector3(cos(yaw), 0, -sin(yaw))) / 6.0, pitch, dt)
 	elif mode == 1:
 		var by: String = play.carried_by(id)
 		if by == play.link.me: position = play.me.cam.global_transform * Vector3(-0.42, -0.42, -0.6); rotation.y = play.me.yaw + PI + 0.5       # under one's own arm

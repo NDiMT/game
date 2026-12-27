@@ -8,4 +8,4 @@ void vertex(){vec3 p=MODEL_MATRIX[3].xyz;float s=length(MODEL_MATRIX[0].xyz);al=
 	e+=texelFetch(d_lamps,ivec2(1,2),0).rgb*d_moonray(p)*.7;lit=INSTANCE_CUSTOM.rgb*e;
 	vec4 v=VIEW_MATRIX*vec4(p,1.);if(al>=1.)s=clamp(s,1.02*-v.z*2./(PROJECTION_MATRIX[1][1]*VIEWPORT_SIZE.y),2.02*-v.z*2./(PROJECTION_MATRIX[1][1]*VIEWPORT_SIZE.y));POSITION=PROJECTION_MATRIX*(v+vec4(VERTEX.xy*s,0.,0.));}
 void fragment(){if(al>=1.){ALBEDO=d_put(min(lit*.45,vec3(.25,.12,.10)));ALPHA=1.;}
-	else{vec2 g=(floor(UV*22.)+.5)/22.,q=g-.5;float n=d_vn(g*5.+sd*40.)*.6+d_vn(g*11.+sd*90.)*.4,v=(1.-length(q)*2.)+(n-.62)*1.5;v*=al;if(v<.10)discard;ALBEDO=d_put(lit*(1.1+.5*n));ALPHA=(v>.55?.42:v>.28?.26:.13)*min(al*3.,1.);}}
+	else{vec2 g=UV,q=g-.5;float n=d_vn(g*5.+sd*40.)*.6+d_vn(g*11.+sd*90.)*.4,v=(1.-length(q)*2.)+(n-.62)*1.5;v*=al;if(v<.02)discard;ALBEDO=d_put(lit*(1.1+.5*n));ALPHA=smoothstep(.02,.75,v)*.46*min(al*3.,1.);}}

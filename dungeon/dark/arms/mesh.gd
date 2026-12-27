@@ -21,6 +21,18 @@ static func mesh(path: String) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	_mesh[path] = m
 	return m
+## The same with its coarse triangles alone, for what is so near that the engine would always take the fine ones (one's own hands on the low tier)
+static func coarse(path: String) -> ArrayMesh:
+	var key := path + "#low"
+	if _mesh.has(key): return _mesh[key]
+	var m := mesh(path); var s: Dictionary = (m.get("_surfaces")[0] as Dictionary).duplicate(); var l: Array = s.get("lods", [])
+	if l.is_empty(): _mesh[key] = _melt(m, 0.013); return _mesh[key]
+	var ix: PackedByteArray = l[1]; s.index_data = ix; s.index_count = ix.size() / (4 if int(s.vertex_count) > 65535 else 2); s.erase("lods"); m = ArrayMesh.new(); m.set("_surfaces", [s]); _mesh[key] = m; return m
+static func _melt(m: ArrayMesh, cell: float) -> ArrayMesh:         # corners that lie so close together and look the same way become one; packed for the page (dark/tools/pack.gd), reckoned here only in the project folder
+	var a := m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var k: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var at := {}; var to := PackedInt32Array(); to.resize(v.size()); var o := PackedInt32Array()
+	for i in v.size(): var q := Vector3i((v[i] / cell).floor()) * 2 + Vector3i(int(k[i].x + k[i].y * 0.7 + k[i].z * 0.4 > 0.0), 0, 0); to[i] = at.get_or_add(q, i)
+	for i in range(0, ix.size(), 3): var x := to[ix[i]]; var y := to[ix[i + 1]]; var z := to[ix[i + 2]]; if x != y and y != z and z != x: o.append(x); o.append(y); o.append(z)
+	a[Mesh.ARRAY_INDEX] = o; var r := ArrayMesh.new(); r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); return r
 static func _part(p: Dictionary) -> Array:
 	var n := int(p.n); var m := int(p.t) * 3; var b := Marshalls.base64_to_raw(p.d).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	var a := []; a.resize(Mesh.ARRAY_MAX)

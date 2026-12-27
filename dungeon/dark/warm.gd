@@ -33,8 +33,9 @@ func list() -> void:
 	for n: String in ["pray", "guard", "mother", "lying", "rock_a'", "rock_b'", "wax'", "pray'", "guard'", "mother'", "lying'"]: _jobs.append(["stone " + n, Dress.part.bind(n)])
 	for n in DirAccess.get_files_at("res://dark/tex"): if n.begins_with("glass_"): _jobs.append(["pane", load("res://dark/light.gd").pane.bind(n.trim_prefix("glass_").trim_suffix(".png.bin"))])
 	_jobs.append(["door", func() -> void: load("res://dark/things/door.gd").leaf().free()]); _jobs.append(["bars", func() -> void: load("res://dark/things/door.gd").bars().free()])
+	_jobs.append(["hand low", func() -> void: load("res://dark/arms/mesh.gd").coarse("arms/hand")])
 	_jobs.append(["sign", func() -> void: load("res://dark/things/signs.gd").make({"kind": "fight"}, 1).free()])
-	for dir: String in ["beasts", "king", "hollow", "things", "magic", "heroes", "hands"]:
+	for dir: String in ["beasts", "king", "hollow", "things", "magic", "heroes", "hands", "events"]:
 		for f in ResourceLoader.list_directory("res://dark/" + dir): if f.ends_with(".gd") and not f.contains("stage") and f != "scene.gd": _jobs.push_front(["script " + dir + "/" + f, func() -> void: Look.held.append(load("res://dark/%s/%s" % [dir, f]))])
 func _mesh(dir: String, n: String) -> void:                      # by its own reader, which keeps it
 	var path := "res://dark/%s/mesh/%s.json" % [dir, n]; var arms: GDScript = load("res://dark/arms/mesh.gd")

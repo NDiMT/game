@@ -29,6 +29,8 @@ var _near := false
 var _t := randf() * 9.0
 var _p := PackedVector3Array(); var _o := PackedVector3Array()
 var _glow: Node3D
+var gauge := 0.0                                                # 0..1 the notches in a shield's rim (notches.gd)
+var _notch: MeshInstance3D
 
 static func parse(id: String) -> Array:                          # [family, element, grade]
 	var s := id.split(":")
@@ -40,7 +42,9 @@ func setup(id: String, _who: int, near := false) -> void:
 	mat.set_shader_parameter("grade", grade); mat.set_shader_parameter("elem", ELEMENTS.find(elem)); mat.set_shader_parameter("spell", colour()); mat.set_shader_parameter("eyes", colour()); mat.set_shader_parameter("calm", 0.2 if near else 0.4)
 	mat.set_shader_parameter("steel", [Vector3(0.40, 0.42, 0.44), Vector3(0.60, 0.70, 0.84), Vector3(0.70, 0.78, 0.90), Vector3(0.30, 0.33, 0.44)][grade]); if elem == "-" and grade == 0: mat.set_shader_parameter("lit", 0.8)
 	rig = Rig.new("hands/w_" + fam, mat, 0 if near else 1); var m := MeshInstance3D.new(); m.mesh = rig.mesh; m.material_override = mat; m.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); add_child(m)
-	_glow = Glow.new(); add_child(_glow); _glow.setup(self, near); pose(0.016)
+	_glow = Glow.new(); add_child(_glow); _glow.setup(self, near)
+	if a[0] == "shield": _notch = preload("res://dark/hands/notches.gd").new(); add_child(_notch); _notch.setup(near)
+	pose(0.016)
 func colour() -> Vector3: return COLOUR.get(elem, OWN.get(fam, Look.SPELL.knight))
 func lit() -> float: return (LIGHT.get(fam, 0.0) + (0.45 if elem != "-" else 0.0)) * (1.0 + 2.0 * flare) * (0.9 + 0.1 * sin(_t * 9.0) * sin(_t * 23.0))
 func tip() -> Vector3:
@@ -74,7 +78,7 @@ func pose(dt: float) -> void:
 			for i in 2:
 				var b: String = "ab"[i]; r.shift(b, Vector3([-1.0, 1.0][i] * wide + 0.010 * sin(_t * 1.3 + i * 2.0), 0.018 * sin(_t * 1.9 + i * 2.4), 0)); r.turn(b, Vector3(0.08 * sin(_t * 0.9 + i), 0.22 * sin(_t * 0.6 + i * 3.0) + [-0.22, 0.22][i], 0.10 * sin(_t * 1.1 + i))); r.turn("j" + b, Vector3(0.06 + 0.24 * absf(sin(_t * 6.0 + i * 1.3)) * maxf(0.0, sin(_t * 0.9 + i * 2.6)) + 0.5 * flare, 0, 0))
 		"bell": clap = move_toward(clap, 0.0, dt * 1.4); r.turn("clap", Vector3(0.0, 0, 0.42 * sin(_t * 24.0) * clap))
-	r.pose(dt, 0.0); _glow.pose(dt)
+	r.pose(dt, 0.0); _glow.pose(dt); if _notch: _notch.show_(roundi(gauge * 5.0), dt)
 
 func _chain(dt: float) -> void:                                 # a rope of a few points that hangs, swings and pulls; then every piece looks at the next point
 	var c: Array = CHAINS[fam]; var names: Array = c[0]; var n := names.size(); var a: Vector3 = c[1]; if not is_inside_tree(): return

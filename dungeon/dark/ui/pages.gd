@@ -10,7 +10,7 @@ var chosen_ := ""
 
 func corner(what: Callable) -> void:                               # the way back, upper left
 	var s: Rect2 = Kit.safe(look); var w := maxf(u(44), 34.0); button("back", Rect2(s.position.x, s.position.y, w, w), "", what, "p:back@20")
-func dark(k := 0.6) -> void: Kit.fill(self, Rect2(Vector2.ZERO, look.art), Color(0.015, 0.012, 0.02, k))
+func dark(k := 0.6) -> void: Kit.fill(self, Rect2(Vector2.ZERO, Kit.art(look)), Color(0.015, 0.012, 0.02, k))
 
 func settings(r: Rect2) -> void:                                     # six lines, each a thumb high
 	var h := floorf(minf(r.size.y / 6.0, maxf(u(44), 30.0) * 1.25)); var y := r.position.y
@@ -38,7 +38,7 @@ func _of(t: int) -> Array:                                            # the ids 
 	var cls: String = ["knight", "ranger", "mage", "cleric", ""][t]; return Items.ALL.keys().filter(func(i: String) -> bool: var f: Variant = Items.ALL[i].get("for", ""); return f == cls if f is String else (cls != "" and cls == f[0]))
 func _card(id: String) -> Dictionary: return Items.card("w:%s:-:0" % id.substr(2) if id.begins_with("w:") else id)
 func book(s: Rect2) -> void:
-	var th := maxf(u(44), 34.0); var x := s.position.x + th + 8; var side := 150.0 if look.art.x > 520 else 132.0; var g := Rect2(s.position.x + 2, s.position.y + th + 8, s.size.x - side - 14, s.end.y - s.position.y - th - 10)
+	var th := maxf(u(44), 34.0); var x := s.position.x + th + 8; var side := 150.0 if Kit.art(look).x > 520 else 132.0; var g := Rect2(s.position.x + 2, s.position.y + th + 8, s.size.x - side - 14, s.end.y - s.position.y - th - 10)
 	for i in 6:
 		var q := Rect2(x + i * (th + 4), s.position.y, th, th); Kit.nine(self, "plate:gold" if i == tab or hot("tab%d" % i) else "plate", q); Kit.mid(self, Kit.icon(["c:knight", "c:ranger", "c:mage", "c:cleric", "d:gold", "w:sword"][i], 30 if th > 38 else 24), q.get_center(), Color.WHITE if i == tab else Color(0.6, 0.6, 0.62)); spot("tab%d" % i, q, func() -> void: tab = i; leaf = 0; chosen_ = "")
 	var l := _of(tab); var c := 34.0; var cols := floori(g.size.x / c); var rows := maxi(1, floori(g.size.y / c)); var per := cols * rows; var leaves := ceili(float(l.size()) / per); if leaves > 1: per -= 1; leaves = ceili(float(l.size()) / per)

@@ -44,7 +44,7 @@ const OPENED := {"watcher": "watcher_out", "it": "it_heave", "clerk": "clerk_lif
 const WEIGHT := {"bats": 0.35, "slimelet": 0.35, "clerk": 3.0, "it": 4.0, "hound": 1.4, "boulder": 1.6}       # how much a kind counts for the danger the score follows, else 1
 const FLASHES := {"slam": "slam", "burst": "boom", "block": "block", "shatter": "shatter", "spark": "spark", "nova": "frost"}
 const ALWAYS := ["step_stone", "swing", "hit", "hurt", "crack", "cloth", "tail_thud", "drone", "torch", "clang", "tail_steel", "land", "sting", "bars", "fight_pulse", "fight_drums", "wet", "hit_big", "block", "draught", "last", "paper", "coin", "door", "tail_boom", "door_shut", "tone", "drip", "tail_voice", "urn", "fall", "boom", "far", "chain", "stuck", "lid", "fight_dread", "grow", "skull", "bite", "mourn", "toll", "burn", "scuff"]
-const OF_CLASS := {"knight": ["swing_big", "bash", "catch", "whirl", "slam", "swing_small"], "ranger": ["bow", "bow_big", "creak", "swing_small", "trap", "rain", "catch"], "mage": ["bolt", "fire", "frost", "shatter", "spark"], "cleric": ["censer", "bolt", "circle", "light", "bell"]}
+const OF_CLASS := {"knight": ["swing_big", "bash", "catch", "whirl", "slam", "swing_small", "bell"], "ranger": ["bow", "bow_big", "creak", "swing_small", "trap", "rain", "catch"], "mage": ["bolt", "fire", "frost", "shatter", "spark"], "cleric": ["censer", "bolt", "circle", "light", "bell"]}
 const FEET := ["step_stone", "step_water", "step_wood"]          # by floor: crypt, cistern, archive
 const LEAN := -3.5                                               # dB, everything: room for the moment when all of it happens at once
 const PLACED := 7
@@ -274,6 +274,7 @@ func _feel(kind: String, k: float) -> void:
 		"land": say("land", null, lerpf(-9.0, 0.0, k)); say(_feet(), null, 2.0)
 		"hurt": say("hurt", null, clampf(lerpf(-5.0, 1.5, k), -6.0, 2.0)); if k > 0.55: say("crack", null, -5.0)
 		"block": say("block", null, 0.0 if k > 0.8 else -5.0, {"gap": 0.09})
+		"notch": say("clang", null, -13.0 + 5.0 * k, {"rate": 0.9 + 0.55 * k, "gap": 0.05})          # one more is lit: higher every time
 		"hit": _strike(k)
 		"kill": say("crack", _hit.get("p"), -2.0, {"rate": 0.8})
 		"death": say("fall"); say("skull", null, 0.0, {"gap": 0.0})
@@ -305,6 +306,15 @@ func _strike(k: float) -> void:                                  # what of mine 
 func _threat(at: Vector3, _side: float, secs: float) -> void:   # a blow begins behind me: cloth and grit there, close, before it falls
 	var d := at - _ear(); var near := _ear() + d.normalized() * minf(d.length(), 2.2); say("whirl", near, 5.0, {"end": minf(secs, 0.5) + 0.05, "gap": 0.25, "rate": 0.8}); say("scuff", near, 9.0, {"gap": 0.25})
 func _deed(n: String, at: Variant) -> void:
+	var off := 0.0 if at == null else -3.0
+	if n.begins_with("bash"):                                        # one hears how many notches were in it
+		var k := n.substr(4).to_int(); say("bash", at, off - 7.0 + 1.8 * k, {"gap": 0.04, "rate": 1.16 - 0.07 * k})
+		if k > 1: say("clang", at, off - 8.0 + 1.5 * k, {"rate": 1.05 - 0.08 * k})
+		if k > 2: say("slam", at, off - 7.0 + 2.0 * k, {"rate": 1.1 - 0.05 * k})
+		if k > 4: say("boom", at, off - 2.0, {"rate": 0.8}); say("bell", at, off - 4.0, {"rate": 0.5})
+		return
+	if n == "parry": say("bell", at, off + 5.0, {"rate": 1.5, "gap": 0.05}); say("clang", at, off + 3.0, {"rate": 1.35, "gap": 0.03}); say("block", at, off, {"rate": 1.2, "gap": 0.03}); return
+	if n == "aside": say("clang", at, off, {"rate": 0.6, "gap": 0.05}); say("whirl", at, off, {"rate": 0.8}); return
 	for s: String in DEEDS.get(n, []): say(s, at, 0.0 if at == null else -3.0, {"gap": 0.04})
 func _alarm() -> void:
 	var king := false; for m: Node in play.monsters.values(): king = king or m.kind == "it"

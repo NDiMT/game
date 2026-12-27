@@ -17,7 +17,7 @@ uniform float grey=0.;             // how much of its own colour everything but 
 uniform float rim=.7;              // the cold light along its back edge
 uniform float shape=0.;            // 1: only the black shape, for the test against the light
 varying vec3 lp;varying vec3 ln;varying float id;varying float ao;varying vec3 paint;
-float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(d_h31(i),d_h31(i+vec3(1,0,0)),f.x),mix(d_h31(i+vec3(0,1,0)),d_h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(d_h31(i+vec3(0,0,1)),d_h31(i+vec3(1,0,1)),f.x),mix(d_h31(i+vec3(0,1,1)),d_h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float vn(vec3 p){return d_vn3(p);}
 float ink(vec2 q){                    // the carving, 1 = stands out .. 0 the ground .. -1 cut in. y up on the standing stone. Our own sign: a shut eye in a ring, a nail through it; below it lines nobody can read
 	vec2 u=q-vec2(0.,.10);float d=abs(length(u)-.215)-.017;float c=length(u-vec2(0.,.13))-.20;d=min(d,max(abs(c)-.014,max(u.y+.005,abs(u.x)-.165)));
 	for(int i=0;i<5;i++){float a=(float(i)-2.)*.36;vec2 o=vec2(sin(a),-cos(a)),w=u-vec2(0.,.13)-o*.21;d=min(d,length(w-o*clamp(dot(w,o),0.,.045))-.0085);}
@@ -32,14 +32,13 @@ void vertex(){lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.x*255./16.+.5);ao=CUSTOM0.y;p
 void fragment(){
 	if(shape>.5){ALBEDO=vec3(0.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
-	float cell=dark_density*exp2(-d_level(lp));vec3 q=floor(tp*cell+.01);float s1=d_h31(q+7.),s2=d_h31(floor(q*.5)+31.),s=s1*.35+s2*.65-.5;       // one die per texel, one per four
-	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*step(.02,paint.x)*exp2(-d_level(lp)*.7),0.,1.);float raw=0.;
+	float cell=dark_density*exp2(-d_level(lp));vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
+	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-d_level(lp)*.7),0.,1.);float raw=0.;
 	if(k==5&&pale>0.&&w>.50){k=8;raw=1.;}                                       // the hide is gone here
 	if(k==3&&vn(tp*4.6+3.)+s*.16>.50)k=2;                                       // rust eats the iron in patches
 	bool mail=k==15;if(mail)k=2;
 	dark_material(float(k),tp,l,a,b,r,m,g);
-	if(mail){vec3 x=abs(l);ivec2 u=ivec2(x.y>max(x.x,x.z)?q.xz:x.x>x.z?q.zy:q.xy);int i=(u.x+(u.y>>1&1)*2)&3,j=u.y&1;                     // rows of rings: light above, a dark hole below
-		float v=dot(a,vec3(.3,.5,.2));a=mix(vec3(v),a,.35)*.8+.02;a*=j==1?(i==1?1.45:i==2?1.0:.52):(i==0||i==3?.70:.32);r=.42;m=.75;}
+	if(mail){vec2 rg=d_mail(tp,l);float v=dot(a,vec3(.3,.5,.2));a=(mix(vec3(v),a,.35)*.8+.02)*rg.x;b=normalize(b+vec3(0.,rg.y*.5,0.));r=.42;m=.75;}
 	if(k==2||k==3){float v=dot(a,vec3(.35,.5,.15));a=mix(mix(vec3(.105,.112,.128),vec3(.112,.064,.038),float(k==3)),a,.42);b=normalize(mix(l,b,.55));r=max(r,.47);}   // quieter than on a wall: the forms speak
 	if(k==5){float v=dot(a,vec3(.35,.5,.15));a=mix(a,v*vec3(1.42,1.30,1.32)+.010,pale);}
 	if(k==8&&dead>.5&&w<=.50){float v=dot(a,vec3(.45,.45,.10));a=mix(vec3(v),a,.16)*vec3(1.05,1.02,.98)+vec3(.030,.030,.032);r=max(r,.62);b=normalize(mix(l,b,.6));}
@@ -49,16 +48,16 @@ void fragment(){
 	a*=tint[k];float near_=face.w>0.?smoothstep(1.,.45,length(lp-face.xyz)/face.w):0.,ao_=mix(ao,1.,near_*.45);if(k!=14&&k!=13)a*=1.+.9*near_;
 	float lum=dot(a,vec3(.3,.6,.1));
 	// dirt: cold, dull, lies in the hollows
-	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-d_level(lp)*.7),0.,1.);d=floor(d*3.+.5)/3.;a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
+	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-d_level(lp)*.7),0.,1.);a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
 	// worn edges and dark seams
 	float e=paint.z-.5+s*.10;
-	if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44),step(.13,e)*.55*(1.-d));r=mix(r,.42,step(.13,e));}
-	else if(k==7||k==0||k==9)a*=1.+.38*step(.12,e);
-	else if(k!=14&&k!=13)a*=1.+.24*step(.12,e);
-	a*=1.-.42*step(e,-.10)-.25*step(e,-.24);
+	if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44),d_on(.13,e)*.55*(1.-d));r=mix(r,.42,d_on(.13,e));}
+	else if(k==7||k==0||k==9)a*=1.+.38*d_on(.12,e);
+	else if(k!=14&&k!=13)a*=1.+.24*d_on(.12,e);
+	a*=1.-.42*(1.-d_on(-.10,e))-.25*(1.-d_on(-.24,e));
 	// blood: old and black at the rim, red and wet in the middle
 	
-	if(k!=14&&k!=13&&k!=12){float o=step(.32,w),i=step(.60,w);vec3 red=mix(vec3(.050,.014,.012),vec3(.150,.016,.012),i);if(k==8&&dead>.5){if(w>.5){a=vec3(.050,.010,.008)+a*vec3(.16,.035,.03);r=.34;}else if(w>.3)a*=vec3(.62,.44,.40);}
+	if(k!=14&&k!=13&&k!=12){float o=d_on(.32,w),i=d_on(.60,w);vec3 red=mix(vec3(.050,.014,.012),vec3(.150,.016,.012),i);if(k==8&&dead>.5){if(w>.5){a=vec3(.050,.010,.008)+a*vec3(.16,.035,.03);r=.34;}else if(w>.3)a*=vec3(.62,.44,.40);}
 		else if(k==8){a=a*a*3.4*vec3(.60,.32,.30)+vec3(.012,.005,.005);a*=mix(vec3(1.),vec3(.62,.34,.32),o*(1.-i)*(1.-raw));r=mix(r,.38,.8);}else{a=mix(a,red+a*.10,o*.72);r=mix(r,.24,i*.9);m*=1.-o*.7;}}
 	if(die>0.){float f=vn(tp*9.)*.62+s2*.30+s1*.08;if(f<die*1.1-.05)discard;if(f<die*1.1-.015){a=vec3(.55,.11,.02);g=1.1;}}
 	{float hv=dot(a,vec3(.4,.4,.2));a=mix(a,vec3(.62,.30,.20)*(.25+hv*3.),hurt*.34);g+=hurt*.05;}      // struck: lit up from within, the wounds first

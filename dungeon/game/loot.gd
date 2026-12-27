@@ -16,7 +16,7 @@ static func _rare(rng: RandomNumberGenerator, luck: float) -> int:
 static func pool(kit: RefCounted, kind: String) -> Array:        # everything of a kind this hero could still get
 	return Items.ALL.keys().filter(func(id): return Items.ALL[id].has("slot") == (kind == "skill") and Items.fits(id, kit.cls) and not kit.full(id) and Book.open(id) and not _against(kit, id))
 static func _against(kit: RefCounted, id: String) -> bool:       # things that would do nothing together
-	for p in [["sixshields", "secondsword"], ["secondsword", "ricochet"], ["secondsword", "saw"], ["secondsword", "mirror"], ["secondsword", "ironjaw"], ["onearrow", "cheapstring"], ["onearrow", "quiver"], ["casket", "bread"], ["casket", "crumbs"], ["casket", "hollowleg"], ["toss", "winter"], ["allatonce", "weather"]]:
+	for p in [["sixshields", "secondsword"], ["secondsword", "ricochet"], ["secondsword", "saw"], ["secondsword", "mirror"], ["secondsword", "ironjaw"], ["secondsword", "embered"], ["secondsword", "knell"], ["secondsword", "brace"], ["onearrow", "cheapstring"], ["onearrow", "quiver"], ["casket", "bread"], ["casket", "crumbs"], ["casket", "hollowleg"], ["toss", "winter"], ["allatonce", "weather"]]:
 		if (p[0] == id and kit.has(p[1])) or (p[1] == id and kit.has(p[0])): return true
 	return false
 

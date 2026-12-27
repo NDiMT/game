@@ -22,11 +22,11 @@ func run_(s: float, each := Callable()) -> void:
 	for i in roundi(s / DT):
 		World.clock += roundi(DT * 1000); play.tick(DT); if each.is_valid(): each.call()
 func room(shape: String, cls := "knight") -> void:               # a run that begins with this shape, emptied
-	for sd in range(1, 4000):
-		var o: Array = Run.offers(sd, [])
+	for sd in range(1, 4000):                                        # the second room is a small one
+		var o: Array = Run.offers(sd, [1])
 		for i in o.size():
 			if o[i].shape != shape: continue
-			play.cls = cls; play.begin(sd); play._enter([i + 1], true); play.host.enter(); play.me.life = 9999.0; play.me.most = 9999.0
+			play.cls = cls; play.begin(sd); play._enter([1, i + 1], true); play.host.enter(); play.me.life = 9999.0; play.me.most = 9999.0; play.cards = {}; play.due.clear()
 			for m in play.monsters.values(): m.free()
 			play.monsters.clear(); play.host.waves = []; play.host.set_phase("fight"); play.host._wave_t = -999.0; input.move = Vector2.ZERO; return
 	print("no run begins with ", shape); bad += 1
@@ -168,7 +168,7 @@ func _floors() -> void:
 				for w in d.waves + ([d.ambush] if d.has("ambush") else []):
 					for what in w:
 						var q := String(what).split(":"); if not Table.READY.has(q[0]) or (q.size() > 1 and not Table.RULES.has(q[1])) or w[what] < 1: wrong.append(what)
-				if d.kind in ["fight", "elite"]: seen[d.floor][JSON.stringify(d.waves)] = true
+				if d.kind in ["fight", "elite"] and not d.large: seen[d.floor][JSON.stringify(d.waves)] = true
 			path.append(rng.randi_range(1, o.size()))
 		if path.size() != Run.ROOMS * Run.FLOORS: wrong.append("the run ends after %d rooms" % path.size())
 	ok("every room of every floor can be filled", wrong.is_empty(), str(wrong.slice(0, 4)))

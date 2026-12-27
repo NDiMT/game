@@ -49,7 +49,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	get_tree().quit()
 func _put(kind: String, p: Vector3, eye: Vector3) -> Node3D:
-	var n: Node3D = load("res://dark/figures.gd").monster(kind, 3); play.view.add_child(n); p.y = play.solid.floor_at(p); n.position = p; n.look_at(eye + Vector3(0.01, p.y - eye.y, 0)); n.rotate_y(PI if kind == "" else 0.0); n.set_state("idle", 0.6); return n
+	var n: Node3D = load("res://dark/figures.gd").monster(kind, 3); play.view.add_child(n); p.y = play.solid.floor_at(p); n.position = p; n.look_at(eye + Vector3(0.01, p.y - eye.y, 0)); n.rotate_y(PI); n.set_state("idle", 0.6); return n
 func _process(dt: float) -> void:
 	super(dt)
 	if args.get("scenes", "") == "title" and not _busy and _t > float(args.get("at", "12")): _busy = true; await _save("title"); get_tree().quit()

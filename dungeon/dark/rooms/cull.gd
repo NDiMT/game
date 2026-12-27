@@ -11,12 +11,15 @@ var _of := {}                                                   # place -> numbe
 var pieces: Array = []                                          # [fine node, coarse node or null, [[cell, numbers], ...], last fine choice, last coarse choice, fine and coarse mesh if one node has to do, name]
 var alone: Array = []                                           # [node, cell]
 var near := 8.0
+var big := false                                                # a large place: what is small and dear is left out from afar on every machine
+const BIG := {"bones": 15.0, "ossuary": 20.0, "roots": 24.0, "drowned": 24.0, "candles": 18.0, "wax_small": 20.0, "tuft": 20.0, "rock_a_small": 14.0, "rock_b_small": 14.0, "torch": 36.0, "links": 20.0, "rod": 24.0, "hook": 16.0, "tree": 60.0, "guard": 40.0, "mother": 40.0, "pray": 40.0, "lying": 36.0, "tri": 40.0, "corbel": 45.0, "capital": 50.0, "grave": 50.0, "grave_b": 50.0, "grave_c": 50.0, "fence": 50.0}
+const WALLS := ["blind", "niche", "tomb", "shelf", "shelf_burnt", "crack", "drain", "hearth"]; const BARE := 38.0      # rich walls of a large place: farther than this a bare one stands there ("veil", see build.gd), so that no hole is left
 var off := false                                                # draw all (tools)
 var _inner := false                                             # are there walls to hide behind
 var _seen := PackedByteArray()                                  # per tile: how fresh somebody saw it from here
 var _at := Vector3(1e9, 0, 0); var _to := Vector3.ZERO; var _turn := 0; var _due := true; var _look_at := Vector2(1e9, 0)
 func _init(room: Dictionary) -> void:
-	r = room; _seen.resize(int(r.w) * int(r.h)); _seen.fill(0); var i: Rect2 = r.inner
+	r = room; big = r.get("big", false); _seen.resize(int(r.w) * int(r.h)); _seen.fill(0); var i: Rect2 = r.inner
 	for y in range(int(i.position.y / Room.TILE) + 1, int(i.end.y / Room.TILE) - 1):
 		for x in range(int(i.position.x / Room.TILE) + 1, int(i.end.x / Room.TILE) - 1): if r.hgt[y * int(r.w) + x] == Room.ROCK: _inner = true
 func _cell(p: Vector3, size: float) -> int:
@@ -41,8 +44,8 @@ func add(to: Node3D, name: String, fine: Mesh, coarse: Mesh, mat: Material, list
 func watch(n: Node3D, p: Vector3, size: float) -> void: var c := _cell(p, minf(size, 4.0)); _grow(c, AABB(p - Vector3(size, 0.1, size) * 0.5, Vector3(size, size, size))); alone.append([n, c]); _due = true
 const STATUES := ["pray", "guard", "mother", "lying"]           # they stand at eye level: fine when one stands before them, on every machine
 func tier(t: int) -> void:
-	near = NEAR[t]; _due = true; var b: float = [1.0, 0.8, 0.3][t]    # how soon the engine takes the coarse mesh of a thing
-	for q: Array in alone: if is_instance_valid(q[0]) and not q[0] is GeometryInstance3D: for m in q[0].find_children("*", "MeshInstance3D", true, false): m.lod_bias = b
+	near = NEAR[t] * (0.88 if big else 1.0); _due = true; var b: float = [1.0, 0.8, 0.3][t] * (0.55 if big else 1.0)    # how soon the engine takes the coarse mesh of a thing
+	for q: Array in alone: if is_instance_valid(q[0]) and not q[0] is GeometryInstance3D: for m in q[0].find_children("*", "MeshInstance3D", true, false): m.lod_bias = maxf(b, 0.8) if q[0].get("kind") == "wheel" else b      # a wheel hangs against the light and has nothing to spare
 	for q: Array in pieces: if q[7] in ["bones", "candles", "ossuary", "roots", "drowned"] and q[0]: q[0].lod_bias = b
 ## what the inner walls leave of the room: rays over the tiles from round about the eye, one place of five a frame, so that a corner is known before one is round it
 const FAN := [Vector2.ZERO, Vector2(0.55, 0.55), Vector2(-0.55, 0.55), Vector2(-0.55, -0.55), Vector2(0.55, -0.55)]
@@ -63,6 +66,7 @@ func _shown(c: Array) -> bool:                                   # any tile roun
 	for y in range(maxi(0, floori(b.position.z / Room.TILE - 0.2)), mini(h - 1, floori(b.end.z / Room.TILE + 0.2)) + 1): for x in range(maxi(0, floori(b.position.x / Room.TILE - 0.2)), mini(w - 1, floori(b.end.x / Room.TILE + 0.2)) + 1): if _seen[y * w + x] > 0: return true
 	return false
 const SMALL := {"bones": 9.0, "ossuary": 11.0, "roots": 14.0, "candles": 11.0, "wax_small": 11.0, "links": 12.0, "torch": 13.0, "rod": 14.0, "hook": 12.0, "stump": 11.0}      # low tier: farther than this it is a pixel or two; the flames stay
+const AFAR := {"candles": 20.0, "urn": 24.0, "keg": 32.0}         # single things on the low tier of a large place
 func tick(cam: Camera3D) -> void:
 	var p := cam.global_position; var f := -cam.global_basis.z
 	if _inner and (Vector2(p.x, p.z).distance_squared_to(_look_at) > 0.02 or _turn < 10):
@@ -78,14 +82,17 @@ func tick(cam: Camera3D) -> void:
 		if _inner and d > 1.0 and not _shown(c): continue
 		see[i] = 1 if d < near - 1.5 else 2
 	for q: Array in alone:
-		if is_instance_valid(q[0]): q[0].visible = see[q[1]] > 0
+		if is_instance_valid(q[0]): q[0].visible = see[q[1]] > 0 and not (big and near < 3.0 and far[q[1]] > AFAR.get(q[0].get("kind"), 999.0))
 	for q: Array in pieces:
-		var most: float = SMALL.get(q[7], 999.0) if near < 3.0 else 999.0
+		var most: float = SMALL.get(q[7], BIG.get(q[7], 999.0) * 0.6 if big else 999.0) if near < 3.0 else BIG.get(q[7], 999.0) if big else 999.0
+		var least := -999.0
+		if big and q[7] in WALLS: most = BARE * (0.6 if near < 3.0 else 1.0)
+		elif q[7] == "veil": least = BARE * (0.6 if near < 3.0 else 1.0) - 4.0
 		for i in 2:
 			var m: MultiMeshInstance3D = q[i]; if m == null: continue
 			var key := ""; var box := AABB(); var n := 0; var close := false
 			for e: Array in q[2]:
-				var v := see[e[0]]; if v == 0 or far[e[0]] > most or q[1] != null and v != i + 1: continue
+				var v := see[e[0]]; if v == 0 or far[e[0]] > most or far[e[0]] < least or q[1] != null and v != i + 1: continue
 				key += char(33 + e[0]); close = close or v == 1
 			if q[5]: var want: Mesh = q[5] if close and (near > 4.0 or q[7] in STATUES) else q[6]; if m.multimesh.mesh != want: m.multimesh.mesh = want
 			if near < 3.0 and (str(q[7]).begins_with("rock_") or q[7] == "links_far"): key = ""       # low tier: no crumbs on the floor, no chains high up
@@ -93,6 +100,6 @@ func tick(cam: Camera3D) -> void:
 			q[3 + i] = key; m.visible = key != ""; if key == "": continue
 			var out := PackedFloat32Array()
 			for e: Array in q[2]:
-				var v := see[e[0]]; if v == 0 or far[e[0]] > most or q[1] != null and v != i + 1: continue
+				var v := see[e[0]]; if v == 0 or far[e[0]] > most or far[e[0]] < least or q[1] != null and v != i + 1: continue
 				out.append_array(e[1]); box = (cells[e[0]][2] as AABB) if n == 0 else box.merge(cells[e[0]][2]); n += 1
 			var mm := m.multimesh; mm.visible_instance_count = out.size() / 16; out.resize(mm.instance_count * 16); mm.buffer = out; m.custom_aabb = box

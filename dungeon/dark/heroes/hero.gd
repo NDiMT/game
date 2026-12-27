@@ -47,7 +47,10 @@ func _take(id: String) -> void:
 	if cls == "knight": shield = Arm.new(); _l.add_child(shield); shield.setup("shield:%d" % weapon.grade, _seat)
 	mat.set_shader_parameter("spell", Look.SPELL.get(cls, Look.SPELL.knight))
 
+func gauge(k: float) -> void: if shield: shield.gauge = k          # 0..1 what he has gathered
 func act(n: String) -> void:
+	var hard := 1.0
+	if n.begins_with("bash"): hard = 0.75 + n.substr(4).to_int() * 0.16; n = "bash"
 	if n in ["throw", "bash", "swing", "swing2", "heavy", "leap"]: _up = false      # nobody says "shielddn": the shield is down again as soon as something else is done
 	match n:
 		"shieldup": _up = true
@@ -61,7 +64,7 @@ func act(n: String) -> void:
 			if n == "throw": _away = true
 			if n == "catch": _away = false
 			if n == "censer" and f == "bell": weapon.clap = 1.0
-			_acts = _acts.filter(func(a): return a[0] == "dodge" and n != "dodge"); _acts.append([n, 0.0, d[0], d[1]])
+			_acts = _acts.filter(func(a): return a[0] == "dodge" and n != "dodge"); _acts.append([n, 0.0, d[0] * hard, d[1]])
 func carry(on: bool) -> void: _carries = on
 
 static func way(up: Vector3, fwd: Vector3) -> Quaternion: var z := up.normalized(); var y := -(fwd - z * fwd.dot(z)).normalized(); return Basis(y.cross(z), y, z).get_rotation_quaternion()

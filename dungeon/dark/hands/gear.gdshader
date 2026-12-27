@@ -52,7 +52,7 @@ float thread(vec3 p,float paint,float v4){
 	return 0.;}
 void fragment(){
 	vec3 l=normalize(ln),a,b;bool hard;float r,m,g,raw=c.x*255./16.,id=floor(raw+.02),v4=floor((raw-id)*4.+.3);bool mail=id==15.;if(mail)id=2.;
-	vec3 tp=dark_texel(lp,ln);float cell=d_h31(floor(lp*dark_density+.0001)),big=d_h31(floor(lp*dark_density*.25+.0001)+7.);
+	vec3 tp=dark_texel(lp,ln);vec4 dice=d_dice(lp,normalize(ln));float cell=dice.x,big=dice.z;
 	if(die>0.&&big*.6+cell*.4<die*1.1)discard;
 	float gr=float(grade);bool signs=false,gilt=false;
 	if(id==2.&&!mail){gilt=v4==3.&&grade>1;signs=v4==1.;
@@ -60,7 +60,7 @@ void fragment(){
 	if(gilt)id=4.;
 	dark_material(id,tp,l,a,b,r,m,g);vec3 n0=abs(l);vec2 fl_=n0.y>n0.x&&n0.y>n0.z?tp.xz:n0.x>n0.z?tp.zy:tp.xy;vec2 tx=floor(fl_*dark_density+.001);     // the texel's own number on the face it lies on
 	float lift=0.;
-	if(id==6.&&who>0){float k=thread((floor(lp*dark_density)+.5)/dark_density,e.y,v4);if(k==1.)v4=2.;else if(k>1.)v4=k==2.?5.:6.;}
+	if(id==6.&&who>0){float k=thread(lp,e.y,v4);if(k==1.)v4=2.;else if(k>1.)v4=k==2.?5.:6.;}
 	if(id==11.){a=vec3(0.);b=l;r=1.;m=0.;}                                                             // nothing: the dark under a hood
 	if(near<.5&&id!=14.&&id!=11.&&id!=13.){float y=lum(a),q=clamp(d_level(lp)*.35,0.,.7);a=mix(a,a*clamp(.09/max(y,.01),.4,2.2),q);}         // far off: quieter
 	if(id==6.){float y=lum(a)/.085;vec3 d=v4==1.||v4==2.?dye[1]:v4==3.?dye[2]:dye[0];y=mix(1.,clamp(y,.12,2.6),near>.5?.62:.80);y*=near>.5?1.:who==4&&v4!=1.?.86+.24*cell*big:.80+.45*cell*big;if(who==4&&v4!=1.)y=mix(1.,y,.7);a=d*y;b=normalize(mix(l,b,.6));
@@ -72,19 +72,18 @@ void fragment(){
 	if(id==13.&&v4==0.){a=spell;float p=.75+.25*sin(d_time*3.+lp.y*9.);g=mix(.65,1.9,cell*.6+big*.4)*lit*p;}
 	if(id==13.&&v4==1.){float p=.6+.4*sin(d_time*1.7+big*9.);a=mix(a,vec3(lum(a))*spell*3.,.85);g*=.8*p*lit;}
 	hard=id==2.||id==4.;if(hard){b=normalize(mix(l,b,calm));a=mix(mean(id),a,.55);}                                       // plates are planes: the light runs over them whole
-	if(id==9.||id==5.){vec3 av=mean(id);a=mix(av,a,id==9.?.62:.34);float y=dot(a,vec3(.3,.6,.1));a=mix(vec3(y),a,.66)*(id==9.?.92:1.1);b=normalize(mix(l,b,.4));if(id==9.&&v4==1.)a*=vec3(.38,.36,.42);if(id==5.&&v4==1.)a=dye[3]*clamp(y/.05,.4,1.8);}
+	if(id==9.||id==5.){vec3 av=mean(id);a=mix(av,a,id==9.?.62:.34);float y=dot(a,vec3(.3,.6,.1));a=mix(vec3(y),a,.95)*(id==9.?.92:1.1);b=normalize(mix(l,b,.4));if(id==9.&&v4==1.)a*=vec3(.38,.36,.42);if(id==5.&&v4==1.)a=dye[3]*clamp(y/.05,.4,1.8);}
 	if(id==4.&&v4==1.){float p=.8+.2*sin(d_time*2.3+lp.x*40.);a=spell;g=(.35+1.5*pow(max(dot(l,normalize(vec3(.3,.7,.5))),0.),2.)+.5*cell)*lit*p;m=0.;r=.2;}
 	if(id==4.&&v4==0.&&grade!=2){if(grade==0){float k=smoothstep(.35,.62,big*.6+cell*.25+c.y*.1+.15*e.y);a=mix(vec3(lum(a))*vec3(.62,.50,.34),vec3(.050,.085,.066)*(.6+.8*cell),k);m=mix(.7,.1,k);r=mix(.5,.9,k);}else if(grade==1)a=a*vec3(.66,.62,.60);else a=mix(a,vec3(lum(a))*vec3(.62,.50,.42),.55);}   // bronze: green with age, scoured, gold, scorched
 	float ao=c.y,wear=(e.x-.5)*2.;
-	if(mail){vec3 q=tp*dark_density,n=abs(l);vec2 u=n.y>n.x&&n.y>n.z?q.xz:n.x>n.z?q.zy:q.xy;float s=mod(floor(u.x)+2.*floor(mod(floor(u.y),2.)),4.);
-		a*=s<1.?1.30:s<2.?.80:s<3.?.95:.38;b=normalize(b+(s<1.?vec3(0.,.5,0.):s<2.?vec3(0.,-.4,0.):vec3(0.)));r=.52;m=.85;}
+	if(mail){vec2 rg=d_mail(tp*(near>.5?.5:1.),l);a*=rg.x;b=normalize(b+vec3(0.,rg.y*.55,0.));r=.52;m=.85;}
 	if(near<.5){if(id==2.)a*=mail?steel*.62:v4==2.?steel*.45:steel;else if(id==3.)a*=.7;else if(id==7.)a*=1.12;}
 	else if(id==2.){if(v4==2.)a*=vec3(.42,.44,.50);if(grade==3)a*=vec3(.36,.40,.56);else if(grade==0)a*=vec3(.66,.58,.52);else if(grade==1)a*=vec3(.94,1.,1.10);}               // the best steel is nearly black
 	// edges rubbed bright, grooves filled with dirt; hard borders, a little torn by the texel's own number
 	float w=wear+(cell-.5)*.34;
-	if(id==2.||id==4.||id==3.){if(w>.52)  {a=mix(a,id==4.?vec3(.95,.62,.24):(near>.5?vec3(.62,.64,.68):mix(vec3(.30,.37,.46),steel,.5)),.70*worn);r=min(r,.34);m=max(m,.8);}else if(w>.30)a*=1.45;}
-	else if(w>.42)a*=id==7.?1.25:1.4;
-	if(w<-.32)a*=.55;if(w<-.6)a*=.5;
+	if(id==2.||id==4.||id==3.){float h_=d_on(.52,w);a*=1.+.45*d_on(.30,w)*(1.-h_);a=mix(a,id==4.?vec3(.95,.62,.24):(near>.5?vec3(.62,.64,.68):mix(vec3(.30,.37,.46),steel,.5)),.70*worn*h_);r=mix(r,min(r,.34),h_);m=mix(m,max(m,.8),h_);}
+	else a*=1.+(id==7.?.25:.4)*d_on(.42,w);
+	a*=1.-.45*smoothstep(-.26,-.38,w);a*=1.-.5*smoothstep(-.5,-.7,w);
 	if(who==5&&id==7.&&v4==1.){vec2 k=vec2(floor((lp.x)*300.),floor((lp.z+.050)*300.));float x=abs(k.x);a=vec3(.300,.235,.150)*(.78+.30*cell+.16*big);r=.95;      // the open book: a page of writing, a page with a sign that is alive
 		float edge_=max(abs(k.y)/33.,abs(x-27.)/26.);a*=mix(1.,.42,smoothstep(.72,1.05,edge_+big*.12));
 		if(lp.x>0.){float row=floor(k.y/5.),y=mod(k.y,5.),wd=d_h21(vec2(floor(x/5.)+row*7.,row));bool in_=x>6.&&x<47.-8.*step(.6,d_h21(vec2(row,4.)))&&abs(k.y)<28.;

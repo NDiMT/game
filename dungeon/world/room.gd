@@ -5,6 +5,7 @@ extends RefCounted
 const Files := preload("res://core/files.gd")
 const TILE := 1.5
 const LEVEL := 0.9
+const BLOCK := 3.0                                             # walls stand on a grid of 2 x 2 tiles
 const MARGIN := 4                                              # tiles of rock around the inside, where the passages are cut
 const PASSAGE := 6.0                                           # metres between the two doorways of a passage
 const ROCK := 99.0
@@ -17,8 +18,10 @@ const LETTERS := "IABC"
 const THINGS := {
 	"pillar": {"r": 0.5, "h": 3.0}, "cover": {"r": 0.34, "h": 1.05, "long": 0.45}, "coffin": {"r": 0.5, "h": 0.85, "long": 0.65},
 	"urn": {"r": 0.32, "h": 0.8, "hp": 1}, "keg": {"r": 0.36, "h": 0.95, "hp": 1}, "spikes": {"r": 0.0, "h": 0.0}, "bones": {"r": 0.0, "h": 0.0},
-	"candles": {"r": 0.0, "h": 0.0}, "wheel": {"r": 0.0, "h": 0.0}, "shrine": {"r": 0.95, "h": 2.0}, "stall": {"r": 0.45, "h": 1.0, "long": 0.6}, "chest": {"r": 0.45, "h": 0.6}}
-const CHARS := {"o": "pillar", "c": "cover", "C": "cover", "k": "coffin", "K": "coffin", "u": "urn", "x": "keg", "s": "spikes", "b": "bones", "l": "candles", "w": "wheel", "S": "shrine", "M": "stall", "H": "chest"}
+	"candles": {"r": 0.0, "h": 0.0}, "wheel": {"r": 0.0, "h": 0.0}, "shrine": {"r": 0.95, "h": 2.0}, "stall": {"r": 0.45, "h": 1.0, "long": 0.6}, "chest": {"r": 0.45, "h": 0.6},
+	"grave": {"r": 0.22, "h": 1.15, "long": 0.22}, "cross": {"r": 0.24, "h": 1.7}, "fence": {"r": 0.10, "h": 1.35, "long": 0.65}, "tree": {"r": 0.42, "h": 5.0}, "angel": {"r": 0.55, "h": 3.2}, "ruin": {"r": 0.5, "h": 2.6}, "fount": {"r": 1.35, "h": 1.0}}
+const CHARS := {"o": "pillar", "c": "cover", "C": "cover", "k": "coffin", "K": "coffin", "u": "urn", "x": "keg", "s": "spikes", "b": "bones", "l": "candles", "w": "wheel", "S": "shrine", "M": "stall", "H": "chest",
+	"g": "grave", "+": "cross", "f": "fence", "F": "fence", "t": "tree", "a": "angel", "r": "ruin", "O": "fount"}
 
 static var _shapes := {}
 
@@ -26,11 +29,20 @@ static func shapes() -> Dictionary:
 	if _shapes.is_empty():
 		var cur := {}
 		for line in Files.text("world/shapes.txt").split("\n"):
-			if line.begins_with("= "):
+			if line.begins_with("@ ") and not cur.is_empty(): cur.spots.append(line.split(" ", false).slice(1))
+			elif line.begins_with("roof ") and not cur.is_empty():
+				var g := line.trim_prefix("roof ").split("/"); cur.roof = [Array(g[0].split(" ", false)).map(func(q): return int(q)), Array(g[1].split(" ", false)).map(func(q): return int(q)), Array(g[2].split(" ", false))]
+			elif line.begins_with("= "):
 				var w := line.split(" ", false)
-				cur = {"name": w[1], "for": [], "high": 0, "map": [], "things": []}
+				cur = {"name": w[1], "for": [], "high": 0, "map": [], "things": [], "spots": [], "roof": [], "sky": "", "big": false, "look": ""}
 				for i in range(2, w.size()):
-					if w[i] == "high": cur.high = int(w[i + 1]); break
+					if w[i] == "high":
+						cur.high = int(w[i + 1])
+						for j in range(i + 2, w.size()):
+							if w[j] == "big": cur.big = true
+							elif w[j].begins_with("sky:"): cur.sky = w[j].substr(4)
+							elif w[j].begins_with("look:"): cur.look = w[j].substr(5)
+						break
 					cur.for.append(w[i])
 				_shapes[w[1]] = cur
 			elif not cur.is_empty() and line.length() > 4 and not line.begins_with(" "):
@@ -43,6 +55,10 @@ static func shapes_for(kind: String) -> Array:
 	for n in shapes():
 		if shapes()[n].for.has(kind): o.append(n)
 	return o
+
+## The large places (36 m across and more), and which of them lie outside
+static func large(shape: String) -> bool: return shapes().has(shape) and shapes()[shape].big
+static func outside(shape: String) -> bool: return shapes().has(shape) and shapes()[shape].sky != ""
 
 static func doors_of(shape: String) -> int:                    # ways out of a shape
 	var s := "".join(shapes()[shape].map); var n := 0
@@ -68,7 +84,7 @@ func _make(spec: Dictionary) -> Dictionary:
 	var hgt := PackedFloat32Array(); hgt.resize(W * H); hgt.fill(ROCK)
 	var ramp := PackedByteArray(); ramp.resize(W * H)              # 0 or 1 + direction uphill
 	var pas := PackedByteArray(); pas.resize(W * H)                # 0 the room, 1 + door id a passage
-	R = {"spec": spec, "w": W, "h": H, "hgt": hgt, "ramp": ramp, "pas": pas, "storeys": 1 + int(s.high), "doors": [], "walls": [], "piers": [], "torches": [], "things": [], "liked": [],
+	R = {"spec": spec, "w": W, "h": H, "hgt": hgt, "ramp": ramp, "pas": pas, "storeys": 1 + int(s.high), "doors": [], "walls": [], "piers": [], "torches": [], "things": [], "liked": [], "packs": [], "goals": [], "sky": s.sky, "big": s.big, "look": s.look, "grass": [], "grid": {},
 		"inner": Rect2(MARGIN * TILE, MARGIN * TILE, iw * TILE, ih * TILE)}
 	var at := func(rows: Array, x: int, y: int) -> String:          # one character, mirrored when the seed says so
 		var c: String = rows[y + 1][iw - x if flip else x + 1]
@@ -77,11 +93,13 @@ func _make(spec: Dictionary) -> Dictionary:
 	for y in ih:
 		for x in iw:
 			var c: String = at.call(s.map, x, y); var i := (y + MARGIN) * W + x + MARGIN
-			if c in ".12_-": hgt[i] = {".": 0.0, "1": LEVEL, "2": LEVEL * 2, "_": -LEVEL, "-": PIT}[c]
+			if c in ".,123_-": hgt[i] = {".": 0.0, ",": 0.0, "1": LEVEL, "2": LEVEL * 2, "3": LEVEL * 3, "_": -LEVEL, "-": PIT}[c]
+			if c == ",": R.grass.append(i)
 			elif c in "><^v": level[Vector2i(x, y)] = {">": 0, "v": 1, "<": 2, "^": 3}[c]
 	for t in level:                                              # stairs begin at the level behind them
-		var d: int = level[t]; var b: Vector2i = t - DIRS[d]; var i: int = (t.y + MARGIN) * W + t.x + MARGIN
-		hgt[i] = hgt[(b.y + MARGIN) * W + b.x + MARGIN]; ramp[i] = d + 1
+		var d: int = level[t]; var b: Vector2i = t - DIRS[d]; var i: int = (t.y + MARGIN) * W + t.x + MARGIN; var up := 0.0
+		while level.get(b, -1) == d: b -= DIRS[d]; up += LEVEL          # two flights, one after the other
+		hgt[i] = hgt[(b.y + MARGIN) * W + b.x + MARGIN] + up; ramp[i] = d + 1
 	# doors and passages
 	for id in LETTERS.length():
 		if id > int(spec.get("exits", 3)): continue
@@ -98,7 +116,7 @@ func _make(spec: Dictionary) -> Dictionary:
 	R.hgt = hgt; R.ramp = ramp; R.pas = pas
 	R.doors.sort_custom(func(a, b): return a.id < b.id)
 	_walls()
-	var chars := {}
+	if s.roof: _grid(s, flip)
 	for y in ih:
 		for x in iw:
 			var c: String = at.call(s.things, x, y)
@@ -107,7 +125,14 @@ func _make(spec: Dictionary) -> Dictionary:
 			var h := height(R, p.x, p.y)
 			if c == "m": R.liked.append([p.x, h, p.y])
 			elif c == "E": R.boss = [p.x, h, p.y]
-			else: _put(CHARS[c], p, h, 0.0 if c in "ckSMH" else PI / 2 if c == "C" else (PI / 2 if c == "K" else rng.randf() * TAU), c)
+			else: _put(CHARS[c], p, h, 0.0 if c in "ckSMHfgaO+" else PI / 2 if c in "CKF" else rng.randf() * TAU, c)
+	for q: PackedStringArray in s.spots:                             # who lives here, and what there is to do
+		var v := []
+		for i in range(1, q.size()):
+			if q[i].contains(","):
+				var c := q[i].split(","); var x := (iw - 1 - int(c[0]) if flip else int(c[0])); var m := Vector2(MARGIN + x + 0.5, MARGIN + int(c[1]) + 0.5) * TILE; v.append([m.x, height(R, m.x, m.y), m.y])
+		if q[0] == "goal": R.goals.append({"kind": q[1], "at": v[0]})
+		else: R.packs.append({"at": v[0], "habit": q[0], "to": v[1] if v.size() > 1 else null, "size": int(q[-1])}); if R.liked.size() < 16: R.liked.append(v[0])
 	_dress()
 	return R
 
@@ -120,6 +145,25 @@ func _door_cells(map: Array, letter: String, iw: int, ih: int, flip: bool) -> Ar
 		if map[y + 1][0] == letter: return [[Vector2i(iw / 2 - 1 if flip else 0, y / 2), 0 if flip else 2]]
 		if map[y + 1][iw + 1] == letter: return [[Vector2i(0 if flip else iw / 2 - 1, y / 2), 2 if flip else 0]]
 	return []
+
+## Bays of a large place: which stretch of it has which vault. R.grid = {xs, zs: the lines between them in metres, roof: rows of letters, one a bay: l low, h high, o open to the sky}. Where bays meet stands a pillar.
+func _grid(s: Dictionary, flip: bool) -> void:
+	var lines := []; var rows: Array = s.roof[2].duplicate()
+	for k in 2:
+		var w: Array = s.roof[k].duplicate(); if k == 0 and flip: w.reverse()
+		var l := [MARGIN * TILE]; for q: int in w: l.append(l[-1] + q * BLOCK)
+		lines.append(l)
+	if flip: for i in rows.size(): rows[i] = str(rows[i]).reverse()
+	R.grid = {"xs": lines[0], "zs": lines[1], "roof": rows}
+	for j in range(1, lines[1].size() - 1):
+		for i in range(1, lines[0].size() - 1):
+			var x: float = lines[0][i]; var z: float = lines[1][j]; var open := true; var rock := false; var lo := 99.0
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+				if str(rows[j + q.y])[i + q.x] != "o": open = false
+				var h := height(R, x + q.x * 0.5 + 0.25, z + q.y * 0.5 + 0.25); rock = rock or h > 50.0
+				if h > -50.0: lo = minf(lo, h)
+			if open or rock: continue
+			_put("pillar", Vector2(x, z), lo if lo < 50.0 else -12.0, 0.0); R.things[-1].tall = 15.0; if lo > 50.0: R.things[-1].deep = true
 
 func _put(kind: String, p: Vector2, h: float, yaw: float, _c := "") -> void:
 	if kind == "wheel": h = 3.0 if R.storeys == 1 else 4.4
@@ -158,7 +202,7 @@ func _walls() -> void:
 	var taken: Array[Vector2] = []
 	for d in R.doors: taken.append(Vector2(d.x, d.z))
 	var i := rng.randi_range(0, edges.size() - 1)
-	for n in 8:
+	for n in (22 if R.big else 8):
 		if n > 0:
 			var best := 5.0; i = -1
 			for j in edges.size():
@@ -174,6 +218,7 @@ func _walls() -> void:
 		if e.kind == "torch":
 			var v := DIRS[e.dir]
 			R.torches.append({"x": e.x - v.x * 0.72, "y": 2.16 + e.base, "z": e.z - v.y * 0.72, "in": e.in})
+		elif e.kind == "plain" and e.in == 0 and R.look != "" and R.look != "nave": e.kind = _pick(["arch", "shelves"] if R.look == "books" else ["arch", "plain", "plain"])
 		elif e.kind == "plain" and e.in == 0: e.kind = _pick(["arch", "arch", "shelves", "arch", "plain"])
 
 func _base(x: int, y: int) -> float:                            # how high the floor stands along the wall of a cell
@@ -184,7 +229,7 @@ func _base(x: int, y: int) -> float:                            # how high the f
 
 func _dress() -> void:                                          # bones and candles where nobody walks
 	for e in R.walls:
-		if e.in != 0 or e.kind in ["door", "far"] or rng.randf() > 0.3: continue
+		if e.in != 0 or e.kind in ["door", "far"] or rng.randf() > (0.16 if R.big else 0.3): continue
 		var v := Vector2(DIRS[e.dir]); var p := Vector2(e.x, e.z) - v * 0.85 + Vector2(v.y, v.x) * rng.randf_range(-0.8, 0.8)
 		var h := height(R, p.x, p.y)
 		if h < -10.0 or is_ramp(R, p.x, p.y): continue

@@ -1,0 +1,1 @@
+{"src":["../../things/sdf/kit.glsl","scene.glsl"],"all":{"aoh":0.015,"edge":0.005,"crease":0.8},"parts":{"a":{"fn":"cup","box":[-0.12,-0.01,-0.12,0.12,0.36,0.12],"cell":0.0036,"tris":800,"share":0.3,"away":7}}}

@@ -27,13 +27,14 @@ func lamp(p: Vector3, c: Color, s: float, r: float, sh := false) -> void: _lamps
 func _cell(c: PackedStringArray) -> Image:
 	while c.size() < 5: c.append("")
 	var what := c[0]; var deed := c[1]; var at := float(c[2]); var turn := deg_to_rad(float(c[3])); var more := c[4].split("+", false); var kind := what.get_slice("-", 1); var hands := what.begins_with("hands"); var black := "black" in more
-	var dist := 3.6; var y := 0.92; var high := 1.25; var x := 0.0; var weapon := ""
+	var dist := 3.6; var y := 0.92; var high := 1.25; var x := 0.0; var weapon := ""; var notch := 0.0
 	for m in more:
 		if m.begins_with("w;"): weapon = m.replace(";", ":")
 		elif m.begins_with("d"): dist = float(m.substr(1))
 		elif m.begins_with("y"): y = float(m.substr(1))
 		elif m.begins_with("h"): high = float(m.substr(1))
 		elif m.begins_with("x"): x = float(m.substr(1))
+		elif m.begins_with("g"): notch = float(m.substr(1)) / 5.0        # so many notches on the shield
 	for l in _lamps: light.remove(l)
 	_lamps.clear(); look.fov = 60.0 if hands else float(args.get("fov", "38")); look.cam.environment.background_color = Color(0.62, 0.66, 0.70) if black else Color(0, 0, 0); look.out.set_shader_parameter("bloom", 0.0 if black else 1.0); floor_.visible = not black and not hands and not what.begins_with("arm")
 	for q in look.cam.get_children(): q.visible = false
@@ -57,7 +58,7 @@ func _cell(c: PackedStringArray) -> Image:
 		elif what.begins_with("skull"): n = load("res://dark/heroes/skull.gd").new(); look.world.add_child(n); n.setup(0, kind); n.rotation.y = turn; _bites(n, deed)
 		else:
 			n = load("res://dark/heroes/hero.gd").new(); look.world.add_child(n); n.setup(0, kind); n.set_process(false); n._t = float(args.get("t", "2")); if weapon != "": n.arm(weapon)
-			n.rotation.y = turn; if "carry" in more: n.carry(true); var sk: Node3D = load("res://dark/heroes/skull.gd").new(); n.anchors.arm.add_child(sk); sk.setup(1, "ranger"); sk.position.y = -0.12
+			n.gauge(notch); n.rotation.y = turn; if "carry" in more: n.carry(true); var sk: Node3D = load("res://dark/heroes/skull.gd").new(); n.anchors.arm.add_child(sk); sk.setup(1, "ranger"); sk.position.y = -0.12
 			for i in 90: n.pose(0.0, 0.0, 0.0, DT)
 			var sp := 5.0 if deed == "run" else 2.0 if deed == "walk" else 0.0
 			if deed == "block": n.act("shieldup")

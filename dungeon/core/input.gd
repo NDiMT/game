@@ -48,6 +48,8 @@ func take_look() -> Vector2:
 	return l
 func clear() -> void: wheel = {}; _down.clear(); _once.clear(); _fingers.clear(); stick = []; move = Vector2.ZERO; _look = Vector2.ZERO
 
+func _art() -> Vector2: return Kit.art(look) if Look.dark else Vector2(look.art)
+func _at(p: Vector2) -> Vector2: return Kit.to_art(look, p) if Look.dark else look.to_art(p)
 func place(n: String) -> Vector2:
 	if not Look.dark: return Vector2(look.art.x - BUTTONS[n][0], look.art.y - BUTTONS[n][1])
 	var s: Rect2 = Kit.safe(look); var k := Kit.one(look); var x: float = THUMBS[n][0] * k
@@ -75,14 +77,14 @@ func _called() -> void:
 func _input(e: InputEvent) -> void:
 	if not on: return
 	if e is InputEventScreenTouch:
-		touch = true; var p: Vector2 = look.to_art(e.position)
+		touch = true; var p: Vector2 = _at(e.position)
 		if e.pressed and not e.canceled:
 			if _mine(p): return
 			for n in BUTTONS if not loose else {}:
 				if p.distance_to(place(n)) < radius(n) + (6.0 if not Look.dark else 5.0 * Kit.one(look)) and (n != "use" or show_use or calls):
 					if n == "use" and _call(place(n), true): _fingers[e.index] = ["wheel"]; return
 					_fingers[e.index] = ["button", n, p]; press(n); return
-			if (p.x > look.art.x * 0.55 if left else p.x < look.art.x * 0.45):
+			if (p.x > _art().x * 0.55 if left else p.x < _art().x * 0.45):
 				if not _fingers.values().any(func(f): return f[0] == "stick"): _fingers[e.index] = ["stick"]; stick = [p, p]
 			else: _fingers[e.index] = ["look", p]
 		elif _fingers.has(e.index):
@@ -91,7 +93,7 @@ func _input(e: InputEvent) -> void:
 			elif f[0] == "button": release(f[1])
 			elif f[0] == "wheel": _called()
 	elif e is InputEventScreenDrag and _fingers.has(e.index):
-		var p: Vector2 = look.to_art(e.position); var f: Array = _fingers[e.index]
+		var p: Vector2 = _at(e.position); var f: Array = _fingers[e.index]
 		if f[0] == "stick":
 			stick[1] = p; var d: Vector2 = p - stick[0]
 			var far := reach()
@@ -106,14 +108,14 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and not touch_soon():
 		touch = false
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			if e.pressed and not loose and not _mine(look.to_art(e.position)): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			if e.pressed and not loose and not _mine(_at(e.position)): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed: press("attack")
 			else: release("attack")
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
 			if e.pressed: press("skill1")
 			else: release("skill1")
-	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and wheel: wheel.at += e.relative / look.px
+	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and wheel: wheel.at += e.relative / (look.px * (Kit.k if Look.dark else 1))
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: _look += Vector2(e.relative.x, -e.relative.y) * 0.0024 * sense
 	elif e is InputEventKey and not e.echo and KEYS.has(e.physical_keycode): touch = false; _key(KEYS[e.physical_keycode], e.pressed)
 	elif e is InputEventJoypadButton and PAD.has(e.button_index): touch = false; _key(PAD[e.button_index], e.pressed)
@@ -122,7 +124,7 @@ func touch_soon() -> bool: return not _fingers.is_empty()
 func _key(n: String, down: bool) -> void:
 	if loose and down and n != "back": return                      # the keys belong to the cards
 	if n == "use":
-		if down and _call(Vector2(look.art) * 0.5, false): return
+		if down and _call(_art() * 0.5, false): return
 		if not down and wheel: _called(); return
 	if down: press(n)
 	else: release(n)

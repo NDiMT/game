@@ -12,6 +12,7 @@ func tip() -> Vector3: return n.tip()
 func show_hands(on: bool) -> void: n.show_hands(on)
 func act(what: String) -> void:
 	if what == "switch" and is_instance_valid(Look.play) and Look.play.me and Look.play.me.hands == self and Look.play.me.kit: arm(Look.play.me.kit.weapon.get("id", ""))
-	n.act(what)
+	n.act(what if n.has_method("gauge") else what.rstrip("012345"))
+func gauge(k: float) -> void: if n.has_method("gauge"): n.gauge(k)      # 0..1 what the class has gathered (heroes/base.gd)
 func move(speed: float, bob: float, turn: Vector2, fall: float, dt: float) -> void: n.move(speed, bob, turn, fall, dt)
 func _get(p: StringName) -> Variant: return n.get(p) if n else null

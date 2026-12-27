@@ -93,14 +93,14 @@ func _end() -> void:
 	v.light.lamp(Vector3(b.end.x - 1.5 * k, b.end.y + 0.8 * k, b.box.position.y + 0.35), place.candle, 16.0 * k, 9.0 * k, false, 0.4); v.light.lamp(Vector3(b.end.x + 1.9 * k, b.end.y + 3.4 * k, b.box.position.y - 1.3), place.accent if place.name != "archive" else place.fire, 4.0 * k, 5.0 * k, false, 0.1)
 func _hang() -> void:
 	var c: Vector2 = b.box.get_center(); var hz: float = b.box.size.y * 0.5; var hx: float = b.box.size.x * 0.5; var tall: bool = b.spring > 6.0
-	if place.mood in ["fire", "hole"] and r.spec.get("kind", "fight") in ["fight", "elite", "boss"]:      # bowls of fire on chains, behind where monsters wait
+	if not b.grand and place.mood in ["fire", "hole"] and r.spec.get("kind", "fight") in ["fight", "elite", "boss"]:      # bowls of fire on chains, behind where monsters wait
 		for sx: float in [-1.0, 1.0]:
 			var p := Vector3(c.x + sx * hx * 0.52, 3.3 if tall else 3.0, c.y - hz * (0.42 if sx < 0 else 0.60)); b.put("bowl", Transform3D(Basis(Vector3.UP, rng.randf()), p)); _chain(p + Vector3.UP * 1.25); fire(p + Vector3.UP * 0.26, 14.0 if tall else 10.0, 11.0, 0.74); b.block(p + Vector3.UP * 0.1, Vector3(0.6, 0.16, 0.6), 0.4)
-	for i in (5 if tall else 2):                                       # chains that hold nothing any more
+	for i in (0 if r.get("sky", "") != "" else 5 if tall else 2):                                       # chains that hold nothing any more
 		var x := c.x + rng.randf_range(-0.8, 0.8) * hx; var z := c.y + rng.randf_range(-0.9, 0.7) * hz; var y := rng.randf_range(3.6, 6.5) if tall else rng.randf_range(3.2, 4.2); _chain(Vector3(x, y, z)); if i % 2: b.put("hook", Transform3D(Basis(Vector3.UP, rng.randf() * 3.0), Vector3(x, y, z)))
 func _banners() -> void:
 	var c: Vector2 = b.box.get_center(); var hz: float = b.box.size.y * 0.5
-	if b.spring > 6.0:
+	if b.spring > 6.0 and not b.grand:
 		var g := PlaneMesh.new(); g.size = Vector2.ONE; g.subdivide_width = 9; g.subdivide_depth = 12; var n := 0
 		for p: Array in r.piers:                                          # torn banners before the shafts of the wall
 			var sx := 1.0 if absf(p[0] - b.box.position.x) < 0.4 else -1.0 if absf(p[0] - b.box.end.x) < 0.4 else 0.0

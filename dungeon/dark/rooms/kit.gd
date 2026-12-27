@@ -11,9 +11,9 @@ const JAMB := [Vector2(0.24, 0.0), Vector2(0.20, -0.05), Vector2(0.14, -0.05), V
 const STRING2 := [Vector2(0.0, -0.10), Vector2(0.12, 0.03), Vector2(0.0, 0.12)]
 const JAMB2 := [Vector2(0.20, -0.04), Vector2(0.0, 0.0), Vector2(-0.07, 0.10), Vector2(0.0, 0.17)]
 ## name' is its coarse twin for what stands farther off (cull.gd): no bevels, half the bends, thin things left out
-const FAR := ["blind", "bowl", "capital", "clere", "column", "corbel", "crack", "door", "drain", "hearth", "links", "niche", "pier", "ring", "shelf_burnt", "stump", "tomb", "torch", "tri", "tri_eye", "window", "base"]
+const FAR := ["blind", "bowl", "capital", "clere", "column", "corbel", "crack", "door", "drain", "hearth", "links", "niche", "pier", "ring", "shelf", "shelf_burnt", "stump", "tomb", "torch", "tri", "tri_eye", "window", "base", "grave", "grave_b", "grave_c", "cross", "fence", "tree", "fount", "tuft", "column6"]
 var far := false
-const PIECES := ["apse", "band", "base", "blind", "bones", "boss", "bowl", "bracket", "capital", "clere", "column", "corbel", "crack", "door", "drain", "hearth", "hook", "links", "links_far", "niche", "passage", "pier", "plain", "ring", "rod", "shaft", "shelf_burnt", "stump", "tomb", "torch", "tri", "tri_eye", "up", "win0", "win1", "win2", "window"]
+const PIECES := ["apse", "band", "base", "blind", "bones", "boss", "bowl", "bracket", "capital", "clere", "column", "corbel", "crack", "door", "drain", "hearth", "hook", "links", "links_far", "niche", "passage", "pier", "plain", "ring", "rod", "shaft", "shelf_burnt", "stump", "tomb", "torch", "tri", "tri_eye", "up", "win0", "win1", "win2", "window", "grave", "grave_b", "grave_c", "cross", "fence", "tree", "fount", "tuft", "plinth", "finial", "cope", "column6", "veil"]
 const Pack := preload("res://dark/pack.gd")
 static var _kept := {}
 static var fresh := false                                       # make everything new (bake.gd)
@@ -90,6 +90,7 @@ func colonnette(x: float, z: float, y0: float, y1: float, r := 0.05) -> void:
 
 # ------------------------------------------------------------------ walls
 func _plain() -> void: foot(); face(-1.5, 1.5, 0.82, H); string(0.9, 0.8); string(3.45)
+func _veil() -> void: far = true; foot(); face(-1.5, 1.5, 0.82, H); string(3.45)      # a bare wall that takes the place of a rich one from afar (cull.gd)
 func _crack() -> void:                                         # stones have fallen out, rubble core behind
 	foot(); s.kind = 0; s.holes = [[Vector3(0.35, 2.2, 0), 0.62, 0.8], [Vector3(-0.2, 1.65, 0), 0.40, 0.6]]
 	var nx := 6 if far else 10; var ny := 4 if far else 7; var dx := 3.0 / nx; var dy := 2.779 / ny
@@ -241,6 +242,7 @@ func _base() -> void:
 	if far: s.lathe(Vector3.ZERO, [[0.62, 0.0], [0.62, 0.2], [0.56, 0.25], [0.56, 0.50], [0.42, 0.67]], 6, PI / 6); return
 	s.lathe(Vector3.ZERO, [[0.62, 0.0], [0.62, 0.2], [0.58, 0.25], [0.56, 0.42], [0.58, 0.46], [0.56, 0.52], [0.50, 0.55], [0.53, 0.60], [0.50, 0.65], [0.42, 0.67]], 8, PI / 8)
 func _column() -> void: s.kind = 1; var b := Shape.bundle(CORE.slice(0, 5) if far else CORE, 16 if far else 32); s.sweep(b, range(5).map(func(y): return [U * (0.6 + y * 4.0), R, F]))
+func _column6() -> void: s.kind = 1; var b := Shape.bundle(CORE.slice(0, 5) if far else CORE, 8 if far else 24); s.sweep(b, range(2).map(func(y): return [U * (y * 6.0), R, F]))      # 6 m, for places with many
 func _stump() -> void:                                         # one that has broken over the head of whoever hides behind it
 	s.kind = 1; s.holes = [[Vector3(0.25, 3.9, 0.1), 0.75, 0.7]]; var b := Shape.bundle(CORE.slice(0, 5) if far else CORE, 16 if far else 32); s.sweep(b, range(7).map(func(y): return [U * (0.6 + y * 0.52), R, F])); s.holes = []; s.kind = 4; s.id = 0
 	for i in 9: s.box(Vector3(rng.randf_range(-0.22, 0.22), rng.randf_range(2.95, 3.25), rng.randf_range(-0.22, 0.22)), Basis.from_euler(Vector3(rng.randf(), rng.randf() * 3.0, rng.randf())).scaled_local(Vector3.ONE * rng.randf_range(0.10, 0.2)), 0.03)
@@ -301,3 +303,61 @@ func _win2() -> void:                                          # a wheel of twel
 	for i in 5: var x := -W + W * 2.0 * (i + 1) / 6; bar("win2", [Vector2(x, 0), Vector2(x, 1.9)], 0.07)
 	for i in 6: bar("win2", head(-W + W * 2.0 * (i + 0.5) / 6, 1.75, W / 6, 0.75), 0.06)
 	_iron("win2", [0.9], W)
+
+# ------------------------------------------------------------------ out of doors: what stands in a churchyard (origin at its foot)
+func plate(pts: Array, z0: float, z1: float) -> void:             # a slab with this outline (counter clockwise seen from the front, bulging outwards), from z0 to z1
+	for q: Array in [[z1, F], [z0, -F]]:
+		var o := s.v.size(); for p: Vector2 in pts: s.vert(Vector3(p.x, p.y, q[0]), q[1], R, 1.0, p + Vector2(3.0, 0.0), 0.6 + 0.4 * minf(p.y * 2.0, 1.0))
+		for i in range(1, pts.size() - 1): s.tri(o, o + i, o + i + 1)
+	for i in pts.size():
+		var a: Vector2 = pts[i]; var b: Vector2 = pts[(i + 1) % pts.size()]; if a.y < 0.02 and b.y < 0.02: continue
+		var d := (b - a).normalized(); s.flat(Vector3(a.x, a.y, z0), F * (z1 - z0), Vector3(b.x - a.x, b.y - a.y, 0), Vector3(d.y, -d.x, 0))
+func _grave() -> void:                                          # round head, on a foot
+	s.kind = 4; s.id = 0; var p := [Vector2(-0.36, 0), Vector2(0.36, 0), Vector2(0.36, 0.72)]; for i in range(1, 4 if far else 8): var a := PI * i / (4 if far else 8); p.append(Vector2(cos(a) * 0.36, 0.72 + sin(a) * 0.34))
+	p.append(Vector2(-0.36, 0.72)); plate(p, -0.09, 0.09); if far: return
+	bx(0, 0.06, 0, 0.92, 0.14, 0.36, 0, 0.03); bx(0, 0.80, 0.09, 0.09, 0.34, 0.04, 0, 0.01); bx(0, 0.86, 0.09, 0.26, 0.08, 0.04, 0, 0.01); for y: float in [0.3, 0.4, 0.5]: bx(0, y, 0.09, 0.46, 0.025, 0.02, 0, 0.0)
+func _grave_b() -> void:                                        # pointed, with shoulders
+	s.kind = 4; s.id = 0; plate([Vector2(-0.30, 0), Vector2(0.30, 0), Vector2(0.30, 0.74), Vector2(0.40, 0.80), Vector2(0.38, 0.92), Vector2(0.20, 1.10), Vector2(0, 1.28), Vector2(-0.20, 1.10), Vector2(-0.38, 0.92), Vector2(-0.40, 0.80), Vector2(-0.30, 0.74)], -0.08, 0.08); if far: return
+	bx(0, 0.08, 0, 0.84, 0.18, 0.34, 0, 0.03); s.kind = 4; var q := arc(Vector2(0, 0.84), 0.16, 0, TAU, 8); for i in 8: var m: Vector2 = (q[i] + q[i + 1]) * 0.5; bx(m.x, m.y, 0.08, 0.07, 0.07, 0.04, 0, 0.0)
+	for y: float in [0.34, 0.46]: bx(0, y, 0.08, 0.40, 0.025, 0.02, 0, 0.0)
+func _grave_c() -> void:                                        # broken off, the rest lies before it
+	s.kind = 4; s.id = 0; plate([Vector2(-0.38, 0), Vector2(0.38, 0), Vector2(0.38, 0.40), Vector2(0.16, 0.56), Vector2(-0.10, 0.50), Vector2(-0.38, 0.78)], -0.09, 0.09); if far: return
+	bx(0, 0.06, 0, 0.94, 0.14, 0.36, 0, 0.03); s.box(Vector3(0.12, 0.06, 0.5), Basis(Vector3(0.34, 0.0, 0.08), Vector3(0.0, 0.05, 0.02), Vector3(-0.06, -0.02, 0.24)), 0.02)
+func _cross() -> void:                                          # a tall stone cross with a ring, on three steps
+	s.kind = 4; s.id = 0; bx(0, 0.10, 0, 0.62, 0.20, 0.62, 0, 0.03); bx(0, 0.28, 0, 0.44, 0.18, 0.44, 0, 0.03); bx(0, 1.05, 0, 0.17, 1.40, 0.14, 0, 0.03); bx(0, 1.42, 0, 0.74, 0.16, 0.13, 0, 0.03); if far: return
+	for i in 8: var a := TAU * i / 8 + PI / 8; bx(cos(a) * 0.25, 1.42 + sin(a) * 0.25, 0, 0.10, 0.10, 0.09, 0, 0.0)
+func _fence() -> void:                                          # 1.5 m of iron
+	s.kind = 4; s.id = 3; var n := 5 if far else 9; for y: float in [0.28, 1.08]: bx(0, y, 0, 1.5, 0.045, 0.03, 3, 0.0)
+	for i in n:
+		var x := -0.72 + 1.44 * i / (n - 1); var h := 1.42 if i % 4 == 0 else 1.26; rod(Vector3(x, 0, 0), Vector3(x, h, 0), 0.020 if far else 0.014); if far: continue
+		s.lathe(Vector3(x, h - 0.05, 0), [[0.012, 0.0], [0.036, 0.06], [0.0, 0.20]], 4)
+	for x: float in ([] if far else [-0.75, 0.75]): bx(x, 0.72, 0, 0.055, 1.46, 0.055, 2, 0.012)
+func limb(pts: Array, w: Array, sides: int) -> void:              # a branch: places and how thick there
+	var p := []; var u := 0.0
+	for i in pts.size():
+		var t: Vector3 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized(); var x := t.cross(F if absf(t.z) < 0.8 else R).normalized(); p.append([pts[i], x * w[i], t.cross(x) * w[i]]); u += 1.0
+	s.sweep(Shape.bundle([[Vector2.ZERO, 1.0]], sides), p)
+func grow(at: Vector3, d: Vector3, l: float, w: float, deep: int) -> void:
+	var n := (3 if far else 4) if deep < 2 else 2; var p := [at]; var k := [w]; var q := at; var v := d
+	for i in n: v = (v + Vector3(rng.randf_range(-0.42, 0.42), rng.randf_range(-0.22, 0.30), rng.randf_range(-0.42, 0.42))).normalized(); q += v * l / n; p.append(q); k.append(w * lerpf(1.0, 0.45, float(i + 1) / n))
+	limb(p, k, (4 if far else 7) if deep == 0 else 3 if far or deep > 1 else 5)
+	if deep >= 3 or far and deep >= 2: return
+	for i in ([5, 3, 2][deep]):
+		var a := rng.randf() * TAU; var m: Vector3 = p[clampi(n - i / 2, 1, n)]; var side := Vector3(cos(a), 0, sin(a)); grow(m, (v * 0.55 + side * rng.randf_range(0.7, 1.1) + U * rng.randf_range(-0.05, 0.5)).normalized(), l * rng.randf_range(0.5, 0.78), w * 0.42, deep + 1)
+func _tree() -> void:                                           # dead for a long time
+	s.kind = 4; s.id = 9; rng.seed = 41; grow(U * 0.2, U, 3.0, 0.30, 0); s.ao = 0.6
+	for i in 5: var a := TAU * i / 5 + 0.3; var d := Vector3(cos(a), 0, sin(a)); limb([U * 0.75 + d * 0.12, d * 0.36 + U * 0.22, d * 0.80 - U * 0.06], [0.17, 0.12, 0.05], 3 if far else 5)
+	s.ao = 1.0
+func _fount() -> void:                                          # eight sided, water in it
+	s.kind = 1; s.id = 0; s.lathe(Vector3.ZERO, [[1.45, 0.0], [1.45, 0.14], [1.28, 0.2], [1.25, 0.7], [1.40, 0.82], [1.40, 0.98], [1.18, 0.98], [1.12, 0.78]], 8, PI / 8); s.kind = 4; s.id = 1; s.lathe(Vector3.ZERO, [[1.16, 0.80], [0.0, 0.80]], 8, PI / 8); s.kind = 1; s.id = 0
+	s.lathe(Vector3.ZERO, [[0.30, 0.7], [0.18, 1.0], [0.15, 1.7], [0.30, 1.9], [0.62, 2.02], [0.62, 2.12], [0.12, 2.1], [0.10, 2.5], [0.20, 2.62], [0.0, 2.85]], 6 if far else 8)
+func _tuft() -> void:                                           # dead grass
+	s.kind = 4; s.id = 10
+	for i in (4 if far else 11):
+		var a := rng.randf() * TAU; var d := Vector3(cos(a), 0, sin(a)); var o := d * rng.randf_range(0.0, 0.16); var e := Vector3(-d.z, 0, d.x) * (0.035 if far else 0.016); var h := rng.randf_range(0.16, 0.42); var tip := o + d * h * rng.randf_range(0.2, 0.7) + U * h; var j := s.v.size()
+		for q: Array in [[o - e, 0.4], [o + e, 0.4], [tip, 1.0]]: s.vert(q[0], (d + U * 0.8).normalized(), e.normalized(), 1.0, Vector2(q[0].x, q[0].y), q[1])
+		s.ix.append_array([j, j + 1, j + 2, j, j + 2, j + 1])
+func _plinth() -> void: s.kind = 0; s.lathe(Vector3.ZERO, [[0.86, 0.0], [0.86, 0.2], [0.70, 0.28], [0.68, 0.95], [0.82, 1.05], [0.82, 1.18], [0.0, 1.18]], 4, PI / 4)
+func _finial() -> void: s.kind = 1; var g := PI / 4; s.lathe(Vector3.ZERO, [[0.68, 0.0], [0.68, 0.10], [0.55, 0.16], [0.08, 1.05]], 4, g); s.lathe(U * 1.0, [[0.05, 0.0], [0.15, 0.10], [0.12, 0.24], [0.0, 0.32]], 5)
+func _cope() -> void:                                           # the top of a wall in the open: 3 m, sloping to both sides
+	s.kind = 1; s.id = 0; for q: Array in [[Vector3(-1.5, 0.0, 0.10), U * 0.14, F], [Vector3(-1.5, 0.14, 0.10), Vector3(0, 0.16, -0.40), Vector3(0, 0.93, 0.37)], [Vector3(-1.5, 0.0, 0.0), F * 0.10, -U]]: s.flat(q[0], R * 3.0, q[1], q[2])

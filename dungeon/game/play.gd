@@ -27,9 +27,11 @@ const Spells := preload("res://art/spells.gd")
 const Shots := preload("res://game/shots.gd")
 const Zones := preload("res://game/zones.gd")
 const Items := preload("res://game/items.gd")
+const Packs := preload("res://game/packs.gd")
 const Loot := preload("res://game/loot.gd")
 const Book := preload("res://game/book.gd")
 const Hero := preload("res://art/hero.gd")
+const Events := preload("res://game/events/events.gd")
 const PINGS := ["help", "here", "loot", "run"]
 
 var look: Node
@@ -60,6 +62,8 @@ var due := []                                                  # what else is ow
 var pings := []                                                # [{from, kind, p, t}], newest last, 5 s each
 var threats := []                                              # such blows under way, for a mark at the edge: [{id, p, side, left, all, seen}], kept up to date
 var tally := {"kills": 0, "rooms": 0, "falls": 0, "time": 0.0, "teeth": 0, "new": []}      # of this run
+var events: RefCounted = Events.new(self)                       # encounters without a fight, and a friend one may find there (game/events)
+var straw: Node3D = null                                        # start room: the straw man (game/straw.gd)
 var statues := []                                              # start room: [{cls, p, node}]
 var used := {}                                                 # things of this room I have used up
 var last_blow := ""                                            # who hurt me last
@@ -67,6 +71,15 @@ var shots: Node3D
 var zones: Node3D
 var waves := []                                                # shocks that run over the floor: {p, t, speed, far, dmg, who, done}
 var bare: RefCounted                                           # tests: a maker of empty pictures
+var den := {}                                                  # a large place: who lives where, what clears it (game/packs.gd plan); {} in a small room
+var task := {}                                                 # there: {kind "packs roots key", words (five at most), left, all (0: unknown)}, else {}
+var marks := []                                                # where to: [{kind "root key pack door", p, side (radians to the right of where I look), far (m), seen}], for marks at the edge of the picture
+var running := 0.0                                             # 0..1: he runs, because nobody fights him
+var stay := 0.0                                                # s in this place
+var _calm_t := 0.0
+var _life_was := 0.0
+var _marks_t := 0.0
+var _full := {}                                                # monster -> what the host last said about it in full
 var ticks := 0
 var dt := 0.0
 var _later := []                                               # [s, what]
@@ -100,15 +113,16 @@ func world_clock() -> float: return (link.now() if link.is_host() or not link.pe
 func after(s: float, what: Callable) -> void: _later.append([s, what])
 func _gold() -> int: return me.kit.gold if me else 0
 func seat(id: String) -> int: return maxi(0, link.seats.find(id))
-func late() -> float: return 1.0 if phase != "fight" or spec.kind == "boss" else 1.0 + maxf(0.0, since - Table.TOO_LONG) / 45.0      # a fight that drags on: whoever is left grows weak
+func late() -> float: return 1.0 if phase not in ["fight", "calm"] or spec.kind == "boss" else 1.0 + maxf(0.0, stay - Table.HUNT) / 60.0 if den else 1.0 if phase != "fight" else 1.0 + maxf(0.0, since - Table.TOO_LONG) / 45.0      # a fight that drags on: whoever is left grows weak
 func company() -> float: return Table.company([cls] + others.values().filter(func(o): return link.seats.has(o.id)).map(func(o): return o.cls))      # who I am in this with, see Table
 
 # ------------------------------------------------------------------ rooms
 func _make(p: Array) -> Dictionary:
-	var t := Time.get_ticks_usec(); var s: Dictionary = Run.chain(seed_, p)[-1]; var r := Room.make(s); var so := Solid.new(r); var v: Node3D = bare.view(r) if bare else View.new()
-	look.world.add_child(v); v.setup(r)
+	var t := Time.get_ticks_usec(); var s: Dictionary = Run.chain(seed_, p)[-1]; var r := Room.make(s); var ev: Node3D = events.plan(s, r); var so := Solid.new(r); if ev: ev.walls(so)
+	var v: Node3D = bare.view(r) if bare else View.new()
+	look.world.add_child(v); v.setup(r); if ev: v.add_child(ev)
 	worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
-	return {"path": p, "spec": s, "room": r, "solid": so, "nav": Nav.new(so), "view": v, "done": false}
+	return {"path": p, "spec": s, "room": r, "solid": so, "nav": Nav.new(so), "view": v, "event": ev, "done": false}
 
 func prepare(k: int) -> void:                                   # the room behind door k, in the background
 	var p := path + [k]
@@ -120,7 +134,7 @@ func ready_for(k: int) -> bool: prepare(k); return _next.done
 func _build(budget: int) -> void:
 	if _next.is_empty() or _next.done: return
 	var t := Time.get_ticks_usec()
-	if _next.view.step(budget): _next.done = _next.nav.step(maxi(500, budget - (Time.get_ticks_usec() - t)))
+	if _next.view.step(budget) and (_next.event == null or _next.event.build()): _next.done = _next.nav.step(maxi(500, budget - (Time.get_ticks_usec() - t)))
 	worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
 
 func go_on(k: int) -> void: _enter(path + [k], false); host.enter()       # host
@@ -132,8 +146,8 @@ func _enter(p: Array, fresh: bool) -> void:
 		_next = _make(p)
 	var n := _next; _next = {}
 	if not n.done: n.view.step(); n.nav.step()
-	path = p; spec = n.spec; room = n.room; solid = n.solid; nav = n.nav; view = n.view; offers = Run.offers(seed_, path).map(Run.sign)
-	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); threats.clear(); statues.clear(); _moves.clear(); _stands.clear(); _fell = Vector3.INF; _lit = -1
+	path = p; spec = n.spec; room = n.room; solid = n.solid; nav = n.nav; view = n.view; den = Packs.plan(room); task = {}; marks = []; _full.clear(); _calm_t = 0.0; stay = 0.0; running = 0.0; offers = Run.offers(seed_, path).map(Run.sign)
+	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); threats.clear(); statues.clear(); straw = null; _moves.clear(); _stands.clear(); _fell = Vector3.INF; _lit = -1
 	if cards.get("shop", false): cards = {}
 	for m in monsters.values(): m.queue_free()
 	monsters.clear(); _dead.clear(); carried.clear(); _bridge = []; _shut0 = false
@@ -155,12 +169,14 @@ func _enter(p: Array, fresh: bool) -> void:
 		view.add_child(s); s.rotation_order = EULER_ORDER_YXZ; view.set_meta("sign%d" % d.id, s)
 	if follows: view.door(0, true); solid.shut[0] = false
 	if spec.kind == "start": _statues(d0)
-	phase = ""; since = 0.0; count = 0.0; door = 0; me.arts.enter(); me.kit.tell("enter")
+	phase = ""; since = 0.0; count = 0.0; door = 0; me.arts.enter(); me.kit.tell("enter"); events.enter(n.event)
+	if den: _look_about(); after(1.6, func(): if phase in ["calm", "fight"] and task: said.emit(task.words))
 	entered.emit()
 
 var arms := {}                                                 # friend -> what he holds
 var _moves := []                                               # [node, act, s, s in all]: lids and doors of things that take a moment
 func _quietly() -> void:                                        # what lives without a fight
+	if straw: straw.tick(dt)
 	for s in statues: s.node.visible = s.cls != cls and s.p.distance_to(me.p) > 0.75; s.node.pose(0.0, 0.0, 0.0, dt)
 	_cleared_away()
 	for m in _moves.duplicate():
@@ -181,6 +197,9 @@ func _statues(d: Dictionary) -> void:                            # who one wants
 		var n: Node3D = bare.figure() if bare else Hero.new(); view.add_child(n); n.setup(i, Table.CLASSES[i])
 		n.position = Room.from_door(d, Vector3([-3.7, -1.6, 1.6, 3.7][i], 0, [-4.4, -5.2, -5.2, -4.4][i])); n.position.y = solid.floor_at(n.position); n.rotation.y = Room.yaw_out(d) + PI
 		statues.append({"cls": Table.CLASSES[i], "p": n.position, "node": n})
+	for q in [Vector3(0, 0, -7.4), Vector3(0, 0, -6.6), Vector3(1.0, 0, -8.2), Vector3(-1.0, 0, -8.2)]:
+		var at := Room.from_door(d, q); at.y = solid.floor_at(at)
+		if absf(at.y) < 1.0 and solid.fits(at, 0.7): straw = preload("res://game/straw.gd").new(); view.add_child(straw); straw.setup(self, at, Room.yaw_out(d) + PI); break
 
 func bring(p: Vector3) -> Array:                                # a place in the last room's passage, seen from this one: [place, turn] or []
 	return Room.carry(_bridge[0], _bridge[1], _bridge[2], p) if _bridge and Room.passage_at(_bridge[0], p.x, p.z) == _bridge[1] else []
@@ -215,11 +234,11 @@ func _close_entry() -> void:                                    # nobody stays b
 func tick(dt_: float) -> void:
 	dt = dt_; ticks += 1; link.poll(dt)
 	if link.status != "in" or not _sync(): return
-	since += dt; tally.time += dt
+	since += dt; stay += dt; tally.time += dt
 	for l in _later.duplicate():
 		l[0] -= dt
 		if l[0] <= 0.0: _later.erase(l); l[1].call()
-	me.tick(dt); _quietly(); shots.tick(dt); zones.tick(dt); _shocks(dt); _spikes()
+	_hurry(); me.tick(dt); _quietly(); _marks(dt); events.tick(dt); shots.tick(dt); zones.tick(dt); _shocks(dt); _spikes()
 	if not _claims.is_empty(): link.tell("hits", _claims.values(), Link.HOST); _claims = {}
 	if link.is_host():
 		host.tick(dt)
@@ -262,7 +281,7 @@ func _sync() -> bool:                                           # what the host 
 	var gone := Pack.list(n[8])                                           # somebody may have told only half of us before he left
 	for x in gone: if not _broken.has(x): _smash(Pack.whole(x), true)
 	for x in _broken: if now() - _broken[x] > 2500 and not gone.has(x): _broken[x] = now(); link.tell("smash", [x], Link.HOST)
-	phase_is(Pack.text(n[2], 8)); carried = {}
+	phase_is(Pack.text(n[2], 8)); carried = {}; events.hear(Pack.at(n, 10))
 	var c := Pack.dict(n[6])
 	for s in c: if s is String and c[s] is String: carried[s] = c[s]
 	# monsters, a moment later
@@ -273,6 +292,8 @@ func _sync() -> bool:                                           # what the host 
 	var was := {}; var here := {}
 	for x in Pack.list(old[7]): if Pack.list(x, 9): was[x[0]] = x
 	for x in Pack.list(new[7]):
+		if x is int: x = _full.get(x)                                        # sleeps on as it was
+		elif Pack.list(x, 9): _full[x[0]] = x
 		if not Pack.list(x, 9) or not x[0] is int or now() - _dead.get(x[0], -9999) < 2500: continue
 		here[x[0]] = true
 		if not monsters.has(x[0]):
@@ -307,6 +328,8 @@ func _heard(from: String, what: String, a: Array) -> void:
 		"grow":
 			if Pack.at(a, 0) == link.me and me.skull: me.grow(clampf(Pack.num(Pack.at(a, 1), 0.4), 0.1, 1.0), null if Pack.at(a, 2) == null else Pack.vec(a[2]))
 		"smash": _smash(Pack.whole(Pack.at(a, 0)), true)
+		"act": events.asked(from, a)
+		"deed": events.deed(from, a)
 		"fell":
 			if from != link.me and others.has(from): said.emit("%s fell apart" % name_of(from))
 			elif from == link.me: tally.falls += 1
@@ -339,6 +362,7 @@ func _smash(id: int, loud: bool) -> void:
 	if link.is_host() and not host.smashed.has(id): host.smashed.append(id)
 	if not loud: return
 	fx.burst(p + Vector3.UP * 0.5, 14); feel.emit("smash", 1.0)
+	if link.is_host(): host.noise(p, 26.0 if t.kind == "keg" else 7.0, 1.7 if t.kind == "keg" else 0.4)
 	if t.kind == "urn" and hash([seed_, step(), id]) % 3 == 0: me.kit.earn(2); _coins(p + Vector3.UP * 0.4, 5); feel.emit("gold", 0.5)
 	if t.kind == "keg":
 		view.light.add(p + Vector3.UP, 9.0, 0.45); fx.burst(p + Vector3.UP, 24, 9.0); look.flash = maxf(look.flash, 0.35); feel.emit("boom", 1.0)
@@ -366,6 +390,8 @@ func aimed(eye: Vector3, dir: Vector3, reach: float, angle: float) -> Node:
 
 func blow(eye: Vector3, dir: Vector3, w: Dictionary) -> Array:      # a swing of this machine's hero: finds what it meets, shows it at once, claims it
 	var o := []; var flat := Vector3(dir.x, 0, dir.z).normalized()
+	if straw: var d: Vector3 = straw.p - eye; d.y = 0; if d.length() < w.reach + 0.3 and (w.arc >= 180.0 or rad_to_deg(d.angle_to(flat)) < w.arc + 12.0): straw.hit(0.35)
+	events.blow(eye, flat, w)
 	for m in monsters.values():
 		var d: Vector3 = m.p - eye; d.y = 0; var l := d.length()
 		if m.hp <= 0.0 or m.doomed or m.state == "rise" or l - m.k.r > w.reach or absf(m.middle().y - eye.y) > 2.4: continue
@@ -402,6 +428,45 @@ func _dies(id: int, by: String, frozen: bool, away: bool) -> void:
 		_coins(m.middle(), 3 + int(m.k.get("purse", 0) * 0.5)); _fell = m.p
 	else: said.emit("It got away with the gold")
 	m.fall(); monsters.erase(id)
+
+# ------------------------------------------------------------------ a large place: what to do, where to, and quicker on one's feet
+func _hurry() -> void:                                          # 1.5 s without a fight and a thumb all the way up: he runs, until somebody asleep is close before him
+	var l: float = me.life + me.guard; var busy := l < _life_was - 0.5; _life_was = l; var hush := false
+	for m in monsters.values():
+		if m.hp <= 0.0 or m.kind == "grave": continue
+		var d: float = m.p.distance_to(me.p)
+		if m.aware(): busy = busy or d < 15.0
+		elif d < 9.0 and in_view(m.p): hush = true
+	_calm_t = 0.0 if busy or not me.alive() else _calm_t + dt
+	running = move_toward(running, 1.0 if _calm_t > 1.5 and not hush and me.ground and input.move.y > 0.75 and input.move.length() > 0.9 and not me.dodging() and me.arts.speed() > 0.95 else 0.0, dt * 3.0)
+	if running <= 0.0 or not me.held.is_empty() or not me.ground or me.dodging(): return
+	var was: Vector3 = me.p; me.p = me._off_the_edge(solid.move(was, me._held_off(Vector3(me.v.x, 0, me.v.z) * (Table.RUN - 1.0) * running * dt), Table.HERO.r), was)
+func _look_about() -> void:                                      # what is left to do, from what this machine sees of the monsters
+	var roots := []; var key: Node = null; var by := {}
+	for m in monsters.values():
+		if m.hp <= 0.0: continue
+		if m.kind == "grave": roots.append(m); continue
+		if m.bearer or m.on(Table.ON.key): key = m
+		var i: int = m.pack_ if m.pack_ >= 0 else -m.id; if not by.has(i) or m.p.distance_to(me.p) < by[i].p.distance_to(me.p): by[i] = m
+	marks = []; var kind: String = den.task
+	match kind:
+		"roots": task = {"kind": kind, "words": Packs.WORDS.roots if roots.size() != 1 else "One root left", "left": roots.size(), "all": den.roots.size()}; for m in roots: _mark("root", m.p + Vector3.UP * 1.4)
+		"key": task = {"kind": kind, "words": Packs.WORDS.key, "left": int(key != null), "all": 1}; if key: _mark("key", key.middle())
+		_:
+			var n: int = by.keys().filter(func(i): return i >= 0).size()                      # a robber or one who was called is no pack
+			task = {"kind": kind, "words": Packs.WORDS.packs if n > 1 else "The last ones", "left": mini(by.size(), maxi(1, n)), "all": 0}; var l := by.values(); l.sort_custom(func(a, b): return a.p.distance_to(me.p) < b.p.distance_to(me.p))
+			if l.size() > 2: l = l.slice(0, 1) if _calm_t > 5.0 else []                  # the nearest ones, when nothing has happened for a while
+			for m in l: _mark("pack", m.middle())
+func _mark(kind: String, p: Vector3) -> void: marks.append({"kind": kind, "p": p, "side": 0.0, "far": 0.0, "seen": false})
+func _marks(dt_: float) -> void:
+	_marks_t -= dt_
+	if _marks_t <= 0.0:
+		_marks_t = 0.25; marks = []
+		if den and phase in ["calm", "fight"]: _look_about()
+		else:
+			task = {}
+			if den and phase == "clear": for d in room.doors: if d.id > 0: _mark("door", Room.from_door(d, Vector3(0, 1.6, 0)))
+	for m in marks: m.side = side_of(m.p); m.far = m.p.distance_to(me.p); m.seen = absf(m.side) < 0.8 and solid.sees(me.p + Vector3.UP * 1.5, m.p)
 
 func smash_near(p: Vector3, r: float) -> void:
 	for id in view.things.keys():
@@ -490,6 +555,7 @@ func _paid() -> void:
 		"gold": me.kit.earn(26 + 10 * spec.luck + 12 * spec.floor); feel.emit("gold", 1.0)
 		"": pass
 		_: due.append({"why": spec.pay, "luck": spec.luck})
+	if spec.get("large", false): due.append({"why": "item" if spec.pay != "item" else "skill", "luck": spec.luck})      # a large place is worth two
 	if spec.kind == "boss": due.append({"why": "skill", "luck": 2}); _raise("skill", 2.0); me.heal(me.most * 0.5, true, true)
 func _rng(what: Variant) -> RandomNumberGenerator: var g := RandomNumberGenerator.new(); g.seed = hash([seed_, path, link.me, what, me.kit.ids.size()]); return g
 func _deal() -> void:
@@ -554,13 +620,14 @@ func usable() -> String:                                        # what "use" wou
 	if not me.alive(): return ""
 	if carries(link.me) != "": return "drop"
 	if _near_skull() != "": return "grab"
+	if events.icon() != "": return events.icon()
 	if phase in ["clear", "go"]:
 		var s := _near_statue()
 		if not s.is_empty(): return "class" if s.cls != cls else "start" if Items.families(cls).filter(func(w): return Book.open(w)).size() > 1 else ""
 		var t := _near_thing()
 		if not t.is_empty(): return {"stall": "trade", "shrine": "pray", "chest": "open"}[t.kind]
 	return ""
-func use_words() -> String: return {"grab": "Take the skull", "drop": "Put it down", "class": "Be the %s" % _near_statue().get("cls", ""), "start": "Another weapon", "trade": "Trade", "pray": "Kneel", "open": "Open"}.get(usable(), "")
+func use_words() -> String: return events.words() if usable() == events.icon() and usable() != "" else {"grab": "Take the skull", "drop": "Put it down", "class": "Be the %s" % _near_statue().get("cls", ""), "start": "Another weapon", "trade": "Trade", "pray": "Kneel", "open": "Open"}.get(usable(), "")
 func _near_statue() -> Dictionary:
 	for s in statues: if s.p.distance_to(me.p) < 1.7: return s
 	return {}
@@ -575,6 +642,7 @@ func _near_skull() -> String:
 func use() -> void:
 	if now() < _use_again: return                    # the answer takes a moment to come: a second tap must not undo the first
 	if usable() != "": _use_again = now() + 600
+	if usable() == events.icon() and events.use(): return
 	match usable():
 		"grab": link.tell("grab", [_near_skull()], Link.HOST)
 		"drop": link.tell("drop", [], Link.HOST)

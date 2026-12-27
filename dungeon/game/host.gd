@@ -5,6 +5,7 @@ const Table := preload("res://game/table.gd")
 const Room := preload("res://world/room.gd")
 const Run := preload("res://game/run.gd")
 const Pack := preload("res://net/pack.gd")
+const Packs := preload("res://game/packs.gd")
 const LONGEST := 24.0                                          # s until the next wave comes even if the last one still stands
 
 var play: Node
@@ -28,6 +29,14 @@ var _spiked := {}
 var _views := {}                                               # hero -> where he looks, a little calmer than he does
 var _crowd_t := 0.0
 var dug := 0                                                   # how often somebody had to be fetched out of a hole, for tests
+var place_t := 0.0                                              # s in this place, whatever the phase was
+var _called := {}                                              # packs that have called already, or came because they were called
+var _calls := []                                               # [s, pack, place, how far it is heard]
+var _quiet_t := 0.0                                            # s in which nobody is awake
+var _den_t := 0.0
+var _said := 0                                                 # messages, so that sleepers take turns on the line
+var _feet := {}                                                # hero -> [where he was, s]
+var _heard_t := 0.0
 var _fallen := []                                              # who will get up again: [s, kind, place, yaw]
 var rng := RandomNumberGenerator.new()
 
@@ -37,8 +46,9 @@ func set_phase(s: String) -> void: phase = s; since = 0.0; play.phase_is(s)
 
 func enter() -> void:                                          # the party has just come into play.spec
 	var spec: Dictionary = play.spec; carried.clear(); smashed.clear(); _spiked.clear(); count = 0.0; door = 0; _up_at = -1; _wave_t = 0.0; _views.clear(); _fallen.clear()
-	waves = _all_waves(); waves_sprung = false
+	waves = _all_waves(); waves_sprung = false; place_t = 0.0; _called.clear(); _calls.clear(); _feet.clear(); _quiet_t = 0.0; play.events.host_enter()
 	rng.seed = hash([spec.seed, "wave"]); _next = spec.step * 1000 + 1
+	if play.den: _next += Packs.LATER; _populate(); set_phase("calm"); return
 	if waves.is_empty(): set_phase("clear"); return
 	spawn(waves.pop_front(), true); set_phase("calm")
 func _more(w: Dictionary) -> Dictionary:                         # a wave for as many as are here
@@ -59,16 +69,20 @@ func _players() -> int: return maxi(1, play.link.seats.size())
 func take_over(w: Array) -> void:                              # the old host is gone; w is the last thing he said
 	phase = Pack.text(w[2]); since = Pack.num(w[3]); door = Pack.whole(w[4]); count = 0.0; smashed = Pack.list(w[8]).duplicate(); _wave_t = 0.0; _up_at = -1
 	waves = _all_waves(); waves = waves.slice(maxi(0, waves.size() - Pack.whole(w[9])))
-	waves_sprung = true
-	rng.randomize(); _next = maxi(play.spec.step * 1000, (play.monsters.keys() + play._dead.keys()).reduce(func(a, b): return maxi(a, b), 0)) + 30
+	waves_sprung = true; place_t = 0.0; _called.clear(); _calls.clear(); _feet.clear(); _quiet_t = 0.0
+	rng.randomize(); _next = maxi(play.spec.step * 1000 + (Packs.LATER if play.den else 0), (play.monsters.keys() + play._dead.keys()).reduce(func(a, b): return maxi(a, b), 0)) + 30
 	carried.clear(); _fallen.clear(); _views.clear()
-	for m in play.monsters.values(): m.blow = {}; m.doomed = false; m.enter("idle" if phase != "calm" else "sleep"); if m.has_method("resume"): m.resume()
+	for m in play.monsters.values(): m.blow = {}; m.doomed = false; m.bearer = m.on(Table.ON.key); m.enter("idle" if (m.aware() if play.den else phase != "calm") else "sleep"); if m.has_method("resume"): m.resume()
 
-## What everybody has to know: [seed, path, phase, s in it, door, s left, carried, monsters, smashed, waves to come]
+## What everybody has to know: [seed, path, phase, s in it, door, s left, carried, monsters, smashed, waves to come, encounter and friend (game/events/events.gd)]
 func world() -> Array:
-	var c := {}
+	var c := {}; _said += 1
 	for s in carried: c[s] = carried[s][0]
-	return [play.seed_, play.path, phase, since, door, count, c, play.monsters.values().filter(func(m): return m.hp > 0.0).map(func(m): return m.pack()), smashed, waves.size()]
+	return [play.seed_, play.path, phase, since, door, count, c, play.monsters.values().filter(func(m): return m.hp > 0.0).map(_line), smashed, waves.size(), play.events.state()]
+func _line(m: Node) -> Variant:                                 # who sleeps on as he was is only his number seven times out of eight: the others keep what they heard last (play._sync)
+	var a: Array = m.pack(); var same: int = hash([a[2], a[3], a[4], a[5], a[6], a[8], a[9]])
+	if same != m.told_: m.told_ = same; m.told_at = play.now()
+	return m.id if play.den and play.now() - m.told_at > 1200 and (_said + m.id) % 8 else a
 
 ## Those on their feet, as this machine sees them: [{id, p, yaw, bits (player.gd)}]. A cardboard double counts as one of them.
 func heroes() -> Array:
@@ -78,16 +92,17 @@ func heroes() -> Array:
 	for h in play.others.values():
 		if h.alive(): _up.append({"id": h.id, "p": h.p, "yaw": h.yaw, "bits": h.bits})
 	for z in play.zones.list.values(): if z.kind == "decoy": _up.append({"id": z.id, "p": z.p, "yaw": 0.0, "bits": 2})
-	return _up
+	_up.append_array(play.events.up()); return _up
 func _real(l: Array) -> Array: return l.filter(func(h): return not h.id.contains("."))
 
 func tick(dt: float) -> void:
 	since += dt; _wave_t += dt; _crowd(dt)
 	for m in play.monsters.values(): if m.hp > 0.0: m.host_tick(dt)
-	_spikes(); _lost(dt); _again(dt)
-	_carry(dt)
+	_spikes(); _lost(dt); _again(dt); play.events.host_tick(dt)
+	_carry(dt); place_t += dt
 	var up := _real(heroes())
-	match phase:
+	match "den" if play.den and phase in ["calm", "fight"] else phase:
+		"den": _den(dt)
 		"calm", "fight":
 			var alive := _fallen.size()
 			for m in play.monsters.values(): alive += 1 if m.hp > 0.0 and m.kind != "grave" else 0
@@ -107,6 +122,7 @@ func tick(dt: float) -> void:
 	var late: Array = play.others.values().filter(func(o): return o.mode == 2 and play.link.seats.has(o.id)).map(func(o): return o.id)
 	if play.me.waiting: late.append(play.link.me)
 	_alone = _alone + dt if up.is_empty() and phase not in ["over", "won"] and not late.is_empty() else 0.0
+	if play.den and phase == "calm" and not late.is_empty() and not up.is_empty(): for id in late: play.link.tell("enter", [id])      # nobody fights: a good moment to climb down
 	if _alone > 1.5: _alone = 0.0; for id in late: play.link.tell("enter", [id])       # nobody is left on his feet: whoever only watched comes in now
 	elif up.is_empty() and late.is_empty() and phase not in ["over", "won"] and play.link.seats.size() > 0 and play.everybody_fell():
 		if play.link.seats.size() == 1 and not second.has(play.spec.floor):
@@ -117,6 +133,7 @@ const FORGOTTEN := 13.0                                         # s without a bl
 func _lost(dt: float) -> void:                                  # no fight hangs on one that sits where nobody gets at it: it digs itself in and comes up elsewhere
 	if phase != "fight": return
 	for m in play.monsters.values():
+		if play.den and m.lost_t > 0.5: continue                              # it goes home by itself
 		if m.hp <= 0.0 or not m.aware() or m.k.speed <= 0.0 or m.kind == "it" or not m.blow.is_empty(): m.idle_for = 0.0; continue
 		m.idle_for += dt * (4.0 if Room.passage_at(play.room, m.p.x, m.p.z) >= 0 else 1.0)
 		if m.idle_for > 1.0 and heroes().any(func(h): return h.p.distance_to(m.p) < 9.0 and absf(h.p.y - m.p.y) < 1.2 and play.solid.sees(h.p + Vector3.UP * 1.5, m.middle())): m.idle_for = 1.0      # one can get at it
@@ -124,6 +141,95 @@ func _lost(dt: float) -> void:                                  # no fight hangs
 			var l := places().filter(func(q): return heroes().all(func(h): return h.p.distance_to(q) > 4.0) and heroes().any(func(h): return play.nav.reach(q, h.p)))
 			m.idle_for = 0.0; if l.is_empty(): continue
 			l.sort_custom(func(a, b): return _away(a) < _away(b)); m.p = l[0]; m.v = Vector3.ZERO; m.enter("rise"); dug += 1; m.fear.clear()
+
+# ------------------------------------------------------------------ a large place: packs with habits (game/packs.gd)
+func _populate() -> void:
+	var who: Array = Packs.fill(play.den, play.spec, _players()); var first := _next - Packs.LATER; var far: Vector3 = Vector3.INF
+	var d0: Dictionary = play.room.doors[0]; var way_in := Vector3(d0.x, d0.y, d0.z); var taken := []
+	if play.den.key: far = play.den.key[0]
+	for i in who.size():
+		var home: Dictionary = play.den.packs[i]
+		for j in who[i].size():
+			var s: PackedStringArray = who[i][j].split(":"); var r: float = Table.MONSTERS[s[0]].r * (1.15 if s.size() > 1 else 1.0); var p := _stand(home, j, r, taken); taken.append([p, r])
+			var yaw := rng.randf() * TAU
+			if home.habit in ["feed", "pray"] and p.distance_to(home.at) > 0.3: yaw = atan2(p.x - home.at.x, p.z - home.at.z)      # round what they eat, or before whom they kneel
+			elif home.habit == "guard": yaw = atan2(p.x - way_in.x, p.z - way_in.z) + rng.randf_range(-0.7, 0.7)
+			_next = first + i * Packs.EACH + j; _new(s[0], p, yaw, s[1] if s.size() > 1 else "", 2.2 if s.size() > 1 else 1.0).enter("sleep")
+	_next = first + Packs.LATER
+	for p in play.den.roots: var q := _stand({"at": p, "habit": "root"}, 0, 0.7, taken); taken.append([q, 0.7]); _new("grave", q, rng.randf() * TAU, "", 0.8).enter("idle")
+	if play.den.task == "key":                                         # the strongest one near the place of the key, else the one farthest in
+		var best: Node = null; var bd := -INF
+		for m in play.monsters.values():
+			var d: float = m.most * 0.02 - (m.p.distance_to(far) if far != Vector3.INF else -m.p.distance_to(way_in) * 0.7) - (9.0 if m.k.has("fly") else 0.0)
+			if m.kind not in ["bats", "slimelet", "imp"] and d > bd: bd = d; best = m
+		if best == null: best = play.monsters.values()[-1]
+		best.bearer = true; best.most = roundf(best.most * (2.4 if best.rule == "" and best.kind != "clerk" else 1.1)); best.hp = best.most
+func _stand(home: Dictionary, j: int, r: float, taken: Array) -> Vector3:      # room for one more of a pack
+	var at: Vector3 = home.at; at.y = play.solid.floor_at(at); var best: Vector3 = play.solid.resolve(at, r); var turn := rng.randf() * TAU
+	var d0: Dictionary = play.room.doors[0]; var door_ := Vector3(d0.x, d0.y, d0.z)                    # nobody lives in the way in
+	for k in 40:
+		var far := 0.0 if k == 0 and (j == 0 or home.habit == "root") else 1.2 + r + 0.09 * k
+		if home.habit == "feed" and k == 0: far = 1.1 + r
+		var a := turn + j * 2.4 + k * 0.9; var p := at + Vector3(cos(a), 0, sin(a)) * far; p.y = play.solid.floor_at(p)
+		if absf(p.y - at.y) < 0.6 and play.solid.fits(p, r + (0.1 if k < 25 else 0.0)) and taken.all(func(t): return t[0].distance_to(p) > t[1] + r + 0.25) and (far < 0.5 or play.nav.clear(at, p, 0.3)) and p.distance_to(door_) > 8.0: return p
+	return best
+
+func awake() -> int: return play.monsters.values().reduce(func(n, m): return n + int(m.hp > 0.0 and m.kind != "grave" and (m.aware() or m.wake_in >= 0.0)), 0)
+func full(more := 1) -> bool: return awake() + more > Table.AWAKE + 3 * (_players() - 1)      # so many at once and not more
+func mates(m: Node) -> Array: return [m] if m.pack_ < 0 else play.monsters.values().filter(func(o): return o.hp > 0.0 and o.pack_ == m.pack_)
+
+func _den(dt: float) -> void:
+	var up := 0; var left := _fallen.size(); var roots := 0; var key := false
+	for m in play.monsters.values():
+		if m.hp <= 0.0: continue
+		if m.kind == "grave": roots += 1; continue
+		left += 1; up += int(m.aware() or m.wake_in >= 0.0); key = key or m.bearer
+	var task: String = play.den.task
+	if left == 0 and roots == 0 or task == "roots" and roots == 0 or task == "key" and not key:
+		if not _over: _over = true; _wave_t = 0.0
+		if _wave_t > 0.5:
+			if left > 0: play.link.tell("say", ["The rest fall over"])
+			cleared(); _over = false
+		return
+	_over = false; _quiet_t = 0.0 if up > 0 else _quiet_t + dt
+	if up > 0 and phase == "calm": set_phase("fight")
+	elif phase == "fight" and _quiet_t > 1.2: set_phase("calm")
+	for c in _calls.duplicate():
+		c[0] -= dt
+		if c[0] <= 0.0: _calls.erase(c); _answer(c[1], c[2], c[3])
+	_den_t -= dt
+	if _den_t > 0.0: return
+	_den_t = 0.2; _steps(); _losing(0.2)
+	if place_t > Table.HUNT and fmod(place_t, 6.0) < 0.2 and not heroes().is_empty(): _answer(-1, heroes()[0].p, 999.0)      # it takes too long: now they come
+func _losing(dt: float) -> void:                                 # who has not seen anybody for a while goes home
+	for m in play.monsters.values():
+		if m.hp <= 0.0 or not m.aware() or m.kind == "grave" or not m.blow.is_empty() or m.state in ["rise", "stun", "open"]: continue
+		var near := heroes().any(func(h): var d: float = h.p.distance_to(m.p); return not h.bits & 1 and (d < 7.0 or d < maxf(15.0, m.k.sight * 1.8) and play.solid.sees(m.middle(), h.p + Vector3.UP * 1.4)))
+		m.lost_t = 0.0 if near else m.lost_t + dt * (2.0 if m.p.distance_to(m.home) > 26.0 else 1.0)
+		if m.lost_t > (5.0 if place_t < Table.HUNT else 60.0) and _fallen.is_empty(): m.give_up()
+func _steps() -> void:                                           # whoever runs is heard
+	_heard_t += 0.2
+	for h in _real(heroes()):
+		var was: Array = _feet.get(h.id, [h.p, 0.0]); var v: float = Vector2(h.p.x - was[0].x, h.p.z - was[0].z).length() / 0.2; var s: float = clampf(was[1] + (0.2 if v > 6.2 and v < 11.0 else -0.2), 0.0, 0.8)
+		if s >= 0.6: noise(h.p, 7.0, 0.16)
+		_feet[h.id] = [h.p, s]
+## A noise at p, heard r metres far, more behind each other's back than through sleep: near ones wake, others lift their heads towards it. k: how much it matters
+func noise(p: Vector3, r: float, k := 1.0) -> void:
+	if play.den.is_empty() or phase not in ["calm", "fight"]: return
+	for m in play.monsters.values():
+		if m.hp <= 0.0 or m.aware() or m.wake_in >= 0.0: continue
+		var far: float = m.p.distance_to(p) / Table.EARS.get(m.kind, 1.0) / (0.75 if m.habit == "sleep" else 1.0)
+		if far < r: m.hears(p, (1.0 - far / r) * k)
+func _answer(from: int, p: Vector3, r: float) -> void:             # the nearest pack that hears the call comes, and calls nobody itself
+	if from >= 0 and not play.monsters.values().any(func(m): return m.hp > 0.0 and m.pack_ == from and m.aware()): return      # they were quick with the one who called
+	var best: Node = null; var bd := r
+	for m in play.monsters.values():
+		if m.hp <= 0.0 or m.aware() or m.wake_in >= 0.0 or m.pack_ < 0 or (_called.has(m.pack_) and r < 900.0): continue
+		var d: float = m.p.distance_to(p) / Table.EARS.get(m.kind, 1.0)
+		if d < bd: bd = d; best = m
+	if best == null or full(mates(best).size()): return
+	_called[best.pack_] = true; wake(best); for m in mates(best): m.lost_t = -8.0      # they know where to
+var _over := false
 
 # ------------------------------------------------------------------ a crowd that can be read
 ## Who has "crowd" in its line takes turns: per hero two come close and strike, the others stand before him in an arc, 3 to 5 m off, far enough from each other. slot = where.
@@ -180,20 +286,23 @@ func sees_it(id: String, m: Node) -> bool:
 	return true
 
 ## A dead soldier who is not done yet
-func comes_back(m: Node) -> void: _fallen.append([Table.UP_AGAIN, m.kind, m.p, m.yaw, m.rule])
+func comes_back(m: Node) -> void: if not _over: _fallen.append([Table.UP_AGAIN, m.kind, m.p, m.yaw, m.rule])
 func _again(dt: float) -> void:
 	for f in _fallen.duplicate():
 		f[0] -= dt
 		if f[0] > 0.0: continue
 		_fallen.erase(f)
-		if phase == "fight": var m := _new(f[1], f[2], f[3], "", 0.5); m.again = true; m.enter("rise"); m.rest = 0.8
+		if phase == "fight" or play.den and phase == "calm": var m := _new(f[1], f[2], f[3], "", 0.5); m.again = true; m.enter("rise"); m.rest = 0.8
 
 func _breath() -> void:                                         # whoever comes back alone gets a moment
 	for m in play.monsters.values(): if m.hp > 0.0: m.struck(0.0, (m.p - play.me.p).normalized() * 3.0, "", Table.HEAVY | Table.STUN | Table.LONG)
 
 func cleared() -> void:
-	for m in play.monsters.values(): if m.hp > 0.0: m.hp = 0.0; died(m, "")
-	play.link.tell("clear", [waves_sprung])
+	for m in play.monsters.values():
+		if m.hp <= 0.0: continue
+		if play.den: m.hp = 0.0; m.gone = true; play.link.tell("dead", [m.id, "", false])      # what held them up is gone
+		else: m.hp = 0.0; died(m, "")
+	_fallen.clear(); _calls.clear(); play.link.tell("clear", [waves_sprung])
 	for id in play.link.seats: play.link.tell("grow", [id, 0.4, null])       # those who stand ignore it
 	if play.spec.step >= Run.ROOMS * Run.FLOORS: set_phase("won")
 	else: set_phase("clear")
@@ -249,9 +358,10 @@ func spawn(w: Dictionary, quiet: bool) -> void:
 			_new(kind, p, yaw, s[1] if s.size() > 1 else "", 4.4 if s.size() > 1 else 1.0).enter("sleep" if quiet else "rise")
 func _new(kind: String, p: Vector3, yaw: float, rule: String, more: float) -> Node:
 	var m: Node = play.add_monster(_next, kind, p, yaw, rule); _next += 1
-	m.most = roundf(m.k.hp * more * Table.tougher(_players(), play.spec.at, play.spec.floor)); m.hp = m.most
+	m.most = roundf(m.k.hp * more * Table.tougher(_players(), play.spec.at, play.spec.floor) * (1.0 if play.den.is_empty() else Table.ROAM)); m.hp = m.most
 	return m
 func born(kind: String, p: Vector3, from: Node, share := 1.0) -> Node:      # out of another one, at once
+	if phase == "clear": return null
 	var q: Vector3 = play.solid.move(from.p, Vector3(p.x - from.p.x, 0, p.z - from.p.z), 0.3); q.y = play.solid.floor_at(q)      # never through a wall
 	if absf(q.y) > 20.0: q = from.p
 	var m := _new(kind, q, from.yaw, "", share); m.enter("rise"); m.t = 0.35; return m
@@ -262,14 +372,21 @@ func _away(p: Vector3) -> float:
 	return (d if d < 12.0 else 12.0 - d * 0.1) + (3.0 if seen else 0.0)      # far enough, not at the other end, and rather before one's eyes than behind one's back
 
 func noticed(m: Node) -> Dictionary:                             # whom does it see or hear? {p, far, sly} or {}
-	var o := {}; var bd := INF
+	var o := {}; var bd := INF; var sight: float = m.k.sight * (Table.EYES.get(m.habit, 1.0) if m.habit != "" else 1.0)
 	for h in heroes():
 		if h.bits & 1 or Room.passage_at(play.room, h.p.x, h.p.z) >= 0: continue
 		var d: Vector3 = h.p - m.p; var far := d.length()
-		if far < bd and (far < 1.6 or (far < m.k.sight and d.normalized().dot(m.forward()) > 0.45 and play.solid.sees(m.p + Vector3.UP * m.k.h * 0.8, h.p + Vector3.UP * 1.4))): bd = far; o = {"p": h.p, "far": far, "sly": h.bits & 4 > 0}
+		if far < bd and (far < 1.6 or (far < sight and d.normalized().dot(m.forward()) > 0.45 and play.solid.sees(m.p + Vector3.UP * m.k.h * 0.8, h.p + Vector3.UP * 1.4))): bd = far; o = {"p": h.p, "far": far, "sly": h.bits & 4 > 0}
 	return o
 
 func wake(first: Node) -> void:                                 # it goes round: whoever is far away hears it a little later
+	if play.den:                                                     # only its own pack, and once it calls for the next
+		if phase == "calm": set_phase("fight")
+		if first.aware(): return
+		play.link.tell("wake", [first.id]); var n := 0
+		for m in mates(first): if not m.aware() and m.wake_in < 0.0: m.wake_in = 0.05 if m == first else 0.3 + 0.35 * n + m.p.distance_to(first.p) * 0.05; n += 1
+		if first.pack_ >= 0 and not _called.has(first.pack_): _called[first.pack_] = true; _calls.append([2.4, first.pack_, first.p, Table.CALLS.get(first.kind, 8.0)])
+		return
 	if phase == "calm": set_phase("fight"); _wave_t = 0.0; play.link.tell("wake", [first.id])
 	for m in play.monsters.values():
 		if not m.aware() and m.wake_in < 0.0: m.wake_in = 0.05 if m == first else 0.25 + m.p.distance_to(first.p) * 0.07
@@ -284,7 +401,10 @@ func turn_for(m: Node) -> bool:                                  # they do not a
 func died(m: Node, by: String, unseen := false) -> void:
 	if m.gone: return
 	m.gone = true
-	if unseen and phase == "calm":                                    # nobody has seen it: the room sleeps on
+	if play.den:
+		for o in play.monsters.values(): if o != m and o.hp > 0.0 and not o.aware() and o.wake_in < 0.0 and o.p.distance_to(m.p) < (6.0 if o.pack_ == m.pack_ else 3.5) and (o.habit != "sleep" or not unseen) and play.solid.sees(o.middle(), m.middle()): wake(o); break
+		if m.bearer: play.link.tell("say", ["That was the one"])
+	elif unseen and phase == "calm":                                    # nobody has seen it: the room sleeps on
 		for o in play.monsters.values():
 			if o != m and o.hp > 0.0 and not o.aware() and o.p.distance_to(m.p) < 4.5 and play.solid.sees(o.middle(), m.middle()): wake(o); break
 	elif phase == "calm": wake(m)
@@ -309,6 +429,7 @@ func heard(from: String, what: String, a: Array) -> void:
 				var m: Variant = play.monsters.get(Pack.whole(h[0]))
 				if m == null: continue
 				if from == play.link.me: m.settled(Pack.num(h[1]))
+				if play.den and _heard_t > 0.25: _heard_t = 0.0; noise(m.p, 8.0, 0.3)
 				if m.hp <= 0.0: continue
 				if m.kind == "grave": for o in play.monsters.values(): if o.kind == "it": o.root_hit(from, Pack.num(h[1]))
 				m.struck(clampf(Pack.num(h[1]), 0.0, 1500.0), Vector3(Pack.num(h[2]), 0, Pack.num(h[3])).limit_length(2.0), from, Pack.whole(h[4]), clampf(Pack.num(h[5], 1.0), 0.0, 4.0))

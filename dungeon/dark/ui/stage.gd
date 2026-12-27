@@ -10,7 +10,7 @@ var main: Node
 func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): var k := s.split("=", true, 1); a[k[0]] = k[1] if k.size() > 1 else "1"
 	if a.has("notch"): var q: PackedFloat64Array = str(a.notch).split_floats(","); preload("res://dark/ui/kit.gd").as_if = Vector4(q[0], q[1], q[2], q[3])
-	Set.on = false; Set.v.name = "Maud"; Set.v.cls = str(a.get("cls", "knight")); Set.v.taught = ["look", "walk", "hit", "dodge", "skill", "skull", "door", "call"]; Set._read = true
+	Set.on = false; Set.v.name = "Maud"; Set.v.cls = str(a.get("cls", "knight")); Set.v.taught = ["look", "walk", "hit", "dodge", "skill", "skull", "door", "call", "shield", "letgo", "parry"]; Set._read = true
 	var list := str(a.get("each", "fight")).split(","); var pics: Array[Image] = []
 	for w in list: pics.append(await _one(w.get_slice(":", 0), int(w.get_slice(":", 1)) if w.contains(":") else -1))
 	var h := 0; for p in pics: h += p.get_height() + 6
@@ -25,7 +25,7 @@ func _main(alone: bool) -> void:
 	if alone: main.args.merge({"alone": "1", "seed": a.get("seed", "5"), "cls": a.get("cls", "knight"), "name": "Maud"})
 	add_child(main); await _wait(4)
 func _check(w: String, page: Control) -> void:                    # what can be touched is in the picture and not on something else
-	var l: Array = page._spots; var all := Rect2(Vector2.ZERO, Vector2(main.look.art))
+	var l: Array = page._spots; var all := Rect2(Vector2.ZERO, preload("res://dark/ui/kit.gd").art(main.look))
 	for i in l.size():
 		if not all.encloses(l[i][1]): print("WRONG ", w, ": ", l[i][0], " leaves the picture ", l[i][1])
 		for j in i: if l[i][1].grow(-1).intersects(l[j][1].grow(-1)): print("WRONG ", w, ": ", l[i][0], " lies on ", l[j][0])
@@ -53,7 +53,7 @@ func _one(w: String, n: int) -> Image:
 	if w in ["fight", "boss"]: play.host.set_phase("fight")
 	play.me.arts.cool.skill2 = 3.2; play.me.arts.wait.skill2 = 5.0; play.me.life = play.me.most * (0.72 if w != "boss" else 0.24); play.me.guard = 14.0 if w != "boss" else 0.0
 	match w:
-		"fight": play.threats = [{"id": 1, "p": Vector3.ZERO, "side": 2.7, "left": 0.3, "all": 1.0, "seen": false}, {"id": 2, "p": Vector3.ZERO, "side": -1.5, "left": 0.7, "all": 1.0, "seen": false}]; hud._from = [[play.me.p + play.me.forward().rotated(Vector3.UP, -1.2), 0.1, 12.0]]; main.input.stick = [Vector2(90, main.look.art.y - 70), Vector2(104, main.look.art.y - 88)]
+		"fight": play.threats = [{"id": 1, "p": Vector3.ZERO, "side": 2.7, "left": 0.3, "all": 1.0, "seen": false}, {"id": 2, "p": Vector3.ZERO, "side": -1.5, "left": 0.7, "all": 1.0, "seen": false}]; hud._from = [[play.me.p + play.me.forward().rotated(Vector3.UP, -1.2), 0.1, 12.0]]; main.input.stick = [Vector2(90, preload("res://dark/ui/kit.gd").art(main.look).y - 70), Vector2(104, preload("res://dark/ui/kit.gd").art(main.look).y - 88)]
 		"ping": play.pings = [{"from": "Odo", "kind": "loot", "p": play.me.p + play.me.forward() * 7.0, "t": 1.0}, {"from": "Agnes", "kind": "help", "p": play.me.p - play.me.forward() * 5.0, "t": 0.2}]
 		"wheel": main.input.wheel = {"from": main.input.place("use"), "at": main.input.place("use") + Vector2(-20, -40), "t": 1.0, "thumb": true}
 		"cards": play.cards = {"why": "skill", "shop": false, "list": ["mirror", "wave", "nailcrown"].map(Items.card)}; hud.cards.sel = n
@@ -72,10 +72,10 @@ func _one(w: String, n: int) -> Image:
 	main.set_process(false); await _wait(2); hud.cards.sel = n
 	await _wait(int(a.get("wait", "3")) if w not in ["cards", "shop", "pray", "weapon", "end"] else 40)
 	if w == "fight": hud._numbers = [{"p": play.me.p + play.me.forward() * 3.0 + Vector3.UP * 1.6, "n": 34, "how": "crit", "t": 0.02, "x": 14}, {"p": play.me.p + play.me.forward() * 4.0 + Vector3.UP * 1.0, "n": 18, "how": "", "t": 0.06, "x": -30}]; await _wait(1)
-	if a.has("tell") or w == "end": print(w, " phase ", play.phase, " since ", play.since, " mode ", hud.over.mode, " art ", main.look.art)
+	if a.has("tell") or w == "end": print(w, " phase ", play.phase, " since ", play.since, " mode ", hud.over.mode, " art ", preload("res://dark/ui/kit.gd").art(main.look))
 	for p: Control in [hud, hud.cards, hud.over]: if p.is_visible_in_tree(): _check(w, p)
 	var i: Image = main.look.picture(); if w == "end": main.queue_free(); main = null
-	if w == "learn": Set.v.taught = ["look", "walk", "hit", "dodge", "skill", "skull", "door", "call"]
+	if w == "learn": Set.v.taught = ["look", "walk", "hit", "dodge", "skill", "skull", "door", "call", "shield", "letgo", "parry"]
 	for f in play.others.values(): f.queue_free()
 	if main: play.others.clear()
 	return i

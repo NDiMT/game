@@ -4,7 +4,7 @@ extends RefCounted
 ##   rare   0 plain, 1 odd, 2 fine, 3 cursed                             lock   teeth one must have brought home before it turns up
 ##   add    {stat: more}   dmg haste move life hide(less hurt) cool crit area push sly unaware gold heal luck fire(burns more) attack skill1 skill2 dodge taunt
 ##   vs     {condition: more damage}   stun slow burn ice held rot far away(looks at somebody else) full(unhurt) unaware
-##   on     {when: {what: how much}}   when: hit kill hurt block dodge skill clear enter   what: heal guard next(more for the next blow) nova[r, dmg, bits] cool[slot, s] quick[s, more] gold bits[chance, bits]
+##   on     {when: {what: how much}}   when: hit kill hurt block parry dodge skill clear enter   what: heal guard next(more for the next blow) nova[r, dmg, bits] cool[slot, s] quick[s, more] gold bits[chance, bits]
 ##   stack  how often one can have it (1)
 ## Whatever is not said by these is done where it happens: look for kit.has("<id>") in game/heroes/*.gd, player.gd, zones.gd.
 const T := preload("res://game/table.gd")
@@ -15,14 +15,16 @@ const ALL := {
 	"wave": {"for": "knight", "slot": "attack", "rare": 1, "name": "Long Cut", "text": "Your third blow flies on across the room."},
 	"whirl": {"for": "knight", "slot": "attack", "rare": 1, "name": "Full Circle", "text": "Your third blow goes all the way round."},
 	"echo": {"for": "knight", "slot": "attack", "rare": 2, "name": "Second Thought", "text": "Every blow falls again, a little late."},
-	"ricochet": {"for": "knight", "slot": "skill1", "rare": 1, "name": "Rude Shield", "text": "The shield bounces between three monsters."},
-	"saw": {"for": "knight", "slot": "skill1", "rare": 1, "name": "Saw Rim", "text": "The shield stays in them and grinds."},
-	"mirror": {"for": "knight", "slot": "skill1", "rare": 2, "name": "Good Mirror", "text": "Blocked shots fly back. Blocked blows hurt them."},
+	"ricochet": {"for": "knight", "slot": "skill1", "rare": 1, "name": "Rude Shield", "text": "Let go throws the shield. One monster a notch."},
+	"saw": {"for": "knight", "slot": "skill1", "rare": 1, "name": "Saw Rim", "text": "Blocked blows cut back. Deeper with every notch."},
+	"mirror": {"for": "knight", "slot": "skill1", "rare": 2, "name": "Good Mirror", "text": "Blocked shots fly back. Harder with every notch."},
+	"embered": {"for": "knight", "slot": "skill1", "rare": 1, "name": "Long Memory", "text": "Let go, and two notches stay lit."},
+	"knell": {"for": "knight", "slot": "skill1", "rare": 2, "name": "Loud Shield", "text": "A parry stuns everyone near you."},
 	"quake": {"for": "knight", "slot": "skill2", "rare": 1, "name": "Aftershock", "text": "A second, wider shock follows your landing."},
 	"drag": {"for": "knight", "slot": "skill2", "rare": 1, "name": "Come Along", "text": "Landing pulls everyone in first."},
 	"again": {"for": "knight", "slot": "skill2", "rare": 2, "name": "Once More", "text": "A kill with the leap gives it back."},
 	"ram": {"for": "knight", "slot": "dodge", "rare": 1, "name": "Shoulder First", "text": "You dodge through them. They mind."},
-	"brace": {"for": "knight", "slot": "dodge", "rare": 0, "name": "Stiff Neck", "text": "Every dodge gives you 7 guard.", "on": {"dodge": {"guard": 7}}},
+	"brace": {"for": "knight", "slot": "dodge", "rare": 0, "name": "Stiff Neck", "text": "Every dodge lights a notch."},
 	"twice": {"for": ["knight", "ranger", "cleric"], "slot": "dodge", "rare": 1, "name": "Nimble Bones", "text": "Two dodges in a row."},
 	# ---------------------------------------------------------------- RANGER, upgrades
 	"split": {"for": "ranger", "slot": "attack", "rare": 1, "name": "Cheap Wood", "text": "Arrows splinter into three where they hit."},
@@ -64,7 +66,7 @@ const ALL := {
 	"lefton": {"for": "cleric", "slot": "dodge", "rare": 1, "name": "Left On", "text": "Dodging leaves a fire burning."},
 	"halo": {"for": "cleric", "slot": "dodge", "rare": 2, "name": "Halo", "text": "After a dodge the next blow misses you."},
 	# ---------------------------------------------------------------- KNIGHT, items
-	"sixshields": {"for": "knight", "rare": 3, "name": "Six Shields", "text": "Your shield never comes back. You have six.", "add": {"skill1": 0.6}},
+	"sixshields": {"for": "knight", "rare": 3, "name": "Six Shields", "text": "Let go throws it. You have six a room.", "add": {"skill1": 0.6}},
 	"secondsword": {"for": "knight", "rare": 3, "lock": 30, "name": "Second Sword", "text": "No shield. Two swords. A storm of cuts instead.", "add": {"haste": 0.25}},
 	"heavyheart": {"for": "knight", "rare": 1, "name": "Heavy Heart", "text": "Much more life. You dodge half as far.", "add": {"life": 0.4, "dodge": -0.45}},
 	"ironjaw": {"for": "knight", "rare": 1, "name": "Iron Jaw", "text": "Every blow you block heals you.", "on": {"block": {"heal": 8}}},

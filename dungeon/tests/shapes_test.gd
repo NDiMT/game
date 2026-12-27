@@ -19,5 +19,15 @@ func _init() -> void:
 			for t in r.things:
 				if t.kind in ["stall", "shrine", "chest"] and not n.reach(Room.from_door(r.doors[0], Vector3(0, 0, -1.5)), Vector3(t.x, t.y, t.z)): o.append("no way to the " + t.kind)
 			for l in r.liked: if not n.reach(Room.from_door(r.doors[0], Vector3(0, 0, -1.5)), Vector3(l[0], l[1], l[2])): o.append("no way from %s" % [l])
+			for l in r.packs + r.goals:                                       # who lives in a large place stands on ground one can reach and leave, with room about him
+				for at in [l.at, l.get("to")]:
+					if at == null: continue
+					var p := Vector3(at[0], at[1], at[2])
+					if absf(p.y) > 50.0: o.append("over a pit: %s" % [l]); continue
+					if not s.fits(p, 0.42): o.append("no room for %s" % [l])
+					if not n.reach(p, Room.from_door(r.doors[0], Vector3(0, 0, -1.5))): o.append("no way out from %s" % [l])
+			if Room.large(name):
+				if r.packs.size() < 5 or r.goals.size() < 3: o.append("too little to do")
+				if maxf(r.inner.size.x, r.inner.size.y) < 36.0: o.append("not large")
 			if o: bad += 1; print(name, " seed ", seed_, ": ", o.slice(0, 6))
 	print("SHAPES %d bad %d" % [shapes.size(), bad]); quit(int(bad > 0))

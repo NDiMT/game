@@ -11,10 +11,12 @@ extends Node3D
 const Table := preload("res://game/table.gd")
 const Pack := preload("res://net/pack.gd")
 const Visuals := preload("res://art/visuals.gd")
+const Packs := preload("res://game/packs.gd")
 const CALL := {"wind": 1.6, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.4, "leap": 0.0}
 const RISE := 0.7                                              # s of coming up; nobody hits it, it hits nobody
 const RISES := {"it": 3.6, "clerk": 1.5, "grave": 1.3, "boulder": 1.1, "watcher": 1.0, "hollow": 1.1}      # who takes his time, the first time; whoever rises once more is quick about it
 const AGAIN := 0.42                                            # so much of that then
+const REELS := 256                                             # bit in marks: somebody has parried it
 const HURRIES := 128                                           # bit in marks beside those of Table.ON: this rise is a quick one (so that all machines agree)
 const BIG := 1.15                                              # an elite is so much larger, body and picture
 const STATES := ["sleep", "idle", "walk", "wind", "strike", "after", "rise", "stun", "pace", "flee", "open", "guard"]      # pace: walks and has noticed nobody; guard: behind its shield. Only append: the number travels
@@ -60,6 +62,21 @@ var turn := false                                              # of a crowd: it 
 var turn_t := 0.0                                              # s it has had it, or has waited for it
 var slot := Vector3.INF                                        # where it waits meanwhile
 var _stands := false
+# in a large place (game/packs.gd): whom it belongs to and what it does there
+var pack_ := -1
+var habit := ""
+var home := Vector3.ZERO
+var post := 0.0                                                # where it looks at home
+var bearer := false                                            # it has the key
+var lost_t := 0.0                                              # s since it saw anybody
+var told_ := 0                                                 # host._line: what the line was told last, and when
+var told_at := 0
+var _ear := Vector3.INF
+var _ear_t := 0.0
+var _eye_t := 0.0
+var _there := false                                            # patrol: on the way to the other end
+var _pause := 0.0
+var _lamp := -1
 var _way := Vector3.INF
 var _way_t := 0.0
 var _burn_t := 0.0
@@ -70,6 +87,7 @@ var _debt := 0.0
 var _debt_at := 0
 var _nudge := Vector3.ZERO
 var _still := 0.0
+var wide := 0.0                                                # s it still reels from a parry and takes more
 var _mute := 0                                                 # my clock until which its blows do not count for me: I have just stunned it
 
 func setup(play_: Node, id_: int, kind_: String, at: Vector3, yaw_: float, rule_ := "") -> void:
@@ -78,6 +96,9 @@ func setup(play_: Node, id_: int, kind_: String, at: Vector3, yaw_: float, rule_
 	if rule == "loud": k.moves["call"] = CALL
 	visual = play.bare.figure() if play.bare else Visuals.make(k.get("look", kind), id); add_child(visual); visual.scale = Vector3.ONE * k.get("size", 1.0) * (BIG if rule != "" else 1.0)
 	if visual.has_method("rule") and rule != "": visual.rule(rule)
+	home = at; post = yaw_; _eye_t = fmod(id * 0.031, 0.15)
+	if play.den: pack_ = Packs.pack_of(id); if pack_ >= play.den.packs.size(): pack_ = -1
+	if pack_ >= 0: habit = play.den.packs[pack_].habit; if "habit" in visual: visual.habit = habit
 	begins(); _show(0.0)
 var idle_for := 0.0                                             # host: s since anything happened with it
 func begins() -> void: pass
@@ -99,7 +120,7 @@ func harm(n: String) -> float: return k.moves[n].dmg * Table.harder(play.spec.at
 
 # ------------------------------------------------------------------ the host
 func host_tick(dt: float) -> void:
-	t += dt; rest -= dt; tired -= dt; if aware(): _call_t -= dt
+	t += dt; rest -= dt; tired -= dt; wide -= dt; if aware(): _call_t -= dt
 	_suffer(dt)
 	if hp <= 0.0: return
 	v = v.move_toward(Vector3.ZERO, dt * 26.0)
@@ -115,7 +136,7 @@ func host_tick(dt: float) -> void:
 	elif rule == "loud" and _call_t < 0.0 and _calls < 4: _calls += 1; _call_t = 11.0; begin("call", p)
 	else: think(dt * (0.55 if slow > 0.0 else 1.0))
 	_apart(dt); _fall(dt)
-	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0) | (HURRIES if hurries else 0)
+	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0) | (Table.ON.key if bearer else 0) | (HURRIES if hurries else 0) | (REELS if wide > 0.0 else 0)
 
 func _fall(dt: float) -> void:
 	var f: float = play.solid.floor_at(p)
@@ -134,6 +155,7 @@ func _unaware(dt: float) -> void:
 		wake_in -= dt
 		if wake_in < 0.0: enter(wakes()); rest = maxf(rest, 0.5)
 		return
+	if play.den: _at_home(dt); return
 	var s: Dictionary = play.host.noticed(self)
 	if s.is_empty(): suspicious = maxf(0.0, suspicious - dt * 0.5)
 	else:
@@ -143,6 +165,43 @@ func _unaware(dt: float) -> void:
 		if suspicious >= 1.0 or s.far < 1.4: play.host.wake(self); return
 	quiet(dt)
 func quiet(_dt: float) -> void: pass                             # its habit
+## A large place: looks about seven times a second, turns to what it hears, walks its round, comes back when it has lost you
+func _at_home(dt: float) -> void:
+	_eye_t -= dt; _ear_t -= dt
+	if _eye_t <= 0.0:
+		_eye_t += 0.15; var s: Dictionary = play.host.noticed(self)
+		if s.is_empty(): suspicious = maxf(0.0, suspicious - 0.15 * 0.25)
+		elif s.far > 3.5 and play.host.full(2): suspicious = minf(suspicious, 0.6)          # enough of them are up already
+		else:
+			suspicious += 0.15 / (0.45 + s.far * 0.11) * (0.55 if s.sly else 1.0); _ear = s.p; _ear_t = 1.0
+			if suspicious >= 1.0 or s.far < 1.4: play.host.wake(self); return
+	if suspicious > 0.35 and _ear_t > 0.0:                            # lifts its head
+		if state == "pace": enter("sleep")
+		turn_to(_ear, dt, 2.2); return
+	if kind == "grave" or k.speed <= 0.0: return
+	var d: Dictionary = play.den.packs[pack_] if pack_ >= 0 else {}
+	if habit == "patrol" and d.to != Vector3.INF: _round(d, dt); return
+	if Vector2(p.x - home.x, p.z - home.z).length() > (2.6 if kind == "imp" else 0.7): walk_to(home, minf(k.speed * 0.7, 2.6), dt, true, "pace"); return
+	if kind != "imp" and state == "pace": enter("sleep")
+	if habit in ["guard", "feed", "pray"] and kind not in ["watcher", "hollow", "imp"]: turn_to(p + Vector3(-sin(post), 0, -cos(post)), dt, 1.5)
+	quiet(dt)
+func _round(d: Dictionary, dt: float) -> void:                    # the first of them leads, the others stay behind him in a row
+	var first: Node = self; for m in play.monsters.values(): if m.pack_ == pack_ and m.hp > 0.0 and not m.aware() and m.id < first.id: first = m
+	if first == self:
+		if _pause > 0.0: _pause -= dt; if state == "pace": enter("sleep"); yaw += sin(t * 1.3) * dt * 0.7; return
+		var q: Vector3 = d.to if _there else d.at
+		if Vector2(p.x - q.x, p.z - q.z).length() < 1.4 or t > 60.0: _there = not _there; _pause = 2.8; if state == "pace": enter("sleep"); return
+		walk_to(q, 1.5, dt, true, "pace"); return
+	_there = first._there; var gap: float = Vector2(p.x - first.p.x, p.z - first.p.z).length(); var n := 0; for m in play.monsters.values(): n += int(m.pack_ == pack_ and m.hp > 0.0 and not m.aware() and m.id < id)
+	if gap > 1.3 + n * 1.5 + 0.4 * int(state != "pace"): walk_to(first.p if gap > 5.0 or not play.nav.clear(p, first.p, 0.3) else p + (first.p - p).normalized() * 2.0, 1.7 if gap < 6.0 else 2.6, dt, true, "pace")
+	elif state == "pace": enter("sleep")
+func hears(q: Vector3, k_: float) -> void:
+	if kind == "grave": return
+	suspicious += k_; _ear = q; _ear_t = 2.5
+	if suspicious < 1.0: return
+	if play.host.full(2) and k_ < 0.5: suspicious = 0.8
+	else: play.host.wake(self)
+func give_up() -> void: lost_t = 0.0; suspicious = 0.3; _ear_t = 0.0; target = ""; turn = false; slot = Vector3.INF; fear.clear(); play.host._called.erase(pack_); enter("pace")
 func wakes() -> String: return "idle"                            # the state it wakes into
 
 func think(dt: float) -> void:                                  # plain: sees, waits for its turn, comes, strikes
@@ -209,8 +268,8 @@ const PATIENCE := 2.6                                          # s it waits to b
 
 func turn_to(q: Vector3, dt: float, speed := 5.0) -> void: yaw = rotate_toward(yaw, atan2(p.x - q.x, p.z - q.z), dt * speed)
 
-func walk_to(q: Vector3, speed: float, dt: float, face := true) -> bool:       # true when there
-	if state != "walk": enter("walk")
+func walk_to(q: Vector3, speed: float, dt: float, face := true, as_ := "walk") -> bool:       # true when there
+	if state != as_: enter(as_)
 	if bound > 0.0: return false
 	if k.has("fly"):
 		var d := Vector3(q.x - p.x, 0, q.z - p.z)
@@ -270,7 +329,7 @@ func heard_halt(s: String, secs: float) -> void: blow = {}; enter(s if s in STAT
 func struck(dmg: float, dir: Vector3, by: String, bits := 0, hot := 1.0) -> void:       # host: a claimed hit; the hitter has counted everything in already
 	if hp <= 0.0 or state == "rise": return
 	var tough: float = maxf(k.get("tough", 0.0), 0.3 if rule != "" else 0.0); var unseen_: bool = not aware()
-	hp -= dmg; idle_for = 0.0
+	hp -= dmg; idle_for = 0.0; lost_t = minf(lost_t, 0.0)
 	fear[by] = minf(6.0, fear.get(by, 0.0) + dmg * 0.02)
 	v += dir * clampf(2.6 / k.r * (dmg / 45.0 + (1.6 if bits & Table.HEAVY else 0.0)), 0.3, 9.0) * (1.0 - tough) * (-1.6 if bits & Table.PULL else 1.0)
 	if bits & Table.FIRE: burn = 3.0; burn_d = maxf(burn_d if burn > 0.0 else 0.0, (3.0 + dmg * 0.09) * hot); burn_by = by
@@ -282,6 +341,7 @@ func struck(dmg: float, dir: Vector3, by: String, bits := 0, hot := 1.0) -> void
 		cold = 0; slow = 3.0
 		if tough < 0.8: ice = 2.0 * (1.0 - tough); tired = ice + 2.5; if not blow.is_empty() and state == "wind" and hp > 0.0: halt("stun", 0.2)
 	if bits & Table.STUN and tired <= 0.0 and tough < 0.8 and hp > 0.0 and state != "open": var s := (1.7 if bits & Table.LONG else 0.9) * (1.0 - tough); tired = s + 2.0; halt("stun", s)
+	if bits & Table.REEL and hp > 0.0 and state != "open": wide = 1.8 if tough < 0.5 else 1.2; tired = wide + 1.0; halt("stun", wide)      # parried: however tough
 	if hp <= 0.0: play.host.died(self, by, unseen_)
 	else:
 		felt(dmg, by, bits)
@@ -292,6 +352,7 @@ func died_here() -> void: pass
 func takes(from: Vector3, bits: int, dmg: float) -> float:
 	var x := 1.0
 	if on(Table.ON.rot): x *= 1.25
+	if marks & REELS: x *= 1.4
 	if on(Table.ON.ice) and dmg >= 20.0: x *= 1.5
 	if rule == "armoured" and state not in ["stun", "open"] and not on(Table.ON.ice) and aware() and in_front(from, 80.0): x *= 0.6 if bits & Table.HEAVY else 0.35
 	return x
@@ -376,13 +437,16 @@ const SHOWN := {"pace": "walk", "flee": "walk", "open": "stun", "guard": "idle"}
 const HOW := {"snap": "bite", "charge": "", "eye": "", "hop": "", "dive": "", "snatch": "", "lunge": "", "call": "next"}      # names of moves in the pictures
 func _show(dt: float) -> void:
 	position = p + _nudge + Vector3.UP * up; rotation.y = yaw + PI
+	if (on(Table.ON.key) or bearer) and not play.bare:                 # whoever carries the key glows
+		if _lamp < 0: _lamp = play.view.light.add(position + Vector3.UP * (k.h + 0.3), 3.2)
+		play.view.light.move(_lamp, position + Vector3(-sin(yaw), 0, -cos(yaw)) * (k.r + 0.25) + Vector3.UP * k.h * 0.75)
 	if "fly" in visual: visual.fly = up; visual.visible = middle().distance_to(play.look.cam.global_position) > minf(k.r, 0.7) + 0.2 and play.me.held.get("by", 0) != id      # not with its belly over the glass
 	var ice_: bool = on(Table.ON.ice) and visual.get("_hurt") in [null, 0.0]              # frozen it stands still, but the light of the blow goes out first
 	if visual.is_processing() == ice_ and visual.has_method("step"): visual.set_process(not ice_)
 	if visual.has_method("mark"): visual.mark(marks)
 	if _still > 0.0 or ice_: return
 	var len_: float = {"wind": blow.get("wind", 1.0), "strike": blow.get("dur", 0.2), "after": k.moves[blow.what].after if blow else 1.0, "rise": rise_time(), "stun": 0.9, "open": 1.8}.get(state, 0.0)
-	visual.set_state(SHOWN.get(state, state), clampf(t / len_, 0.0, 1.0) if len_ > 0.0 else t)
+	visual.set_state("idle" if state == "sleep" and habit in ["guard", "patrol"] else SHOWN.get(state, state), clampf(t / len_, 0.0, 1.0) if len_ > 0.0 else t)
 	if "guard" in visual: visual.guard = move_toward(visual.guard, 1.0 if guards() else 0.0, dt * 5.0)
 	if "how" in visual and (state == "flee" or visual.how == "flee"): visual.how = "flee" if state == "flee" else ""
 	if state == "open" and visual.has_method("opened"): visual.opened(clampf(t / len_, 0.0, 1.0))
@@ -392,4 +456,5 @@ func _show(dt: float) -> void:
 var _was := Vector3.ZERO
 
 func fall() -> void:                                            # dead: leave the picture to fall apart by itself
+	if _lamp >= 0: play.view.light.remove(_lamp); _lamp = -1
 	hp = 0.0; visual.reparent(get_parent()); visual.set_process(true); visual.die(); queue_free()

@@ -18,7 +18,7 @@ uniform vec4 heart=vec4(0.,1.98,.02,1.);    // where the light of the mouth is, 
 uniform vec4 mark=vec4(0.);        // burns, slow, frozen, rot
 uniform float shape=0.;            // 1: only the black shape
 varying vec3 lp;varying vec3 ln;varying flat float id;varying float ao;varying vec3 paint;
-float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(d_h31(i),d_h31(i+vec3(1,0,0)),f.x),mix(d_h31(i+vec3(0,1,0)),d_h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(d_h31(i+vec3(0,0,1)),d_h31(i+vec3(1,0,1)),f.x),mix(d_h31(i+vec3(0,1,1)),d_h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float vn(vec3 p){return d_vn3(p);}
 float fl(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void vertex(){lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.x*255./16.+.5);ao=CUSTOM0.y;paint=CUSTOM1.xyz;
 	int a=int(CUSTOM0.z*255.+.5)*3,b=int(CUSTOM0.w*255.+.5)*3;float w=CUSTOM1.w;vec4 q=vec4(VERTEX,1.);
@@ -31,8 +31,8 @@ vec2 mask(vec2 u,float h){vec2 e=vec2(abs(u.x)-.36,u.y-.22-.10*(h-.5)*sign(u.x))
 void fragment(){
 	if(shape>.5){ALBEDO=vec3(0.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
-	float cell=dark_density*exp2(-d_level(lp)),lv=d_level(lp);vec3 q=floor(tp*cell+.01);float s1=d_h31(q+7.),s2=d_h31(floor(q*.5)+31.),s=s1*.35+s2*.65-.5;
-	float w=clamp(paint.x*(k==7?.75:1.)+s*.50*step(.02,paint.x)*exp2(-lv*.7),0.,1.);
+	float cell=dark_density*exp2(-d_level(lp)),lv=d_level(lp);vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;
+	float w=clamp(paint.x*(k==7?.75:1.)+s*.50*d_on(.02,paint.x)*exp2(-lv*.7),0.,1.);
 	bool body=seat<.5;if(body&&k==6&&dot(ln.xz,lp.xz+vec2(0.,.1))<-.12&&lp.y>.05&&lp.z>-2.)k=10;      // whatever looks inwards is lining, also where the coarse mesh has lost it
 	int kind=k,src=k;float seam=0.,edge=0.,cut=1.;vec3 own=vec3(1.);                              // own: this patch's colour
 	if(body&&k==6){                                                                       // the robe: cloth and hide of many, sewn together
@@ -62,17 +62,17 @@ void fragment(){
 	else if(k==14){float y=paint.x;a=y<.22?vec3(.10,.22,.9):y<.62?vec3(1.,.80,.36):vec3(1.,.42,.08);g=(y<.22?1.2:3.6)*step(.05,wick);}
 	{float y=dot(a,vec3(.35,.5,.15));a=mix(a,mix(vec3(y),a,.9)*(k==0?1.:clamp(.085/max(y,.01),.55,1.7)),k==14||k==13||k==15||k==6||k==9||k==10?0.:far*.7);}
 	a*=tint[k];float lum=dot(a,vec3(.3,.6,.1));
-	float d=clamp(paint.y*.85*(k==7?.5:1.)+(1.-ao)*.35+s*(k==6||k==9||k==10?.09:.22)*exp2(-lv*.7),0.,1.);d=floor(d*3.+.5)/3.;if(k==13||k==14)d=0.;a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
+	float d=clamp(paint.y*.85*(k==7?.5:1.)+(1.-ao)*.35+s*(k==6||k==9||k==10?.09:.22)*exp2(-lv*.7),0.,1.);if(k==13||k==14)d=0.;a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
 	if(seam==1.){a*=.16;r=1.;}else if(seam==2.){a=vec3(.030,.024,.022);b=l;}else if(seam==3.){a=vec3(.36,.24,.075)*(.55+.6*s1);r=.45;m=.6;}
 	a*=cut;a*=1.+edge;
 	float hush=body&&k==10?mix(1.,.22,clamp(lv*.6,0.,1.)):1.;                                    // from afar the lining is only a dark behind him
 	a*=hush;
 	float e=paint.z-.5+s*.10;
-	if(k!=14&&k!=13){if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44)*(k==4?vec3(1.5,1.15,.6):vec3(1.)),step(.13,e)*.55*(1.-d));r=mix(r,.42,step(.13,e));}
-	else if(k==7||k==0||k==9)a*=1.+.38*step(.12,e);
-	else a*=1.+.22*step(.12,e);
-	a*=1.-.42*step(e,-.10)-.25*step(e,-.24);}
-	if(k!=14&&k!=13&&k!=12&&k!=15){float o=step(.32,w),i=step(.60,w);vec3 red=mix(vec3(.050,.012,.010),vec3(.175,.016,.012),i);
+	if(k!=14&&k!=13){if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44)*(k==4?vec3(1.5,1.15,.6):vec3(1.)),d_on(.13,e)*.55*(1.-d));r=mix(r,.42,d_on(.13,e));}
+	else if(k==7||k==0||k==9)a*=1.+.38*d_on(.12,e);
+	else a*=1.+.22*d_on(.12,e);
+	a*=1.-.42*(1.-d_on(-.10,e))-.25*(1.-d_on(-.24,e));}
+	if(k!=14&&k!=13&&k!=12&&k!=15){float o=d_on(.32,w),i=d_on(.60,w);vec3 red=mix(vec3(.050,.012,.010),vec3(.175,.016,.012),i);
 		if(k==8){if(w>.52){a=vec3(.060,.010,.008)+a*vec3(.30,.05,.045);r=.34;}else if(w>.30)a*=vec3(.66,.42,.38);}else if(k==7){a*=mix(vec3(1.),vec3(.62,.36,.26),o*.8);a=mix(a,red,i*.8);r=mix(r,.3,i);}else{a=mix(a,red+a*.10,o*.72);r=mix(r,.24,i*.9);m*=1.-o*.7;}}
 	if(die>0.){float f=vn(tp*7.)*.62+s2*.30+s1*.08;if(f<die*1.1-.05)discard;if(f<die*1.1-.012){a=vec3(.55,.11,.02);g=1.1;}}
 	if(k!=14)a=mix(a,vec3(.62,.30,.20)*(.25+dot(a,vec3(.4,.4,.2))*3.),hurt*.26);

@@ -50,6 +50,7 @@ func _felt(k: String, s: float) -> void:
 	if k == "gold": _gold = 1.0
 	if k == "grow": _glad = s
 func _number(p: Vector3, n: int, how: String) -> void:             # few: what falls on the same spot in the same moment becomes one
+	if how == "block": for o: Dictionary in _numbers: if o.how == "block" and o.t < 0.6 and o.p.distance_to(p) < 3.0: return                       # said once is enough
 	for o: Dictionary in _numbers: if o.t < 0.14 and o.p.distance_to(p) < 1.2 and o.how != "block" and how != "block": o.n += n; o.t = 0.0; o.how = "crit" if how == "crit" else o.how; return
 	_numbers.append({"p": p, "n": n, "how": how, "t": 0.0, "x": randf_range(-10, 10)})
 	if _numbers.size() > 6: _numbers.pop_front()
@@ -57,8 +58,8 @@ func _number(p: Vector3, n: int, how: String) -> void:             # few: what f
 func _process(dt: float) -> void:
 	super(dt)
 	if play == null or play.room.is_empty(): return
-	var me: Node = play.me; _hit = maxf(0.0, _hit - dt * 6.0); _title -= dt; _glad = maxf(0.0, _glad - dt); _gold = maxf(0.0, _gold - dt * 2.0); _boss_t += dt; _code = _code + dt if play.step() == 0 else 0.0
-	if _say: _say[1] -= dt; if _say[1] <= 0.0: _say = []
+	var me: Node = play.me; _hit = maxf(0.0, _hit - dt * 6.0); _title -= 0.0 if cards.wants() else dt; _glad = maxf(0.0, _glad - dt); _gold = maxf(0.0, _gold - dt * 2.0); _boss_t += dt; _notched = maxf(0.0, _notched - dt * 3.0); _code = _code + dt if play.step() == 0 else 0.0
+	if _say and not cards.wants(): _say[1] -= dt; if _say[1] <= 0.0: _say = []
 	for n in _numbers: n.t += dt
 	for f in _from: f[1] += dt
 	_numbers = _numbers.filter(func(n): return n.t < 0.75); _from = _from.filter(func(f): return f[1] < 1.1)
@@ -78,16 +79,16 @@ func _process(dt: float) -> void:
 var _held := false
 
 # ------------------------------------------------------------------ the picture
-func _seen(p: Vector3) -> Vector2: return look.cam.unproject_position(p)
+func _seen(p: Vector3) -> Vector2: return look.cam.unproject_position(p) / Kit.k
 func _side(p: Vector3) -> float: var d: Vector3 = p - play.me.p; return wrapf(atan2(d.x, -d.z) + play.me.yaw, -PI, PI)      # to the right of where I look
 func _rim(a: float, r: Rect2) -> Vector2:                            # where a ray from the middle meets the frame r; a = 0 up, clockwise
 	var d := Vector2(sin(a), -cos(a)); var h := r.size * 0.5; var k := minf(h.x / maxf(0.001, absf(d.x)), h.y / maxf(0.001, absf(d.y))); return r.get_center() + d * k
 func _draw() -> void:
 	first()
 	if play == null or play.room.is_empty() or over.mode != "": last(); return
-	var s: Rect2 = Kit.safe(look); var a := Vector2(look.art); var m := (a * 0.5).round(); var me: Node = play.me
+	var s: Rect2 = Kit.safe(look); var a := Kit.art(look); var m := (a * 0.5).round(); var me: Node = play.me
 	if not input.loose: _people(s, a); _hits()
-	_pings(s); _edges(a)
+	_pings(s); _marks(s); _edges(a)
 	if me.alive() and not input.loose: _aim(m)
 	_me(s)
 	if not input.loose or a.x > 520: _way(s)
@@ -152,6 +153,10 @@ func _way(s: Rect2) -> void:
 	if at >= n: Kit.glow(self, Vector2(x + 9, y + 9), 20, Color(Kit.EMBER, 0.3))
 	for i in range(n - 1, 0, -1):
 		x -= 11.0; Kit.pic(self, "way:done" if i < at else "way:now" if i == at else "way:next", Vector2(x, y + 4)); if i == at: Kit.glow(self, Vector2(x + 6, y + 7), 13, Color(Kit.EMBER, 0.22 + 0.06 * sin(_t * 9.0)))
+	var todo: Dictionary = play.task if play.get("task") else {}
+	if todo and not input.loose:                                      # what clears this place, for as long as it is not done
+		var c: int = todo.get("left", 0); var t: String = todo.words + ("" if todo.kind == "key" or c < 2 else ": %d left" % c if todo.kind == "roots" else ": %d packs" % c)
+		Kit.text(self, t, Vector2(s.end.x - hold - 2, y + 31), Color(Kit.GOLD, 0.7 if play.phase == "fight" else 1.0), "serif", 2); return
 	var left := n - at; if not input.loose and (play.phase in ["clear", "calm", ""] or _title > 0.0): Kit.text(self, "The King is here" if left == 0 else "Next: the King" if left == 1 else "%d rooms to the King" % left, Vector2(s.end.x - hold - 2, y + 31), Kit.DIM, "serif", 2)
 
 func _middle(s: Rect2, a: Vector2, m: Vector2) -> void:
@@ -160,13 +165,14 @@ func _middle(s: Rect2, a: Vector2, m: Vector2) -> void:
 		var k := clampf(b.hp / maxf(1.0, b.most), 0.0, 1.0); var n: String = Names.monster(b); if n != _boss: _boss = n; _boss_was = k; _boss_t = 0.0
 		_boss_was = maxf(k, move_toward(_boss_was, k, get_process_delta_time() * 0.3)); var w := Kit.size("bar").x; var x := roundf(m.x - w * 0.5)
 		Kit.pic(self, "bar", Vector2(x, y)); Kit.fill(self, Rect2(x + 12, y + 6, roundf((w - 24) * _boss_was), 4), Color("d9b98a")); Kit.part(self, "molten", Rect2(0, 0, roundf((w - 24) * k), 5), Rect2(x + 12, y + 6, roundf((w - 24) * k), 5)); y += 17; Kit.text(self, n, Vector2(m.x, y + 13), Color.WHITE, "caps", 1); y += 17
-	elif _title > 0.0 and play.step() > 0:
+	elif _title > 0.0 and play.step() > 0 and not cards.wants():
 		var c := Color(1, 1, 1, clampf(_title, 0.0, 1.0) * clampf((3.2 - _title) * 4.0, 0.0, 1.0)); var kind: String = {"fight": Names.MON.get(play.spec.lead, "Company"), "elite": Names.MON.get(play.spec.lead, "Trouble"), "shrine": "A Shrine", "merchant": "A Merchant", "treasure": "A Chest", "boss": "The King Below"}.get(play.spec.kind, "")
 		Kit.text(self, kind, Vector2(m.x, y + 14), c, "caps", 1); y += 20
 	if play.link.why == "lost" and play.link.status != "in": Kit.tag(self, "The line is dead. You go on alone", Vector2(m.x, y + 16), Kit.BONE); y += 20
 	elif _late() > 2.5: Kit.tag(self, "Waiting for the others%s" % ".".repeat(1 + int(_t * 2.0) % 3), Vector2(m.x, y + 16), Kit.DIM); y += 20
-	if _say:
-		var c: Color = _say[2]; c.a = clampf(_say[1] * 3.0, 0.0, 1.0); var w := Kit.wide(_say[0]) + 16; var x := roundf(m.x - w * 0.5 + (15 if _say[3] != "" else 0)); Kit.nine(self, "tag", Rect2(x, y + 3, w, 19), 9, Color(1, 1, 1, c.a)); Kit.text(self, _say[0], Vector2(x + 8, y + 17), c)
+	if _say and not cards.wants():                                     # over the cards stands their own title
+		var c: Color = _say[2]; c.a = clampf(_say[1] * 3.0, 0.0, 1.0); var w := Kit.wide(_say[0]) + 16; var x := roundf(m.x - w * 0.5 + (15 if _say[3] != "" else 0)); if w > 190: y = maxf(y, s.position.y + 36)                # a long one goes under what stands in the corners
+		Kit.nine(self, "tag", Rect2(x, y + 3, w, 19), 9, Color(1, 1, 1, c.a)); Kit.text(self, _say[0], Vector2(x + 8, y + 17), c)
 		if _say[3] != "": Kit.pic(self, _say[3], Vector2(x - 30, y - 1), Color(1, 1, 1, c.a))
 		y += 22
 	if play.phase == "clear" and play.count > 0.0: Kit.text(self, str(ceili(play.count)), Vector2(m.x, y + 34), Color.WHITE, "big", 1); Kit.text(self, "The door opens", Vector2(m.x, y + 50), Kit.BONE, "serif", 1)
@@ -197,8 +203,30 @@ func _people(s: Rect2, a: Vector2) -> void:
 func _pings(s: Rect2) -> void:
 	for g: Dictionary in play.pings:
 		var c: Array = CALL.get(g.kind, CALL.here); var n: String = "p:%s@26" % g.kind if g.kind != "loot" else Kit.icon("d:gold", 24); var fade := clampf(5.0 - g.t, 0.0, 1.0); var pop := maxf(0.0, 1.0 - g.t * 3.0); var q := _seen(g.p); var tint := Color(1, 1, 1, fade); var who: String = play.name_of(g.from) if g.from != play.link.me else ""
-		if look.cam.is_position_behind(g.p) or not Rect2(s.position + Vector2(14, 40), s.size - Vector2(28, 60)).has_point(q): var t := _side(g.p); q = _rim(t, Rect2(s.position + Vector2(24, 80), s.size - Vector2(48, 108))); Kit.mid(self, "way:%d@15" % posmod(roundi(t / TAU * 16.0), 16), q + Vector2(sin(t), -cos(t)) * 22.0, tint)
+		if look.cam.is_position_behind(g.p) or not Rect2(s.position + Vector2(14, 40), (s.size - Vector2(28, 60)).max(Vector2.ONE)).has_point(q): var t := _side(g.p); q = _rim(t, Rect2(s.position + Vector2(24, 80), (s.size - Vector2(48, 108)).max(Vector2.ONE))); Kit.mid(self, "way:%d@15" % posmod(roundi(t / TAU * 16.0), 16), q + Vector2(sin(t), -cos(t)) * 22.0, tint)
 		Kit.glow(self, q - Vector2(0, 8), 24 + pop * 26, Color(c[1], 0.45 * fade)); Kit.mid(self, n, q - Vector2(0, 8), tint); Kit.text(self, c[0] if who == "" else "%s: %s" % [who, c[0]], q + Vector2(0, 17), Color(c[1], fade), "serif", 1)
+
+func _marks(s: Rect2) -> void:                                       # the way to what is to be done, or to the last of them: play.marks (play.gd): kind "pack" is the last of them, the rest are goals
+	var l: Variant = play.get("marks")
+	if not l is Array or input.loose: return
+	var near: Array = l.duplicate(); near.sort_custom(func(x, y): return x.far < y.far); var had: Array[Rect2] = []; var calm: float = 0.6 if play.phase == "fight" else 1.0       # in a fight they step back
+	for g: Dictionary in near:
+		var at: Vector3 = g.p + Vector3.UP * 1.5; var foe: bool = str(g.get("kind", "")) == "pack"; var tint: Color = Kit.BLOOD if foe else Kit.GOLD; var q := _seen(at); var frame := Rect2(s.position + Vector2(24, 74), (s.size - Vector2(48, 104)).max(Vector2.ONE)); var far: float = at.distance_to(play.me.p); var see := Color(1, 1, 1, 0.9 * calm)
+		if g.get("seen", false) and far < (14.0 if foe else 4.0): continue                       # he stands before one's eyes
+		if not look.cam.is_position_behind(at) and frame.has_point(q):
+			if had.any(func(r): return r.has_point(q)): continue
+			if far > 6.0: Kit.glow(self, q, 12, Color(tint, 0.3 * calm)); Kit.mid(self, "way:8@15", q - Vector2(0, 8 + roundf(1.5 * sin(_t * 4.0))), see); had.append(Rect2(q - Vector2(14, 20), Vector2(28, 26)))
+			continue
+		var t := _side(at); q = _rim(t, frame); var up := Vector2(sin(t), -cos(t))
+		if thumbs(): q = _off_thumbs(q, s, absf(t) > 2.3)
+		var words := q - up * 14.0 + Vector2(0, 4); var here := Rect2(q + up * 3.0 - Vector2(8, 8), Vector2(16, 16)).merge(Rect2(words - Vector2(14, 10), Vector2(28, 13)))
+		if had.any(func(r): return r.intersects(here)): continue                                     # the nearer one lies the same way
+		had.append(here); Kit.glow(self, q, 20, Color(tint, (0.40 + 0.12 * sin(_t * 5.0)) * calm)); Kit.mid(self, "way:%d@15" % posmod(roundi(t / TAU * 16.0), 16), q + up * 3.0, see)
+		Kit.text(self, "%d m" % roundi(far), words, Color(tint.lerp(Color.WHITE, 0.4), calm), "small", 1)
+func _off_thumbs(q: Vector2, s: Rect2, below: bool) -> Vector2:      # out from under the thumbs: along the edge it stands at
+	var r: bool = q.x > s.get_center().x; var wide := u(214 if r != input.left else 140); var high := u(196 if r != input.left else 130)
+	if q.y < s.end.y - high or (q.x < s.end.x - wide if r else q.x > s.position.x + wide): return q
+	return Vector2(s.end.x - wide if r else s.position.x + wide, q.y) if below else Vector2(q.x, s.end.y - high)
 
 func _hits() -> void:
 	for n: Dictionary in _numbers:
@@ -226,7 +254,7 @@ func _thumbs(s: Rect2) -> void:
 		if n == "use" and not input.show_use and not input.calls or input.wheel and n != "use": continue
 		if n == "use" and input.show_use: Kit.glow(self, p, r * 1.7, Color(Kit.GOLD, 0.35 + 0.12 * sin(_t * 5.0)))
 		_medal(n, p, r, down)
-		if n == "use" and input.show_use: var t: String = play.use_words(); var w := Kit.wide(t) + 16.0; Kit.tag(self, t, Vector2(clampf(p.x, w * 0.5 + 2, look.art.x - w * 0.5 - 2), p.y - r - 7), Kit.GOLD)
+		if n == "use" and input.show_use: var t: String = play.use_words(); var w := Kit.wide(t) + 16.0; Kit.tag(self, t, Vector2(clampf(p.x, w * 0.5 + 2, Kit.art(look).x - w * 0.5 - 2), p.y - r - 7), Kit.GOLD)
 func _medal(n: String, p: Vector2, r: float, down: bool) -> void:
 	var me: Node = play.me; var d := Kit.ring(self, p, r * 2.0, Color(1.35, 1.2, 1.0) if down else Color.WHITE); var most := int(d * 0.80); var dim := Color.WHITE; var id := ""; if down: p.y += 1
 	match n:
@@ -241,9 +269,28 @@ func _medal(n: String, p: Vector2, r: float, down: bool) -> void:
 				Kit.pie(self, p, d * 0.5 - 4.0, k, Color(0.02, 0.02, 0.03, 0.66)); var t := -PI * 0.5 + TAU * (1.0 - k); Kit.fill(self, Rect2((p + Vector2(cos(t), sin(t)) * (d * 0.5 - 3.0)).round() - Vector2.ONE, Vector2(3, 3)), Kit.EMBER)
 				if me.arts.cool[n] > 0.95: Kit.text(self, str(ceili(me.arts.cool[n])), p + Vector2(0, 5), Kit.BONE, "serif", 1)
 			elif _ready_[n] < 0.45: Kit.glow(self, p, d * (0.6 + _ready_[n]), Color(Kit.GOLD, 0.8 - _ready_[n] * 1.7))
+			if n == "skill1" and me.arts: _guard(p, d); if _word(p, d): return
 			if me.arts and int(me.arts.charges.get(n, 0)) > 1: Kit.text(self, str(int(me.arts.charges[n])), p + Vector2(d * 0.36, d * 0.42), Kit.GOLD, "serif", 1)
 			return
 	Kit.mid(self, id, p, dim)
+func _guard(p: Vector2, d: float) -> void:                            # five notches round the button of him who gathers: what the shield shows
+	if play.cls != "knight" or play.me.kit.has("secondsword"): return
+	var n := roundi(play.me.arts.gauge() * 5.0); if n > _notches: _notched = 1.0
+	_notches = n; if n > 0: Kit.glow(self, p, d * (0.6 + 0.05 * n + 0.2 * _notched), Color(Kit.EMBER, 0.10 + 0.07 * n + 0.3 * _notched))
+	for i in 5:
+		var t := -PI * 0.5 + (i - 2) * 0.46; var out := Vector2(cos(t), sin(t)); var q := (p + out * (d * 0.5 + 4.0)).round(); var on := i < n; var big := 4.0 if on else 3.0
+		if on: Kit.glow(self, q, 11 + 8 * _notched, Color(Kit.EMBER, 0.6))
+		Kit.fill(self, Rect2((q - Vector2.ONE * (big + 2) * 0.5).round(), Vector2.ONE * (big + 2)), Color(0.02, 0.015, 0.015, 0.9)); Kit.fill(self, Rect2((q - Vector2.ONE * big * 0.5).round(), Vector2.ONE * big), Color("ffb24a") if on and n < 5 else Color("fff0c8") if on else Color("4a3c36"))
+func _word(p: Vector2, d: float) -> bool:                             # what this button is good for now
+	var w: Array = play.me.arts.word()
+	if w.is_empty(): return false
+	var t: String = w[0]; var k: int = w[1]; var beat := 0.5 + 0.5 * sin(_t * 16.0); var c := Kit.BONE if k == 0 else Kit.GOLD if k == 1 else Kit.EMBER.lerp(Color.WHITE, 0.35 + 0.65 * beat)
+	if t.length() == 1: Kit.glow(self, p, d * 0.42, Color(0, 0, 0, 0.75)); Kit.text(self, t, p + Vector2(0, 11), Color.WHITE, "big", 1); return true
+	if k == 2: Kit.glow(self, p, d * (0.85 + 0.15 * beat), Color(Kit.EMBER, 0.45 + 0.3 * beat))
+	var font := "caps" if k == 2 and Kit.wide(t, "caps") < d + 34 else "serif"; var wide := Kit.wide(t, font) + 12.0; var h := 21.0 if font == "caps" else 17.0
+	var at := Vector2(minf(p.x, Kit.art(look).x - wide * 0.5 - 2), p.y); Kit.nine(self, "tag", Rect2(roundf(at.x - wide * 0.5), roundf(at.y - h * 0.5), wide, h), 9); Kit.text(self, t, at + Vector2(0, 6 if font == "caps" else 4), c, font, 1); return true
+var _notches := 0
+var _notched := 0.0
 func _keys(s: Rect2) -> void:                                        # mouse and keyboard: small, in the corner
 	if not play.me.alive() or input.loose: return
 	var x := s.end.x - 20.0

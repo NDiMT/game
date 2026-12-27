@@ -39,8 +39,9 @@ func _init(room: Dictionary) -> void:
 		if k.r <= 0.0: continue
 		var ends := [0.0]
 		if k.has("long"): ends = [-k.long, 0.0, k.long]
+		if t.kind == "fence": ends = [-0.65, -0.4, -0.2, 0.0, 0.2, 0.4, 0.65]
 		for e in ends:
-			var o := [t.x + cos(t.yaw) * e, t.z - sin(t.yaw) * e, k.r, t.y, t.y + k.h, t.id]
+			var o := [t.x + cos(t.yaw) * e, t.z - sin(t.yaw) * e, k.r, t.y, t.y + float(t.get("tall", k.h)), t.id]
 			for i in _tiles(Rect2(o[0], o[1], 0, 0).grow(k.r + 0.7)):
 				if not _rounds.has(i): _rounds[i] = []
 				_rounds[i].append(o)
@@ -118,7 +119,7 @@ func ray(a: Vector3, b: Vector3, things := true) -> float:
 	var d := b - a; var len_ := Vector2(d.x, d.z).length()
 	var best := 1.0
 	if absf(d.y) > 0.001:                                          # the vault
-		var top: float = r.storeys * 3.0
+		var top: float = 60.0 if r.get("sky", "") != "" else r.storeys * 3.0
 		if b.y > top and a.y < top: best = (top - a.y) / d.y
 	for o: Array in _tall: var e := _enter(o[0], a, d); if e < best and a.y + d.y * e < o[1]: best = e
 	var seen := {}

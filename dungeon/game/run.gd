@@ -3,12 +3,17 @@ extends RefCounted
 ##   chain(seed, path)   descriptions of all rooms so far, the last one is where the party is
 ##   offers(seed, path)  descriptions of the rooms behind doors 1, 2, 3 of the last one
 ##   sign(offer)         what one may know of it before: for the board over the door
-## A description: {shape, seed, kind (start fight elite shrine merchant treasure boss), step, floor, at (1..ROOMS on its floor, 0 the start), exits, lead (monster on the sign), waves [{kind: count}],
-##   pay (skill item weapon gold life, "" nothing), luck 0..2 (how good), purse (gold on top), risk 0..3, dark (true: the sign says only "unknown")}
+## A description: {shape, seed, kind (start fight elite shrine merchant treasure encounter boss), event (which encounter, game/events/list.gd), step, floor, at (1..ROOMS on its floor, 0 the start), exits, lead (monster on the sign), waves [{kind: count}],
+##   pay (skill item weapon gold life, "" nothing), luck 0..2 (how good), purse (gold on top), risk 0..3, dark (true: the sign says only "unknown"),
+##   large (true: packs instead of waves), task ("packs roots key": what clears a large one)}
 
 const Room := preload("res://world/room.gd")
 const Table := preload("res://game/table.gd")
-const ROOMS := 9                                               # per floor, the last one is the boss
+const Packs := preload("res://game/packs.gd")
+const Events := preload("res://game/events/list.gd")
+## A floor: large = scattered packs in a large place (game/packs.gd), small = a room with one or two waves, or something else for once, quiet = no fight, hard = an elite is among the doors, boss
+const COURSE := ["large", "small", "quiet", "large", "hard", "large", "quiet", "boss"]
+const ROOMS := 8                                               # COURSE.size(): per floor, the last one is the boss
 const FLOORS := 3
 ## Mixes for fights: who leads, waves for one player, from which room on, how hard (0 easy, 1, 2 hard), how often. Every one wants another answer:
 ## crowds something wide, bats quick hands, imps attention, hounds a wall behind them, watchers a way to get near or cover, boulders a step aside, the dead soldiers something heavy or a way round their shield.
@@ -88,45 +93,47 @@ static func offers(seed_: int, path: Array) -> Array:
 	var since := func(k: String) -> int:                              # rooms since one like that was chosen on this floor
 		for i in range(past.size() - 1, -1, -1): if past[i].kind == k and past[i].floor == floor_: return past.size() - i
 		return 99
-	var kinds := []
-	if at == ROOMS: for i in n: kinds.append("boss")
-	else:
-		var other := []
-		var quiet: bool = here.kind in ["shrine", "merchant", "treasure"]                   # two rooms without a fight never follow each other
-		if at >= 2 and not quiet and since.call("treasure") > 3: other.append("treasure")
-		if at >= 3 and since.call("elite") > 1: other.append_array(["elite", "elite"] if floor_ == 0 else ["elite", "elite", "elite"])
-		if at >= 3 and not quiet and since.call("shrine") > 3: other.append("shrine")
-		if at >= 3 and not quiet and since.call("merchant") > 3: other.append("merchant")
-		_shuffle(rng, other)
-		for i in n: kinds.append("fight")
-		if at == ROOMS - 1 and not quiet:                                              # the last one before IT: a place to mend is always among them
-			kinds[0] = "merchant" if since.call("merchant") > 2 else "shrine"
-			if n > 2: kinds[1] = "elite"
-		elif not other.is_empty() and rng.randf() < 0.62 + 0.12 * floor_:
-			kinds[0] = other[0]
-			if n > 2 and rng.randf() < 0.3: for k in other: if k != other[0]: kinds[1] = k; break
-		_shuffle(rng, kinds)
+	var kinds := []; var sort: String = COURSE[at - 1]
+	var quiet: bool = not here.kind in ["fight", "elite", "start", "boss"]                    # two rooms without a fight never follow each other
+	if sort == "quiet" and quiet: sort = "small"
+	match sort:
+		"boss": for i in n: kinds.append("boss")
+		"quiet":
+			var other := ["shrine", "merchant", "treasure"]; if not Events.left(past).is_empty(): other.append("encounter")
+			_shuffle(rng, other); other.sort_custom(func(a, b): return since.call(a) > since.call(b) and a != b)      # what one has not had yet
+			if at < ROOMS - 1 and other.has("encounter"): other.erase("encounter"); other.push_front("encounter")      # the first quiet step of a floor always has one, while there are any
+			if at == ROOMS - 1: other.erase("merchant" if since.call("merchant") > 2 else "shrine"); other.push_front("merchant" if since.call("merchant") > 2 else "shrine")      # a place to mend before the King
+			kinds = other.slice(0, n); while kinds.size() < n: kinds.append(other[0])
+			_shuffle(rng, kinds)
+		"hard": kinds = ["elite", "fight" if floor_ == 0 else "elite", "treasure" if since.call("treasure") > 4 and rng.randf() < 0.3 else "fight"].slice(0, n); _shuffle(rng, kinds)
+		"small": kinds = ["fight", "elite" if floor_ > 0 else "fight", ("treasure" if Events.left(past).is_empty() else "encounter") if not quiet and rng.randf() < 0.35 else "fight"].slice(-n); _shuffle(rng, kinds)
+		_: for i in n: kinds.append("fight")
 	# what they pay: never twice the same, and always something that makes one stronger
 	var pays := ["skill", "item", "weapon", "life", "gold"]; _shuffle(rng, pays)
 	if at == 1: pays = ["skill", "item", "weapon"]; _shuffle(rng, pays)
 	elif pays.slice(0, n).all(func(p): return p in ["life", "gold"]): pays.reverse()
 	var risks := [0, 1, 2]; _shuffle(rng, risks); if at == 1: risks = [0, 0, 1]
-	var leads := []
+	var leads := []; var met := []
 	for i in kinds.size():
-		var k: String = kinds[i]; var shapes := Room.shapes_for(k); _shuffle(rng, shapes)
+		var k: String = kinds[i]; var event := Events.pick(rng, past, met) if k == "encounter" else ""; if k == "encounter" and event == "": k = "shrine"
+		if event != "": met.append(event)
+		var shapes: Array = Events.SHAPES[event].duplicate() if event != "" else Room.shapes_for(k)
+		if k in ["fight", "elite"]: var fit := shapes.filter(func(s): return Packs.large(s) == (sort == "large")); if fit: shapes = fit
+		_shuffle(rng, shapes)
 		var fresh := shapes.filter(func(s): return not used.has(s))
 		var s: String = (fresh if fresh else shapes)[0]; used.append(s)
 		var d := {"shape": s, "seed": rng.randi(), "kind": k, "step": step, "floor": floor_, "at": at, "lead": "", "waves": [], "pay": pays[i % pays.size()], "luck": 0, "purse": 0, "risk": 0, "dark": false}
-		d.exits = Room.doors_of(s) if at < ROOMS - 1 else 1
+		d.exits = Room.doors_of(s) if at < ROOMS - 1 else 1; d.large = k == "fight" and Packs.large(s)
 		match k:
 			"fight":
 				var m := _mix(rng, [MIXES, SECOND, THIRD][floor_], at, risks[i % 3], leads); leads.append(m.lead); d.lead = m.lead; d.waves = m.waves.duplicate(true); d.risk = m.risk; d.luck = m.risk; d.purse = [4, 8, 14][m.risk]
 				if m.risk == 0 and d.pay in ["skill", "item"] and at > 1: d.purse = 0
-				if at == 1: d.waves = d.waves.slice(0, 2)
-				elif at > 4: d.waves.append(d.waves[0])                          # deeper down it takes longer
+				d.waves = d.waves.slice(0, 2)
+				if d.large: d.waves = []; d.purse += 6; d.luck = mini(2, d.luck + int(at > 1)); d.task = "packs" if at == 1 else ["roots", "key"][(hash([seed_, floor_]) + int(at > 4) + i) % 2]
 			"elite": var l: Array = [ELITES, ELITES_2, ELITES_3][floor_]; var e: Dictionary = l[rng.randi() % l.size()]; d.lead = e.lead; d.waves = e.waves; d.pay = ["item", "skill"][rng.randi() % 2]; d.luck = 2; d.purse = 20; d.risk = 3
 			"boss": d.lead = "it"; d.waves = [{"it": 1}]; d.pay = "item"; d.luck = 3; d.purse = 60; d.risk = 3
 			"shrine", "merchant": d.pay = ""
+			"encounter": d.event = event; d.mood = Events.MOOD[event]; d.pay = Events.PAY[event]; d.luck = 2; d.purse = 12
 			"treasure": d.pay = ["item", "weapon"][rng.randi() % 2]; d.luck = 1; if rng.randf() < 0.6: d.ambush = AMBUSH[rng.randi() % AMBUSH.size()]
 		if at > 1 and at < ROOMS - 1 and k in ["fight", "treasure", "shrine"] and rng.randf() < 0.16 and not o.any(func(x): return x.dark): d.dark = true; d.luck = mini(2, d.luck + 1)       # better, if one dares
 		if floor_ > 0 and d.pay != "": d.luck = mini(3, d.luck + 1)                        # deeper down lies what is worth the way
@@ -134,6 +141,7 @@ static func offers(seed_: int, path: Array) -> Array:
 	return o
 
 static func sign(d: Dictionary) -> Dictionary:
+	if d.kind == "encounter": var e := d.duplicate(); e.erase("event"); e.erase("mood"); e.pay = ""; e.luck = 0; e.purse = 0; e.shape = ""; return e      # only an eye on the glass
 	if not d.dark: return d
 	var s := d.duplicate(); s.kind = "unknown"; s.lead = "unknown"; s.pay = "?"; s.risk = 1; s.waves = []
 	return s

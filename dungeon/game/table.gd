@@ -13,7 +13,7 @@ const MONSTERS := {
 	"watcher": {"r": 0.5, "h": 2.4, "hp": 155.0, "speed": 2.4, "sight": 14.0, "fly": 0.15, "purse": 6, "moves": {"eye": {"wind": 1.05, "reach": 0.0, "arc": 0.0, "dmg": 12.3, "dur": 0.2, "after": 1.1, "leap": 0.0, "speed": 13.0}, "sweep": {"wind": 1.3, "reach": 0.0, "arc": 26.0, "dmg": 9.8, "dur": 0.3, "after": 1.5, "leap": 0.0, "speed": 10.0}}},
 	"boulder": {"r": 0.85, "h": 2.5, "near": 1.9, "hp": 320.0, "speed": 1.9, "sight": 8.0, "tough": 0.5, "purse": 8, "moves": {"roll": {"wind": 0.95, "reach": 1.3, "arc": 180.0, "dmg": 19.7, "dur": 1.2, "after": 0.5, "leap": 13.0, "speed": 9.5, "through": true}, "drop": {"wind": 0.8, "reach": 2.9, "arc": 180.0, "dmg": 14.8, "dur": 0.2, "after": 0.9, "leap": 0.0}}},
 	"clerk": {"r": 0.8, "h": 2.9, "near": 2.05, "hp": 1300.0, "speed": 2.4, "sight": 10.0, "tough": 0.5, "purse": 25, "moves": {"stamp": {"wind": 0.8, "reach": 3.0, "arc": 65.0, "dmg": 20.0, "dur": 0.2, "after": 0.8, "leap": 0.6}, "forms": {"wind": 1.25, "reach": 1.75, "arc": 0.0, "dmg": 13.0, "dur": 0.2, "after": 0.8, "leap": 0.0}, "next": {"wind": 1.3, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.6, "leap": 0.0}}},
-	"it": {"r": 1.7, "h": 4.2, "near": 2.65, "hp": 5600.0, "speed": 1.9, "sight": 30.0, "tough": 0.85, "turn": 1.5, "purse": 60, "moves": {
+	"it": {"r": 1.7, "h": 4.2, "near": 2.65, "hp": 6200.0, "speed": 1.9, "sight": 30.0, "tough": 0.85, "turn": 1.5, "purse": 60, "moves": {
 		"bite": {"wind": 1.0, "reach": 3.6, "arc": 60.0, "dmg": 24.0, "dur": 0.25, "after": 0.3, "leap": 2.0},
 		"stomp": {"wind": 1.05, "reach": 9.5, "arc": 180.0, "dmg": 14.0, "dur": 1.15, "after": 0.3, "leap": 0.0, "speed": 9.0},
 		"spit": {"wind": 0.9, "reach": 0.0, "arc": 32.0, "dmg": 5.5, "dur": 0.3, "after": 0.7, "leap": 0.0, "speed": 10.0},
@@ -39,12 +39,23 @@ const HERO := {"life": 100.0, "speed": 5.2, "r": 0.34, "eye": 1.56, "skull_eye":
 static func touch(k: Dictionary) -> float: return k.r + HERO.r
 static func near(k: Dictionary) -> float: return k.get("near", k.r + HERO.r + 0.5)
 const CLASSES := ["knight", "ranger", "mage", "cleric"]
-const LIFE := {"knight": 145.0, "ranger": 187.0, "mage": 192.0, "cleric": 76.0}
+## Blows that push a raised shield aside unless it came up in time ("heavy": true in the line of a move says the same)
+const HARD := {"boulder": ["roll", "drop"], "clerk": ["stamp"], "it": ["bite", "stomp", "leap", "swallow"]}
+static func hard(m: Node) -> bool: var w: String = m.blow.get("what", ""); return w in HARD.get(m.kind, []) or m.k.moves.get(w, {}).get("heavy", false)
+const LIFE := {"knight": 145.0, "ranger": 128.0, "mage": 120.0, "cleric": 54.0}
 const SWORD := {"every": 0.44, "at": 0.13, "reach": 2.5, "arc": 42.0, "dmg": 22.0}
 const UNAWARE := 2.5                                            # how much more a blow hurts who has not seen you
 const TOO_LONG := 90.0                                         # s of a fight after which what has not come yet stays away and every blow against them counts for more (play.late): nobody hacks at slimes for five minutes
 const TURNS := 2                                                # so many strike at one hero at the same time
 const AT_ONCE := 5                                              # so many monsters stand in a room at the same time, and two more for every hero; the others come later
+## Large places (game/packs.gd): awake at one hero, 3 more for each friend; how far a call of who is awake carries; how well one hears; how far one sees while busy with its habit; s after which they stop waiting to be found
+const AWAKE := 7
+const ROAM := 1.55                                              # so much more life who lives in a large place has: they come a few at a time
+const CALLS := {"hound": 15.0, "watcher": 14.0, "clerk": 18.0, "hollow": 11.0, "boulder": 10.0, "imp": 9.0, "bats": 9.0, "slime": 6.0, "slimelet": 6.0}
+const EARS := {"hound": 1.4, "bats": 1.15, "watcher": 0.9, "slime": 0.7, "slimelet": 0.8, "boulder": 0.6}
+const EYES := {"sleep": 0.4, "feed": 0.9, "pray": 0.75, "guard": 1.5, "hang": 0.6, "patrol": 1.3}
+const HUNT := 280.0
+const RUN := 1.45                                               # so much faster one runs after 1.5 s without a fight (play._hurry)
 const UP_AGAIN := 2.3                                           # s a dead soldier lies before he gets up
 const CROWD := 1.95                                             # so many times what game/run.gd writes comes when one plays alone
 const CARRY := 3.0                                              # s in a friend's arm until the body is back
@@ -63,10 +74,11 @@ const HOLD := 64                                                # cannot walk
 const CRIT := 128
 const FREEZE := 256
 const PULL := 512                                               # the push goes the other way
+const REEL := 2048                                              # parried: whoever it is reels, however tough or tired, and lies wide open (monster.gd wide)
 const LONG := 1024                                              # stuns longer
 const ELEMENTS := {"fire": FIRE, "frost": FROST, "spark": SPARK, "rot": ROT}
 ## What one sees on a monster
-const ON := {"burns": 1, "slow": 2, "ice": 4, "rot": 8, "held": 16, "sees": 32, "bag": 64}
+const ON := {"burns": 1, "slow": 2, "ice": 4, "rot": 8, "held": 16, "sees": 32, "bag": 64, "key": 512}                 # 128 and 256 belong to monster.gd
 
 ## How much harder it gets: with the friends, along a floor, with the floors. Whoever comes down carries what a whole floor gave him, about twice as strong as he began
 const DEEP_LIFE := [1.0, 1.95, 3.0]
@@ -84,4 +96,4 @@ static func company(who: Array) -> float:
 ## Somebody who holds the phone for the first time learns to walk, look and strike in the first two rooms: there they hit softly and fall soon
 const FIRST_BLOWS := {1: 0.5, 2: 0.65, 3: 0.85}
 const FIRST_LIFE := {1: 0.75, 2: 0.85}
-static func harder(at: int, floor_: int, players := 1) -> float: return (FIRST_BLOWS.get(at, 1.0) if floor_ == 0 else 1.0) * BLOWS[clampi(players, 1, 4) - 1] * 0.465 * (1.0 + 0.04 * (at - 1)) * DEEP_BLOWS[clampi(floor_, 0, 2)] * (DEEP_PARTY[clampi(players, 1, 4) - 1] if floor_ > 0 else 1.0)
+static func harder(at: int, floor_: int, players := 1) -> float: return (FIRST_BLOWS.get(at, 1.0) if floor_ == 0 else 1.0) * BLOWS[clampi(players, 1, 4) - 1] * 0.53 * (1.0 + 0.04 * (at - 1)) * DEEP_BLOWS[clampi(floor_, 0, 2)] * (DEEP_PARTY[clampi(players, 1, 4) - 1] if floor_ > 0 else 1.0)

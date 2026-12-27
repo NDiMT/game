@@ -32,7 +32,8 @@ func setup(room: Dictionary) -> void:
 	for t in r.things:
 		_jobs.append(_thing.bind(t)); if t.kind == "stall": _jobs.append(func() -> void: if things.has(t.id) and things[t.id].has_method("guest"): things[t.id].guest())
 	for d in r.doors: _jobs.append(_door.bind(d))
-	_jobs.append(build.dress._show); _jobs.append(build._odds); _jobs.append(build._show)
+	if build.grand: _jobs.append(build.grand.roof); _jobs.append(build._shadows)      # pillars, trees and stones have laid theirs by now
+	_jobs.append(build.dress._show); _jobs.append(build._odds); for i in (6 if build.grand else 1): _jobs.append(build._show.bind(i, 6 if build.grand else 1))
 	_jobs.append_array([_flames, _heaven, _dust])
 
 func step(budget := 1 << 30) -> bool:                          # microseconds; true when the room stands
@@ -52,6 +53,7 @@ func _size() -> void: if _motes and _look: _motes.set_shader_parameter("art", Ve
 func _tier(t: int) -> void:
 	light.tier(t); cull.tier(t); if _specks: _specks.multimesh.visible_instance_count = [420, 340, 200][t]
 	if _blobs: _blobs.visible = t == 2
+	if build and build.grand: build.grand.tier(t)
 
 func many(mesh: Mesh, mat: Material, list: Array, custom := false, to: Node = null) -> MultiMeshInstance3D:   # list: [[Transform3D, Color], ...]
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = not custom; mm.use_custom_data = custom; mm.mesh = mesh; mm.instance_count = list.size()
@@ -69,7 +71,10 @@ func _flames() -> void:
 		by[k].append([Transform3D(Basis.from_scale(Vector3(f[1], f[2], 1)), f[0]), Color(f[3], f[4], f[5], 0)])
 	for k in by: many(q, Look.shader("flame"), by[k], true, passages[k] if k >= 0 else self)
 func _heaven() -> void:
+	if r.get("sky", "") != "" or r.get("big", false): _open(); return
 	var sky := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 60; sm.height = 120; sm.radial_segments = 24; sm.rings = 12; sky.mesh = sm; sky.material_override = Look.shader("sky"); sky.material_override.set_shader_parameter("moon", build.sky); sky.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000); add_child(sky)
+func _open() -> void:                                          # the sky of dark/heaven.gdshader, all round, and the weather
+	var sky := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 60; sm.height = 120; sm.radial_segments = 24; sm.rings = 12; sky.mesh = sm; sky.name = "Sky"; sky.material_override = Look.shader("heaven"); sky.material_override.set_shader_parameter("moon", Vector3(build.sky.x, build.sky.y, 1.25)); sky.material_override.set_shader_parameter("storm", 1.0 if r.sky == "rain" else 0.0); sky.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000); add_child(sky); build.grand.weather(self)
 func _dust() -> void:
 	var q := QuadMesh.new(); var rng := RandomNumberGenerator.new(); rng.seed = 5; var dust := []; var b: Rect2 = r.inner
 	for i in 420: dust.append([Transform3D.IDENTITY, Color(rng.randf(), rng.randf(), rng.randf(), 0.0 if i < 340 or fires.is_empty() else 1.0 + i % mini(fires.size(), 4))])

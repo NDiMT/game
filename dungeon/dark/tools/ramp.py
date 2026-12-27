@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# The colours of a place (steps of the table lie closer in the dark: place = value^.62, as screen.gdshader reads it): every colour of the picture goes to the nearest of these. dark/tex/ramp_<place>.png.bin = 32 slices (blue) of 32 x 32 (red, green) side by side.
+# The colours of a place (steps of the table lie closer in the dark: place = value^.62, as screen.gdshader reads it): every colour of the picture is drawn towards those of these that are near it, all of them at once, so that hues shift as a painter's do and nothing steps. dark/tex/ramp_<place>.png.bin = 32 slices (blue) of 32 x 32 (red, green) side by side.
 #   python3 ramp.py <out folder>
 import sys,numpy as np
 from PIL import Image
@@ -34,5 +34,9 @@ def lab(c):
 for name,t in P.items():
     pal=np.array([[int(h[i:i+2],16) for i in(0,2,4)] for h in t.split()])/255.;L=lab(pal)
     g=(np.arange(32)/31.)**(1/.62);b,gg,r=np.meshgrid(g,g,g,indexing='ij');c=np.stack([r,gg,b],-1).reshape(-1,3);X=lab(c)
-    d=((X[:,None]-L[None])**2*np.array([1.,1.7,1.7])).sum(-1);h=np.where((L[:,1]<-.015)&(L[:,2]>.02),1.9,np.where(L[:,1]>.055,1.35,1.));d=d*h+(h>1.)*.0002;o=(pal[d.argmin(1)]*255).round().astype('u1').reshape(32,32,32,3)
+    d=((X[:,None]-L[None])**2*np.array([1.,1.7,1.7])).sum(-1);h=np.where((L[:,1]<-.015)&(L[:,2]>.02),1.9,np.where(L[:,1]>.055,1.35,1.));d=d*h+(h>1.)*.0002
+    w=np.exp(-(d-d.min(1,keepdims=True))/(2*.026**2));w/=w.sum(1,keepdims=True);Y=w@L;Y[:,0]=Y[:,0]*.45+X[:,0]*.55;C=np.hypot(X[:,1],X[:,2])[:,None];p=np.clip(.80+C*1.5,0,1);Y[:,1:]=(Y[:,1:]*p+X[:,1:]*(1-p))*(1+.24/(1+(C/.055)**2))           # the light stays the picture's, the hue is the place's
+    if name=='archive':k=np.clip(1-X[:,0]/.55,0,1)*np.clip(1.15-C[:,0]/.05,0,1);Y[:,1]-=.006*k;Y[:,2]-=.045*k                      # shadows between the books are slate and not brown
+    q=np.linalg.inv(np.array([[.2104542553,1.9779984951,.0259040371],[.7936177850,-2.4285922050,.7827717662],[-.0040720468,.4505937099,-.8086757660]]));z=np.linalg.inv(np.array([[.4122214708,.2119034982,.0883024619],[.5363325363,.6806995451,.2817188376],[.0514459929,.1073969566,.6299787005]]))
+    o=np.clip((Y@q)**3@z,0,1);o=np.where(o<=.0031308,o*12.92,1.055*o**(1/2.4)-.055);o[0]=0;o=(o*255).round().astype('u1').reshape(32,32,32,3)
     Image.fromarray(np.concatenate(list(o),1)).save(f'{sys.argv[1]}/ramp_{name}.png.bin','PNG',optimize=True);print(name,len(pal),'colours')

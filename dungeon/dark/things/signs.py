@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Paints the glass over the doors: python3 dark/things/signs.py <folder of dark/things/portraits.gd>   -> dark/things/tex/signs.png.bin
 # Tiles, all with alpha 0 = nothing, 128 = lead or iron (lit by the room), 255 = glass (lit from behind). Order as in dark/things/signs.gd:
-# row 0, 1: faces 64 x 76 (FACES); row 2: frames 64 x 76 (plain elite boss); row 3: what it pays 28 x 28 (PAYS), a ruby and a gold drop 7 x 9.
+# row 0, 1: faces 64 x 76 (FACES); row 2: frames 64 x 76 (plain elite boss) and the eye of an encounter; row 3: what it pays 28 x 28 (PAYS), a ruby and a gold drop 7 x 9.
 import sys,os,numpy as np
 from PIL import Image,ImageFilter
 D=sys.argv[1];HERE=os.path.dirname(os.path.abspath(__file__));W,H=64,76;S=6
@@ -80,6 +80,23 @@ def unknown():
     n=np.zeros((H,W),bool);b=out[...,0]>200;n[1:]|=b[:-1];n[:-1]|=b[1:];n[:,1:]|=b[:,:-1];n[:,:-1]|=b[:,1:];out[n&~b&inside,:3]=(6,4,10)
     for cx,cy,r in[(14,44,5),(49,33,4),(44,52,4)]:out[(np.hypot(X-cx,(Y-cy)*1.3)+((X*7+Y*3)%3)<r)&inside]=(0,0,0,0)
     return out
+def eye():                                                      # an encounter: somebody looks back, and that is all one learns
+    K["eye"]=[(24,14,30),(66,34,62),(150,92,96)];out,inside=glass("eye");out[...,:3]=(out[...,:3]*.62).astype(np.uint8);x,y=X-32,Y-30.0
+    up,lo=11.5-x*x*.029,9.0-x*x*.0225;lid=(y>-up-3.2)&(y<lo+3.0)&(np.abs(x)<22.5)&inside;m=(y>-up)&(y<lo)&(np.abs(x)<20)&inside;out[lid,:3]=(9,6,12);sh=np.clip(1-np.hypot(x,y*1.3)/24+.25*(y>0),0,1);out[m,:3]=(np.array([112,92,84.])+(np.array([250,238,206.])-np.array([112,92,84.]))*sh[...,None])[m]
+    for a,l in((2.75,13),(3.3,11),(.35,13),(-.2,11),(2.45,10),(.75,10)):                      # veins
+        for t in np.linspace(9.5,9.5+l,40):
+            q=int(32+np.cos(a)*t+.8*np.sin(t*1.3)),int(30+np.sin(a)*t*.62)
+            if 0<=q[0]<W and m[q[1],q[0]]:out[q[1],q[0],:3]=(178,44,36)
+    r=np.hypot(x,y+.5);i=(r<8.6)&m;ray=.5+.5*np.sin(np.arctan2(y+.5,x)*13);out[i,:3]=(np.array([128,58,8.])+(np.array([255,186,54.])-np.array([128,58,8.]))*np.clip(1.15-r/8.6+.3*ray,0,1)[...,None])[i];out[(r>=7.7)&i,:3]=(52,18,12)
+    p=(np.hypot(x*2.1,(y+.5)*.98)<6.4)&m;out[p,:3]=(6,3,8);out[(np.hypot(x+3.4,y+4.0)<1.7)&m,:3]=(255,252,236)
+    for j in range(-3,4):                                         # lashes
+        bx=j*5.6;by=-(11.5-bx*bx*.029)-3
+        for t in range(6):
+            q=int(round(32+bx+j*.42*t)),int(round(30+by-t))
+            for d in range(2 if t<3 else 1):
+                if 0<=q[1]<H and 0<=q[0]+d<W and inside[q[1],q[0]+d]:out[q[1],q[0]+d,:3]=(9,6,12) if t<5 else (90,60,72)
+    t=(np.hypot((x-13)*1.5,(y-15)*.8)<3.0)&inside;out[t,:3]=(96,150,190);out[(np.hypot((x-12.4)*1.6,(y-14)*.9)<1.3)&inside,:3]=(224,244,255)      # one tear
+    return out
 def frame(kind):
     o=np.zeros((H,W,4),np.uint8);d=IN;band=(d>=0)&(d<3.6);n=np.where(d<1.2,.55,np.where(d<2.4,1.0,.42));base=np.array({"plain":(96,86,78),"elite":(150,40,34),"boss":(172,132,60)}[kind],float)
     o[band,:3]=np.clip(base*n[...,None],0,255)[band];o[band,3]=128
@@ -128,6 +145,7 @@ def drop(c):
 sheet=np.zeros((H*3+28,W*7,4),np.uint8)
 for i,k in enumerate(FACES):sheet[i//7*H:i//7*H+H,i%7*W:i%7*W+W]=unknown() if k=="unknown" else face(k)
 for i,k in enumerate(["plain","elite","boss"]):sheet[2*H:3*H,i*W:i*W+W]=frame(k)
+sheet[2*H:3*H,3*W:4*W]=eye()                                      # behind the frames, where there was room: face 17
 for i,k in enumerate(["skill","item","weapon","gold","life","?"]):sheet[3*H:,i*28:i*28+28]=medal(k)
 sheet[3*H:3*H+9,168:175]=drop((236,30,26));sheet[3*H:3*H+9,175:182]=drop((255,178,40))
 Image.fromarray(sheet).save("/tmp/signs_.png");os.replace("/tmp/signs_.png",os.path.join(HERE,"tex/signs.png.bin"))

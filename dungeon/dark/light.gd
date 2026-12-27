@@ -42,14 +42,15 @@ static func begin() -> void:
 	rs.global_shader_parameter_add("d_window", rs.GLOBAL_VAR_TYPE_SAMPLER2D, ImageTexture.create_from_image(white))
 	rs.global_shader_parameter_add("d_skin", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, _array("skin"))
 	rs.global_shader_parameter_add("d_bump", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, _array("bump"))
+	var n := picture("res://dark/tex/noise.png.bin"); n.convert(Image.FORMAT_RGBA8); n.generate_mipmaps(); rs.global_shader_parameter_add("d_noise", rs.GLOBAL_VAR_TYPE_SAMPLER2D, ImageTexture.create_from_image(n))
 	rs.global_shader_parameter_add("d_time", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 
 static func picture(path: String) -> Image:
-	var i := Image.new(); var e := i.load_png_from_buffer(FileAccess.get_file_as_bytes(path)); if e != OK: push_error("no picture " + path)
+	var i := Image.new(); var b := FileAccess.get_file_as_bytes(path); var e := i.load_webp_from_buffer(b) if b.size() > 4 and b[0] == 0x52 else i.load_png_from_buffer(b); if e != OK: push_error("no picture " + path)
 	return i
 
 static func _array(name: String) -> Texture2DArray:             # one tall strip of square pictures
-	var strip := picture("res://dark/tex/%s.png.bin" % name); strip.convert(Image.FORMAT_RGBA8); var s := strip.get_width(); var all: Array[Image] = []
+	var strip := picture("res://dark/tex/%s.bin" % name); strip.convert(Image.FORMAT_RGBA8); var s := strip.get_width(); var all: Array[Image] = []
 	for i in strip.get_height() / s:
 		var p := strip.get_region(Rect2i(0, i * s, s, s)); p.generate_mipmaps(); all.append(p)
 	var t := Texture2DArray.new(); t.create_from_images(all)

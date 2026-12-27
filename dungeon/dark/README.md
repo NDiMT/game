@@ -7,7 +7,7 @@ A 24 second proof of a second look for the game: full colour, 3D in crisp pixels
 - One figure alone: `dark/beasts/stage.sh out=... set="hound:wind:0.6:0"`, `dark/arms/shot.sh out=... set="hollow:walk:0.4:20:2"`
 - All figures side by side in the nave: `dark/beasts/family.sh out=/x.png dists=2.5,6,12 set="hound:wind:.9:bite,hero-knight:rest:1"`; does every kind hold together: `dark/beasts/family.sh check=1` (see `family.gd`)
 
-This file tells of that film. How the whole game is drawn now is written in `ARCHITECTURE.md`, "The dark look"; numbers below are those of the film.
+This file tells of that film. The game is drawn finer now (no hard texels, no steps of light): that is written in `ARCHITECTURE.md`, "The dark look"; numbers below are those of the film.
 
 It is a film played by the engine, not a level: camera and blows are written down in `proof.gd`. Nothing listens to the player yet.
 

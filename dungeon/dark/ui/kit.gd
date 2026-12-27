@@ -36,13 +36,17 @@ static func has(n: String) -> bool: return _at.has(n)
 static func size(n: String) -> Vector2: return _at[n].size if _at.has(n) else Vector2.ZERO
 
 # ------------------------------------------------------------------ how big
-static func one(look: Node) -> float: return (dpr if dpr > 0.0 else maxf(1.0, DisplayServer.screen_get_scale())) / float(look.px)      # art pixels in a point
+## The picture has become finer, the words must not become smaller: one pixel of the interface is k pixels of the picture. All places here, in input.gd and in the pages are in pixels of the interface.
+static var k := 1
+static func art(look: Node) -> Vector2: return (Vector2(look.art) / k).ceil()
+static func to_art(look: Node, p: Vector2) -> Vector2: return look.to_art(p) / k
+static func one(look: Node) -> float: return (dpr if dpr > 0.0 else maxf(1.0, DisplayServer.screen_get_scale())) / float(look.px * k)      # pixels of the interface in a point
 static func u(look: Node, css: float) -> int: return roundi(css * one(look))
 static var _probe: JavaScriptObject
 static var inset := Vector4.ZERO                                # what notch and corners take, in points: left top right bottom
 static var as_if := Vector4.ZERO                                 # a notch for pictures: notch=left,top,right,bottom (stage.gd)
 static func measure(look: Node) -> void:                           # after every change of the window
-	inset = as_if; fine = 1.0 / one(look) >= 1.25
+	k = maxi(1, roundi(look.art.x / 640.0)); inset = as_if; fine = 1.0 / one(look) >= 1.25
 	if OS.has_feature("web"):
 		var d := JavaScriptBridge.get_interface("document"); var w := JavaScriptBridge.get_interface("window")
 		if d == null or w == null or d.body == null: return
@@ -54,7 +58,7 @@ static func measure(look: Node) -> void:                           # after every
 		inset = Vector4(r.position.x, r.position.y, maxi(0, z.x - r.end.x), maxi(0, z.y - r.end.y)) / k
 static func safe(look: Node) -> Rect2:                             # where things may stand
 	var l := u(look, maxf(12.0, inset.x)); var t := u(look, maxf(8.0, inset.y)); var r := u(look, maxf(12.0, inset.z)); var b := u(look, maxf(9.0, inset.w * 0.6))
-	return Rect2(l, t, look.art.x - l - r, look.art.y - t - b)
+	var a := art(look); return Rect2(l, t, a.x - l - r, a.y - t - b)
 
 # ------------------------------------------------------------------ pictures
 static func icon(n: String, s: int) -> String:                    # the largest there is that is not larger than s

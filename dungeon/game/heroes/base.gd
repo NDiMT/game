@@ -14,6 +14,7 @@ var wait := {"skill1": 1.0, "skill2": 1.0}
 var charges := {}
 var swing := 0.0                                               # s until the next blow
 var count := 0                                                 # blows or shots so far
+var soft := 1.0                                                 # how much of the next blow gets through when block() says no (a shield pushed aside takes half)
 var want := {"skill1": 0.0, "skill2": 0.0}                    # pressed a little too early
 
 func setup(me_: Node) -> void: me = me_; play = me.play; kit = me.kit; input = me.input
@@ -26,6 +27,8 @@ func dodge_far() -> float: return maxf(0.35, 1.0 + kit.s("dodge"))
 func dodged(_dir: Vector3) -> void: pass
 func dodging(_dt: float) -> void: pass
 func block(_from: Vector3, _who: Node, _shot: Dictionary, _dmg: float) -> bool: return false          # true: nothing gets through
+func gauge() -> float: return 0.0                                # 0..1 the one thing this class gathers: seen in the hands, on the button and by friends
+func word() -> Array: return []                                  # what the first skill's button says now: [word, 0 quiet 1 now 2 at once]
 func calm() -> bool: return not me.dodging()                     # may strike now
 
 func tick(dt: float) -> void:

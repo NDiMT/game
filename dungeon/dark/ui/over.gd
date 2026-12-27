@@ -25,7 +25,7 @@ func back() -> void:
 	elif mode == "pause": show_page("")
 func missed(_p: Vector2) -> void: pass
 func named() -> void: play.called = Set.v.name
-func taken() -> Array: return [Rect2(Vector2.ZERO, look.art)] if mode != "" else []
+func taken() -> Array: return [Rect2(Vector2.ZERO, Kit.art(look))] if mode != "" else []
 func _process(dt: float) -> void:
 	super(dt); deaf = mode == ""
 	if play == null: return
@@ -45,7 +45,7 @@ func _draw() -> void:
 	last()
 
 func _pause() -> void:
-	dark(0.62); var s: Rect2 = Kit.safe(look); var bh := maxf(u(44), 32.0); var w := minf(s.size.x, 470.0); var x := roundf(look.art.x * 0.5 - w * 0.5); var a := floorf(w * 0.36); var alone: bool = play.link.seats.size() < 2
+	dark(0.62); var s: Rect2 = Kit.safe(look); var bh := maxf(u(44), 32.0); var w := minf(s.size.x, 470.0); var x := roundf(Kit.art(look).x * 0.5 - w * 0.5); var a := floorf(w * 0.36); var alone: bool = play.link.seats.size() < 2
 	var r := Rect2(x + a + 14, s.position.y, w - a - 14, s.size.y); Kit.hang(self, Rect2(r.position + Vector2(0, 7), r.size - Vector2(0, 7))); Kit.rod(self, r.position.x - 5, r.position.y, r.size.x + 10, "iron"); settings(Rect2(r.position + Vector2(16, 18), r.size - Vector2(32, 36)))
 	var y := s.position.y + 14; Kit.text(self, "Stopped" if alone else "Not stopped", Vector2(x, y), Color.WHITE, "caps"); y += 16
 	Kit.block(self, "They are good at waiting" if alone else "The others go on without you", Vector2(x, y), a + 8, Kit.DIM); y += 22 if Kit.lines("They are good at waiting" if alone else "The others go on without you", a + 8).size() > 1 else 8
@@ -57,7 +57,7 @@ func _pause() -> void:
 		Kit.pic(self, Kit.of({"id": id}, 28), q); n += 1
 
 func _end() -> void:
-	var k := clampf(_since * 1.4, 0.0, 1.0); dark(0.80 * k); var s: Rect2 = Kit.safe(look); var m := roundf(look.art.x * 0.5); var won: bool = play.phase == "won"; var tight: bool = look.art.y < 270; var tint := Color(1, 1, 1, k); var bh := maxf(u(46), 32.0); var t: Dictionary = play.tally
+	var k := clampf(_since * 1.4, 0.0, 1.0); dark(0.80 * k); var s: Rect2 = Kit.safe(look); var m := roundf(Kit.art(look).x * 0.5); var won: bool = play.phase == "won"; var tight: bool = Kit.art(look).y < 270; var tint := Color(1, 1, 1, k); var bh := maxf(u(46), 32.0); var t: Dictionary = play.tally
 	var y := s.position.y + (30.0 if tight else 44.0) + maxf(0.0, roundf((s.size.y - bh - 170.0) * 0.4)); if won: Kit.glow(self, Vector2(m, y), 150, Color(Kit.GOLD, 0.35 * k))
 	Kit.text(self, "Alive Again" if won else "Dead Again", Vector2(m, y), tint, "black", 1); y += 20
 	var where := "Room %d of %s. " % [maxi(1, play.spec.at), Names.PLACE[clampi(play.spec.floor, 0, 2)]] if play.step() > 0 else ""
@@ -70,7 +70,7 @@ func _end() -> void:
 	if _since > 1.0 and t.new:
 		var n: int = mini(t.new.size(), 4); var c := "New down there: " + ", ".join(t.new.slice(0, 2).map(func(i: String) -> String: return (Items.ALL.get(i, Items.WEAPONS.get(i, {})) as Dictionary).get("name", ""))) + (" and more" if t.new.size() > 2 else ""); var ww := Kit.wide(c); Kit.glow(self, Vector2(m, y + 14), 120, Color(Kit.GOLD, 0.14)); Kit.text(self, c, Vector2(m + n * 15, y + 19), Kit.GOLD, "serif", 1)
 		for i in n: var id: String = t.new[i]; Kit.pic(self, Kit.icon(id if Items.ALL.has(id) else "w:" + id, 28), Vector2(m + n * 15 - ww * 0.5 - (n - i) * 30, y))
-	var b: float = look.art.y - maxf(u(8), look.art.y - s.end.y) - bh
+	var b: float = Kit.art(look).y - maxf(u(8), Kit.art(look).y - s.end.y) - bh
 	if play.link.is_host(): button("again", Rect2(m - 126, b, 122, bh), "Again", play.again, "", true)
 	else: Kit.text(self, "%s says when" % play.name_of(play.link.host), Vector2(m - 65, b + bh * 0.5 + 5), Kit.BONE, "serif", 1)
 	button("leave", Rect2(m + 4, b, 122, bh), "Leave", leave)

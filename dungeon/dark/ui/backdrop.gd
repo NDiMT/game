@@ -1,6 +1,7 @@
 extends Node3D
 ## The real room behind the title: built a little at a time while the first words already stand, then a slow look around. The four who may go down stand in it, and at its end he who wears them.
 const Look := preload("res://core/look.gd")
+const Kit := preload("res://dark/ui/kit.gd")
 const Run := preload("res://game/run.gd")
 const Room := preload("res://world/room.gd")
 const View := preload("res://world/view.gd")
@@ -75,7 +76,7 @@ func _process(dt: float) -> void:
 	for i in heroes.size(): heroes[i].pose(0.0, 0.0, 0.12 if i == who else -0.05, dt)
 func at(i: int) -> Rect2:                                            # where he stands in the picture
 	if i >= heroes.size() or look.cam.is_position_behind(heroes[i].position): return Rect2()
-	var a: Vector2 = look.cam.unproject_position(heroes[i].position); var b: Vector2 = look.cam.unproject_position(heroes[i].position + Vector3.UP * [2.02, 1.92, 2.34, 2.12][i]); var w := (a.y - b.y) * 0.42; return Rect2(b.x - w * 0.5, b.y, w, a.y - b.y)
+	var a: Vector2 = look.cam.unproject_position(heroes[i].position) / Kit.k; var b: Vector2 = look.cam.unproject_position(heroes[i].position + Vector3.UP * [2.02, 1.92, 2.34, 2.12][i]) / Kit.k; var w := (a.y - b.y) * 0.42; return Rect2(b.x - w * 0.5, b.y, w, a.y - b.y)
 func _exit_tree() -> void:
 	look.fov = 56.0; if "close" in look: look.close = false
 	if up: look.air.set_shader_parameter("lift", 0.0); for q: String in _air: look.air.set_shader_parameter(q, _air[q])

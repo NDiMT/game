@@ -15,7 +15,8 @@ var _t := 0.0
 func start(look_: Node) -> void:
 	tell = look_.get_parent() != null and look_.get_parent().get("args") is Dictionary and look_.get_parent().args.has("spots"); name = get_script().resource_path.get_file().get_basename()
 	look = look_; Kit.begin(); Set.read(); Kit.measure(look); set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	look.heard.connect(_heard); look.resized.connect(func() -> void: Kit.measure(look))
+	look.heard.connect(_heard); look.resized.connect(_measure); _measure()
+func _measure() -> void: Kit.measure(look); scale = Vector2.ONE * (1 if get_parent() is Control and get_parent().get("_spots") is Array else Kit.k)      # a page on a page is large already
 func u(css: float) -> int: return Kit.u(look, css)
 func _process(dt: float) -> void: _t += dt; queue_redraw()
 func first() -> void: _new = []
@@ -44,14 +45,14 @@ func _find(p: Vector2) -> Array:                                 # the one on to
 func _heard(e: InputEvent) -> void:
 	if deaf or look == null or not is_visible_in_tree(): return
 	if e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED):
-		var f: int = e.index if e is InputEventScreenTouch else -1; var s := _find(look.to_art(e.position)); if f >= 0: at = ""; _over = ""
+		var f: int = e.index if e is InputEventScreenTouch else -1; var s := _find(Kit.to_art(look, e.position)); if f >= 0: at = ""; _over = ""
 		if e.pressed:
 			if s: _down[f] = s[0]
-			else: missed(look.to_art(e.position))
+			else: missed(Kit.to_art(look, e.position))
 		elif _down.has(f):
 			var was: String = _down[f]; _down.erase(f)
 			if s and s[0] == was: s[2].call()
-	elif e is InputEventMouseMotion and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: var s := _find(look.to_art(e.position)); _over = s[0] if s else ""; at = ""
+	elif e is InputEventMouseMotion and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: var s := _find(Kit.to_art(look, e.position)); _over = s[0] if s else ""; at = ""
 	elif e is InputEventKey and e.pressed: _keyed(e)
 	elif e is InputEventJoypadButton and e.pressed: _pad(e.button_index)
 func missed(_p: Vector2) -> void: pass                             # a tap beside everything
@@ -74,7 +75,7 @@ func _keyed(e: InputEventKey) -> void:
 func back() -> void: pass
 func hit() -> void: for s in _spots: if s[0] == at: s[2].call(); return
 func go(d: Vector2) -> void:                                      # to the next one that way
-	var from: Rect2 = Rect2(Vector2(look.art) * 0.5 - d * look.art.x, Vector2.ZERO); var ok := false
+	var from: Rect2 = Rect2(Kit.art(look) * 0.5 - d * Kit.art(look).x, Vector2.ZERO); var ok := false
 	for s in _spots: if s[0] == at: from = s[1]; ok = true
 	if not ok and _spots: at = _spots[0][0]; return
 	var best := INF

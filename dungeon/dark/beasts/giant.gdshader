@@ -19,7 +19,7 @@ uniform float flayed=0.;              // 1: blood on flesh means there is no ski
 uniform int slabs=-1;              // number of the first bone of seven plates (sdf/penitent.glsl): their stones are carved, texel by texel
 uniform float shape=0.;            // 1: only the black shape, for the test against the light
 varying vec3 lp;varying vec3 ln;varying float id;varying float ao;varying vec3 paint;varying float who;
-float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(d_h31(i),d_h31(i+vec3(1,0,0)),f.x),mix(d_h31(i+vec3(0,1,0)),d_h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(d_h31(i+vec3(0,0,1)),d_h31(i+vec3(1,0,1)),f.x),mix(d_h31(i+vec3(0,1,1)),d_h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float vn(vec3 p){return d_vn3(p);}
 float mourner(vec2 u){                    // low relief: a hooded one, hands folded, a long skirt; 0 the ground .. 1
 	float h=1.-length((u-vec2(0.,.150))/vec2(.056,.070));h=max(h,.95*(1.-length((u-vec2(0.,.050))/vec2(.095,.080))));h=max(h,.85*(1.-max(abs(u.x)/(.058+.20*max(.05-u.y,0.)),abs(u.y+.080)/.150)));float f=smoothstep(0.,.30,h);
 	f*=1.-.85*step(length((u-vec2(0.,.138))/vec2(.030,.040)),1.)*step(.01,h);f+=.5*step(abs(abs(u.x)-.026+.5*(u.y-.05)),.010)*step(abs(u.y-.040),.035);f-=.45*step(u.y,.0)*step(.5,fract(u.x*26.+u.y*2.))*step(.02,h);return f;}
@@ -46,8 +46,8 @@ void vertex(){who=floor(CUSTOM0.z*255.+.5);lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.
 void fragment(){
 	if(shape>.5){ALBEDO=vec3(0.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
-	float cell=dark_density*exp2(-d_level(lp));vec3 q=floor(tp*cell+.01);float s1=d_h31(q+7.),s2=d_h31(floor(q*.5)+31.),s=s1*.35+s2*.65-.5;       // one die per texel, one per four
-	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*step(.02,paint.x)*exp2(-d_level(lp)*.7),0.,1.);float raw=0.;
+	float cell=dark_density*exp2(-d_level(lp));vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
+	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-d_level(lp)*.7),0.,1.);float raw=0.;
 	if(k==5&&pale>0.&&w>.50){k=8;raw=1.;}                                       // the hide is gone here
 	if(k==3&&vn(tp*4.6+3.)+s*.16>.50)k=2;                                       // rust eats the iron in patches
 	float cut=0.;vec3 l0=l;                                                      // stones laid on him: smooth where they are smooth, whatever the mesh says
@@ -55,13 +55,12 @@ void fragment(){
 	int dye=k;if(silk>.5&&k==5)k=6;
 	bool mail=k==15;if(mail)k=2;
 	dark_material(float(k),tp,l,a,b,r,m,g);
-	if(slabs>=0&&k==0){float v=dot(a,vec3(.35,.5,.15));a=mix(vec3(v),a,.30)*.45+.044;b=normalize(mix(l,b,.20));}
+	if(slabs>=0&&k==0){float v=dot(a,vec3(.35,.5,.15));a=(mix(vec3(v),a,.30)*.45+.044)*mix(.52,1.,smoothstep(3.,10.,length(VERTEX)));b=normalize(mix(l,b,.20));}
 	if(cut>0.){float i_=who-float(slabs),z=1./dark_density*exp2(d_level(lp)),c;vec3 tx,tz;float dx,dz;
 		if(cut<1.5){tx=normalize(vec3(1.,0.,0.)-l*l.x);tz=normalize(cross(tx,l));c=carve(tp,i_);dx=carve(tp+tx*z,i_)-carve(tp-tx*z,i_);dz=carve(tp+tz*z,i_)-carve(tp-tz*z,i_);}
 		else{tx=vec3(0.,1.,0.);tz=vec3(0.,0.,1.);c=furrow(tp);dx=furrow(tp+tx*z)-furrow(tp-tx*z);dz=furrow(tp+tz*z)-furrow(tp-tz*z);}
 		b=normalize(b-(tx*clamp(dx,-1.8,1.8)+tz*clamp(dz,-1.8,1.8))*(c>2.5?.16:.27));a*=c>2.5?1.:c<-1.5?.24:c<-.5?.50:c>.6?1.35:1.;}
-	if(mail){vec3 x=abs(l);ivec2 u=ivec2(x.y>max(x.x,x.z)?q.xz:x.x>x.z?q.zy:q.xy);int i=(u.x+(u.y>>1&1)*2)&3,j=u.y&1;                     // rows of rings: light above, a dark hole below
-		float v=dot(a,vec3(.3,.5,.2));a=mix(vec3(v),a,.35)*.8+.02;a*=j==1?(i==1?1.45:i==2?1.0:.52):(i==0||i==3?.70:.32);r=.42;m=.75;}
+	if(mail){vec2 rg=d_mail(tp,l);float v=dot(a,vec3(.3,.5,.2));a=(mix(vec3(v),a,.35)*.8+.02)*rg.x;b=normalize(b+vec3(0.,rg.y*.5,0.));r=.42;m=.75;}
 	if(k==2||k==3){float v=dot(a,vec3(.35,.5,.15));a=mix(mix(vec3(.105,.112,.128),vec3(.112,.064,.038),float(k==3)),a,.42);b=normalize(mix(l,b,.55));r=max(r,.47);}   // quieter than on a wall: the forms speak
 	if(k==6){b=normalize(mix(l,b,.22));float v=dot(a,vec3(.35,.5,.15));a*=mix(1.,.115/max(v,.02),.45);if(silk>.5)a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),.85);}                                  // the weave is not to shine in stripes
 	if(k==5){float v=dot(a,vec3(.35,.5,.15));a=mix(a,v*vec3(1.42,1.30,1.32)+.010,pale);}
@@ -70,16 +69,16 @@ void fragment(){
 	a*=tint[mail?2:dye];
 	float lum=dot(a,vec3(.3,.6,.1));
 	// dirt: cold, dull, lies in the hollows
-	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-d_level(lp)*.7),0.,1.);d=floor(d*3.+.5)/3.;a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
+	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-d_level(lp)*.7),0.,1.);a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
 	// worn edges and dark seams
 	float e=paint.z-.5+s*.10;
-	if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44),step(.13,e)*.55*(1.-d));r=mix(r,.42,step(.13,e));}
-	else if(k==7||k==0||k==9)a*=1.+.38*step(.12,e);
-	else if(k!=14&&k!=13)a*=1.+.24*step(.12,e);
-	a*=1.-.42*step(e,-.10)-.25*step(e,-.24);
+	if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44),d_on(.13,e)*.55*(1.-d));r=mix(r,.42,d_on(.13,e));}
+	else if(k==7||k==0||k==9)a*=1.+.38*d_on(.12,e);
+	else if(k!=14&&k!=13)a*=1.+.24*d_on(.12,e);
+	a*=1.-.42*(1.-d_on(-.10,e))-.25*(1.-d_on(-.24,e));
 	// blood: old and black at the rim, red and wet in the middle
 	
-	if(k!=14&&k!=13&&k!=12){float o=step(.32,w),i=step(.60,w);vec3 red=mix(vec3(.050,.014,.012),vec3(.150,.016,.012),i);if(k==8&&dead>.5){if(flayed>.5&&w>.36){a=a*a*4.2*vec3(1.15,.50,.44)+vec3(.030,.008,.007);if(w>.62)a*=vec3(1.0,.62,.60);r=.30;}else if(w>.5){a=vec3(.050,.010,.008)+a*vec3(.16,.035,.03);r=.34;}else if(w>.3)a*=vec3(.62,.44,.40);}
+	if(k!=14&&k!=13&&k!=12){float o=d_on(.32,w),i=d_on(.60,w);vec3 red=mix(vec3(.050,.014,.012),vec3(.150,.016,.012),i);if(k==8&&dead>.5){if(flayed>.5&&w>.36){a=a*a*4.2*vec3(1.15,.50,.44)+vec3(.030,.008,.007);if(w>.62)a*=vec3(1.0,.62,.60);r=.30;}else if(w>.5){a=vec3(.050,.010,.008)+a*vec3(.16,.035,.03);r=.34;}else if(w>.3)a*=vec3(.62,.44,.40);}
 		else if(k==8){a=a*a*3.4*vec3(.60,.32,.30)+vec3(.012,.005,.005);a*=mix(vec3(1.),vec3(.62,.34,.32),o*(1.-i)*(1.-raw));r=mix(r,.38,.8);}else{a=mix(a,red+a*.10,o*.72);r=mix(r,.24,i*.9);m*=1.-o*.7;}}
 	if(die>0.){float f=vn(tp*9.)*.62+s2*.30+s1*.08;if(f<die*1.1-.05)discard;if(f<die*1.1-.015){a=vec3(.55,.11,.02);g=1.1;}}
 	{float hv=dot(a,vec3(.4,.4,.2));a=mix(a,vec3(.62,.30,.20)*(.25+hv*3.),hurt*.34);g+=hurt*.05;}      // struck: lit up from within, the wounds first
@@ -87,8 +86,8 @@ void fragment(){
 	if((marks&8)>0){float f=vn(tp*5.+9.)+s*.25;if(f>.46){a=mix(a,vec3(.030,.052,.016)+a*vec3(.25,.42,.12),.80);r=.30;m=0.;if(f>.72)a=vec3(.13,.17,.03);}}
 	if((marks&6)>0){float ice=(marks&4)>0?.75:.40,f=vn(tp*8.)+up*.35+s*.35;if(f>.95-ice*.85){a=mix(a,vec3(.075,.21,.42)*(.7+.7*s1)*(.55+3.*dot(a,vec3(.35,.5,.15))),.50+ice*.35);if(f>1.25-ice*.5)a=vec3(.30,.52,.74);r=.22;m=0.;g+=.05*ice;}}
 	if((marks&1)>0){float f=vn(vec3(tp.x*6.,tp.y*3.-floor(d_time*12.)*.16,tp.z*6.))+s*.22;if(f>.65){a=f>.84?vec3(1.,.62,.18):f>.73?vec3(.90,.24,.03):vec3(.30,.045,.012);g+=f>.82?1.5:f>.73?.85:.45;m=0.;}else a*=f>.56?.30:.75;}
-	if(chief==1){vec3 u=tp*vec3(3.4,3.0,3.4)+vec3(.5,.5*mod(floor(tp.x*3.4+.5),2.),.5),c=abs(fract(u)-.5);float ed=max(c.y,abs(l.x)>.6?c.z:c.x),on=d_h31(floor(u)+3.);                                     // black plates nailed over everything soft, bright at the edge
-		if((k==0||k==5||k==6||k==8)&&on>.34&&ed<.46&&w<.5){vec2 h=vec2(abs(l.x)>.6?c.z:c.x,c.y);bool rv=length(h-.34)<.075;a=rv?vec3(.60,.64,.70):ed>.415?vec3(.40,.45,.52):vec3(.075,.092,.125)*(.8+.5*s1);m=.30;r=.36;b=normalize(mix(l,b,.3));}}
+	if(chief==1){vec3 u=tp*vec3(3.4,3.0,3.4)+vec3(.5,.5*mod(floor(tp.x*3.4+.5),2.),.5),c=abs(fract(u)-.5);vec2 h=abs(l.y)>.7?c.xz:abs(l.x)>.6?c.zy:c.xy;float ed=max(h.x,h.y),on=d_h31(floor(u)+3.);                                     // black plates nailed over everything soft, bright at the edge
+		if((k==0||k==5||k==6||k==8)&&on>.34&&ed<.46&&w<.5){bool rv=length(h-.34)<.075;a=rv?vec3(.42,.45,.50):ed>.415?vec3(.25,.28,.33):vec3(.075,.092,.125)*(.8+.5*s1);m=.30;r=.36;b=normalize(mix(l,b,.3));}}
 	else if(chief==2){float f=abs(vn(tp*3.4+5.)-.5)+abs(vn(tp*7.3)-.5)*.35;float be=.75+.25*sin(floor(d_time*8.)*.55);if(f<.060){a=f<.026?vec3(1.,.42,.12):vec3(.75,.06,.03);g+=(f<.026?3.4:1.5)*be;m=0.;}else if(f<.085)a*=.25;}       // it is about to come apart
 	else if(chief==3){vec3 u=tp*11.;float f=d_h31(floor(u)+3.);vec3 c=fract(u)-.5;c-=l*dot(c,l);float h=length(c);if(f>.66&&h<.36&&k!=14){a=h<.14?vec3(.30,.16,.03):h>.27?vec3(1.,.78,.30):vec3(.72,.46,.10);m=.6;r=.22;g+=h>.27?.30:.10;}else if(f>.66&&h<.46)a*=.35;}      // other people's coins, sewn on
 	else if(chief==4){float w_=fract(length(lp-vec3(0.,1.5,.2))*1.6-d_time*1.4),t=abs(w_-.5);if(t<.030&&s>-.22){a=vec3(.62,.36,.10);g+=.35;}else if(t<.075)a*=.5;}                                   // the sound runs through it in rings

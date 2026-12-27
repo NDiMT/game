@@ -1,6 +1,7 @@
 extends Node3D
 ## What a figure of the dark look shares, with the calls of art/monsters/base.gd: setup(id, size), set_state(name, k), hurt(dir), die(), anchors, tall, how, mark, rule. See art/visuals.gd for what the game calls.
 const Mesh_ := preload("res://dark/arms/mesh.gd")
+const Frame := preload("res://dark/look.gd")
 const Rig := preload("res://dark/arms/rig.gd")
 const Light := preload("res://dark/light.gd")
 var mat: ShaderMaterial
@@ -25,7 +26,7 @@ func _build(_id: int) -> void: pass
 func _act(_n: String, _k: float, _dt: float) -> void: pass
 func _dying(_k: float, _dt: float) -> void: pass
 func model(name_: String, room := Vector3(1.9, 2.2, 1.9)) -> RefCounted:
-	rig = Rig.new(name_, mat); var m := MeshInstance3D.new(); m.mesh = rig.mesh; m.material_override = mat; m.custom_aabb = AABB(Vector3(-room.x, -0.3, -room.z), Vector3(room.x * 2, room.y + 0.3, room.z * 2)); body.add_child(m); return rig
+	rig = Rig.new(name_, mat); var m := MeshInstance3D.new(); m.mesh = rig.mesh if not Frame.now or Frame.now.tier < 2 else Mesh_.coarse(name_); m.material_override = mat; m.custom_aabb = AABB(Vector3(-room.x, -0.3, -room.z), Vector3(room.x * 2, room.y + 0.3, room.z * 2)); body.add_child(m); return rig
 func hang(name_: String, bone: String, place: Vector3) -> Node3D: var n := Node3D.new(); body.add_child(n); rig.hang(bone, n, place); anchors[name_] = n; return n
 func set_state(name_: String, k: float) -> void:
 	if _die >= 0.0: return
@@ -34,7 +35,7 @@ func set_state(name_: String, k: float) -> void:
 	_t = now; _state = name_; clock += dt; _act(name_, k, dt)
 	if _hurt > 0.0: body.position = _push * _hurt * _hurt * 0.14; body.rotation = Vector3(_push.z, 0, -_push.x) * _hurt * _hurt * 0.16; mat.set_shader_parameter("hurt", _hurt * _hurt); _hurt = maxf(0.0, _hurt - dt * 5.0); if _hurt <= 0.0: mat.set_shader_parameter("hurt", 0.0)
 var step_ := 0.0                                                # tools: a fixed step instead of the clock
-func hurt(dir: Vector3) -> void:                                 # dir: where the blow went, in the world
+func hurt(dir := Vector3.ZERO) -> void:                                 # dir: where the blow went, in the world
 	_hurt = 1.0; var d := global_basis.inverse() * dir; _push = Vector3(d.x, 0, d.z).normalized() if d.length() > 0.01 else Vector3(0, 0, -1)
 	if rig: rig.kick("chest", Vector3(_push.z * 0.35, randf_range(-0.3, 0.3), -_push.x * 0.35)); rig.kick("head", Vector3(_push.z * 0.7, randf_range(-0.5, 0.5), -_push.x * 0.5))
 func die() -> void: if _die < 0.0: _die = 0.0

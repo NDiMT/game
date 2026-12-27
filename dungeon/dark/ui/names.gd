@@ -1,10 +1,10 @@
 extends RefCounted
 ## Every word the screens know about people and monsters that the rules do not.
 const CLASS := {
-	"knight": {"name": "The Knight", "line": "Stands in front. Somebody has to.", "skill1": "Bash", "skill2": "Leap", "does1": "Hits, blocks and shoves", "does2": "Jumps on them. Heavily"},
-	"ranger": {"name": "The Ranger", "line": "Hits from far away. Leaves early.", "skill1": "Snare", "skill2": "Volley", "does1": "Holds whoever steps in", "does2": "Rains arrows on a spot"},
-	"mage": {"name": "The Mage", "line": "Fire, frost, and no plan at all.", "skill1": "Frost", "skill2": "Fireball", "does1": "Freezes all around", "does2": "As expected"},
-	"cleric": {"name": "The Cleric", "line": "Keeps you alive. Reminds you of it.", "skill1": "Circle", "skill2": "Light", "does1": "Heals who stands in it", "does2": "Hurts them, heals you"}}
+	"knight": {"name": "The Knight", "line": "Take the blow, give it back.", "skill0": "Blow", "skill1": "Shield", "skill2": "Leap", "does0": "Every third hits hard", "does1": "Hold: block. Let go: hit back", "does2": "Jump. The landing shocks them"},
+	"ranger": {"name": "The Ranger", "line": "Kills from far away. Leaves early.", "skill0": "Shot", "does0": "Hold longer, hit harder", "skill1": "Snare", "skill2": "Volley", "does1": "Holds whoever steps in it", "does2": "Arrows rain where you look"},
+	"mage": {"name": "The Mage", "line": "Freeze them, then burn them.", "skill0": "Bolt", "does0": "Hold to keep throwing", "skill1": "Frost", "skill2": "Fireball", "does1": "Freezes all around you", "does2": "One big bang, far away"},
+	"cleric": {"name": "The Cleric", "line": "Keeps everybody alive, and says so.", "skill0": "Censer", "does0": "Swings wide, throws embers", "skill1": "Circle", "skill2": "Light", "does1": "Heals whoever stands in it", "does2": "Burns and stuns all around"}}
 const MON := {"slime": "Bloat", "slimelet": "Crawler", "bats": "Wretches", "imp": "Grave Robber", "hound": "Flayed Hound", "watcher": "Lantern Saint", "boulder": "Penitent", "clerk": "Executioner", "hollow": "Hollow", "it": "King Below", "grave": "Root"}
 const RULE := {"armoured": "Ironclad", "splitting": "Twofold", "thieving": "Greedy", "loud": "Howling"}
 const DOOR := {"skill": "A new trick", "item": "Something useful", "weapon": "Something sharp", "trade": "What have you got?", "pray": "It wants something"}

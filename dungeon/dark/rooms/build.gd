@@ -11,6 +11,8 @@ const T := Room.TILE
 const FACE := 0.3                                              # as world/solid.gd THICK
 const BAY := 3.6                                               # height of a wall piece of the kit
 const Dress := preload("res://dark/rooms/dress.gd")
+const Grand := preload("res://dark/rooms/grand.gd")
+var grand: RefCounted                                          # a large place: its vaults, or its sky
 var dress: RefCounted
 var v: Node3D                                                   # dark/rooms/view.gd
 var r: Dictionary
@@ -30,12 +32,15 @@ func _init(view: Node3D, room := {}, where := {}) -> void:
 	v = view; r = v.r if v else room; place = v.place if v else where; rng.seed = place.seed; var i: Rect2 = r.inner; box = i.grow(FACE)
 	var tall: bool = r.storeys > 1; var king: bool = r.spec.get("kind", "") == "boss"; spring = 7.2 if tall else 4.5; rise = clampf(box.size.x * 0.36, 3.2, 7.6) if tall else clampf(box.size.x * 0.17, 1.8, 3.4)
 	if king: spring = 10.8; rise = 8.6
+	if r.get("grid", {}): grand = Grand.new(self)
+	tops_ = [spring, rise]
 	if v == null: return                                            # bake.gd
 	stone = Look.shader("world"); prop = Look.shader("prop"); prop.set_shader_parameter("dark_density", 44.0)
 	v.light.wet = Vector4(place.wet, _low(), rng.randf() * 40.0, rng.randf() * 40.0)
 	for m: ShaderMaterial in [stone, prop]: m.set_shader_parameter("stone_tone", place.stone if m == stone else place.stone * 1.24); m.set_shader_parameter("mossy", place.mossy)
 	stone.set_shader_parameter("soot", place.soot); stone.set_shader_parameter("ember", place.ember)
 
+var tops_ := []                                                 # spring and rise as they are for the whole; a large place lends _wall those of one bay
 func _low() -> float:                                           # the height the water stands on: the lowest floor
 	var y := 0.0
 	for h: float in r.hgt: if h > -50.0: y = minf(y, h)
@@ -43,11 +48,13 @@ func _low() -> float:                                           # the height the
 func jobs() -> Array:
 	var o := [_cuts, _end]
 	for k: String in ["plain", "blind", "niche", "tomb", "tri", "door", "passage", "pier", "torch", "column", "capital", "clere", "corbel", place.end] + _all(): if not Kit.has(k): o.append(Kit.mesh.bind(k)); if k in Kit.FAR: o.append(Kit.mesh.bind(k + "'"))
-	for y in range(0, r.h, 2): o.append(_floor.bind(y, mini(y + 2, r.h)))
+	if grand: for y in int(r.h): for x in range(0, r.w, 12): o.append(_floor.bind(y, y + 1, x, mini(x + 12, r.w)))
+	else: for y in range(0, r.h, 2): o.append(_floor.bind(y, mini(y + 2, r.h)))
 	o.append(_floor_done)
 	for w in r.walls: if w.in == 0: o.append(_wall.bind(w))
 	o.append(_wall_done)
-	o.append_array([_passages, _piers, _vault, _lights, _depths]); dress = Dress.new(self); o.append_array(dress.jobs()); o.append(_shadows)
+	if grand: o.append(func(): spring = tops_[0]; rise = tops_[1]); o.append_array(grand.jobs())
+	o.append_array([_passages, _piers, _vault, _lights, _depths]); dress = Dress.new(self); o.append_array(dress.jobs()); if grand == null: o.append(_shadows)
 	return o
 
 func _all() -> Array:
@@ -57,10 +64,12 @@ func _all() -> Array:
 func air(a: ShaderMaterial) -> void:                            # what hangs in the air here
 	a.set_shader_parameter("fog_colour", Vector3(place.fog.r, place.fog.g, place.fog.b)); a.set_shader_parameter("fog_thick", place.thick); a.set_shader_parameter("lift", _low()); a.set_shader_parameter("abyss", Vector4(place.abyss.r, place.abyss.g, place.abyss.b, 1.0))
 	a.set_shader_parameter("hole", Vector4(holes[0].x, holes[0].z, holes[0].w, 0.5) if holes and holes[0].w > 1.6 else Vector4(0, 0, 1, 0)); a.set_shader_parameter("bank_k", 0.0); var h2: Vector4 = holes[1] if holes.size() > 1 else holes[0] if holes and holes[0].w <= 1.6 else Vector4.ZERO; a.set_shader_parameter("hole2", Vector4(h2.x, h2.z, h2.w, 1.0 if h2.w > 0.0 else 0.0)); a.set_shader_parameter("hole_y", Vector2.ONE * (spring + rise + 0.2))
+	if grand: grand.hole(a)
 	a.set_shader_parameter("wall_z", box.position.y); a.set_shader_parameter("box_lo", Vector3(box.position.x, -99, -99)); a.set_shader_parameter("box_hi", Vector3(box.end.x, spring + rise, 99))
 
 # ------------------------------------------------------------------ the vault as a height
 func over(x: float, z: float) -> float:                          # height of the vault over a place
+	if grand: return grand.over(x, z)
 	var hx := box.size.x * 0.5; var a := absf(x - box.get_center().x) / hx; var b := 1.0
 	for i in cuts.size() - 1: if z >= cuts[i] and z <= cuts[i + 1]: b = absf(z - (cuts[i] + cuts[i + 1]) * 0.5) / ((cuts[i + 1] - cuts[i]) * 0.5)
 	return spring + Vault.bow(minf(a, b) * hx, hx, rise)
@@ -71,7 +80,11 @@ func _cuts() -> void:                                            # bays of two w
 	l.insert(l.size() / 2, m)
 	cuts = [box.position.y]
 	for k: int in l: z += k * 3.0; cuts.append(z)
-	cuts[-1] = box.end.y; var c := box.get_center(); var y := spring + rise * 0.8
+	cuts[-1] = box.end.y
+	if grand and v == null: for j in grand.zs.size() - 1: grand._bays(j)
+	if grand and v == null: return
+	if grand: grand.plan_end(); sky = Vector3(rad_to_deg(atan2(-place.dir.x, place.dir.z)), rad_to_deg(asin(-place.dir.y)), 1.0); return
+	var c := box.get_center(); var y := spring + rise * 0.8
 	if place.mood == "hole": holes = [Vector4(c.x + rng.randf_range(-0.12, 0.12) * box.size.x, y, c.y - box.size.y * 0.22, clampf(box.size.x * 0.145, 1.8, 3.0))]
 	if r.has("boss") and r.spec.get("kind", "") == "boss": holes = [Vector4(r.boss[0], y, r.boss[2] - 1.0, 3.7)]; place.dir = Vector3(0.03, -0.97, 0.2).normalized(); place.moon *= 1.4
 	if holes: var e := Room.from_door(Room.door(r, 0), Vector3(0, 1.6, -2.0)); var q := Vector3(holes[0].x, y, holes[0].z) - e; sky = Vector3(rad_to_deg(atan2(q.x, -q.z)), rad_to_deg(atan(q.y / Vector2(q.x, q.z).length())), 1.5)       # the moon is seen in it from the door
@@ -88,9 +101,10 @@ func quad(s: Shape, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, 
 	for k in 4: s.vert([a, b, c, d][k], n, tt, side, uv[k], ao[k])
 	if out.dot(n) > 0.0: s.ix.append_array([i, i + 2, i + 1, i, i + 3, i + 2])
 	else: s.ix.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
-func _floor(from: int, to: int) -> void:
-	if _s == null: _s = Shape.new()
-	for y in range(from, to): for x in int(r.w): if h(x, y) != Room.ROCK: _tile(x, y)
+var _grass := {}
+func _floor(from: int, to: int, left := 0, right := 999) -> void:
+	if _s == null: _s = Shape.new(); for i: int in r.get("grass", []): _grass[i] = true
+	for y in range(from, to): for x in range(left, mini(right, int(r.w))): if h(x, y) != Room.ROCK: _tile(x, y)
 func _ao(x: float, z: float, y: float) -> float:
 	var o := 0
 	for d: Vector2 in [Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3), Vector2(-0.3, -0.3)]: if Room.height(r, x + d.x, z + d.y) > y + 0.4: o += 1
@@ -99,16 +113,21 @@ func _tile(x: int, y: int) -> void:
 	var f := h(x, y); var x0 := x * T; var z0 := y * T; var i := y * int(r.w) + x; _s.id = 0
 	if r.ramp[i]: _stairs(x0, z0, f, r.ramp[i] - 1)
 	elif f > -50.0:
-		_s.kind = 2; var a := []; var q := T * 0.5
+		_s.kind = 2; var a := []; var q := T * 0.5; if grand and grand.out != "" and _grass.has(i): _s.kind = 4; _s.id = 10; _s.ao = 0.5
 		for j in 3: for k in 3: a.append(_ao(x0 + k * q, z0 + j * q, f))
-		for j in 2:
+		if grand and a.min() > 0.99: var o := Vector3(x0, f, z0); var c := Vector2(x0, z0); quad(_s, o, o + Vector3(T, 0, 0), o + Vector3(T, 0, T), o + Vector3(0, 0, T), Vector3.UP, Vector3.RIGHT, [c, c + Vector2(T, 0), c + Vector2(T, T), c + Vector2(0, T)], [1, 1, 1, 1]); a = []
+		for j in (2 if a else 0):
 			for k in 2:
 				var p := Vector3(x0 + k * q, f, z0 + j * q); var u := Vector2(p.x, p.z)
 				quad(_s, p, p + Vector3(q, 0, 0), p + Vector3(q, 0, q), p + Vector3(0, 0, q), Vector3.UP, Vector3.RIGHT, [u, u + Vector2(q, 0), u + Vector2(q, q), u + Vector2(0, q)], [a[j * 3 + k], a[j * 3 + k + 1], a[j * 3 + k + 4], a[j * 3 + k + 3]])
 	else: f = -12.0
+	_s.ao = 1.0
 	for d in 4:                                                     # sides that go up from this tile
 		var w := Room.DIRS[d]; var g := h(x + w.x, y + w.y); var out := Vector3(w.x, 0, w.y); var al := Vector3(w.y, 0, -w.x) * T * 0.5; var m := Vector3(x0 + T * 0.5, 0, z0 + T * 0.5) + out * T * 0.5
-		if g == Room.PIT or r.ramp[i] and g < 50.0: continue
+		if g == Room.PIT: continue
+		if r.ramp[i] and g < 50.0:                                      # beside the steps, where the ground next to them is higher than their foot
+			if d % 2 != (r.ramp[i] - 1) % 2 and g > f + 0.05 and not r.ramp[(y + w.y) * int(r.w) + x + w.x]: _side(m, al, -out, f, g, true)
+			continue
 		if g == Room.ROCK: if f < 0.0: _side(m - out * FACE, al, -out, f, 0.02, false); continue
 		if g == Room.ROCK: continue
 		if r.ramp[(y + w.y) * int(r.w) + x + w.x]: continue
@@ -135,6 +154,7 @@ func _stairs(x0: float, z0: float, f: float, d: int) -> void:
 			g = maxf(g, -12.0); var t0 := q + Vector3.UP * sh; var t1 := t0 + fw * sd; var l0 := Vector3(t0.x, g, t0.z); var l1 := Vector3(t1.x, g, t1.z); var u0 := q.dot(fw)
 			quad(_s, l0, l1, t1, t0, rt * s, fw, [Vector2(u0, g), Vector2(u0 + sd, g), Vector2(u0 + sd, t1.y), Vector2(u0, t0.y)], [0.5, 0.5, 1, 1])
 func shape(s: Shape, name_: String, to: Node = null) -> MeshInstance3D:
+	if s.v.is_empty(): return null
 	var m := MeshInstance3D.new(); m.mesh = s.mesh(); m.name = name_; m.material_override = stone; (to if to else v).add_child(m); return m
 func _floor_done() -> void: shape(_s, "Floor"); _s = null
 
@@ -155,6 +175,9 @@ func _pick(kind: String) -> String:                             # by turns, so t
 	var l: Array = LOWER[place.name][kind]; if not _turn.has(kind): _turn[kind] = rng.randi() % l.size()
 	_turn[kind] += 1; return l[_turn[kind] % l.size()]
 func _end() -> void:                                            # the widest stretch of the far wall carries the great window
+	if grand:
+		if grand.out != "": return
+		var h: Array = grand.at(box.get_center().x, box.position.y + 1.0); spring = h[0]; rise = h[1]
 	var xs := []; for w in r.walls: if w.in == 0 and w.dir == 3 and outer(w): xs.append(w.x)
 	xs.sort(); var best := []; var run := []
 	for x: float in xs:
@@ -175,11 +198,13 @@ func _wall(w: Dictionary) -> void:
 	if w.kind == "torch": piece = "plain"; put("torch", f)
 	elif w.kind in ["arch", "shelves", "plain"]: piece = _pick(w.kind); if piece == "window" and not outer(w): piece = "blind"
 	put(piece, f); if has_.has(piece): has_[piece].append(f)
+	if grand and piece in preload("res://dark/rooms/cull.gd").WALLS: put("veil", f)
 	if w.kind != "door": tops.append(f)
 	if piece in ["plain", "crack", "blind"] and w.kind != "torch": bare.append(f)
 	if _s == null: _s = Shape.new()
 	_s.kind = 0; _s.id = 0
 	if end and w.dir == 3 and outer(w) and w.x > end.from and w.x < end.to: return
+	if grand and grand.wall(w, f): return
 	var y: float = w.base + BAY; var left := spring - y
 	while left > 6.0:
 		_blank += 1
@@ -190,12 +215,14 @@ func _wall(w: Dictionary) -> void:
 	if left > 2.0: put("tri", Transform3D(f.basis, Vector3(f.origin.x, y, f.origin.z))); y += 2.7
 	_s.flat(Vector3(f.origin.x, y, f.origin.z) - f.basis.x * 1.5, f.basis.x * 3.0, Vector3.UP * (spring + rise - y + 0.1), f.basis.z, 1, 1, Vector2(w.x + w.z, y))
 func _wall_done() -> void:
-	if end:                                                        # the stone round the great window
+	if end and (grand == null or grand.out == ""):                                                        # the stone round the great window
 		if _s == null: _s = Shape.new()
+		if grand: var h: Array = grand.at(end.x, box.position.y + 1.0) if grand.out == "" else []; if h: spring = h[0]; rise = h[1]
 		var z := box.position.y; var top := spring + rise + 0.1; var a: float = end.from; var b: float = end.to; var l: float = end.x - 3.52 * end.k; var e: float = end.x + 3.52 * end.k; var hi: float = end.y + 9.9 * end.k; _s.kind = 0
 		for q: Array in [[a, b, BAY, end.y], [a, l, end.y, top], [e, b, end.y, top], [l, e, hi, top]]: if q[1] > q[0] + 0.01 and q[3] > q[2] + 0.01: _s.flat(Vector3(q[0], q[2], z), Vector3.RIGHT * (q[1] - q[0]), Vector3.UP * (q[3] - q[2]), Vector3.BACK, 1, 1, Vector2(q[0], q[2]))
 	shape(_s, "Walls"); _s = null
 func _piers() -> void:
+	if grand: grand.piers(); return
 	var c := box.get_center()
 	for p: Array in r.piers:
 		if not p[2]: continue
@@ -232,6 +259,7 @@ func _passages() -> void:
 # ------------------------------------------------------------------ vault: webs and ribs of a bay, kept for the next room as wide as this one
 static var _bays := {}
 func _vault() -> void:
+	if grand: return
 	var hx := box.size.x * 0.5
 	for i in cuts.size() - 1:
 		var hz: float = (cuts[i + 1] - cuts[i]) * 0.5; var key := "%.2f %.2f %.2f %.1f" % [hx, hz, rise, spring]
@@ -242,6 +270,7 @@ func _vault() -> void:
 	put(last, Transform3D(Basis(), Vector3(box.get_center().x, spring, box.end.y)))
 # ------------------------------------------------------------------ things that are part of the building
 func thing(t: Dictionary) -> bool:
+	if grand: return grand.thing(t)
 	if t.kind != "pillar": return false
 	var at := Vector3(t.x, t.y, t.z); var b := Basis(Vector3.UP, float(int(t.id) % 4) * PI / 8); put("base", Transform3D(b, at))
 	if place.mood == "hole" and int(t.id) % 3 == 0: put("stump", Transform3D(b, at)); return true
@@ -263,13 +292,15 @@ func _odds() -> void:
 	if v0.is_empty(): return
 	a[Mesh.ARRAY_VERTEX] = v0; a[Mesh.ARRAY_NORMAL] = n0; a[Mesh.ARRAY_TANGENT] = t0; a[Mesh.ARRAY_TEX_UV] = u0; a[Mesh.ARRAY_CUSTOM0] = c0; a[Mesh.ARRAY_INDEX] = i0
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); var o := MeshInstance3D.new(); o.mesh = m; o.material_override = stone; o.name = "Odds"; v.add_child(o)
-func _show() -> void:                                           # all pieces of the kit, a call each
+func _show(part := 0, of := 1) -> void:                         # all pieces of the kit, a call each
 	var m := []; for k: String in set_: m.append(k)
-	for k: String in m: v.cull.add(v, k, _bays[k] if _bays.has(k) else Kit.mesh(k), Kit.mesh(k + "'") if k in Kit.FAR else _bays.get(k + "'"), stone, set_[k])
+	for i in range(part, m.size(), of):
+		var k: String = m[i]
+		v.cull.add(v, k, _bays[k] if _bays.has(k) else Kit.mesh(k), Kit.mesh(k + "'") if k in Kit.FAR else _bays.get(k + "'"), stone, set_[k])
 
 # ------------------------------------------------------------------ light
 func _lights() -> void:
-	var burn := []; var share: float = {"moon": 0.45, "hole": 0.45, "fire": 0.6, "candle": 0.45}[place.mood]; var all: Array = r.torches.filter(func(t): return t.in == 0); all.sort_custom(func(p, q): return p.z < q.z)      # the others went out long ago: dark corners
+	var burn := []; var share: float = {"moon": 0.45, "hole": 0.45, "fire": 0.6, "candle": 0.45}[place.mood] + (0.25 if grand else 0.0); var all: Array = r.torches.filter(func(t): return t.in == 0); all.sort_custom(func(p, q): return p.z < q.z)      # the others went out long ago: dark corners
 	for i in all.size(): if fposmod(i * share + rng.randf() * 0.01, 1.0) < share: burn.append(all[i])
 	for t in r.torches:
 		if t.in == 0 and not burn.has(t): continue
@@ -291,12 +322,13 @@ func beam(a: Vector3, b: Vector3, w: float) -> void:
 	var y := b - a; var l := y.length(); y /= l; var x := y.cross(Vector3.BACK).normalized(); if x.length() < 0.5: x = Vector3.RIGHT
 	moon.append(Transform3D(Basis(x * w, y * (l + w * 0.5), x.cross(y) * w), (a + b) * 0.5))
 func _shadows() -> void:
-	var top := spring + rise + 0.5; var glass: bool = end and end.name.begins_with("win")
+	var top := spring + rise + 0.5; var glass: bool = end and end.name.begins_with("win") and (grand == null or grand.out == "")
 	for t in r.things:                                              # what stands in the way of light
 		var k: Dictionary = Room.THINGS[t.kind]; if k.r <= 0.0 or k.h < 0.7: continue
+		if grand and (t.kind == "pillar" or grand.OWN.has(t.kind)): continue
 		if t.kind == "pillar": var ph: float = 3.2 if place.mood == "hole" and int(t.id) % 3 == 0 else over(t.x, t.z) - t.y; block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86)); block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86), PI / 4); continue
 		var w: float = k.r * 1.7; solid.append(Transform3D(Basis(Vector3.UP, t.yaw).scaled_local(Vector3(w + float(k.get("long", 0.0)) * 2.0, k.h * 0.92, w)), Vector3(t.x, t.y + k.h * 0.46, t.z)))
-	for p in r.piers: if p[2]: block(Vector3(p[0], 4.0, p[1]), Vector3(0.84, 8.0, 0.84))
+	for p in r.piers: if p[2]: var ph: float = 8.0 if grand == null or grand.out == "" else 4.0; block(Vector3(p[0], ph * 0.5, p[1]), Vector3(0.84, ph, 0.84))
 	var seen := {}; var edge := roundi((box.position.y - FACE) / T)       # rock and raised floors, as few boxes as possible; behind the great window only up to its sill
 	for y: int in int(r.h):
 		for x: int in int(r.w):
@@ -320,6 +352,7 @@ func _shadows() -> void:
 	_roof(); v.light.moon_at = Vector3(box.get_center().x, spring * 0.5, box.get_center().y); v.light.moon_wide = maxf(box.size.x, box.size.y) * 0.62 + 1.0; v.light.moon_dir = place.dir
 	v.light.solid(solid, moon)
 func _roof() -> void:                                          # the vault as slabs; where it has fallen in, none
+	if grand: return
 	var n := 9; var c := box.get_center(); var y := spring + rise + 0.2
 	if holes.is_empty(): moon.append(Transform3D(Basis.from_scale(Vector3(box.size.x + 2.0, 0.3, box.size.y + 2.0)), Vector3(c.x, y, c.y))); return
 	n = 22; var s := box.size / n
