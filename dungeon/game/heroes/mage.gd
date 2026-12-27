@@ -7,7 +7,7 @@ var _beam := 0.0
 func attack(dt: float) -> void:
 	if kit.has("socks"): _walked = minf(12.0, _walked + minf(me.p.distance_to(_last), 0.5)); _last = me.p
 	var w: Dictionary = kit.weapon; _beam = maxf(0.0, _beam - dt)
-	if not input.attack or swing > 0.0 or not calm() or not me.held.is_empty(): return
+	if not strikes(): return
 	swing = w.every / kit.haste(); count += 1; var b := bits()
 	if kit.has("jolt") and count % (3 if not w.has("beam") else 7) == 0: b |= T.SPARK
 	if _walked >= 10.0: _walked = 0.0; b |= T.SPARK

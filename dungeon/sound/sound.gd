@@ -275,6 +275,8 @@ func _feel(kind: String, k: float) -> void:
 		"hurt": say("hurt", null, clampf(lerpf(-5.0, 1.5, k), -6.0, 2.0)); if k > 0.55: say("crack", null, -5.0)
 		"block": say("block", null, 0.0 if k > 0.8 else -5.0, {"gap": 0.09})
 		"notch": say("clang", null, -13.0 + 5.0 * k, {"rate": 0.9 + 0.55 * k, "gap": 0.05})          # one more is lit: higher every time
+		"full": say("creak", null, 3.0, {"rate": 1.35, "gap": 0.2}); say("catch", null, -9.0, {"rate": 1.6, "gap": 0.2})          # a great arrow lies on the string
+		"unnotch": say("clang", null, -9.0 - 3.0 * k, {"rate": 0.42 + 0.22 * k, "gap": 0.05})      # one goes out: lower every time
 		"hit": _strike(k)
 		"kill": say("crack", _hit.get("p"), -2.0, {"rate": 0.8})
 		"death": say("fall"); say("skull", null, 0.0, {"gap": 0.0})
@@ -391,7 +393,7 @@ func _beasts(dt: float) -> void:
 			s.walk += went / float(d.stride[1])
 			if s.walk >= 1.0:
 				s.walk = fmod(s.walk, 1.0); s.foot += 1; say(d.stride[0], at, 0.0 if st != "pace" else -4.0, {"rate": d.stride[2], "gap": 0.07})
-				if m.kind == "hollow": if s.foot % 3 == 0: say("rattle", at, 0.0, {"gap": 0.6})
+				if m.kind == "hollow" and s.foot % 3 == 0: say("rattle", at, 0.0, {"gap": 0.6})
 				elif m.kind == "it": say("robe", at, 0.0, {"gap": 0.5})
 				elif m.kind == "clerk" and s.foot % 2 == 0: say("chain", at, 4.0, {"rate": 0.8})
 				elif m.kind == "imp" and st == "flee": say("sack", at, 0.0, {"gap": 0.3})

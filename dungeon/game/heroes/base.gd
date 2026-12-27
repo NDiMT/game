@@ -16,6 +16,7 @@ var swing := 0.0                                               # s until the nex
 var count := 0                                                 # blows or shots so far
 var soft := 1.0                                                 # how much of the next blow gets through when block() says no (a shield pushed aside takes half)
 var want := {"skill1": 0.0, "skill2": 0.0}                    # pressed a little too early
+var early := 0.0                                               # the same for the blow: a quick tap is never lost
 
 func setup(me_: Node) -> void: me = me_; play = me.play; kit = me.kit; input = me.input
 func enter() -> void: pass                                      # a new room
@@ -30,10 +31,13 @@ func block(_from: Vector3, _who: Node, _shot: Dictionary, _dmg: float) -> bool: 
 func gauge() -> float: return 0.0                                # 0..1 the one thing this class gathers: seen in the hands, on the button and by friends
 func word() -> Array: return []                                  # what the first skill's button says now: [word, 0 quiet 1 now 2 at once]
 func calm() -> bool: return not me.dodging()                     # may strike now
+func strikes() -> bool:                                          # the plain attack falls due in this very frame
+	if swing > 0.0 or not calm() or not me.held.is_empty() or not (input.attack or early > 0.0): return false
+	early = 0.0; return true
 
 func tick(dt: float) -> void:
 	var f := dt * (2.0 if kit.has("borrowed") and me.life < me.most * 0.4 else 1.0)
-	swing = maxf(0.0, swing - dt)
+	swing = maxf(0.0, swing - dt); early = 0.3 if input.pressed("attack") else maxf(0.0, early - dt)
 	for s in SLOTS:
 		cool[s] = maxf(0.0, cool[s] - f); want[s] = maxf(0.0, want[s] - dt)
 		if input.pressed(s): want[s] = 0.3

@@ -27,6 +27,7 @@ func next(dt: float) -> Array:
 	if me.dodging(): _done("dodge")
 	var blocks: bool = play.cls == "knight" and me.arts and not me.kit.has("secondsword"); if blocks: _shield(me)
 	if me.arts and (me.arts.cool.skill1 > 0.0 or me.arts.cool.skill2 > 0.0): _done("skill")
+	if play.cls == "ranger" and me.arts and me.arts.breaths > 0: _done("breath")
 	var hand := ["left", "right"] if not input.left else ["right", "left"]
 	if me.alive():
 		if not Set.taught("look"): return _say("look", "Drag on the %s to look around" % hand[1] if thumb else "Click, then look around with the mouse")
@@ -35,6 +36,7 @@ func next(dt: float) -> Array:
 		if play.phase == "fight":
 			if not Set.taught("hit"): return _say("hit", "Hold the big one to keep hitting" if thumb else "Hold the left button to keep hitting")
 			if _sore > 0.0 and not Set.taught("dodge"): return _say("dodge", "That hurt. Dodge with the boot" if thumb else "That hurt. Space to dodge")
+			if play.cls == "ranger" and me.kit.weapon.has("rest") and not Set.taught("breath") and me.arts.count > 6: return _say("breath", "Stop for a breath. The next arrow is a great one")
 			if not Set.taught("skill") and play.since > 7.0: return _say("skill", "The small ones are your tricks. Use them" if thumb else "1 and 2 are your tricks. Use them")
 		if play.phase == "clear":
 			if play._near_skull() != "" and not Set.taught("skull"): return _say("skull", "Pick him up. He grows back after the fight")
@@ -43,17 +45,25 @@ func next(dt: float) -> Array:
 	return []
 var _full := 0                                                   # notches there were a moment ago
 var _parried := 0
+var _broken := 0
+var _paid := false                                                # a blow has put one out
 func _shield(me: Node) -> void:                                   # what he has understood: seen from what he does
 	var a: RefCounted = me.arts
-	if a.up and a.notches > 0: _done("shield")
-	if not a.up and _full >= 2 and a.notches < _full and a.cool.skill1 > 0.0: _done("letgo")
+	if a.notches < _full and a.up: _paid = true
+	if _paid and a.notches > _full: _done("shield")
+	if a.parried > _parried: _done("shield")
+	if a.notches < _full and a.cool.skill1 > 0.0 and not a.up and a.broken == _broken: _done("letgo")
 	if a.parried > _parried: _done("parry")
-	_full = a.notches; _parried = a.parried
-func _lesson(me: Node, thumb: bool) -> Array:                       # one thing at a time: hold it, let go, and only then in time
+	_full = a.notches; _parried = a.parried; _broken = a.broken
+func _lesson(me: Node, thumb: bool) -> Array:                       # one thing at a time: what it costs, how it is lit, raise it in time, and then let go
 	var a: RefCounted = me.arts; var foe: bool = a.coming() < 2.0
-	if not Set.taught("shield") and not a.up and (foe or play.phase == "fight" and play.since > 2.0): return _say("shield", "Hold the shield. It stops everything in front" if thumb else "Hold 1. The shield stops everything in front")
-	if not Set.taught("shield") and a.up: return _say("shield", "Keep holding. Every blow lights a notch")
-	if not Set.taught("letgo") and a.up: return _say("letgo", "Now let go" if a.notches >= 3 else "Take another blow")
-	if Set.taught("letgo") and not Set.taught("parry") and not a.up and foe: return _say("parry", "Raise it just before the blow lands")
+	if not Set.taught("shield"):
+		if a.broken > 0 and a.cool.skill1 > 0.0: return _say("shield", "No notch left, and the guard breaks")
+		if _paid and not a.up: return _say("shield", "Every third hit lights a notch. So does a kill")
+		if a.up: return _say("shield", "Now let it down and hit" if _paid else "It stops the blow. That costs a notch")
+		return _say("shield", "Hold the shield up before the blow falls" if thumb else "Hold 1 before the blow falls") if foe or play.phase == "fight" and play.since > 2.0 else []
+	if not Set.taught("letgo") and a.up and a.earned(): return _say("letgo", "Now let go!")
+	if not Set.taught("parry") and not a.up and foe: return _say("parry", "Raise it just before the blow lands")
+	if not Set.taught("letgo") and not a.up and foe: return _say("letgo", "Parry, then let go at once")
 	return []
 func _say(k: String, t: String) -> Array: now = k; return [t, k]

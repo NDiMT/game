@@ -20,11 +20,15 @@ func pose(dt: float) -> void:
 	if _arm.elem != "-": motes = 7 if _near else 4
 	elif g == 3: motes = 4 if _near else 2
 	elif _arm.fam in ["wand", "staff", "censer", "tome"]: motes = 3 if _near else 2
-	if fires.is_empty() and motes == 0: visible = false; return
+	var hot: float = _arm.charge if _arm.loaded else 0.0
+	if fires.is_empty() and motes == 0 and hot <= 0.0: visible = false; return
 	visible = true; _mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for f: Array in fires:
 		if g < f[3]: continue
 		var at: Transform3D = _arm.rig.at(f[0]); _quad(at * (f[1] as Vector3), f[2] * (1.0 + 0.9 * _arm.flare), float(f[4]), _seed + n * 0.37); n += 1
+	if hot > 0.0:                                                     # the great arrow: its head burns, and light runs along it to there
+		var ar: Transform3D = _arm.rig.at("arrow"); var tip := -0.575 if _arm.fam == "bow" else -0.677; _quad(ar * Vector3(0, 0.012, tip), 0.040 * hot, 0.0, _seed)
+		for i in 5: var u := fposmod(_t * 0.9 + i * 0.2, 1.0); _quad(ar * Vector3(0, 0.014, lerpf(0.10, tip, u)), (0.007 if _near else 0.02) * hot, 2.55, fposmod(i * 0.317, 1.0))
 	for i in motes:
 		var life := fposmod(_t * (0.55 + 0.2 * sin(i * 3.1)) + i * 0.618 + _seed, 1.0); var turn_ := floorf(_t * (0.55 + 0.2 * sin(i * 3.1)) + i * 0.618 + _seed); var h := fposmod(sin((turn_ + i * 7.0) * 12.9898) * 43758.5, 1.0); var h2 := fposmod(h * 57.31, 1.0); var p := _source(h)
 		_quad(p + Vector3((h2 - 0.5) * 0.05, 0, (fposmod(h2 * 13.7, 1.0) - 0.5) * 0.05), 0.012 if _near else 0.022, 2.0 + life * 0.999, h2)

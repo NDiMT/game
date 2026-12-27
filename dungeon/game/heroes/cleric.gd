@@ -9,7 +9,7 @@ func attack(dt: float) -> void:
 	_clock += dt
 	var w: Dictionary = kit.weapon
 	if w.has("reach") and (swing > 0.0 or input.attack): me.reach_for(w.reach)
-	if not input.attack or swing > 0.0 or not calm() or not me.held.is_empty(): return
+	if not strikes(): return
 	swing = w.every / kit.haste(); count += 1
 	if w.has("speed"):
 		act("bead"); var n := 2 if kit.has("embers") and count % 2 == 0 else 1; var d := toward(w.speed, 9.0)

@@ -58,7 +58,7 @@ func _number(p: Vector3, n: int, how: String) -> void:             # few: what f
 func _process(dt: float) -> void:
 	super(dt)
 	if play == null or play.room.is_empty(): return
-	var me: Node = play.me; _hit = maxf(0.0, _hit - dt * 6.0); _title -= 0.0 if cards.wants() else dt; _glad = maxf(0.0, _glad - dt); _gold = maxf(0.0, _gold - dt * 2.0); _boss_t += dt; _notched = maxf(0.0, _notched - dt * 3.0); _code = _code + dt if play.step() == 0 else 0.0
+	var me: Node = play.me; _hit = maxf(0.0, _hit - dt * 6.0); _title -= 0.0 if cards.wants() else dt; _glad = maxf(0.0, _glad - dt); _gold = maxf(0.0, _gold - dt * 2.0); _boss_t += dt; _notched = maxf(0.0, _notched - dt * 3.0); _lost[2] = maxf(0.0, _lost[2] - dt * 1.8); _code = _code + dt if play.step() == 0 else 0.0
 	if _say and not cards.wants(): _say[1] -= dt; if _say[1] <= 0.0: _say = []
 	for n in _numbers: n.t += dt
 	for f in _from: f[1] += dt
@@ -276,11 +276,13 @@ func _medal(n: String, p: Vector2, r: float, down: bool) -> void:
 func _guard(p: Vector2, d: float) -> void:                            # five notches round the button of him who gathers: what the shield shows
 	if play.cls != "knight" or play.me.kit.has("secondsword"): return
 	var n := roundi(play.me.arts.gauge() * 5.0); if n > _notches: _notched = 1.0
+	if n < _notches: _lost = [n, _notches, 1.0]
 	_notches = n; if n > 0: Kit.glow(self, p, d * (0.6 + 0.05 * n + 0.2 * _notched), Color(Kit.EMBER, 0.10 + 0.07 * n + 0.3 * _notched))
 	for i in 5:
 		var t := -PI * 0.5 + (i - 2) * 0.46; var out := Vector2(cos(t), sin(t)); var q := (p + out * (d * 0.5 + 4.0)).round(); var on := i < n; var big := 4.0 if on else 3.0
 		if on: Kit.glow(self, q, 11 + 8 * _notched, Color(Kit.EMBER, 0.6))
 		Kit.fill(self, Rect2((q - Vector2.ONE * (big + 2) * 0.5).round(), Vector2.ONE * (big + 2)), Color(0.02, 0.015, 0.015, 0.9)); Kit.fill(self, Rect2((q - Vector2.ONE * big * 0.5).round(), Vector2.ONE * big), Color("ffb24a") if on and n < 5 else Color("fff0c8") if on else Color("4a3c36"))
+		if _lost[2] > 0.0 and i >= _lost[0] and i < _lost[1]: var f: Vector2 = (q + Vector2(out.x * 6.0, 26.0 * (1.0 - _lost[2])) * (1.0 - _lost[2])).round(); Kit.glow(self, f, 18 * _lost[2], Color(Kit.BLOOD, _lost[2])); Kit.fill(self, Rect2(f - Vector2(2, 2), Vector2(4, 4)), Color(1.0, 0.35 + 0.5 * _lost[2], 0.25, _lost[2]))      # it has gone out: falls off the ring
 func _word(p: Vector2, d: float) -> bool:                             # what this button is good for now
 	var w: Array = play.me.arts.word()
 	if w.is_empty(): return false
@@ -291,6 +293,7 @@ func _word(p: Vector2, d: float) -> bool:                             # what thi
 	var at := Vector2(minf(p.x, Kit.art(look).x - wide * 0.5 - 2), p.y); Kit.nine(self, "tag", Rect2(roundf(at.x - wide * 0.5), roundf(at.y - h * 0.5), wide, h), 9); Kit.text(self, t, at + Vector2(0, 6 if font == "caps" else 4), c, font, 1); return true
 var _notches := 0
 var _notched := 0.0
+var _lost := [0, 0, 0.0]                                       # which went out, and how lately
 func _keys(s: Rect2) -> void:                                        # mouse and keyboard: small, in the corner
 	if not play.me.alive() or input.loose: return
 	var x := s.end.x - 20.0

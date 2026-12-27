@@ -1,46 +1,63 @@
 extends "res://game/heroes/base.gd"
-## Take the blow, give it back. Gauge: GUARD, five notches on the shield.
-## SHIELD: held as long as one likes, nothing from the front gets through, every blow lights a notch. Raised in the last quarter second: PARRY, two notches, and whoever struck reels wide open.
-## Let go: BASH, as wide and hard as notches are lit (0 a shove, 5 the room falls over). Heavy blows (Table.HARD) push the shield aside unless parried. LEAP: jump and land with a shock.
+## Take the blow, give it back. Gauge: five notches on the shield, guard AND power. A room begins with two lit; waiting lights none.
+## SHIELD held: a plain blow from the front is stopped and puts out one notch; with none left it breaks the guard (half gets through, BREAK s without a shield). Heavy blows (Table.HARD) break it at once.
+## Raised in the last IN_TIME s: PARRY, two notches, whoever struck reels wide open. Lit too by every third blow that hits and by every kill, except what the shield itself kills: a bash never pays for the next one.
+## Letting go lowers it, the notches stay. It is a BASH only within ANSWER s after a parry or with all five lit; then all of them go into it. LEAP: jump and land with a shock.
 const MOST := 5
-const IN_TIME := 0.25                                          # so late the shield may come up to parry
-const REACH := [2.5, 3.0, 3.6, 4.3, 5.1, 8.5]                  # the bash, by notches: m
-const ARC := [38.0, 48.0, 62.0, 80.0, 105.0, 180.0]            # degrees to each side
-const DMG := [4.0, 20.0, 36.0, 54.0, 74.0, 96.0]
+const START := 2
+const IN_TIME := 0.3                                           # so late the shield may come up to parry
+const DULL := 0.35                                             # s after it came down in which a raised shield parries nothing: tapping is no parry
+const IDLE := 1.1                                              # and as long if it was raised for nothing: raising it in a steady rhythm without looking was better than fighting
+const ANSWER := 0.8                                            # s after a parry in which letting go is a bash
+const BREAK := 2.0                                             # s without a shield
+const REACH := [2.5, 2.8, 3.2, 3.8, 4.5, 6.5]                  # the bash, by notches: m
+const ARC := [38.0, 48.0, 58.0, 72.0, 95.0, 180.0]             # degrees to each side
+const DMG := [4.0, 14.0, 24.0, 34.0, 44.0, 56.0]
 const PUSH := [0.55, 0.8, 1.05, 1.3, 1.6, 2.0]
-const ASIDE := 0.8                                             # s a heavy blow keeps the shield away
-const LAST := 8.0                                              # s notches stay lit on a shield that hangs down
 var up := false                                                # the shield is raised
-var notches := 0
+var notches := START
 var parried := 0                                               # how often in this room, for lessons and tests
+var broken := 0                                                # and how often the guard broke
+var won := 0.0                                                 # s left to answer a parry
 var _up := 0.0
+var _sharp := false                                            # this raising may parry
+var _dull := 0.0
+var _met := false                                              # this raising has stopped something
 var _aside := 0.0
 var _away := false                                             # it is flying
-var _dark := 0.0
+var _hits := 0
+var _kills := 0
+var _own := 0                                                  # what the shield has done so far, and how lately
+var _own_t := 0.0
 var _rest := 0.0
 var _storm := 0
 var _left := INF                                               # s until a blow from the front falls on me
-var _hard := false                                             # and it is one that pushes a shield aside
+var _hard := false                                             # and it is one that breaks a guard
 
-func enter() -> void: up = false; _away = false; _aside = 0.0; notches = 0; parried = 0; if kit.has("sixshields"): charges["skill1"] = 6
+func enter() -> void: up = false; _away = false; _aside = 0.0; _dull = 0.0; won = 0.0; notches = START; parried = 0; broken = 0; _hits = 0; _kills = play.tally.kills; if kit.has("sixshields"): charges["skill1"] = 6
 func speed() -> float: return 0.55 if up else 1.0
 func gauge() -> float: return notches / float(MOST)
-func raised() -> bool: return up and _aside <= 0.0
+func raised() -> bool: return up
+func earned() -> bool: return won > 0.0 or notches >= MOST      # letting go now is a bash
 func ready(slot: String) -> bool:
 	if slot == "skill1" and kit.has("sixshields"): return charges.get("skill1", 6) > 0 and cool.skill1 <= 0.0
 	return super(slot) and not (slot == "skill1" and _away)
-func light(n: int) -> void:                                     # notches light up
-	var was := notches; notches = mini(MOST, notches + n); _dark = 0.0
+func light(n: int) -> void:                                     # notches light up, or with n < 0 go out
+	var was := notches; notches = clampi(notches + n, 0, MOST)
 	if notches > was: play.feel.emit("notch", gauge())
+	elif notches < was: play.feel.emit("unnotch", gauge())
+func _count_kills(dt: float) -> void:                           # one each, but none for whom the shield has killed (the host says so a frame or two later)
+	var k: int = play.tally.kills; var own: int = me.dealt_by.get("skill1", 0); _own_t = 0.15 if own != _own else maxf(0.0, _own_t - dt)
+	if k > _kills and _own_t <= 0.0: light(k - _kills)
+	_kills = k; _own = own
 
 func attack(dt: float) -> void:
-	_rest += dt; _aside = maxf(0.0, _aside - dt); _watch()
+	_rest += dt; _aside = maxf(0.0, _aside - dt); _dull = maxf(0.0, _dull - dt); won = maxf(0.0, won - dt); _count_kills(dt); _watch()
 	if _rest > 1.1: count = 0
-	if notches > 0 and not up: _dark += dt; if _dark > LAST: _dark -= 1.5; notches -= 1
 	if up: _hold(dt); return
-	if input.held("skill1") and not kit.has("secondsword") and ready("skill1") and calm() and me.held.is_empty(): skill1(); return      # still held: up again as soon as it can be
+	if input.held("skill1") and not kit.has("secondsword") and ready("skill1") and calm() and me.held.is_empty(): skill1(); _sharp = false; return      # still held: up again as soon as it can be, but that is no parry
 	var w: Dictionary = kit.weapon
-	if input.attack and swing <= 0.0 and calm() and me.held.is_empty():
+	if strikes():
 		count += 1; _rest = 0.0; swing = w.every / kit.haste(); var third := count % 3 == 0
 		if third: swing *= 1.25
 		act("heavy" if third and w.act != "poke" else "swing2" if count % 3 == 2 and w.act == "swing" else w.act)
@@ -52,7 +69,8 @@ func _cut(third: bool, k: float) -> void:
 	var w: Dictionary = kit.weapon.duplicate(); w.dmg = dmg() * (w.third if third else 1.0) * k; w.bits = bits() | (T.HEAVY if third else 0)
 	if third and w.fam == "mace": w.bits |= T.STUN
 	if third and kit.has("whirl"): w.arc = 180.0; w.reach += 0.5; play.flash("slam", me.p, me.p, w.reach, true)
-	play.blow(me.eye(), me.forward(), w)
+	var straw: int = play.straw.struck if play.straw else 0
+	if (play.blow(me.eye(), me.forward(), w) or play.straw and play.straw.struck > straw) and k == 1.0: _hits += 1; if _hits % 3 == 0: light(1)
 	if third and kit.has("wave"):
 		for a in ([0, 60, 120, 180, 240, 300] if kit.has("whirl") else [0]):
 			shoot({"kind": "wave", "speed": 15.0, "range": 11.0 * kit.area(), "from": me.p + Vector3.UP * 0.9 + turned(me.forward(), a) * 0.6, "dir": turned(me.forward(), a), "dmg": dmg() * 0.9 * k, "bits": bits(), "pierce": 9, "r": 0.7})
@@ -60,18 +78,19 @@ func _cut(third: bool, k: float) -> void:
 # ------------------------------------------------------------------ the shield
 func skill1() -> void:
 	if kit.has("secondsword"): _flurry(); return
-	up = true; _up = 0.0; act("shieldup")
+	up = true; _up = 0.0; _met = false; _sharp = _dull <= 0.0; act("shieldup")
 func _hold(dt: float) -> void:
 	_up += dt
 	if not me.alive(): up = false; return
 	if input.held("skill1") or _up < 0.1: return
-	up = false; var n := notches; notches = mini(n, 2) if kit.has("embered") else 0; _dark = 0.0
-	if kit.has("sixshields") or kit.has("ricochet") and n > 0: _throw(n)
-	else: _bash(n)
+	var n := notches if earned() else 0; up = false; _dull = DULL if _met else IDLE
+	if n > 0: notches = mini(n, 2) if kit.has("embered") else 0; won = 0.0
+	if kit.has("sixshields") or n > 0 and kit.has("ricochet"): _throw(n)
+	elif n > 0: _bash(n)
+	else: act("shielddn")
 func _bash(n: int) -> void:
 	act("bash%d" % n)
-	if n > 0: spend("skill1", 0.7)
-	else: wait.skill1 = 0.4; cool.skill1 = 0.4                    # a shove is no skill: nothing is told
+	spend("skill1", 0.7)
 	me.push(me.forward() * (3.5 + n * 0.6), true); play.after(0.11, _falls.bind(n))
 func _falls(n: int) -> void:
 	if not me.alive(): return
@@ -94,7 +113,7 @@ func _throw(n: int) -> void:                                    # as a card: one
 	act("throw"); var six: bool = kit.has("sixshields")
 	if six: charges["skill1"] = charges.get("skill1", 6) - 1; spend("skill1", 0.4)
 	else: _away = true; spend("skill1", 0.9)
-	shoot({"kind": "shield", "speed": 21.0, "range": 13.0, "dmg": (30.0 + 8.0 * n) * learned(), "bits": T.HEAVY | T.STUN | (T.LONG if n > 2 else 0), "src": "skill1", "r": 0.35, "bounce": n if six else n - 1, "back": not six,
+	shoot({"kind": "shield", "speed": 21.0, "range": 13.0, "dmg": (26.0 + 6.0 * n) * learned(), "bits": T.HEAVY | T.STUN | (T.LONG if n > 2 else 0), "src": "skill1", "r": 0.35, "bounce": maxi(0, n - 1), "back": not six,
 		"end": func(_p, _m): if _away: _away = false; act("catch")})
 func _flurry() -> void:
 	spend("skill1", 4.5); act("swing")
@@ -104,20 +123,23 @@ func _flurry() -> void:
 		play.blow(me.eye(), me.forward(), {"reach": 3.2, "arc": 75.0, "dmg": dmg() * 0.75, "bits": bits(), "src": "skill1"}))
 
 func block(from: Vector3, who: Node, shot: Dictionary, dmg_: float) -> bool:
-	if not raised(): return false
+	if not up: return false
 	var d: Vector3 = -shot.v if shot.has("v") else from - me.p; d.y = 0.0
 	if who == null and shot.is_empty() and d.length() < 1.2 and from.y < me.p.y + 0.3: return false      # blades out of the floor
 	if d.length() > 0.3 and me.forward().dot(d.normalized()) < 0.1: return false
-	d = d.normalized() if d.length() > 0.05 else me.forward(); var rim: Vector3 = me.eye() + me.forward() * 0.7 - Vector3.UP * 0.12
-	if _up <= IN_TIME: _parry(d, who, shot, dmg_, rim); return true
-	var hard: bool = who != null and shot.is_empty() and T.hard(who); light(1); kit.tell("block"); play.flash("block", rim, from, 1.0, true); play.feel.emit("block", 1.0)
-	if hard: _aside = ASIDE; soft = 0.5; act("aside"); me.push(-d * 6.0); return false      # half of it gets through
-	act("block"); me.shake(0.45); me.push(-d * 1.6, true)
-	if not shot.is_empty(): if kit.has("mirror"): _back(from, who, shot, dmg_ * (1.5 + 0.7 * notches), 0)
-	elif who and kit.has("saw"): me.strike(who, (6.0 + 6.0 * notches) * learned(), -d * 0.4, 0, "skill1")
+	_met = true; d = d.normalized() if d.length() > 0.05 else me.forward(); var rim: Vector3 = me.eye() + me.forward() * 0.7 - Vector3.UP * 0.12
+	if _up <= IN_TIME and _sharp: _parry(d, who, shot, dmg_, rim); return true
+	play.flash("block", rim, from, 1.0, true); play.feel.emit("block", 1.0)
+	if notches < 1 or who != null and shot.is_empty() and T.hard(who): _break(d, rim); return false
+	var had := notches; light(-1); kit.tell("block"); act("block"); me.shake(0.45); me.push(-d * 1.6, true)
+	if not shot.is_empty():
+		if kit.has("mirror"): _back(from, who, shot, dmg_ * (1.5 + 0.7 * had), 0)
+	elif who and kit.has("saw"): me.strike(who, (6.0 + 6.0 * had) * learned(), -d * 0.4, 0, "skill1")
 	return true
+func _break(d: Vector3, rim: Vector3) -> void:                   # the guard is gone, and with it what was lit; half of the blow gets through
+	up = false; broken += 1; notches = 0; won = 0.0; soft = 0.5; _aside = BREAK; cool.skill1 = BREAK; wait.skill1 = BREAK; act("aside"); me.push(-d * 6.0); me.shake(0.9); play.flash("crit", rim, rim + d, 1.0, true)
 func _parry(d: Vector3, who: Node, shot: Dictionary, dmg_: float, rim: Vector3) -> void:
-	parried += 1; light(2); act("parry"); play.feel.emit("parry", 1.0); kit.tell("block"); kit.tell("parry"); me.shake(0.3); me._stop = 0.16; play.look.flash = maxf(play.look.flash, 0.22)
+	parried += 1; won = ANSWER; light(2); act("parry"); play.feel.emit("parry", 1.0); kit.tell("block"); kit.tell("parry"); me.shake(0.3); me._stop = 0.16; play.look.flash = maxf(play.look.flash, 0.22)
 	play.flash("crit", rim, rim - d, 1.4, true); if not play.bare: for s in [[1.5, 0.3], [2.4, 0.22]]: play.fx.throw("ring", rim + d * 0.5, 1, Vector3.ZERO, 0.0, s[0], s[1])
 	if not shot.is_empty(): _back(who.middle() if who else me.eye() + d * 9.0, who, shot, dmg_ * 3.0, T.STUN)
 	elif who: who._still = 0.16; me.strike(who, 8.0 + dmg_ * 0.4, d * 0.8, T.HEAVY | T.STUN | T.LONG | T.REEL, "skill1")
@@ -141,17 +163,14 @@ func _watch() -> void:
 		var to: Vector3 = me.p + Vector3.UP - s.p; var v: float = s.v.length(); var along: float = to.dot(s.v / maxf(v, 0.1))
 		if along > 0.0 and along / v < minf(_left, 0.9) and (to - s.v / v * along).length() < 0.8: _left = along / v; _hard = false
 func coming() -> float: return _left
-func _somebody(r: float) -> bool:                                # before me, near enough for the bash
-	for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed and m.p.distance_to(me.p) < r + m.k.r and absf(play.side_of(m.p)) < 1.2: return true
-	return play.straw != null and play.straw.p.distance_to(me.p) < r + 0.5
 func word() -> Array:                                           # [word, 0 quiet 1 now 2 at once]
 	if kit.has("secondsword") or _away: return []
-	if up:
-		if _aside > 0.0 or _hard and _left < 0.7: return ["HEAVY", 2]
-		if notches >= MOST or notches > 2 and _left > 0.6 and _somebody(REACH[notches] + 0.5): return ["LET GO", 2]
-		return [str(notches), 1] if notches > 0 else ["HOLD", 0]
+	if _aside > 0.0: return ["BROKEN", 0]
+	if up: return ["LET GO", 2] if earned() else ["HEAVY", 2] if _hard and _left < 0.9 else [str(notches), 1] if notches > 0 else ["EMPTY", 1]
 	if not ready("skill1"): return []
-	return ["PARRY", 2] if _left < 0.5 else ["HOLD", 1] if _left < 1.6 else []
+	if _left < IN_TIME + 0.12 and _dull <= 0.0: return ["PARRY", 2]
+	if notches >= MOST: return ["BASH", 2]
+	return [] if _left > 1.6 else ["HEAVY", 1] if _hard else ["HOLD", 1] if notches > 0 else []
 
 func skill2() -> void:
 	var to := ground(8.0); act("leap"); spend("skill2", 8.0); play.feel.emit("dodge", 1.0)
@@ -167,7 +186,7 @@ func _land() -> void:
 	else: slam.call()
 	if kit.has("quake"): play.after(0.55, func(): me.area(me.p, r + 2.6, 30.0, T.HEAVY, "skill2", "slam"))
 
-func dodged(_dir: Vector3) -> void: if kit.has("brace"): light(1)
+func dodged(_dir: Vector3) -> void: if kit.has("brace") and notches < 3 and _left < 0.5: light(1)      # out of a blow, and never enough for a bash
 func dodging(_dt: float) -> void:
 	if not kit.has("ram"): return
 	for m in play.monsters.values():

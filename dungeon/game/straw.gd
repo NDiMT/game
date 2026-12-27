@@ -8,6 +8,7 @@ var p := Vector3.ZERO
 var home := 0.0                                                # his yaw as a figure
 var state := "rest"
 var t := 0.0
+var struck := 0                                                # blows of a sword he has had: they light notches too
 var blocked := 0                                               # blows that ended on the shield, for lessons and tests
 var _lean := Vector3.ZERO                                      # how far he is pushed over
 var _lv := Vector3.ZERO
@@ -50,8 +51,8 @@ func _falls(d: Vector3, far: float) -> void:
 	if play.me.arts.block(p + Vector3.UP * 1.2, null, {}, 0.0):
 		blocked += 1; play.me.warded = true
 		if play.me.arts.parried > had: state = "reel"; t = 0.0; hit(1.1, false)
-	elif not play.me.safe_now(): play.me.shake(0.5); play.me.push(d.normalized() * 2.5); play.feel.emit("block", 0.5)      # it hurts nobody
+	elif not play.me.safe_now(): play.me.arts.soft = 1.0; play.me.shake(0.5); play.me.push(d.normalized() * 2.5); play.feel.emit("block", 0.5)      # it hurts nobody
 func hit(push: float, mine := true) -> void:                      # from where I stand
 	var d: Vector3 = p - play.me.p; d.y = 0; d = d.normalized().rotated(Vector3.UP, -rotation.y); _lv += Vector3(d.x, 0, d.z) * push * 7.0
-	if mine: play.flash("hit", p + Vector3.UP * 1.2, p + Vector3.UP * 1.2 - _forward(), 1.0); play.feel.emit("hit", minf(1.0, 0.3 + push * 0.4))
+	if mine: struck += 1; play.flash("hit", p + Vector3.UP * 1.2, p + Vector3.UP * 1.2 - _forward(), 1.0); play.feel.emit("hit", minf(1.0, 0.3 + push * 0.4))
 	if push > 0.9: state = "reel"; t = 0.0

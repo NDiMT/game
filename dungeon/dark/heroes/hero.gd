@@ -47,7 +47,9 @@ func _take(id: String) -> void:
 	if cls == "knight": shield = Arm.new(); _l.add_child(shield); shield.setup("shield:%d" % weapon.grade, _seat)
 	mat.set_shader_parameter("spell", Look.SPELL.get(cls, Look.SPELL.knight))
 
-func gauge(k: float) -> void: if shield: shield.gauge = k          # 0..1 what he has gathered
+func gauge(k: float) -> void:                                      # 0..1 what he has gathered; 1: a great arrow lies on his string
+	if shield: shield.gauge = k
+	if weapon and weapon.fam in ["bow", "longbow"]: weapon.charge = 1.0 if k >= 1.0 else 0.0
 func act(n: String) -> void:
 	var hard := 1.0
 	if n.begins_with("bash"): hard = 0.75 + n.substr(4).to_int() * 0.16; n = "bash"
@@ -97,11 +99,11 @@ func pose(speed: float, side: float, look_up: float, dt: float) -> void:
 	if _block > 0.0: _blend(Deeds.BLOCK, smoothstep(0.0, 1.0, _block))
 	_draw = move_toward(_draw, 1.0 if _pulls else 0.0, dt * (1.8 if _pulls else 14.0)); var bow := f in ["bow", "longbow"]
 	if _pulls and bow: _blend(Deeds.drawn(_draw, look_up), smoothstep(0.0, 0.25, _draw))
-	var quick := 26.0; var loaded := not (f == "knives" and false)
+	var pull := 0.0; var quick := 26.0; var loaded := not (f == "knives" and false)
 	for a in _acts:
 		a[1] += dt; var k := clampf(a[1] / a[2], 0.0, 1.0); _keys(k, a[3]); quick = 60.0
 		match a[0]:
-			"arrow", "pierce", "volley": loaded = k > 0.62 or (a[0] == "volley" and k < 0.3); if f == "crossbow": weapon.cock = clampf(k * 1.4 - 0.35, 0.0, 1.0)
+			"arrow", "pierce", "volley": loaded = k > (0.10 if bow and a[0] != "volley" else 0.62) or (a[0] == "volley" and k < 0.3); if bow and a[0] != "volley": pull = 0.75 * smoothstep(0.09, 0.22, k) * (1.0 - smoothstep(0.62, 0.72, k)); if f == "crossbow": weapon.cock = clampf(k * 1.4 - 0.35, 0.0, 1.0)
 			"knife": loaded = k < 0.32 or k > 0.7
 			"blink": _mesh.scale = Vector3(1.0 - 0.85 * sin(PI * k), 1.0 + 0.35 * sin(PI * k), 1.0 - 0.85 * sin(PI * k))
 			"bite": _cur.j += Vector3(0.6 * sin(PI * k), 0, 0)
@@ -121,7 +123,7 @@ func pose(speed: float, side: float, look_up: float, dt: float) -> void:
 		r.reach("arm" + n, "fore" + n, "hand" + n, p - cj - q * (GRIP * Vector3(-sd, 1, 1)), q, out, "chest")
 		var a: Array = _foot(_cur["f" + n], sd); r.reach("leg" + n, "shin" + n, "foot" + n, a[0], a[1], Vector3(sd * 0.22, 0.0, 1.0), "", Vector3(0, 0, 1))
 	r.pose(dt, 24.0 if not _acts.is_empty() else 14.0, quick)
-	weapon.draw = _draw if bow else 0.0; weapon.loaded = loaded
+	weapon.draw = maxf(_draw, pull) if bow else 0.0; weapon.loaded = loaded
 	if f == "skulls": weapon.position = Vector3(0.0, 1.55 + 0.03 * sin(_t * 1.6), 0.30); weapon.rotation.y = PI
 	if bow and (_draw > 0.02 or _acts.any(func(a): return a[0] in ["arrow", "pierce"])): var to := Basis.from_euler(Vector3(look_up, PI, 0.0)); weapon.basis = weapon.basis.slerp(_l.basis.orthonormalized().inverse() * to * Basis(Vector3.BACK, 0.25), minf(1.0, dt * 20.0)).orthonormalized()
 	elif f != "skulls": weapon.basis = weapon.basis.slerp(Basis(), minf(1.0, dt * 14.0)).orthonormalized()

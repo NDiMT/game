@@ -62,7 +62,7 @@ func _cell(c: PackedStringArray) -> Image:
 			for i in 90: n.pose(0.0, 0.0, 0.0, DT)
 			var sp := 5.0 if deed == "run" else 2.0 if deed == "walk" else 0.0
 			if deed == "block": n.act("shieldup")
-			elif deed == "draw" or deed in ["arrow", "pierce"]: n.act("draw"); for i in (roundi(at / DT) if deed == "draw" else 45): n.pose(0.0, 0.0, 0.0, DT)
+			elif deed == "draw": n.act("draw"); for i in roundi(at / DT): n.pose(0.0, 0.0, 0.0, DT)
 			if deed != "" and not deed in ["rest", "run", "walk", "block", "draw", "die"]: n.act(deed)
 			if deed != "draw": for i in roundi(at / DT): n.pose(sp, float(args.get("side", "0")), float(args.get("look", "0")), DT)
 			if deed == "die": var rm: Node3D = n.leave(); n._fresh = 0; n.visible = false; rm.set_process(false); for i in roundi(at / DT): rm.step(DT)

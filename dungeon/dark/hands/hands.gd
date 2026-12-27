@@ -1,7 +1,7 @@
 extends Node3D
 ## One's own two hands in the dark look, a child of the camera (looks along -z), with whatever weapon they carry. Same calls as art/hands.gd:
-##   setup(cls)   arm(id)   move(speed, bob_phase, turn, fall, dt) every frame   act(name)   show_hands(on)   tip() where the magic leaves   settle() at once where they belong   gauge(k) 0..1 what the class has gathered: the knight's notches
-##   act: swing swing2 heavy poke shieldup shielddn block bash throw catch leap slam | arrow draw pierce knife trap volley | bolt ring fireball blink | censer bead circle light parry aside bash0..bash5 (how hard) | dodge land hurt grow bite switch
+##   setup(cls)   arm(id)   move(speed, bob_phase, turn, fall, dt) every frame   act(name)   show_hands(on)   tip() where the magic leaves   settle() at once where they belong   gauge(k) 0..1 what the class has gathered: the knight's notches; 1 = the ranger's great arrow lies there
+##   act: swing swing2 heavy poke shieldup shielddn block bash throw catch leap slam | arrow draw pierce knife trap volley (the bow is always ready: an arrow on the string, the right hand at it; "arrow" and "pierce" are only the snap of the string) | bolt ring fireball blink | censer bead circle light parry aside bash0..bash5 (how hard) | dodge land hurt grow bite switch
 ## A blow lands Arm-family AT seconds after its act. Everything that is shot leaves at once.
 ## The Knight's gauntlets are the model of dark/arms (his shield and sword are in dark/hands/arm.gd with the others); the other three have their own hands here, with every finger bone, so that they can open.
 const Look := preload("res://dark/heroes/looks.gd")
@@ -13,9 +13,9 @@ const Frame := preload("res://dark/look.gd")
 const HandMesh := preload("res://dark/hands/mesh.gd")
 const ArmMesh := preload("res://dark/arms/mesh.gd")
 const FIRST := {"knight": "w:sword:-:0", "ranger": "w:bow:-:0", "mage": "w:wand:-:0", "cleric": "w:censer:-:0"}
-const AT := {"sword": 0.13, "mace": 0.24, "spear": 0.12, "flail": 0.20, "censer": 0.16, "bell": 0.22, "candlestick": 0.13}
-const LEN := {"swing": 0.50, "swing2": 0.50, "heavy": 0.78, "slam": 0.55, "poke": 0.46, "whirl": 0.66, "censer": 0.56, "toll": 0.74, "bash": 0.46, "parry": 0.46, "aside": 0.80, "throw": 0.45, "leap": 0.75, "grow": 0.7, "block": 0.36, "switch": 0.5,
-	"arrow": 0.50, "pierce": 0.62, "reload": 0.86, "knife": 0.34, "trap": 0.60, "volley": 0.80, "bolt": 0.34, "ring": 0.62, "fireball": 0.62, "blink": 0.42, "bead": 0.38, "circle": 0.90, "light": 0.95, "bite": 0.4}
+const AT := {"sword": 0.13, "mace": 0.22, "spear": 0.12, "flail": 0.13, "censer": 0.13, "bell": 0.22, "candlestick": 0.13}
+const LEN := {"swing": 0.50, "swing2": 0.50, "heavy": 0.78, "slam": 0.55, "poke": 0.46, "whirl": 0.66, "censer": 0.56, "toll": 0.74, "bash": 0.46, "parry": 0.46, "aside": 2.00, "throw": 0.45, "leap": 0.75, "grow": 0.7, "block": 0.36, "switch": 0.5,
+	"arrow": 0.24, "pierce": 0.30, "reload": 0.46, "knife": 0.30, "trap": 0.40, "volley": 0.44, "bolt": 0.34, "ring": 0.62, "fireball": 0.62, "blink": 0.42, "bead": 0.38, "circle": 0.90, "light": 0.95, "bite": 0.4}
 const WRIST := Vector3(0.052, -0.03, 0.086)
 const ARM := Vector3(0.080, -0.225, 0.382)                     # the way the forearm was made
 const DOWN := 0.62                                              # how far they sink when they go
@@ -39,8 +39,8 @@ const R := {
 const L := {"knight": [Vector3(0.590, -0.475, -0.60), Vector3(0.30, 0.93, -0.20), Vector3(0.80, 0.0, -0.60)], "ranger": [Vector3(0.500, -0.400, -0.58), Vector3(-0.45, 0.70, -0.55), Vector3(-0.60, 0.05, -0.80)],
 	"mage": [Vector3(0.405, -0.205, -0.62), Vector3(0.88, 0.40, 0.10), Vector3(-0.30, 0.52, -0.80)], "cleric": [Vector3(0.430, -0.235, -0.62), Vector3(0.10, 0.62, -0.78), Vector3(-0.42, 0.76, 0.50)]}
 const LO := {"knight": 0.0, "ranger": 0.30, "mage": 0.62, "cleric": 0.55}             # how open the free left hand is
-const BOW := [Vector3(0.430, -0.165, -0.68), Vector3(0.34, 0.90, -0.26), Vector3(-0.04, -0.22, -0.96)]
-const BOWUP := [Vector3(-0.045, -0.150, -0.86), Vector3(-0.56, 0.83, 0.02), Vector3(0.10, 0.09, -1.0)]          # drawn: the bow stands before the eye, a little tilted, the arrow goes to the middle of the picture
+const BOW := [Vector3(0.15, -0.25, -0.80), Vector3(0.80, 0.60, 0.05), Vector3(-0.04, 0.05, -1.0)]          # the one place of the bow: left of what one looks at, leaning away from it, the arrow goes to the middle of the picture
+const PULL := [0.24, 0.40]                                     # how far the string is held back: a plain arrow, a great one
 const BOOK := [Vector3(0.545, -0.300, -0.60), Vector3(0.95, 0.12, 0.10), Vector3(-0.20, 0.32, -0.92)]
 const PALM_L := [Vector3(0.450, -0.325, -0.60), Vector3(0.95, 0.10, 0.10), Vector3(-0.25, 0.20, -0.95)]
 const UP_L := [Vector3(0.235, -0.300, -0.58), Vector3(0.04, 0.99, 0.06), Vector3(0.10, 0.05, -1.0)]
@@ -88,7 +88,7 @@ var _sway := Vector2.ZERO; var _swv := Vector2.ZERO
 var _kick := 0.0; var _tilt := 0.0; var _down := 0.0; var _gone := 1.0; var _jolt := 0.0
 var _force := 0.0; var _gauge := 0.0
 var _block := 0.0; var _up := false; var _away := false
-var _draw := 0.0; var _pulls := false; var _hum := 0.0         # the string: how far, pulled now, trembling after a shot
+var _draw := 0.0; var _hum := 0.0                              # the string: how far, trembling after a shot
 var _t := 0.0; var _side := 1.0; var _next := ""
 var _trail: MeshInstance3D; var _way := []
 var _fire: MeshInstance3D; var _fmat: ShaderMaterial
@@ -133,7 +133,7 @@ func _take(id: String) -> void:
 	weapon.position.y = {"staff": -0.30, "candlestick": -0.32, "spear": -0.36}.get(f, 0.0)      # where it is held
 	if f == "skulls": weapon.position = Vector3(0, -0.185, -0.66); weapon.wide = 0.16; weapon.scale = Vector3.ONE * 0.92
 	if f == "knives": off = Arm.new(); _hands[1].n.add_child(off); off.setup(id, 0, true)
-	_draw = 0.0; _pulls = false; _fmat.set_shader_parameter("tone", weapon.colour()); _fmat.set_shader_parameter("elem", 0)
+	_draw = 0.0; _fmat.set_shader_parameter("tone", weapon.colour()); _fmat.set_shader_parameter("elem", 0)
 	if cls == "knight" and shield: shield.mat.set_shader_parameter("spell", weapon.colour())
 	if Frame.now: _tier(Frame.now.tier)
 func _swap() -> void:                                          # out of sight one goes and the other comes
@@ -153,13 +153,12 @@ func act(n: String) -> void:
 	var f: String = weapon.fam if weapon else "sword"
 	if n in ["throw", "bash", "swing", "swing2", "heavy", "leap"]: _up = false      # nobody says "shielddn": the shield is down again as soon as something else is done
 	match n:
-		"dodge": _kick = 1.0; _tilt = randf_range(0.6, 1.0) * (1.0 if randf() > 0.5 else -1.0); _pulls = false
+		"dodge": _kick = 1.0; _tilt = randf_range(0.6, 1.0) * (1.0 if randf() > 0.5 else -1.0) * (0.3 if f in ["bow", "longbow", "crossbow"] else 1.0); if f in ["bow", "longbow", "crossbow"]: _kick = 0.5
 		"land": _kick = 0.8
 		"hurt": _kick = 0.7; _tilt = randf_range(-0.6, 0.6)
 		"shieldup": _up = true
 		"shielddn": _up = false
 		"catch": _away = false; _jolt = 0.8
-		"draw": _pulls = true
 		_:
 			if n in ["censer", "swing", "heavy", "swing2"] and f in ["bell"]: n = "toll"
 			elif n in ["censer", "swing", "heavy", "swing2"] and f in ["spear", "candlestick"]: n = "poke"
@@ -176,7 +175,7 @@ func act(n: String) -> void:
 			if n in ["parry", "bash", "aside"]: _acts = _acts.filter(func(a): return not a[0] in ["block", "parry", "bash", "aside"])
 			if n == "throw": _away = true
 			if n == "knife": _side = -_side
-			if n in ["arrow", "pierce", "volley"]: _hum = 1.0; _draw = maxf(_draw, 0.55); _pulls = false; if f == "crossbow": weapon.cock = 0.0; weapon.loaded = false; _acts.append(["reload", 0.0, LEN.reload])
+			if n in ["arrow", "pierce", "volley"]: _hum = 1.0; if f == "crossbow": weapon.cock = 0.0; weapon.loaded = false; _acts.append(["reload", 0.0, LEN.reload])
 			if CUTS.has(n) or n in ["slam", "leap", "bolt", "bead", "arrow", "pierce", "knife"]: _acts = _acts.filter(func(a): return a[0] in ["switch", "reload", "block", "parry", "aside", "bash", "throw", "grow"]); _way.clear()
 			_acts.append([n, 0.0, l])
 
@@ -202,25 +201,22 @@ func move(speed: float, bob: float, turn: Vector2, fall: float, dt: float) -> vo
 	_kick = maxf(0.0, _kick - dt * 3.6); _jolt = maxf(0.0, _jolt - dt * 3.4); _hum = maxf(0.0, _hum - dt * 4.0); _tilt = lerpf(_tilt, 0.0, minf(1.0, dt * 7.0)); _gone = lerpf(_gone, _down, minf(1.0, dt * 12.0))
 	var br := sin(_t * 1.55); var br2 := sin(_t * 1.55 - 0.7); var still := 1.0 - w
 	var step := Vector3(sin(bob) * 0.020 * w, -absf(cos(bob)) * 0.022 * w, cos(bob * 2.0) * 0.006 * w)
-	var pr: Array = R.get(REST_OF.get(f, f), R.sword); var pl: Array = BOW if bow else BOOK if f == "tome" else PALM_L if f == "skulls" else R.knives if f == "knives" else L[cls]
+	var pr: Array = R.get(REST_OF.get(f, f), R.sword); var pl: Array = BOOK if f == "tome" else PALM_L if f == "skulls" else R.knives if f == "knives" else L[cls]
 	var r := {"p": pr[0], "q": face(pr[1], pr[2])}; var l := {"p": pl[0], "q": face(pl[1], pl[2])}
 	var ro := 0.0; var lo: float = 0.0 if bow or f == "knives" else 0.58 if f == "tome" else 0.5 if f == "skulls" else LO[cls]
 	if f == "skulls": ro = 0.5
 	if f == "tome": ro = 0.35
-	if bow: ro = 0.12
 	r.p += Vector3(0.0015 * br2, 0.0055 * br, 0.0) * still + step; r.q = (r.q as Quaternion) * Quaternion.from_euler(Vector3(0.016 * br2 * still - 0.05 * absf(sin(bob)) * w, 0.03 * sin(bob) * w, 0.010 * br * still + 0.05 * sin(bob + 0.5) * w))
 	l.p += Vector3(0.0, 0.0050 * br2, 0.0) * still + Vector3(-step.x * 0.8, -absf(sin(bob)) * 0.020 * w, 0.03 * sin(bob) * w); l.q = (l.q as Quaternion) * Quaternion.from_euler(Vector3(0.06 * sin(bob) * w, 0.0, 0.012 * br * still))
+	if bow: l = {"p": BOW[0] + Vector3(-step.x * 0.4, step.y * 0.4 + 0.0030 * br * still, 0.0), "q": face(BOW[1], BOW[2])}
 	if _up: var kn := _me(); if kn and "arts" in kn and kn.arts and "up" in kn.arts and not kn.arts.up: _up = false
 	_block = move_toward(_block, 1.0 if _up else 0.0, dt * (8.0 if _up else 5.0))
 	if _block > 0.0 and cls == "knight":
 		var u := 1.0 - pow(1.0 - _block, 3.0) if _up else smoothstep(0.0, 1.0, _block); _to(l, UP_L, u); l.p += Vector3(0, 0.0035 * br, 0) * u
 		_to(r, [Vector3(0.47, -0.27, -0.52), Vector3(0.42, 0.88, 0.02), Vector3(-0.45, 0.0, -0.89)], u * 0.9)
-	var fast := false; var arc := false; var grip := 0.0; var glow_ := 0.0; var nock := false; var gone_arrow := false; var knife := [true, true]
-	if bow:                                                         # the bow comes up as the string goes back; what is pulled is shown a little shorter than it is, the eye would be in the way
-		var me := _me()
-		if _pulls and me and "arts" in me and me.arts and "drawn" in me.arts and float(me.arts.drawn) <= 0.0 and _draw > 0.12: _pulls = false
-		_draw = minf(1.0, _draw + dt / (0.55 if f == "bow" else 0.9)) if _pulls else maxf(0.0, _draw - dt * (14.0 if _hum > 0.0 else 4.0))
-		var u := smoothstep(0.0, 0.45, _draw) if _pulls or _hum <= 0.0 else 1.0; _to(l, BOWUP, u); l.p += Vector3(0.0012 * sin(_t * 31.0), 0.0016 * sin(_t * 27.0), 0.0) * smoothstep(0.8, 1.0, _draw); nock = _pulls or _draw > 0.0; grip = 0.4 * u
+	var fast := false; var arc := false; var grip := 0.0; var glow_ := 0.0; var gone_arrow := false; var knife := [true, true]
+	var hold := 1.0; var open_ := 0.10; var back := 0.0            # the right hand at the string: how much of it is there, how open, how far behind it
+	if bow: var me := _me(); gone_arrow = me != null and "arts" in me and me.arts and me.arts.get("out") == true; _draw = move_toward(_draw, PULL[1] if _gauge >= 1.0 else PULL[0], dt * 0.7); weapon.charge = move_toward(weapon.charge, 1.0 if _gauge >= 1.0 else 0.0, dt * 9.0)
 	for a in _acts:
 		a[1] += dt; var k: float = clampf(a[1] / a[2], 0.0, 1.0); var n: String = a[0]
 		if CUTS.has(n):
@@ -245,22 +241,23 @@ func move(speed: float, bob: float, turn: Vector2, fall: float, dt: float) -> vo
 			"parry":                                                        # it goes up to meet the blow, edge first, and turns it over
 				fast = true; _cut(l, k, [[0.16, 0.4, [Vector3(0.16, -0.10, -0.76), Vector3(-0.52, 0.84, -0.16), Vector3(0.30, 0.22, -0.93)]], [0.42, 0.8, [Vector3(0.30, -0.05, -0.70), Vector3(-0.66, 0.74, 0.10), Vector3(0.46, 0.24, -0.86)]]])
 				r.p += Vector3(-0.03, 0.05, 0.04) * sin(PI * k)
-			"aside": fast = k < 0.4; _cut(l, k, [[0.14, 0.4, [Vector3(0.66, -0.26, -0.44), Vector3(0.86, 0.44, 0.24), Vector3(0.80, -0.35, -0.49)]], [0.62, 0.9, [Vector3(0.72, -0.40, -0.42), Vector3(0.80, 0.55, 0.22), Vector3(0.86, -0.30, -0.42)]]])
+			"aside":                                                        # the guard is broken: it flies out to the side, hangs there shaking and comes back when it can be used again
+				fast = k < 0.15; _cut(l, k, [[0.055, 0.4, [Vector3(0.70, -0.16, -0.40), Vector3(0.92, 0.30, 0.24), Vector3(0.80, -0.35, -0.49)]], [0.20, 0.6, [Vector3(0.62, -0.40, -0.56), Vector3(0.90, 0.36, 0.16), Vector3(0.62, -0.30, -0.72)]], [0.84, 1.0, [Vector3(0.60, -0.47, -0.56), Vector3(0.84, 0.50, 0.12), Vector3(0.66, -0.30, -0.68)]]]); l.p += Vector3(0.006 * sin(_t * 47.0), 0.008 * sin(_t * 39.0), 0) * (1.0 - smoothstep(0.1, 0.6, k))
 			"throw": fast = true; _cut(l, k, [[0.25, 0.6, [Vector3(0.60, -0.08, -0.40), Vector3(0.7, 0.6, 0.3), Vector3(0.7, -0.5, -0.4)]], [0.50, 1.3, [Vector3(0.0, -0.10, -0.80), Vector3(-0.4, 0.8, -0.3), Vector3(-0.5, 0.0, -0.9)]]])
-			"arrow", "pierce":                                              # the string is gone from the fingers, they stay open where they were; then the hand goes to the shoulder for the next arrow
-				var big := 1.0 if n == "pierce" else 0.6
-				if f == "crossbow": var u := exp(-a[1] * 9.0) * minf(1.0, a[1] * 60.0); r.p += Vector3(0.0, 0.020, 0.100) * u * big; r.q = Quaternion(Vector3.RIGHT, 0.20 * u * big) * (r.q as Quaternion); grip = 1.0
-				else:
-					gone_arrow = k < 0.72; _to(l, BOWUP, 1.0 - smoothstep(0.30, 0.95, k)); l.p += Vector3(0, 0, -0.035) * _hump(k, 0.0, 0.06, 0.1, 0.5) * big
-					_cut(r, k, [[0.06, 0.5, [Vector3(0.150, -0.150, -0.30), Vector3(-0.30, 0.95, 0.0), Vector3(0, 0, -1)]], [0.40, 0.7, [Vector3(0.52, 0.02, -0.34), Vector3(-0.20, 0.10, 0.97), Vector3(0.1, 1.0, 0.0)]], [0.75, 1.0, [Vector3(0.36, -0.20, -0.44), Vector3(-0.50, 0.80, -0.30), Vector3(-0.30, 0.0, -0.95)]]]); ro = 0.45 * _hump(k, 0.0, 0.05, 0.25, 0.4)
-			"volley":                                                       # the bow goes up to the sky, one breath of many arrows
-				var up_ := [Vector3(0.06, 0.02, -0.66), Vector3(0.30, 0.55, 0.78), Vector3(-0.05, 0.80, -0.60)]; var u := _hump(k, 0.0, 0.16, 0.5, 0.95)
-				if f == "crossbow": _to(r, [Vector3(0.16, -0.10, -0.42), Vector3(0.1, 0.55, 0.83), Vector3(-0.05, 0.83, -0.55)], u)
-				elif bow: _to(l, up_, u); _draw = maxf(_draw, 0.8 * (1.0 - smoothstep(0.24, 0.27, k))); gone_arrow = k > 0.25 and k < 0.85; nock = k < 0.26; ro = 0.4 * _hump(k, 0.25, 0.3, 0.5, 0.7)
-				else: _to(r, up_, u); knife = [k < 0.2 or k > 0.8, k < 0.2 or k > 0.8]
+			"arrow", "pierce":                                              # the string snaps out of the fingers and is in them again with the next arrow: the hands stay where they are
+				var big := 1.0 if n == "pierce" else 0.70; var u := exp(-a[1] * 14.0) * minf(1.0, a[1] * 60.0)
+				if f == "crossbow": r.p += Vector3(0.0, 0.010, 0.070) * u; r.q = Quaternion(Vector3.RIGHT, 0.10 * u) * (r.q as Quaternion); grip = 1.0; fast = true
+				else: _draw = PULL[0] * smoothstep(0.05, 0.13, a[1]); gone_arrow = gone_arrow or a[1] < 0.06; l.p += Vector3(0, 0.014, -0.042) * u * big; back = 0.045 * u * big; open_ = 0.10 + 0.35 * u; weapon.charge = 0.0
+			"volley":                                                       # the bow leans back in its place and three arrows are gone
+				var u := _hump(k, 0.0, 0.22, 0.45, 1.0)
+				if f == "crossbow": r.p += Vector3(0.0, 0.03, 0.05) * u; r.q = Quaternion(Vector3.RIGHT, 0.55 * u) * (r.q as Quaternion)
+				elif bow: var v := fmod(a[1], 0.11); l.p += Vector3(0.0, 0.055, 0.06) * u; l.q = Quaternion(Vector3.RIGHT, 0.50 * u) * (l.q as Quaternion); if a[1] < 0.33: _draw = 0.30 * smoothstep(0.03, 0.09, v); gone_arrow = gone_arrow or v < 0.05; _hum = maxf(_hum, 0.8 - v * 6.0); open_ = 0.30
+				else: _to(r, [Vector3(0.26, 0.00, -0.66), Vector3(0.30, 0.55, 0.78), Vector3(-0.05, 0.80, -0.60)], u); knife = [k < 0.1 or k > 0.8, true]
+			"trap" when bow:                                                # the free hand lets the arrow be, throws from the wrist, and is back
+				hold = 1.0 - _hump(k, 0.0, 0.12, 0.60, 1.0); fast = true; _cut(r, k, [[0.14, 0.6, [Vector3(0.30, -0.24, -0.52), Vector3(-0.2, 0.9, -0.3), Vector3(-0.3, -0.2, -0.9)]], [0.36, 1.2, [Vector3(0.24, -0.20, -0.80), Vector3(-0.2, 0.5, -0.8), Vector3(-0.3, -0.8, -0.5)]], [0.56, 0.7, [Vector3(0.25, -0.23, -0.77), Vector3(-0.2, 0.5, -0.8), Vector3(-0.3, -0.8, -0.5)]]]); ro = 0.7 * _hump(k, 0.24, 0.34, 0.6, 0.8)
 			"trap": _cut(l, k, [[0.24, 0.6, [Vector3(0.48, -0.44, -0.40), Vector3(0.6, 0.6, 0.2), Vector3(-0.3, -0.6, -0.7)]], [0.48, 1.3, [Vector3(0.05, -0.20, -0.82), Vector3(0.5, 0.35, -0.8), Vector3(-0.3, -0.8, -0.5)]], [0.62, 0.7, [Vector3(0.07, -0.23, -0.80), Vector3(0.5, 0.35, -0.8), Vector3(-0.3, -0.8, -0.5)]]]); lo = lerpf(0.0, 0.8, smoothstep(0.38, 0.48, k)) if k < 0.85 else lo
-			"knife":
-				fast = true; var g: Dictionary = r if _side > 0.0 else l; _cut(g, k, [[0.20, 0.5, [Vector3(0.10, -0.12, -0.84), Vector3(-0.15, 0.30, -0.94), Vector3(-0.45, -0.85, -0.25)]], [0.42, 0.7, [Vector3(0.07, -0.19, -0.80), Vector3(-0.25, 0.05, -0.97), Vector3(-0.45, -0.88, 0.10)]], [0.64, 0.9, [Vector3(0.46, -0.44, -0.50), Vector3(-0.2, 0.6, -0.7), Vector3(-0.6, -0.5, -0.6)]]])
+			"knife":                                                        # from the wrist, beside what one looks at
+				fast = true; var g: Dictionary = r if _side > 0.0 else l; _cut(g, k, [[0.16, 0.5, [Vector3(0.27, -0.17, -0.78), Vector3(-0.15, 0.40, -0.90), Vector3(-0.45, -0.80, -0.35)]], [0.40, 0.7, [Vector3(0.28, -0.22, -0.74), Vector3(-0.25, 0.15, -0.96), Vector3(-0.45, -0.85, 0.05)]], [0.62, 0.9, [Vector3(0.40, -0.33, -0.56), Vector3(-0.2, 0.7, -0.6), Vector3(-0.6, -0.5, -0.6)]]])
 				var o := 0.55 * _hump(k, 0.06, 0.16, 0.5, 0.7); knife[0 if _side > 0.0 else 1] = k > 0.62 or k < 0.05; if _side > 0.0: ro = o
 				else: lo = o
 			"bolt":
@@ -282,16 +279,16 @@ func move(speed: float, bob: float, turn: Vector2, fall: float, dt: float) -> vo
 	if f == "crossbow":
 		for a in _acts:
 			if a[0] != "reload": continue
-			var k: float = a[1] / a[2]; var u := _hump(k, 0.08, 0.26, 0.86, 1.0); r.q = (r.q as Quaternion).slerp(face(Vector3(0.10, 0.80, 0.58), Vector3(-0.42, 0.52, -0.74)), u); r.p = (r.p as Vector3).lerp(Vector3(0.24, -0.27, -0.42), u); weapon.cock = smoothstep(0.34, 0.62, k); weapon.loaded = k > 0.84
-			var x := Transform3D(Basis(r.q as Quaternion), r.p); var h: Vector3 = x * Vector3(-0.015, 0.075 + 0.05 * smoothstep(0.62, 0.72, k), lerpf(-0.300, -0.085, weapon.cock)); h.x = -h.x; var hold := face(Vector3(-0.92, 0.25, 0.20), Vector3(-0.15, -0.70, -0.70)); l.p = (l.p as Vector3).lerp(h, _hump(k, 0.12, 0.32, 0.86, 1.0)); l.q = (l.q as Quaternion).slerp(hold, _hump(k, 0.12, 0.32, 0.86, 1.0)); lo = 0.2; fast = fast or k > 0.3 and k < 0.8
+			var k: float = a[1] / a[2]; var u := _hump(k, 0.05, 0.30, 0.60, 1.0); r.p += Vector3(0.0, -0.015, 0.02) * u; r.q = Quaternion(Vector3.RIGHT, 0.08 * u) * (r.q as Quaternion); weapon.cock = smoothstep(0.12, 0.62, k); weapon.loaded = k > 0.66      # the lever does it; it stays where it is
 	_acts = _acts.filter(func(a): return a[1] < a[2])
-	if bow: weapon.draw = 0.72 * _draw + 0.035 * _hum * _hum * sin(_t * 120.0) if _hum > 0.0 and not _pulls else 0.72 * _draw; weapon.loaded = not gone_arrow
+	if bow: weapon.draw = _draw * hold + 0.030 * _hum * _hum * sin(_t * 120.0); weapon.loaded = not gone_arrow
 	if f == "knives": weapon.loaded = knife[0]; if off: off.loaded = knife[1]
 	if f == "tome": weapon.open = move_toward(weapon.open, 1.0 if not busy("switch") else 0.0, dt * 4.0)
-	_place(1, l, lo, maxf(_block * 0.6, _jolt * _jolt) if cls == "knight" else grip if bow else 0.0, fast, dt)
-	if bow and nock:                                                # the right hand is where the string is: two fingers under the arrow, one above
-		var wx: Transform3D = (_hands[1].n as Node3D).transform * weapon.transform; var to := wx * Vector3(0.0, -0.030, (0.125 if f == "bow" else 0.135) + 0.012 + 0.42 * weapon.draw); var y := (wx.basis.y).normalized(); var z := (wx.basis.z).normalized(); var u := smoothstep(0.0, 0.16, _draw) if _pulls else 1.0
-		if not busy("arrow") and not busy("pierce"): r.p = (r.p as Vector3).lerp(to + z * 0.030, u); r.q = (r.q as Quaternion).slerp(Basis(y.cross(z), y, z).get_rotation_quaternion() * Quaternion.from_euler(Vector3(0.10, 0.10, 0.18)), u); ro = 0.10; fast = true
+	_place(1, l, lo, maxf(_block * 0.6, _jolt * _jolt) if cls == "knight" else 0.4 if bow else 0.0, fast or bow, dt)
+	if bow and hold > 0.0:                                          # the right hand is where the string is, two fingers under the arrow, one above; it does not sway a second time
+		var wx: Transform3D = (_hands[1].n as Node3D).transform * weapon.transform; var y := (wx.basis.y).normalized(); var z := (wx.basis.z).normalized(); var to := wx * Vector3(0.0, -0.030, (0.125 if f == "bow" else 0.135) + 0.012 + 0.42 * maxf(PULL[0], _draw)) + z * (0.030 + back); var sw := Basis.from_euler(Vector3(_sway.y * 0.5, -_sway.x * 0.5, _tilt * 0.14 + _sway.x * 0.5)).get_rotation_quaternion().inverse()
+		r.p = (r.p as Vector3).lerp(to - _hang(), hold); r.q = (r.q as Quaternion).slerp(sw * Basis(y.cross(z), y, z).get_rotation_quaternion() * Quaternion.from_euler(Vector3(0.10, 0.10, 0.18)), hold); ro = lerpf(ro, open_, hold); fast = true
+		if hold >= 1.0: _hands[0].p = r.p; _hands[0].q = r.q
 	_place(0, r, ro, grip, fast, dt)
 	if f == "tome":
 		var h: Transform3D = (_hands[1].n as Node3D).transform; var up_ := -h.basis.x.normalized(); var fw := -h.basis.z.normalized(); var b := Basis(fw.cross(up_), up_, -fw).orthonormalized(); weapon.transform = Transform3D(b.rotated(b.y, -0.10).scaled(Vector3.ONE * 0.92), h * Vector3(-0.034, 0.012, -0.028))
@@ -299,15 +296,15 @@ func move(speed: float, bob: float, turn: Vector2, fall: float, dt: float) -> vo
 	if shield: shield.gauge = _gauge; shield.pose(dt); shield.visible = not _away
 	weapon.visible = _gone < 0.95; glow = lerpf(glow, glow_, minf(1.0, dt * 22.0)); _palm(dt); _shine(); _streak(dt, arc)
 
+func _hang() -> Vector3: return Vector3(-_sway.x, -_sway.y - _kick * _kick * 0.07 - _gone * 0.8, 0.05 * _kick)      # how far both hang behind the eye
 func _place(i: int, g: Dictionary, open: float, grip: float, fast: bool, dt: float) -> void:
 	var h := _hands[i]; var sd: float = h.side; var fl := 1.0 - exp(-dt * (120.0 if fast else 22.0)); var j := _jolt * _jolt; var sh := sin(_t * 74.0) * j
-	var off_ := Vector3(-_sway.x, -_sway.y - _kick * _kick * 0.07 - _gone * 0.8 + 0.0, 0.05 * _kick)
 	h.p = (h.p as Vector3).lerp(g.p, fl); h.q = (h.q as Quaternion).slerp(g.q, fl); h.grip = lerpf(h.grip, grip, minf(1.0, dt * 18.0)); h.open = lerpf(h.open, open, minf(1.0, dt * 20.0))
 	var p: Vector3 = h.p; var q: Quaternion = h.q
 	if i == 1 and cls == "knight": p += Vector3(0.012 * sh, 0.016 * sh - 0.02 * j, 0.085 * j); q = q * Quaternion.from_euler(Vector3(0.20 * j, 0.0, 0.10 * sh))
 	else: p += Vector3(0, 0.010 * sh, 0.02 * j)
 	if sd < 0.0: q = Quaternion(q.x, -q.y, -q.z, q.w); p.x = -p.x
-	var b := Basis.from_euler(Vector3(_sway.y * 0.5, -_sway.x * 0.5, _tilt * 0.14 + _sway.x * 0.5)) * Basis(q) * Basis.from_scale(Vector3(sd, 1, 1)); var at := p + off_ * (1.0 if i == 0 else 1.18)
+	var b := Basis.from_euler(Vector3(_sway.y * 0.5, -_sway.x * 0.5, _tilt * 0.14 + _sway.x * 0.5)) * Basis(q) * Basis.from_scale(Vector3(sd, 1, 1)); var at := p + _hang() * (1.0 if i == 0 else 1.18)
 	h.lag = (h.lag as Vector3).lerp(((h.was as Vector3) - at) / maxf(dt, 0.004), minf(1.0, dt * 9.0)); h.was = at
 	(h.n as Node3D).transform = Transform3D(b, at); _fingers(h, i, dt)
 func _fingers(h: Dictionary, i: int, dt: float) -> void:           # they close harder in a blow, and ease one after the other at rest

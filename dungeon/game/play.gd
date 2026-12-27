@@ -413,7 +413,7 @@ func claim(m: Node, n: int, dir: Vector3, bits: int, hot: float) -> void:      #
 func killed(m: Node) -> void:                                    # by me; once, as soon as I can know it
 	if _kills.has(m.id): return
 	_kills[m.id] = true; tally.kills += 1; me.kit.tell("kill"); feel.emit("kill", 1.0)
-	if me.kit.has("quiver"): me.arts.free = 3
+	if me.kit.has("quiver"): me.arts.gift = 3
 
 func _dies(id: int, by: String, frozen: bool, away: bool) -> void:
 	_dead[id] = now()

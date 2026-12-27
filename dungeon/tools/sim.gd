@@ -3,6 +3,7 @@ extends SceneTree
 ##   cls=a[,b..] one player each   floors=1   lag= jitter= (ms one way) loss= (0..1)   teeth=0 (what is unlocked)   skill=1 (bots: 0.6 bad .. 1.4 good)   pick=random|good|id+id+..   secs=1500 (longest run)   kit=id+id+w:mace:-:1 (what one begins with)
 ##   late=<s> the last one comes later   quit=<s> the host goes   hop=<s> somebody leaves and somebody else comes every so often   agree=1 checks that all believe the same   v=1 talks   eyes=1 counts what a player would see (tools/sim_eyes.gd)
 ##   from=9 kits=/x.runs   begins behind the door of the King of floor 1 (18: of floor 2) with what the winners written down there carried (tools/tune.mjs keep=)   floors=2 ends after floor 2
+##   way=turtle|tap|mash|neck|pulse|burst|plain|good   how a knight uses the shield (game/bot.gd)
 ##   green=1  a beginner on a touch screen: late, aims badly, never dodges   until=2 ends well when so many rooms are done   (floors= counts from the top: floors=1 ends with the first King)
 ## Prints one line RUN {json} for each run; tools/tune.mjs adds them up.
 const World := preload("res://tools/sim_world.gd")
@@ -49,7 +50,7 @@ func add(i: int, cls: String) -> void:
 func ready_man(m: Dictionary) -> void:                           # as main.gd does it
 	m.play = Play.new(); m.play.bare = Parts.Bare.new(); m.play.cls = m.cls; root.add_child(m.play); m.play.setup(m.look, m.input, m.link); m.input.on = false; m.play.called = m.id
 	for s in m.link.seats: m.play._seated(s)
-	m.bot = Bot.new(m.play, {"skill": float(a.get("skill", "1")), "pick": a.get("pick", "random"), "green": a.has("green"), "seed": hash([seed_, m.id])}); m.input.bot = m.bot
+	m.bot = Bot.new(m.play, {"skill": float(a.get("skill", "1")), "pick": a.get("pick", "random"), "green": a.has("green"), "way": a.get("way", ""), "seed": hash([seed_, m.id])}); m.input.bot = m.bot
 	m.play.news.connect(_news.bind(m)); m.play.got.connect(func(id, _f): log.picks.append(m.id + ":" + id); _calmest = maxf(_calmest, _quiet); _quiet = 0.0); m.play.number.connect(func(_p, n, _h): log.dealt[m.id] = log.dealt.get(m.id, 0) + n)
 	if m.link.is_host():
 		m.play.begin(seed_)

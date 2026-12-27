@@ -65,7 +65,7 @@ func _tick(z: Dictionary) -> void:                              # only the maker
 			if z.t > 0.8: me.arts.flash_light(z.p + Vector3.UP * 1.2, z.p, true)
 		"trap":
 			var l := _all(z)
-			if z.t < 0.25 or l.is_empty(): return
+			if z.t < 0.1 or l.is_empty(): return
 			if z.flags & 8: for m in play.monsters.values(): if m.hp > 0.0 and m.p.distance_to(z.p) < 5.5: me.strike(m, 4.0, (m.p - z.p).normalized() * 1.5, T.PULL | T.HOLD, "skill1")
 			for m in l: me.strike(m, 10.0, Vector3.ZERO, T.HOLD, "skill1")
 			play.link.tell("zend", [z.id]); play.cast("snare", z.p, z.r, 3.0, "", 0.0, z.flags)

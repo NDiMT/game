@@ -2,7 +2,7 @@ extends Node3D
 ## One weapon, the same picture in one's own hands and in a friend's. Grip at the origin, along +y; what shoots points along -z. Same calls as art/arm.gd:
 ##   setup(id, who, near)   id "w:<family>:<element or ->:<grade 0..3>" as in game/items.gd, or "shield:<grade>"
 ##   draw 0..1  string pulled   loaded  an arrow lies on it   open 0..1  the book   clap  the bell rings   cock 0..1 the crossbow is spanned (1 = ready)   pose(dt) every frame
-##   tip() where its magic leaves, in the world   colour() of its glow (linear)   lit() how much light it gives   flare  0..1 brighter for a moment (falls by itself)
+##   tip() where its magic leaves, in the world   colour() of its glow (linear)   lit() how much light it gives   flare  0..1 brighter for a moment (falls by itself)   charge 0..1 the arrow glows
 const Rig := preload("res://dark/hands/rig.gd")
 const Look := preload("res://dark/heroes/looks.gd")
 const Glow := preload("res://dark/hands/glow.gd")
@@ -21,6 +21,7 @@ var fam := "sword"; var elem := "-"; var grade := 0
 var mat: ShaderMaterial
 var rig: RefCounted
 var draw := 0.0; var loaded := true; var open := 1.0; var clap := 0.0; var cock := 1.0; var flare := 0.0
+var charge := 0.0                                               # 0..1 a great arrow lies on the string: it glows
 var wide := 0.0                                                 # how much further apart the two skulls float
 var calm := false                                               # the chain hangs still (sheets)
 var frame: Node3D                                               # the chain swings in the space of this node; null = the world

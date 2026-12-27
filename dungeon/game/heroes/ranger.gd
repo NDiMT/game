@@ -1,43 +1,27 @@
 extends "res://game/heroes/base.gd"
-## Kills from afar. Tap shoots; held, the string is drawn and the arrow goes through whoever stands in line. SNARE holds, VOLLEY rains.
-var drawn := 0.0                                               # 0..1, shown by the hands
-var free := 0                                                  # arrows that need no drawing
+## Kills from afar. The arrow leaves in the frame of the press, always; held, they go on at an even pace. Whoever does not shoot for a breath (the bow's "rest", s) has a GREAT ARROW on the string: it goes through everybody. SNARE holds, VOLLEY rains.
+var rest := 9.0                                                # s since the last arrow
+var gift := 0                                                  # great arrows a kill has given
 var out := false                                               # the one arrow is away
+var breaths := 0                                               # great arrows after a rain, for lessons and tests
 var _marks := {}
-func enter() -> void: _marks.clear(); out = false; drawn = 0.0
-func speed() -> float: return 0.75 if drawn > 0.3 and kit.weapon.has("draw") else 1.0
+func enter() -> void: _marks.clear(); out = false; rest = 9.0
+func _breath() -> float: return kit.weapon.get("rest", INF) / kit.haste()
+func great() -> bool: return gift > 0 or kit.has("onearrow") or kit.has("cheapstring") or rest >= _breath()
+func gauge() -> float: return 0.0 if not kit.weapon.has("rest") or out else 1.0 if great() else clampf(rest / _breath(), 0.0, 0.99)      # 1 = the great arrow lies there: the hands and a friend's bow show it
 
 func attack(dt: float) -> void:
-	var w: Dictionary = kit.weapon; var one: bool = kit.has("onearrow"); var string: bool = kit.has("cheapstring")
-	if not calm() or not me.held.is_empty(): drawn = 0.0; return
-	if one:
-		if input.attack and not out and swing <= 0.0: out = true; swing = 0.25; _loose(3.4 * maxf(1.0, w.every / 0.45), 9, true)
-		return
-	if not w.has("draw"):
-		if input.attack and swing <= 0.0: swing = w.every / kit.haste() * (1.5 if string else 1.0); _loose(1.9 if string else 1.0, int(w.get("pierce", 0)) + (3 if string else 0))
-		return
-	if string:
-		if input.attack and swing <= 0.0: swing = w.every * 1.75 / kit.haste(); _loose(w.full * 0.8, w.pierce)
-		return
-	if input.attack:
-		if drawn == 0.0 and swing <= 0.0:
-			swing = w.every / kit.haste()
-			if free > 0: free -= 1; _loose(w.full, w.pierce)
-			else: _loose(1.0, 0)
-			drawn = 0.001
-		elif drawn > 0.0:
-			if swing <= 0.0:
-				if drawn < 0.01: me.hands.act("draw")
-				drawn = minf(1.0, drawn + dt / w.draw * kit.haste())
-				if drawn >= 1.0: _over_t += dt
-				if _over_t > 0.5: _release()                                # a thumb that only holds shoots as well
-	elif drawn > 0.0:
-		if drawn >= 0.98: _release()
-		else: drawn = 0.0
-	else: _over_t = 0.0
-var _over_t := 0.0
-func _release() -> void: _over_t = 0.0; drawn = 0.0; swing = 0.2; _loose(kit.weapon.full, kit.weapon.pierce)
+	var w: Dictionary = kit.weapon; var was := great(); if me.held.is_empty(): rest += dt
+	if great() and not was: play.feel.emit("full", 1.0)
+	if out or not strikes(): return
+	var bow: bool = w.has("rest"); var big := great(); breaths += int(bow and rest >= _breath() and count > 1); rest = 0.0
+	if kit.has("onearrow"): out = true; swing = 0.25; _loose(3.6 * maxf(1.0, w.every / 0.55), 9, true); return
+	swing = w.every / kit.haste()
+	if kit.has("cheapstring"): swing = w.rest * 0.75 / kit.haste() if bow else swing * 1.5; _loose(w.full * 0.8 if bow else 1.9, int(w.get("pierce", 0)) + (0 if bow else 3)); return
+	if not big: _loose(1.0, 0 if bow else int(w.get("pierce", 0))); return
+	gift = maxi(0, gift - 1); _loose(w.full if bow else 1.9, int(w.get("pierce", 0)) + (0 if bow else 3))
 
+func muzzle() -> Vector3: return super() if not kit.weapon.has("rest") else me.eye() - Vector3(cos(me.yaw), 0, -sin(me.yaw)) * 0.12 - Vector3.UP * 0.20      # the bow stands on the left
 func _loose(k: float, pierce: int, back := false) -> void:
 	var w: Dictionary = kit.weapon; var big := k > 1.6; act("pierce" if big else "knife" if w.fam == "knives" else "arrow"); if big: me.shake(0.15)
 	count += 1
@@ -50,7 +34,7 @@ func _hits(m: Node, p: Vector3, dir: Vector3, k: float) -> void:
 		for a in [-38.0, 0.0, 38.0]: shoot({"kind": "knife", "from": p, "dir": turned(dir, a), "speed": 24.0, "range": 7.0, "dmg": dmg() * 0.32 * k, "bits": bits(), "seen": {m.id: true}, "home": 7.0 if kit.has("thread") else 0.0})
 	if kit.has("mark"):
 		_marks[m.id] = _marks.get(m.id, 0) + 1
-		if _marks[m.id] % 3 == 0: me.area(m.p, 2.8 * kit.area(), 42.0, bits(), "attack", "burst")
+		if _marks[m.id] % 3 == 0: me.area(m.p, 2.8 * kit.area(), 34.0, bits(), "attack", "burst")
 
 func skill1() -> void:                                          # a snare
 	act("trap"); spend("skill1", 7.5); var to := ground(12.0); var f := (4 if kit.has("spring") else 0) | (8 if kit.has("web") else 0)
