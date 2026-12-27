@@ -21,6 +21,7 @@ static func whose(id: String, cls: String, card: Dictionary) -> String:   # for 
 	var i: Dictionary = preload("res://game/items.gd").ALL.get(id, {}); var f: Variant = i.get("for", "")
 	if id.begins_with("w:"): f = preload("res://game/items.gd").weapon(id)["for"]
 	if card.kind == "deal": return "You alone"
+	if card.kind == "armour": var g: String = preload("res://game/gear.gd").SETS[id.split(":")[2]]["for"]; return "%s, %s" % [g.capitalize() if g != "" else "Everybody", preload("res://dark/ui/find.gd").WHAT[card.slot]]
 	if f is Array: f = cls if cls in f else f[0]
 	if f == "" or f == null: return "Everybody"
 	return "%s, %s" % [str(f).capitalize(), "weapon" if card.kind == "weapon" else SLOT[f].get(card.get("slot", ""), "")] if card.get("slot", "") != "" else str(f).capitalize()

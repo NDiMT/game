@@ -18,6 +18,7 @@ const RISES := {"it": 3.6, "clerk": 1.5, "grave": 1.3, "boulder": 1.1, "watcher"
 const AGAIN := 0.42                                            # so much of that then
 const REELS := 256                                             # bit in marks: somebody has parried it
 const HURRIES := 128                                           # bit in marks beside those of Table.ON: this rise is a quick one (so that all machines agree)
+const SPLIT := 1024                                             # bit in marks: its armour is split, more gets through
 const BIG := 1.15                                              # an elite is so much larger, body and picture
 const STATES := ["sleep", "idle", "walk", "wind", "strike", "after", "rise", "stun", "pace", "flee", "open", "guard"]      # pace: walks and has noticed nobody; guard: behind its shield. Only append: the number travels
 
@@ -50,6 +51,7 @@ var burn_by := ""
 var slow := 0.0
 var ice := 0.0
 var rot := 0.0
+var split := 0.0                                               # s its armour is split
 var bound := 0.0                                               # s it cannot walk
 var cold := 0
 var gone := false                                              # its death has been told
@@ -136,7 +138,7 @@ func host_tick(dt: float) -> void:
 	elif rule == "loud" and _call_t < 0.0 and _calls < 4: _calls += 1; _call_t = 11.0; begin("call", p)
 	else: think(dt * (0.55 if slow > 0.0 else 1.0))
 	_apart(dt); _fall(dt)
-	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0) | (Table.ON.key if bearer else 0) | (HURRIES if hurries else 0) | (REELS if wide > 0.0 else 0)
+	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0) | (Table.ON.key if bearer else 0) | (HURRIES if hurries else 0) | (REELS if wide > 0.0 else 0) | (SPLIT if split > 0.0 else 0)
 
 func _fall(dt: float) -> void:
 	var f: float = play.solid.floor_at(p)
@@ -145,7 +147,7 @@ func _fall(dt: float) -> void:
 	if p.y < -4.0: hp = 0.0; play.host.died(self, "")
 
 func _suffer(dt: float) -> void:                                # what is on it
-	burn = maxf(0.0, burn - dt); slow = maxf(0.0, slow - dt); ice = maxf(0.0, ice - dt); rot = maxf(0.0, rot - dt); bound = maxf(0.0, bound - dt)
+	burn = maxf(0.0, burn - dt); slow = maxf(0.0, slow - dt); ice = maxf(0.0, ice - dt); rot = maxf(0.0, rot - dt); split = maxf(0.0, split - dt); bound = maxf(0.0, bound - dt)
 	if burn > 0.0:
 		_burn_t -= dt
 		if _burn_t <= 0.0: _burn_t = 0.5; hp -= burn_d * 0.5; if hp <= 0.0: play.host.died(self, burn_by)
@@ -334,6 +336,7 @@ func struck(dmg: float, dir: Vector3, by: String, bits := 0, hot := 1.0) -> void
 	v += dir * clampf(2.6 / k.r * (dmg / 45.0 + (1.6 if bits & Table.HEAVY else 0.0)), 0.3, 9.0) * (1.0 - tough) * (-1.6 if bits & Table.PULL else 1.0)
 	if bits & Table.FIRE: burn = 3.0; burn_d = maxf(burn_d if burn > 0.0 else 0.0, (3.0 + dmg * 0.09) * hot); burn_by = by
 	if bits & Table.ROT: rot = 5.0
+	if bits & 4096: split = 6.0                                   # Gear.SPLIT
 	if bits & Table.HOLD: bound = 3.0 * (1.0 - tough * 0.6)
 	if bits & Table.FROST: slow = 2.6; cold += 1
 	if ice > 0.0 and dmg >= 20.0: ice = 0.0
@@ -353,8 +356,9 @@ func takes(from: Vector3, bits: int, dmg: float) -> float:
 	var x := 1.0
 	if on(Table.ON.rot): x *= 1.25
 	if marks & REELS: x *= 1.4
+	if marks & SPLIT: x *= 1.25
 	if on(Table.ON.ice) and dmg >= 20.0: x *= 1.5
-	if rule == "armoured" and state not in ["stun", "open"] and not on(Table.ON.ice) and aware() and in_front(from, 80.0): x *= 0.6 if bits & Table.HEAVY else 0.35
+	if rule == "armoured" and not marks & SPLIT and state not in ["stun", "open"] and not on(Table.ON.ice) and aware() and in_front(from, 80.0): x *= 0.6 if bits & Table.HEAVY else 0.35
 	return x
 func in_front(q: Vector3, deg: float) -> bool: return in_arc(q, p, forward(), 99.0, deg)
 
@@ -457,4 +461,4 @@ var _was := Vector3.ZERO
 
 func fall() -> void:                                            # dead: leave the picture to fall apart by itself
 	if _lamp >= 0: play.view.light.remove(_lamp); _lamp = -1
-	hp = 0.0; visual.reparent(get_parent()); visual.set_process(true); visual.die(); queue_free()
+	hp = 0.0; visual.reparent(get_parent(), is_inside_tree()); visual.set_process(true); visual.die(); queue_free()

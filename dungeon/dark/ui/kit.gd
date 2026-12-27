@@ -11,9 +11,11 @@ const EMBER := Color("ff8f3c")
 const BLOOD := Color("ee4a36")
 const COLD := Color("9db7d8")
 const SPACE := {"serif": 4, "small": 3, "caps": 6, "caps2": 5, "big": 12, "black": 10}
-const RARE := ["iron", "bronze", "gold", "rust"]                 # the metal of a thing: plain odd fine cursed
-const CLOTH := ["plain", "odd", "fine", "cursed"]
-const LIGHT := ["8d8f98", "c98a4e", "ffc65a", "ff4a30"]          # and its light
+## The five of everything one finds (game/gear.gd): common uncommon rare epic legendary. Its colour, the cloth it hangs on, and the tint of cloth and iron. rim() and rod(.., rare) draw its metal
+const LIGHT := ["b9b2a0", "5fc455", "4f97f0", "b466f0", "ff8a24"]
+const CLOTH := ["plain", "fine", "fine", "fine", "cursed"]
+const DYE := [Color(1.0, 0.98, 0.92), Color(0.72, 1.25, 0.70), Color(0.70, 1.0, 1.65), Color(1.30, 0.75, 1.75), Color(1.75, 2.6, 0.9)]
+const IRON := [Color(1.0, 0.97, 0.88), Color(0.62, 1.35, 0.55), Color(0.52, 1.02, 1.85), Color(1.25, 0.70, 1.85), Color(2.1, 1.12, 0.36)]
 static var dpr := 0.0                                           # screen pixels in a point; 0 = ask the machine (dpr= on the command line)
 static var tex: Texture2D
 static var _at := {}
@@ -69,10 +71,24 @@ static func icon(n: String, s: int) -> String:                    # the largest 
 	return "%s@%d" % [n, o]
 static func arm(w: Dictionary, s: int) -> String:                  # the icon of a weapon
 	var n: String = "w:" + w.fam; var e: String = "" if w.elem == "-" else ":" + w.elem
+	if not _sizes.has(n) and not _sizes.has(n + e): return icon("w:sword", s)                          # a family nobody has painted yet
 	return icon(n + e, s) if e == "" or _sizes.has(n + e) and _sizes[n + e][0] <= s else icon(n, s)
 static func of(c: Dictionary, s: int) -> String:                    # the icon of a card
 	if c.id.begins_with("w:"): var p: PackedStringArray = c.id.split(":"); return arm({"fam": p[1], "elem": p[2] if p.size() > 2 else "-"}, s)
+	if c.id.begins_with("a:"): var q: PackedStringArray = c.id.split(":"); var o := icon("a:%s:%s" % [q[1], q[2]], s); return o if o != "" else icon({"helm": "hood", "chest": "manners", "hands": "temper", "feet": "shoes"}.get(q[1], "anvil"), s)
 	return icon(c.id, s)
+static func rim(c: CanvasItem, r: Rect2, rare: int, tint := Color.WHITE) -> void: nine(c, "frame:iron", r, 16, IRON[clampi(rare, 0, 4)] * tint)
+static func hue(rare: int) -> Color: return Color(LIGHT[clampi(rare, 0, 4)])                       # of a light; words are a little paler: ink()
+static func ink(rare: int) -> Color: return hue(rare).lerp(Color.WHITE, 0.22)
+static func arrow(c: CanvasItem, m: Vector2, up: int, beat := 0.0) -> void:                         # better, worse or the same, seen at a glance: 2 and -2 are two arrows, 0 two quiet bars; m the middle, about 18 x 24
+	m = m.round()
+	if up == 0: for y: float in [-4.0, 2.0]: fill(c, Rect2(m.x - 7, m.y + y - 1, 14, 5), Color(0, 0, 0, 0.75)); fill(c, Rect2(m.x - 6, m.y + y, 12, 3), ASH); return
+	var good := up > 0; var tint := Color("6fe35e") if good else Color("ff4d3a"); var d := -1.0 if good else 1.0; var two := absi(up) > 1; glow(c, m, 24, Color(tint, 0.34 + 0.16 * beat)); m.y += roundf(d * beat * 1.5)
+	for pass_: int in 2:                                             # its dark edge first
+		var g := 1.0 if pass_ == 0 else 0.0; var col := Color(0.01, 0.01, 0.01, 0.9) if pass_ == 0 else tint
+		for h: float in [6.0, -4.0] if two else [1.0]:
+			for i in 9: var w := 2.0 * (9 - i); var y := m.y + d * (h - 6.0 + i + 1) * 1.0 + d * 3.0; var part_ := Rect2(m.x - w * 0.5 - g, y - g, w + g * 2, 1 + g * 2); fill(c, part_, col if pass_ == 0 else tint.lerp(Color.WHITE, 0.30 * i / 8.0))
+		if not two: fill(c, Rect2(m.x - 3 - g, (m.y + 4 if good else m.y - 11) - g, 6 + g * 2, 7 + g * 2), col)
 static func pic(c: CanvasItem, n: String, p: Vector2, tint := Color.WHITE) -> void:
 	if _at.has(n): var r: Rect2 = _at[n]; c.draw_texture_rect_region(tex, Rect2(p.floor(), r.size), r, tint)
 static func mid(c: CanvasItem, n: String, p: Vector2, tint := Color.WHITE) -> void:
@@ -98,11 +114,11 @@ static func hang(c: CanvasItem, r: Rect2, kind := "wide", tint := Color.WHITE) -
 		else:
 			var x := 0.0
 			while x < w: var b := minf(s.x - 24.0, w - x); part(c, n, Rect2(s.x - b if x + b >= w else 12.0, o[0], b, o[2]), Rect2(r.position.x + x, o[1], b, o[2]), tint); x += b
-static func rod(c: CanvasItem, x: float, y: float, w: float, metal: String) -> void:               # what it hangs from
-	var n := "rod:" + metal; var s: Vector2 = _at[n].size; var h := floorf(w * 0.5); var p := Vector2(x, y).round(); var e := minf(h, s.x * 0.5)
-	part(c, n, Rect2(0, 0, e, s.y), Rect2(p, Vector2(e, s.y)))
-	var at := e; while at < w - e: var q := minf(w - e - at, s.x * 0.5 - 14.0); part(c, n, Rect2(14, 0, q, s.y), Rect2(p + Vector2(at, 0), Vector2(q, s.y))); at += q
-	part(c, n, Rect2(s.x - e, 0, e, s.y), Rect2(p + Vector2(w - e, 0), Vector2(e, s.y)))
+static func rod(c: CanvasItem, x: float, y: float, w: float, metal: Variant) -> void:               # what it hangs from
+	var tint: Color = IRON[metal] if metal is int else Color.WHITE; var n: String = "rod:" + (metal if metal is String else "iron"); var s: Vector2 = _at[n].size; var h := floorf(w * 0.5); var p := Vector2(x, y).round(); var e := minf(h, s.x * 0.5)
+	part(c, n, Rect2(0, 0, e, s.y), Rect2(p, Vector2(e, s.y)), tint)
+	var at := e; while at < w - e: var q := minf(w - e - at, s.x * 0.5 - 14.0); part(c, n, Rect2(14, 0, q, s.y), Rect2(p + Vector2(at, 0), Vector2(q, s.y)), tint); at += q
+	part(c, n, Rect2(s.x - e, 0, e, s.y), Rect2(p + Vector2(w - e, 0), Vector2(e, s.y)), tint)
 static func ring(c: CanvasItem, p: Vector2, d: float, tint := Color.WHITE) -> float: var k := clampi(roundi(d / 2.0) * 2, 34, 76); k = roundi(k / 4.0) * 4 if k > 60 else k; mid(c, "ring%d" % k, p, tint); return k
 static func pie(c: CanvasItem, p: Vector2, r: float, k: float, col: Color) -> void:                 # the part that is still missing, clockwise from the top
 	if k <= 0.004: return

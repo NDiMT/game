@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Paints the glass over the doors: python3 dark/things/signs.py <folder of dark/things/portraits.gd>   -> dark/things/tex/signs.png.bin
+#   python3 dark/things/signs.py anvil      paints only the forge's window into the sheet that is there (needs no likenesses)
 # Tiles, all with alpha 0 = nothing, 128 = lead or iron (lit by the room), 255 = glass (lit from behind). Order as in dark/things/signs.gd:
 # row 0, 1: faces 64 x 76 (FACES); row 2: frames 64 x 76 (plain elite boss) and the eye of an encounter; row 3: what it pays 28 x 28 (PAYS), a ruby and a gold drop 7 x 9.
 import sys,os,numpy as np
@@ -97,6 +98,17 @@ def eye():                                                      # an encounter: 
                 if 0<=q[1]<H and 0<=q[0]+d<W and inside[q[1],q[0]+d]:out[q[1],q[0]+d,:3]=(9,6,12) if t<5 else (90,60,72)
     t=(np.hypot((x-13)*1.5,(y-15)*.8)<3.0)&inside;out[t,:3]=(96,150,190);out[(np.hypot((x-12.4)*1.6,(y-14)*.9)<1.3)&inside,:3]=(224,244,255)      # one tear
     return out
+def anvil():                                                    # the forge: an anvil before the fire, and the glowing iron on it
+    K["forge"]=[(120,38,8),(214,104,20),(255,216,120)];out,inside=glass("forge")
+    q=[".......................kkkkkkk....",".......................khhhhhk....",".......................khsssdk....",".......................khsssdk....","..............*........khsssdk....","....*.......*....*.....khsssdk....","..........*...*........kkkkkkk....",".......*....*...*...*...kwwk......","...*......*..*.*..*.....kwwk......",".........*..*.*..*......kwwk......",
+       "...ggggggggggggyyyyyyyggkwwkg.....","...gyyyyyyyyyyyyyyyyyyyykwwkg.....","kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk","khhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhk","kddssssssssssssssssssssssssssssssk",".kkdddsssssssssssssssssssssssddddk","...kkkddddsssssssssssssssddddkkkkk","......kkkkdddsssssssssdddkkkk.....",
+       ".........kkkdsssssssddkk..........","...........khsssssssdk............","...........khsssssssdk............","..........kkhsssssssdkk...........",".........khhssssssssddk...........",".......kkhhsssssssssssddkk........",".....kkhhsssssssssssssssddkk......",".....khhssssssdkkkkkdsssssdk......",".....kssssssdkk.....kkdsssdk......",".....kkkkkkkk.........kkkkkk......"]
+    C={"k":(12,9,12),"h":(236,226,206),"s":(112,116,132),"d":(54,54,68),"w":(128,72,34),"g":(255,132,28),"y":(255,240,170),"*":(255,236,150)}
+    for y,r in enumerate(q):
+        for x,ch in enumerate(r):
+            Yy,Xx=26+y,15+x
+            if ch!="." and inside[Yy,Xx]:out[Yy,Xx,:3]=C[ch]
+    return out
 def frame(kind):
     o=np.zeros((H,W,4),np.uint8);d=IN;band=(d>=0)&(d<3.6);n=np.where(d<1.2,.55,np.where(d<2.4,1.0,.42));base=np.array({"plain":(96,86,78),"elite":(150,40,34),"boss":(172,132,60)}[kind],float)
     o[band,:3]=np.clip(base*n[...,None],0,255)[band];o[band,3]=128
@@ -142,10 +154,14 @@ def medal(p):
     return o
 def drop(c):
     y,x=np.mgrid[0:9,0:7]+.5;d=np.abs(x-3.5)/3.2+np.abs(y-4.5)/4.4;o=np.zeros((9,7,4),np.uint8);o[d<1.0]=(16,10,12,128);m=d<.72;o[m,:3]=c;o[m,3]=255;o[3,2:4]=(255,236,200,255);return o
+OUT=os.path.join(HERE,"tex","signs.png.bin")
+if D=="anvil":
+    sheet=np.array(Image.open(OUT).convert("RGBA"));sheet[2*H:3*H,4*W:5*W]=anvil();Image.fromarray(sheet).save(OUT,"PNG",optimize=True);sys.exit()
 sheet=np.zeros((H*3+28,W*7,4),np.uint8)
 for i,k in enumerate(FACES):sheet[i//7*H:i//7*H+H,i%7*W:i%7*W+W]=unknown() if k=="unknown" else face(k)
 for i,k in enumerate(["plain","elite","boss"]):sheet[2*H:3*H,i*W:i*W+W]=frame(k)
 sheet[2*H:3*H,3*W:4*W]=eye()                                      # behind the frames, where there was room: face 17
+sheet[2*H:3*H,4*W:5*W]=anvil()                                    # and the forge: face 18
 for i,k in enumerate(["skill","item","weapon","gold","life","?"]):sheet[3*H:,i*28:i*28+28]=medal(k)
 sheet[3*H:3*H+9,168:175]=drop((236,30,26));sheet[3*H:3*H+9,175:182]=drop((255,178,40))
 Image.fromarray(sheet).save("/tmp/signs_.png");os.replace("/tmp/signs_.png",os.path.join(HERE,"tex/signs.png.bin"))

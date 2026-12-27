@@ -3,7 +3,7 @@ extends RefCounted
 ##   chain(seed, path)   descriptions of all rooms so far, the last one is where the party is
 ##   offers(seed, path)  descriptions of the rooms behind doors 1, 2, 3 of the last one
 ##   sign(offer)         what one may know of it before: for the board over the door
-## A description: {shape, seed, kind (start fight elite shrine merchant treasure encounter boss), event (which encounter, game/events/list.gd), step, floor, at (1..ROOMS on its floor, 0 the start), exits, lead (monster on the sign), waves [{kind: count}],
+## A description: {shape, seed, kind (start fight elite shrine merchant treasure encounter forge boss), event (which encounter, game/events/list.gd), step, floor, at (1..ROOMS on its floor, 0 the start), exits, lead (monster on the sign), waves [{kind: count}],
 ##   pay (skill item weapon gold life, "" nothing), luck 0..2 (how good), purse (gold on top), risk 0..3, dark (true: the sign says only "unknown"),
 ##   large (true: packs instead of waves), task ("packs roots key": what clears a large one)}
 
@@ -11,9 +11,9 @@ const Room := preload("res://world/room.gd")
 const Table := preload("res://game/table.gd")
 const Packs := preload("res://game/packs.gd")
 const Events := preload("res://game/events/list.gd")
-## A floor: large = scattered packs in a large place (game/packs.gd), small = a room with one or two waves, or something else for once, quiet = no fight, hard = an elite is among the doors, boss
-const COURSE := ["large", "small", "quiet", "large", "hard", "large", "quiet", "boss"]
-const ROOMS := 8                                               # COURSE.size(): per floor, the last one is the boss
+## A floor: large = scattered packs in a large place (game/packs.gd), small = a room with one or two waves, or something else for once, quiet = no fight, hard = an elite is among the doors, forge = the smith (game/events/forge.gd): whatever door one takes leads to him, boss
+const COURSE := ["large", "small", "quiet", "large", "forge", "hard", "large", "forge", "boss"]
+const ROOMS := 9                                               # COURSE.size(): per floor, the last one is the boss
 const FLOORS := 3
 ## Mixes for fights: who leads, waves for one player, from which room on, how hard (0 easy, 1, 2 hard), how often. Every one wants another answer:
 ## crowds something wide, bats quick hands, imps attention, hounds a wall behind them, watchers a way to get near or cover, boulders a step aside, the dead soldiers something heavy or a way round their shield.
@@ -98,14 +98,14 @@ static func offers(seed_: int, path: Array) -> Array:
 	if sort == "quiet" and quiet: sort = "small"
 	match sort:
 		"boss": for i in n: kinds.append("boss")
+		"forge": for i in n: kinds.append("forge")
 		"quiet":
 			var other := ["shrine", "merchant", "treasure"]; if not Events.left(past).is_empty(): other.append("encounter")
 			_shuffle(rng, other); other.sort_custom(func(a, b): return since.call(a) > since.call(b) and a != b)      # what one has not had yet
-			if at < ROOMS - 1 and other.has("encounter"): other.erase("encounter"); other.push_front("encounter")      # the first quiet step of a floor always has one, while there are any
-			if at == ROOMS - 1: other.erase("merchant" if since.call("merchant") > 2 else "shrine"); other.push_front("merchant" if since.call("merchant") > 2 else "shrine")      # a place to mend before the King
+			if other.has("encounter"): other.erase("encounter"); other.push_front("encounter")      # the first quiet step of a floor always has one, while there are any
 			kinds = other.slice(0, n); while kinds.size() < n: kinds.append(other[0])
 			_shuffle(rng, kinds)
-		"hard": kinds = ["elite", "fight" if floor_ == 0 else "elite", "treasure" if since.call("treasure") > 4 and rng.randf() < 0.3 else "fight"].slice(0, n); _shuffle(rng, kinds)
+		"hard": kinds = ["elite", "fight" if floor_ == 0 else "elite", "treasure" if not quiet and since.call("treasure") > 4 and rng.randf() < 0.3 else "fight"].slice(0, n); _shuffle(rng, kinds)
 		"small": kinds = ["fight", "elite" if floor_ > 0 else "fight", ("treasure" if Events.left(past).is_empty() else "encounter") if not quiet and rng.randf() < 0.35 else "fight"].slice(-n); _shuffle(rng, kinds)
 		_: for i in n: kinds.append("fight")
 	# what they pay: never twice the same, and always something that makes one stronger
@@ -133,6 +133,7 @@ static func offers(seed_: int, path: Array) -> Array:
 			"elite": var l: Array = [ELITES, ELITES_2, ELITES_3][floor_]; var e: Dictionary = l[rng.randi() % l.size()]; d.lead = e.lead; d.waves = e.waves; d.pay = ["item", "skill"][rng.randi() % 2]; d.luck = 2; d.purse = 20; d.risk = 3
 			"boss": d.lead = "it"; d.waves = [{"it": 1}]; d.pay = "item"; d.luck = 3; d.purse = 60; d.risk = 3
 			"shrine", "merchant": d.pay = ""
+			"forge": d.pay = ""; d.event = "forge"; d.visit = floor_ * 2 + int(at > 5)      # which time one comes to him
 			"encounter": d.event = event; d.mood = Events.MOOD[event]; d.pay = Events.PAY[event]; d.luck = 2; d.purse = 12
 			"treasure": d.pay = ["item", "weapon"][rng.randi() % 2]; d.luck = 1; if rng.randf() < 0.6: d.ambush = AMBUSH[rng.randi() % AMBUSH.size()]
 		if at > 1 and at < ROOMS - 1 and k in ["fight", "treasure", "shrine"] and rng.randf() < 0.16 and not o.any(func(x): return x.dark): d.dark = true; d.luck = mini(2, d.luck + 1)       # better, if one dares

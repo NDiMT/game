@@ -24,6 +24,7 @@ func warn(p: Vector3, r: float, s: float) -> String:            # a place where 
 	var id := new_id(); add({"id": id, "kind": "warn", "p": p, "r": r, "life": s, "by": "", "stick": "", "num": 0.0, "flags": 0}); return id
 
 func tick(dt: float) -> void:
+	_now += dt; if _hot.size() > 200: _hot.clear()
 	for id in list.keys():
 		if not list.has(id): continue
 		var z: Dictionary = list[id]; z.t += dt; z.tick -= dt
@@ -45,11 +46,21 @@ func _follow(z: Dictionary) -> void:
 func inside(z: Dictionary, p: Vector3, more := 0.0) -> bool: return Vector2(p.x - z.p.x, p.z - z.p.z).length() < z.r + more and absf(p.y - z.p.y) < 2.2
 func _all(z: Dictionary) -> Array: return play.monsters.values().filter(func(m): return m.hp > 0.0 and not m.doomed and m.state != "rise" and inside(z, m.p, m.k.r * 0.6))
 
+## Two fires of one hand on the same floor burn no hotter than the hotter of them, two smokes heal no more than one: else he dodges in circles and wins
+var _hot := {}                                                  # kind and monster -> [zone, num, until]
+var _now := 0.0
+func _burns(z: Dictionary) -> Array: return _all(z).filter(_hottest.bind(z))
+func _hottest(m: Node, z: Dictionary) -> bool:
+	var k := "%s%d" % [z.kind, m.id]; var e: Array = _hot.get(k, ["", 0.0, 0.0])
+	if e[0] != z.id and _now < e[2] and e[1] >= z.num: return false
+	_hot[k] = [z.id, z.num, _now + EVERY[z.kind] + 0.1]; return true
+func _best(z: Dictionary, p: Vector3) -> bool: return not list.values().any(func(o): return o.id != z.id and o.kind == z.kind and o.by == z.by and inside(o, p) and (o.num > z.num or o.num == z.num and o.t < z.t))
+
 func _for_me(z: Dictionary, dt: float) -> void:
 	var me: Node = play.me
 	match z.kind:
 		"circle", "smoke":
-			if me.alive() and inside(z, me.p): me.heal(z.num * dt * T.DEEP_HEAL[clampi(play.spec.floor, 0, 2)] * ((0.62 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true)                   # meant for the others, above all for who needs it
+			if me.alive() and inside(z, me.p) and _best(z, me.p): me.heal(z.num * dt * T.DEEP_HEAL[clampi(play.spec.floor, 0, 2)] * ((0.62 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true)                   # meant for the others, above all for who needs it
 			elif me.skull and z.flags & 2 and inside(z, me.p):
 				me.rising += dt
 				if me.rising > 2.0: me.rising = 0.0; play.link.tell("grow", [play.link.me, 0.45, me.p])
@@ -58,9 +69,9 @@ func _tick(z: Dictionary) -> void:                              # only the maker
 	var me: Node = play.me
 	match z.kind:
 		"circle": for m in _all(z): me.strike(m, 5.5 * me.arts.learned(), Vector3.ZERO, T.FIRE | (T.FROST if z.flags & 1 else 0), "skill1")
-		"fire": for m in _all(z): me.strike(m, z.num, Vector3.ZERO, T.FIRE, "skill2")
-		"frost": for m in _all(z): me.strike(m, z.num, Vector3.ZERO, T.FROST | (T.FIRE if me.kit.has("allburns") else 0), "skill1")
-		"volley": for m in _all(z): me.strike(m, z.num, Vector3.ZERO, (T.FROST if z.flags & 16 else 0), "skill2")
+		"fire": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, T.FIRE, "skill2")
+		"frost": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, T.FROST | (T.FIRE if me.kit.has("allburns") else 0), "skill1")
+		"volley": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, (T.FROST if z.flags & 16 else 0), "skill2")
 		"light":
 			if z.t > 0.8: me.arts.flash_light(z.p + Vector3.UP * 1.2, z.p, true)
 		"trap":

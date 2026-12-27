@@ -1,6 +1,7 @@
 extends Node3D
 ## A friend: a skeleton in the armour he died in. Looks along +z, stands on his origin. Same calls as art/hero.gd:
 ##   setup(seat, cls)   arm(id) = weapon id of game/items.gd   pose(speed, side, look_up, dt) every frame   act(name) = the deeds of ARCHITECTURE.md   carry(on)   capsules() for light.bodies
+##   wear({helm chest hands feet: id or ""}, now) armour (dark/heroes/armour.gd), read a piece a frame unless now
 ##   anchors: head, hand_r, hand_l, arm (where a friend's skull is carried)
 ## A deed is a list of keys [share of its length, how it gets there (<1 fast first, >1 fast last), {channel: goal}] in dark/heroes/deeds.gd; what a key does not name goes back to rest.
 const Rig := preload("res://dark/hands/rig.gd")
@@ -8,6 +9,7 @@ const Arm := preload("res://dark/hands/arm.gd")
 const Deeds := preload("res://dark/heroes/deeds.gd")
 const Look := preload("res://dark/heroes/looks.gd")
 const Light := preload("res://dark/light.gd")
+const Armour := preload("res://dark/heroes/armour.gd")
 const CLASSES := ["knight", "ranger", "mage", "cleric"]
 const FIRST := {"knight": "w:sword:-:0", "ranger": "w:bow:-:0", "mage": "w:wand:-:0", "cleric": "w:censer:-:0"}
 const GRIP := Vector3(0.052, -0.086, 0.03)                      # from the wrist to the middle of what the right hand holds, as the model was made
@@ -20,7 +22,9 @@ var weapon: Node3D
 var shield: Node3D
 var tall := 1.8
 var rig: RefCounted
+var worn := {}
 var _seat := 0
+var _dress := false                                             # armour on its way: its pieces are read one a frame
 var _mesh: MeshInstance3D
 var _r: Node3D; var _l: Node3D                                  # the fists: grip along +y, what shoots along -z
 var _t := randf() * 9.0
@@ -36,15 +40,22 @@ func setup(seat: int, cls_: String) -> void:
 	rig = Rig.new("heroes/" + cls, mat); _mesh = MeshInstance3D.new(); _mesh.mesh = rig.mesh; _mesh.material_override = mat; _mesh.custom_aabb = AABB(Vector3(-1.3, -0.3, -1.3), Vector3(2.6, 3.0, 2.6)); add_child(_mesh)
 	_r = _place("handr", GRIP, HOLD); _l = _place("handl", GRIP * Vector3(-1, 1, 1), HOLD); anchors = {"hand_r": _r, "hand_l": _l}
 	anchors.head = _place("head", Vector3(0, 0.16, 0.02)); anchors.arm = _place("chest", Vector3(0.33, 0.02, 0.17))
-	shield = null; weapon = null; _acts = []; _take(FIRST[cls])
+	shield = null; weapon = null; _acts = []; _take(FIRST[cls]); _dress = not worn.is_empty()
+func wear(w: Dictionary, now := false) -> void:
+	if w == worn and not now: return
+	worn = w.duplicate(); _dress = true
+	if now: while _dress: _clothe()
+func _clothe() -> void:
+	if not Armour.ready("heroes/" + cls, worn): return
+	_dress = false; _mesh.mesh = Armour.figure("heroes/" + cls, worn); Armour.dress(mat, worn, Look.DYE[cls][0])
 func _place(b: String, p: Vector3, way := Basis()) -> Node3D: var n := Node3D.new(); add_child(n); rig.hang(b, n, p, way); return n
 func arm(id: String) -> void: if id != arm_id and id != "": _take(id)
 func _take(id: String) -> void:
 	arm_id = id; if weapon: weapon.queue_free()
 	if shield: shield.queue_free(); shield = null
 	weapon = Arm.new(); var f: String = Arm.parse(id)[0]; (_l if f in Arm.LEFT else _r).add_child(weapon); weapon.setup(id, _seat);
-	if f == "skulls": weapon.reparent(self, false)
-	if cls == "knight": shield = Arm.new(); _l.add_child(shield); shield.setup("shield:%d" % weapon.grade, _seat)
+	if f in ["skulls", "orb"]: weapon.reparent(self, false)
+	if cls == "knight": shield = Arm.new(); _l.add_child(shield); shield.setup("shield:%d" % mini(weapon.grade, 3), _seat)
 	mat.set_shader_parameter("spell", Look.SPELL.get(cls, Look.SPELL.knight))
 
 func gauge(k: float) -> void:                                      # 0..1 what he has gathered; 1: a great arrow lies on his string
@@ -85,6 +96,7 @@ func _keys(k: float, keys: Array) -> void:                       # from what the
 
 ## Channels: r l = [place of the grip, way of the weapon's upright, way it points] in the chest's space as the model was made; hp place of the hips, h c n turns of hips, chest, head; fr fl feet; b the body as a whole
 func pose(speed: float, side: float, look_up: float, dt: float) -> void:
+	if _dress: _clothe()
 	_t += dt; _fresh += 1; _since = 0.0; _speed = lerpf(_speed, speed, minf(1.0, dt * 10.0)); _side = lerpf(_side, side, minf(1.0, dt * 8.0)); var r := rig; r.rest(); var f: String = weapon.fam
 	var w := clampf(_speed / 5.0, 0.0, 1.0); var still := 1.0 - minf(1.0, w * 3.0); var per := lerpf(0.92, 0.56, w); _walk = fposmod(_walk + dt / per * minf(1.0, _speed * 1.2), 1.0)
 	var br := sin(_t * 1.5); var br2 := sin(_t * 0.75 + 1.0); var s := sin(_walk * TAU); var c2 := cos(_walk * TAU * 2.0)
@@ -116,6 +128,9 @@ func pose(speed: float, side: float, look_up: float, dt: float) -> void:
 	_clv += ((0.55 * w + 0.05 * sin(_t * 1.1) + 0.05 * sin(_t * 2.3) + 0.10 * absf(s) * w - _cl) * 60.0 - _clv * 7.0) * h; _cl += _clv * h; _swv += ((-spin * 0.09 - tv * 0.05 - _side * 0.35 + 0.02 * sin(_t * 0.9) - _sw) * 55.0 - _swv * 6.0) * h; _sw += _swv * h; _cl = clampf(_cl, -0.4, 1.4); _sw = clampf(_sw, -0.8, 0.8)
 	_drape(w, s)
 	r.shift("hips", _cur.hp + _cur.b); r.turn("hips", _cur.h); r.turn("chest", _cur.c); r.turn("head", _cur.n); r.turn("jaw", Vector3(0.04 + 0.03 * maxf(0.0, sin(_t * 0.6)) + 0.05 * w, 0, 0) + _cur.j)
+	if f == "greatsword" and _block <= 0.02 and not _away and not _acts.any(func(a): return a[0] in ["bash", "parry", "aside", "throw", "catch"]):      # both fists on the grip
+		var g: Array = _cur.r; var q: Quaternion = g[1]; _cur.l = [(g[0] as Vector3) - q * Vector3(0, 0, 0.21), q]; if shield: shield.scale = Vector3.ONE * 0.001
+	elif shield: shield.scale = Vector3.ONE
 	var cj: Vector3 = r.joint[r.names.chest]
 	for i in 2:
 		var sd := -1.0 if i == 0 else 1.0; var n: String = "rl"[i]; var g: Array = _cur[n]; var q: Quaternion = g[1]; var p: Vector3 = g[0]; var out := Vector3(sd * 0.75, -0.75, -0.55)
@@ -125,8 +140,13 @@ func pose(speed: float, side: float, look_up: float, dt: float) -> void:
 	r.pose(dt, 24.0 if not _acts.is_empty() else 14.0, quick)
 	weapon.draw = maxf(_draw, pull) if bow else 0.0; weapon.loaded = loaded
 	if f == "skulls": weapon.position = Vector3(0.0, 1.55 + 0.03 * sin(_t * 1.6), 0.30); weapon.rotation.y = PI
+	match f:
+		"orb": weapon.position = weapon.position.lerp(_r.position + Vector3(0.0, 0.26 + 0.015 * sin(_t * 1.9), 0.04), minf(1.0, dt * 12.0)); weapon.rotation.y = PI
+		"lantern", "icon": weapon.open = move_toward(weapon.open, 1.0 if _acts.any(func(a): return a[0] in ["bolt", "bead", "light"]) else 0.0, dt * 4.0); weapon.flare = maxf(weapon.flare, weapon.open)
+		"chakram": loaded = not _acts.any(func(a): return a[0] in ["knife", "arrow", "pierce"] and a[1] > 0.30 * a[2] and a[1] < 0.72 * a[2]); weapon.loaded = loaded; weapon.spin = fmod(weapon.spin + dt * (20.0 if not _acts.is_empty() else 0.6), TAU)
+		"repeater": var sh: Array = _acts.filter(func(a): return a[0] in ["arrow", "pierce"]); var kk: float = fposmod(sh[0][1], 0.07) / 0.07 if sh and sh[0][1] < 0.36 else 1.0; weapon.cock = kk; weapon.pump = sin(PI * kk); weapon.loaded = kk > 0.8
 	if bow and (_draw > 0.02 or _acts.any(func(a): return a[0] in ["arrow", "pierce"])): var to := Basis.from_euler(Vector3(look_up, PI, 0.0)); weapon.basis = weapon.basis.slerp(_l.basis.orthonormalized().inverse() * to * Basis(Vector3.BACK, 0.25), minf(1.0, dt * 20.0)).orthonormalized()
-	elif f != "skulls": weapon.basis = weapon.basis.slerp(Basis(), minf(1.0, dt * 14.0)).orthonormalized()
+	elif not f in ["skulls", "orb"]: weapon.basis = weapon.basis.slerp(Basis(), minf(1.0, dt * 14.0)).orthonormalized()
 	weapon.pose(dt); if shield: shield.visible = not _away and not _carries; shield.pose(dt)
 	if is_inside_tree() and weapon.TIP.has(f): _cut(f, dt)
 	if weapon.lit() > 0.0 and is_inside_tree(): mat.set_shader_parameter("own_at", weapon.tip()); mat.set_shader_parameter("own", weapon.colour() * weapon.lit())

@@ -6,7 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 import icons
 from paint import Icon, RAMP, GLOW, KEY
 from letters import SERIF, SMALL
-HERE = os.path.dirname(os.path.abspath(__file__)); W = 1024
+HERE = os.path.dirname(os.path.abspath(__file__)); W = 1280
 rng = np.random.default_rng(4)
 
 def icon(a): n, s = a; i = Icon(s, seed=sum(map(ord, n))); icons.ALL[n](i); return i.render()
@@ -149,6 +149,8 @@ if __name__ == "__main__":
         for (n, s), a in zip(todo, ex.map(icon, todo, chunksize=8)): old["%s@%d" % (n, s)] = a
     for j in jobs: pics["%s@%d" % j] = old["%s@%d" % j]
     np.savez(keep, **old)
+    import armour; pics.update(armour.pieces())                               # "a:<slot>:<set>": pictures of the real pieces, see armour.sh
+    import weapons; pics.update(weapons.pieces())                             # "w:<fam>[:<elem>]" of the eight later families: pictures of the real models, see weapons.sh
     fonts = {"serif": {"line": 14, "base": 11, "g": {}}, "small": {"line": 12, "base": 9, "g": {}}}
     for f, all_ in (("serif", SERIF), ("small", SMALL)):
         for ch, (im, adv) in serif(all_).items(): pics["f:%s:%s" % (f, ch)] = im; fonts[f]["g"][ch] = [0, 0, im.shape[1], im.shape[0], adv]
@@ -157,13 +159,12 @@ if __name__ == "__main__":
         g, base = cut(file, size, chars, "gold", axis, 4, bev, gap, 1., .16 if n == "caps2" else .05 if n == "caps" else 0.); fonts[n] = {"line": size, "base": base, "g": {}}
         for ch, (im, adv) in g.items():
             ys = np.nonzero(im[..., 3].any(1))[0]; t = int(ys[0]) if len(ys) else 0; pics["f:%s:%s" % (n, ch)] = im[t:ys[-1] + 1] if len(ys) else im[:1]; fonts[n]["g"][ch] = [0, 0, im.shape[1], 0, adv, t]
-    # onto shelves, the tall ones first
-    order = sorted(pics, key=lambda k: (-pics[k].shape[0], -pics[k].shape[1])); x = y = row = 0; place = {}
-    for k in order:
-        h, w = pics[k].shape[:2]
-        if x + w > W: x = 0; y += row + 1; row = 0
-        place[k] = (x, y, w, h); x += w + 1; row = max(row, h)
-    H = y + row; sheet = np.zeros((H, W, 4), np.uint8)
+    # the tall ones first, each where it lies highest: no side longer than 2048, which every phone's browser can take
+    sky = np.zeros(W + 1, int); place = {}
+    for k in sorted(pics, key=lambda k: (-pics[k].shape[0], -pics[k].shape[1])):
+        h, w = pics[k].shape[:2]; tops = np.lib.stride_tricks.sliding_window_view(sky, w + 1).max(1) if w < W else np.array([sky.max()]); x = int(tops.argmin()); y = int(tops[x]); place[k] = (x, y, w, h); sky[x:x + w + 1] = y + h + 1
+    H = max(y + h for _, y, _, h in place.values()); assert H <= 2048, "the atlas is %d high" % H
+    sheet = np.zeros((H, W, 4), np.uint8)
     for k, (x, y, w, h) in place.items(): sheet[y:y + h, x:x + w] = pics[k]
     out = {"size": [W, H], "at": {}, "fonts": fonts}
     for k, p in place.items():

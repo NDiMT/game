@@ -53,10 +53,11 @@ func _count_kills(dt: float) -> void:                           # one each, but 
 
 func attack(dt: float) -> void:
 	_rest += dt; _aside = maxf(0.0, _aside - dt); _dull = maxf(0.0, _dull - dt); won = maxf(0.0, won - dt); _count_kills(dt); _watch()
-	if _rest > 1.1: count = 0
+	if _rest > maxf(1.1, kit.weapon.every * 1.6): count = 0
 	if up: _hold(dt); return
 	if input.held("skill1") and not kit.has("secondsword") and ready("skill1") and calm() and me.held.is_empty(): skill1(); _sharp = false; return      # still held: up again as soon as it can be, but that is no parry
 	var w: Dictionary = kit.weapon
+	if w.has("great"): _sweeps(w); return
 	if strikes():
 		count += 1; _rest = 0.0; swing = w.every / kit.haste(); var third := count % 3 == 0
 		if third: swing *= 1.25
@@ -68,12 +69,40 @@ func _cut(third: bool, k: float) -> void:
 	if not me.alive(): return
 	var w: Dictionary = kit.weapon.duplicate(); w.dmg = dmg() * (w.third if third else 1.0) * k; w.bits = bits() | (T.HEAVY if third else 0)
 	if third and w.fam == "mace": w.bits |= T.STUN
+	if third and w.fam == "axe": w.bits |= 4096                      # Gear.SPLIT
 	if third and kit.has("whirl"): w.arc = 180.0; w.reach += 0.5; play.flash("slam", me.p, me.p, w.reach, true)
 	var straw: int = play.straw.struck if play.straw else 0
 	if (play.blow(me.eye(), me.forward(), w) or play.straw and play.straw.struck > straw) and k == 1.0: _hits += 1; if _hits % 3 == 0: light(1)
 	if third and kit.has("wave"):
 		for a in ([0, 60, 120, 180, 240, 300] if kit.has("whirl") else [0]):
 			shoot({"kind": "wave", "speed": 15.0, "range": 11.0 * kit.area(), "from": me.p + Vector3.UP * 0.9 + turned(me.forward(), a) * 0.6, "dir": turned(me.forward(), a), "dmg": dmg() * 0.9 * k, "bits": bits(), "pierce": 9, "r": 0.7})
+
+	if k >= 1.0: _power(third, w)
+
+# ------------------------------------------------------------------ the greatsword, and what the legendary ones do
+var _holds := false                                             # the button has not been let go since the last sweep
+func _sweeps(w: Dictionary) -> void:                            # held on, the next sweep is a great one: all around, twice as hard
+	if not input.attack: _holds = false
+	if strikes():
+		var great := _holds; _holds = true; count += 1; _rest = 0.0; swing = w.every / kit.haste() * (1.35 if great else 1.0)
+		act("heavy" if great else "swing2" if count % 2 == 0 else "swing"); play.after(w.at, _sweep.bind(great, 1.0))
+		if kit.has("echo"): play.after(w.at + 0.24, _sweep.bind(great, 0.5))
+	if swing > w.every * 0.5 or input.attack: me.reach_for(w.reach)
+func _sweep(great: bool, k: float) -> void:
+	if not me.alive(): return
+	var w: Dictionary = kit.weapon.duplicate(); if not w.has("great"): return
+	w.dmg = dmg() * k * (w.great if great else 1.0); w.bits = bits() | (T.HEAVY if great else 0)
+	if great or kit.has("whirl") and count % 3 == 0: w.arc = 180.0; w.reach += 0.4; play.flash("slam", me.p + me.forward(), me.p, w.reach * 0.8, true); me.shake(0.35)
+	play.blow(me.eye(), me.forward(), w)
+	if kit.has("wave") and count % 3 == 0: shoot({"kind": "wave", "speed": 15.0, "range": 11.0 * kit.area(), "from": me.p + Vector3.UP * 0.9 + me.forward() * 0.6, "dir": me.forward(), "dmg": dmg() * 0.7 * k, "bits": bits(), "pierce": 9, "r": 0.8})
+	if great and w.legend == "funeral" and k >= 1.0: me.area(me.p, 8.5, dmg() * 0.7, T.HEAVY | T.FROST, "item", "slam")
+func _power(third: bool, w: Dictionary) -> void:                # of a legendary one, see Gear.LEGEND
+	var d: float = dmg(); var f: Vector3 = me.forward()
+	match w.legend:
+		"promise": if third: for i in 3: play.after(0.16 * (i + 1), func(): if me.alive(): var g: Dictionary = w.duplicate(); g.merge({"dmg": d * 0.75, "reach": w.reach + 0.8, "arc": w.arc + 15.0, "bits": bits(), "src": "item"}, true); play.blow(me.eye(), me.forward(), g); play.flash("spark", me.eye() + me.forward().rotated(Vector3.UP, 0.8) * 2.4, me.eye() + me.forward().rotated(Vector3.UP, -0.8) * 2.4, 0.8, true))
+		"landlord": if third: for i in 3: var at: Vector3 = me.p + f * (3.4 + 2.3 * i); play.after(0.13 * (i + 1), func(): if me.alive(): me.area(at, 1.9, d * 0.8, T.HEAVY | T.STUN, "item", "slam"))
+		"goodbye": if count % 2 == 0: shoot({"kind": "wave", "speed": 34.0, "range": 12.0, "from": me.p + Vector3.UP * 1.0 + f, "dir": f, "dmg": d * 0.8, "bits": bits(), "pierce": 9, "r": 0.35, "src": "item"})
+		"reunion": if third: play.flash("nova", me.p, me.p, 6.5, true); for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed and m.p.distance_to(me.p) < 7.0 and m.p.distance_to(me.p) > 2.0: me.strike(m, d * 0.4, (m.p - me.p).normalized() * 1.7, T.PULL | T.HEAVY, "item")
 
 # ------------------------------------------------------------------ the shield
 func skill1() -> void:

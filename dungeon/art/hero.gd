@@ -11,6 +11,7 @@ func _init() -> void:
 func _anchors() -> Dictionary: return n.anchors
 func setup(seat: int, cls: String) -> void: n.setup(seat, cls)
 func arm(id: String) -> void: n.arm(id)
+func wear(w: Dictionary, now := false) -> void: if n.has_method("wear"): n.wear(w, now)      # {helm chest hands feet: id of a piece of armour or ""}
 func act(what: String) -> void: n.act(what if n.has_method("gauge") else what.rstrip("012345"))
 func gauge(k: float) -> void: if n.has_method("gauge"): n.gauge(k)
 func carry(on: bool) -> void: n.carry(on)

@@ -20,14 +20,16 @@ static func of(spec: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new(); rng.seed = hash([spec.get("seed", 0), spec.shape, "place"]); var kind: String = spec.get("kind", "fight"); var at: int = spec.get("at", 1)
 	var n: int = (int(spec.get("floor", 0)) + ORDER[posmod(at - 1, 9)]) % 3 if kind != "start" else 0
 	if kind == "boss": n = int(spec.get("floor", 0)) % 3
+	if kind == "forge": n = 2                                           # warm stone, black with soot, on every floor
 	if spec.has("place"): n = maxi(0, NAMES.find(spec.place))          # tools
 	var s: Dictionary = Room.shapes().get(spec.shape, {}); if s.get("big", false): n = LOOKS.get(s.look, 0)
 	var p: Dictionary = ALL[NAMES[n]].duplicate(); p.name = NAMES[n]; p.n = n; p.kind = kind; p.seed = rng.randi()
-	p.mood = spec.get("mood", MOODS[(at + int(spec.get("floor", 0)) + rng.randi_range(0, 1)) % 4] if kind in ["fight", "elite"] else {"start": "moon", "shrine": "hole", "merchant": "candle", "treasure": "candle", "boss": "hole"}.get(kind, "moon"))
+	p.mood = spec.get("mood", MOODS[(at + int(spec.get("floor", 0)) + rng.randi_range(0, 1)) % 4] if kind in ["fight", "elite"] else {"start": "moon", "shrine": "hole", "merchant": "candle", "treasure": "candle", "boss": "hole", "forge": "candle"}.get(kind, "moon"))
 	p.end = spec.get("end", "apse" if p.mood in ["candle", "hole"] else ["win0", "win1", "win2"][(at + n) % 3])
 	p.dir = Vector3(rng.randf_range(-0.12, 0.12), -0.92, 0.32).normalized() if p.mood == "hole" else Vector3(rng.randf_range(-0.10, 0.14), -0.52, 0.86).normalized()
 	p.moon *= {"moon": 1.0, "hole": 0.8, "fire": 0.45, "candle": 0.45}[p.mood]; p.ambient *= {"candle": 2.3, "hole": 1.4 if p.name == "archive" else 1.0}.get(p.mood, 1.0)
 	if p.mood == "candle": p.own *= 1.2
+	if kind == "forge": p.moon *= 0.2; p.ambient *= 0.42; p.own *= 0.75; p.ember = 0.08; p.wet = -0.3; p.fire = Color(1.0, 0.44, 0.13)
 	p.sky = s.get("sky", "")
 	if s.get("big", false):
 		p.mood = "moon" if p.name != "archive" else "fire"; p.dir = Vector3(rng.randf_range(-0.10, 0.10), -0.52, 0.86).normalized(); p.moon = ALL[p.name].moon * (1.25 if p.name != "archive" else 0.7); p.ambient = ALL[p.name].ambient * 1.8; p.end = spec.get("end", "win0" if p.name == "nave" else "win1")

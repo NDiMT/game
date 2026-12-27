@@ -3,7 +3,7 @@ extends RefCounted
 const List := preload("res://game/events/list.gd")
 const Pack := preload("res://net/pack.gd")
 const Ally := preload("res://game/events/ally.gd")
-const SCENES := {"chains": preload("res://game/events/chains.gd"), "giant": preload("res://game/events/giant.gd"), "well": preload("res://game/events/well.gd")}
+const SCENES := {"chains": preload("res://game/events/chains.gd"), "giant": preload("res://game/events/giant.gd"), "well": preload("res://game/events/well.gd"), "forge": preload("res://game/events/forge.gd")}      # the forge is no encounter, but it is built like one
 const SOUNDS := ["chain", "rattle", "hollow_groan", "hollow_draw", "hollow_die", "coin", "clang", "drip", "step_water", "wet", "tread", "boulder_curl", "boulder_crash", "clerk_breath", "slime_heave", "slime_burst", "it_breath", "swing", "hit"]
 var play: Node
 var scene: Node3D = null

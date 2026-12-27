@@ -1,6 +1,6 @@
 extends SceneTree
 ## Whole runs with bots, without pictures, as fast as it goes:   tools/gd.sh 58 -s tools/sim.gd -- cls=knight,mage runs=5 seed=1
-##   cls=a[,b..] one player each   floors=1   lag= jitter= (ms one way) loss= (0..1)   teeth=0 (what is unlocked)   skill=1 (bots: 0.6 bad .. 1.4 good)   pick=random|good|id+id+..   secs=1500 (longest run)   kit=id+id+w:mace:-:1 (what one begins with)
+##   cls=a[,b..] one player each   floors=1   lag= jitter= (ms one way) loss= (0..1)   teeth=0 (what is unlocked)   skill=1 (bots: 0.6 bad .. 1.4 good)   pick=random|good|id+id+..   loot=0 (takes nothing from the floor, buys nothing)   secs=1500 (longest run)   kit=id+id+w:mace:-:1 (what one begins with)
 ##   late=<s> the last one comes later   quit=<s> the host goes   hop=<s> somebody leaves and somebody else comes every so often   agree=1 checks that all believe the same   v=1 talks   eyes=1 counts what a player would see (tools/sim_eyes.gd)
 ##   from=9 kits=/x.runs   begins behind the door of the King of floor 1 (18: of floor 2) with what the winners written down there carried (tools/tune.mjs keep=)   floors=2 ends after floor 2
 ##   way=turtle|tap|mash|neck|pulse|burst|plain|good   how a knight uses the shield (game/bot.gd)
@@ -50,8 +50,8 @@ func add(i: int, cls: String) -> void:
 func ready_man(m: Dictionary) -> void:                           # as main.gd does it
 	m.play = Play.new(); m.play.bare = Parts.Bare.new(); m.play.cls = m.cls; root.add_child(m.play); m.play.setup(m.look, m.input, m.link); m.input.on = false; m.play.called = m.id
 	for s in m.link.seats: m.play._seated(s)
-	m.bot = Bot.new(m.play, {"skill": float(a.get("skill", "1")), "pick": a.get("pick", "random"), "green": a.has("green"), "way": a.get("way", ""), "seed": hash([seed_, m.id])}); m.input.bot = m.bot
-	m.play.news.connect(_news.bind(m)); m.play.got.connect(func(id, _f): log.picks.append(m.id + ":" + id); _calmest = maxf(_calmest, _quiet); _quiet = 0.0); m.play.number.connect(func(_p, n, _h): log.dealt[m.id] = log.dealt.get(m.id, 0) + n)
+	m.bot = Bot.new(m.play, {"skill": float(a.get("skill", "1")), "pick": a.get("pick", "random"), "green": a.has("green"), "way": a.get("way", ""), "loot": a.get("loot", "1") == "1", "seed": hash([seed_, m.id])}); m.input.bot = m.bot
+	m.play.news.connect(_news.bind(m)); m.play.got.connect(func(id, _f): log.picks.append(m.id + ":" + id); _calmest = maxf(_calmest, _quiet); _quiet = 0.0); m.play.dropped.connect(func(d): log.found[d.rare] += 1); m.play.number.connect(func(_p, n, _h): log.dealt[m.id] = log.dealt.get(m.id, 0) + n)
 	if m.link.is_host():
 		m.play.begin(seed_)
 		if a.has("from"):
@@ -70,7 +70,7 @@ func remove(m: Dictionary) -> void:
 
 func start() -> void:
 	World.bus.clear(); men.clear(); _n = 0; World.clock = 0; seed(seed_); t = 0.0; _room = -1; _phase = ""; _quiet = 0.0; _calmest = 0.0; _bad = []; eyes = Eyes.new() if a.has("eyes") else null
-	log = {"seed": seed_, "cls": a.get("cls", "knight"), "picks": [], "rooms": [], "deaths": [], "dealt": {}, "doors": [], "from": int(a.get("from", "0"))}
+	log = {"seed": seed_, "cls": a.get("cls", "knight"), "picks": [], "rooms": [], "deaths": [], "dealt": {}, "doors": [], "forge": {}, "purse": {}, "found": [0, 0, 0, 0, 0], "from": int(a.get("from", "0"))}
 	var c: PackedStringArray = a.get("cls", "knight").split(","); for i in c.size() - (1 if a.has("late") else 0): add(i, c[i])
 
 func _news(kind: String, args: Array, m: Dictionary) -> void:
@@ -103,6 +103,8 @@ func turn() -> bool:
 		if _room >= 0: log.rooms[-1].append(snappedf(_room_t, 0.1)); log.doors.append([p.path[-1], p.spec.kind, p.spec.pay, p.spec.risk])
 		_room = p.step(); _room_t = 0.0; _calmest = maxf(_calmest, _quiet); _quiet = 0.0; log.rooms.append([p.spec.kind, p.spec.shape, p.spec.lead, 0.0, 0.0, roundi(p.me.life / p.me.most * 100)])
 	_room_t += DT
+	if p.spec.kind == "forge" and p.events.scene and men.all(func(m): return m.play and m.play.step() == _room): log.forge[str(_room)] = [p.events.scene.knelt.size(), men.reduce(func(n, m): return n + m.play.wall.filter(func(w): return w.sold).size(), 0), snappedf(_room_t, 0.1), men.map(func(m): return m.play.wall.map(func(w): return w.id))]
+	if p.spec.kind == "forge" and not log.purse.has(str(_room)): log.purse[str(_room)] = p.me.kit.gold
 	if p.phase == "fight": log.rooms[-1][3] += DT
 	if a.has("until") and p.phase == "clear" and p.step() >= int(a.until): finish("won"); return false
 	if p.phase == "clear" and _phase in ["fight", "calm"]: log.rooms[-1][4] = _room_t; if p.spec.at == Run.ROOMS and p.spec.floor + 1 >= int(a.get("floors", "1")): finish("won"); return false
@@ -159,6 +161,7 @@ func finish(how: String) -> void:
 		if m.play == null: continue
 		for k in m.play.me.hurt_how: log.hurt[k] = roundi(log.hurt.get(k, 0) + m.play.me.hurt_how[k])
 		log.kits[m.id] = m.play.me.kit.pack(); log.by[m.id] = m.play.me.dealt_by; log.far[m.id] = snappedf(m.play.me.far_sum.x / maxf(1.0, m.play.me.far_sum.y), 0.1); log.biggest = maxi(log.biggest, m.link.biggest)
+	log.gear = {}; for m in men: if m.play: log.gear[m.id] = m.play.fallen.total
 	if eyes: eyes.n.dug = p.host.dug; log.eyes = eyes.n
 	log.wall = Time.get_ticks_msec() - _wall; _wall = Time.get_ticks_msec(); print("RUN ", JSON.stringify(log)); seed_ += 1
 	for m in men.duplicate(): remove(m)

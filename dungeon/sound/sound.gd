@@ -197,7 +197,7 @@ func _work() -> void:                                            # one after the
 	_busy = false
 
 # ------------------------------------------------------------------ playing
-func _ear() -> Vector3: return look.cam.global_position if look and look.cam and look.cam.is_inside_tree() else play.me.p + Vector3.UP * 1.5
+func _ear() -> Vector3: return play.me.eye() if play and play.get("gaze") != null else look.cam.global_position if look and look.cam and look.cam.is_inside_tree() else play.me.p + Vector3.UP * 1.5
 func _loud(n: String) -> float: return minf(MIX[n][0] + LEAN - Measured.DB.get(n, -12.0), 0.0)
 func _room(db: float) -> float:                                  # nobody limits the sum in a browser: a sound that would burst it comes in lower. Two loud ones rarely peak together, so squares are added
 	var sum := 0.1 if _mode in ["fight", "king"] else 0.0            # the score takes some of it
@@ -281,6 +281,10 @@ func _feel(kind: String, k: float) -> void:
 		"kill": say("crack", _hit.get("p"), -2.0, {"rate": 0.8})
 		"death": say("fall"); say("skull", null, 0.0, {"gap": 0.0})
 		"grow": say("grow")
+		"drop": say("cloth", null, -9.0, {"gap": 0.1}); say("coin", null, -10.0 + k, {"rate": 0.75 + 0.1 * k, "gap": 0.1}); if k > 2.5: say("bell", null, -9.0 if k < 3.5 else 0.0, {"rate": 1.5 if k < 3.5 else 0.75}); if k > 3.5: say("toll", null, -3.0, {"rate": 1.2})      # what falls: the rarer the brighter, and a bell for the best two
+		"found": if k > 1.5: say("tone", null, -10.0 + 2.0 * k, {"rate": 0.8 + 0.15 * k, "gap": 0.3})
+		"wear": say("cloth", null, 1.0); say("catch", null, -5.0 + k, {"rate": 0.85}); if k > 3.5: say("bell", null, -4.0, {"rate": 1.25})
+		"poor": say("clang", null, -14.0, {"rate": 0.6, "gap": 0.2})
 		"bite": say("bite")
 		"wake": _alarm()
 		"clear": _over_now()
@@ -325,6 +329,11 @@ func _over_now() -> void: _play_once("last"); _quiet = 6.0; _mode = "silence"
 func _door_at(i: int) -> Variant:
 	for d: Dictionary in play.room.get("doors", []): if d.id == i: return Vector3(d.x, d.y + 1.2, d.z)
 	return null
+func _hums() -> void:                                            # the nearest good thing on the floor hums: one, and quietly
+	var best: Node3D = null; var far := 8.0
+	for n: Node3D in get_tree().get_nodes_in_group("drops"):
+		var d: float = n.global_position.distance_to(play.me.p) - n.rare; if n.rare > 1 and d < far: far = d; best = n
+	if best: _loop("drop", "watcher_hum", best.global_position + Vector3.UP, -9.0 + 1.5 * best.rare, 1.35 + 0.18 * best.rare)
 func _things() -> void:                                          # which thing was it? The game keeps a list of what is broken
 	for id: int in play._broken:
 		if _broken.has(id): continue
@@ -355,7 +364,7 @@ func _process(dt: float) -> void:
 	forge.budget = 0 if hurry else 9000 if play == null else 2500 if play.phase == "fight" else 4500       # in the menu nobody minds
 	if not _busy and not _todo.is_empty(): _work()
 	if play and not still and is_instance_valid(play) and play.room and play.me:
-		_beasts(dt); _flying(); _on_the_floor(); _friends_do(); _mine(); _place(dt)
+		_beasts(dt); _flying(); _on_the_floor(); _friends_do(); _mine(); _place(dt); _hums()
 	for w: Variant in _loops.keys():
 		var l: Dictionary = _loops[w]; var goal: float = l.want if l.get("asked", -1.0) >= _t - 0.05 else -70.0; l.db = move_toward(l.db, goal, dt * (90.0 if goal > l.db else 60.0)); l.p.volume_db = l.db
 		if goal <= -70.0 and l.db < -58.0: _drop_loop(w)

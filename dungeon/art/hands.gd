@@ -8,6 +8,7 @@ func _init() -> void:
 	n = (s if s else load("res://art/old/hands.gd")).new(); add_child(n)
 func setup(cls: String) -> void: n.setup(cls)
 func arm(id: String) -> void: if n.has_method("arm"): n.arm(id)
+func wear(w: Dictionary, now := false) -> void: if n.has_method("wear"): n.wear(w, now)
 func tip() -> Vector3: return n.tip()
 func show_hands(on: bool) -> void: n.show_hands(on)
 func act(what: String) -> void:

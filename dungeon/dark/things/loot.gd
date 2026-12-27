@@ -4,13 +4,13 @@ extends Node3D
 const Shape := preload("res://dark/magic/shape.gd")
 const Glow := preload("res://dark/things/glow.gd")
 const PAYS := ["skill", "item", "weapon", "gold", "life"]
-const RARE := [Color(0.62, 0.66, 0.70), Color(0.90, 0.42, 0.14), Color(1.0, 0.72, 0.16), Color(1.0, 0.16, 0.08)]      # plain odd fine cursed
+const RARE := [Color(0.62, 0.66, 0.70), Color(0.16, 0.80, 0.20), Color(0.12, 0.40, 1.0), Color(0.95, 0.08, 1.0), Color(1.0, 0.20, 0.02)]      # the five of game/gear.gd
 static var _pic: Texture2D
 var _mat: ShaderMaterial; var _beam: ShaderMaterial; var _up: Node3D
 var _c := Color.WHITE; var _t := 0.0; var _near := 0.0; var _want := 0.0; var _go := -1.0; var _power := 2.0
 var _l: Node; var _id := 0; var _fx: Node; var _leave := 0.0
 static func make(d: Dictionary) -> Node3D:
-	var n: Node3D = load("res://dark/things/loot.gd").new(); n._build(maxi(0, PAYS.find(str(d.get("slot", "item")))), clampi(int(d.get("rare", 0)), 0, 3)); return n
+	var n: Node3D = load("res://dark/things/loot.gd").new(); n._build(maxi(0, PAYS.find(str(d.get("slot", "item")))), clampi(int(d.get("rare", 0)), 0, 4)); return n
 func _build(pay: int, rare: int) -> void:
 	if _pic == null: _pic = ImageTexture.create_from_image(preload("res://dark/light.gd").picture("res://dark/things/tex/signs.png.bin"))
 	_c = RARE[rare]; _power = 1.6 + 0.9 * rare; _t = randf() * 9.0; _up = Node3D.new(); add_child(_up); _up.add_child(Shape.body("things/relic", _c.darkened(0.3)))

@@ -1,6 +1,6 @@
 extends "res://tests/knight_test.gd"
 ## Nobody waits for a blow: tools/gd.sh 58 -s tests/quick_test.gd      ms from the press to what it does for all weapons (plain at most 150, heavy 250, what flies: the same frame), how even they go on when held, what a second of it is worth; the ranger's great arrow. Prints OK or FAIL for each.
-const HEAVY := ["mace", "bell"]
+const HEAVY := ["mace", "bell", "greatsword", "mace2"]
 const F := 1.0 / 60.0
 var m: Node
 func go(s: float, each := Callable()) -> void:
@@ -20,10 +20,11 @@ func all_() -> void:
 			go(2.0, func(): t[0] += F * 1000.0; return a.count > had if flies else worth > 0.0)
 			if flies: t[0] -= F * 1000.0                                      # it left within that very frame
 			var most := 0.0 if flies else 250.0 if fam in HEAVY else 150.0; var gaps := []; var last := [a.count, 0.0]
-			go(4.0, func() -> bool:
+			go(7.0, func() -> bool:
 				last[1] += F
 				if a.count > last[0]: last[0] = a.count; gaps.append(snappedf(last[1], 0.001)); last[1] = 0.0
 				return false)
+			if gaps.size() < 2: gaps = [0.0, 9.0, 0.0]
 			gaps = gaps.slice(1); var steady := rate(12.0, Callable()); input.release("attack"); go(1.5); var line := "%.0f ms, held: one every %.2f to %.2f s, %.0f damage a second" % [t[0], gaps.min(), gaps.max(), steady]
 			if bow:
 				var full := func() -> bool:

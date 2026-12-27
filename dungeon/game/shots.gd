@@ -12,6 +12,7 @@ func fire(d: Dictionary) -> Dictionary:
 	s.merge(d, true); s.p = s.from; s.v = s.dir.normalized() * s.speed
 	if s.has("range"): s.life = s.range / s.speed
 	s.node = play.bare.figure() if play.bare else Spells.shot(s.kind)
+	if s.node.has_method("dress") and not s.foe: s.node.dress(s.get("arm", "" if s.show or s.src != "attack" else str(play.me.kit.weapon.get("id", ""))), s.bits)      # a picture knows what it was shot from
 	add_child(s.node); _put(s); list.append(s)
 	return s
 func clear() -> void:
@@ -27,6 +28,7 @@ func tick(dt: float) -> void:
 			var to: Vector3 = play.me.p + Vector3.UP * 1.2 - s.p
 			if to.length() < 1.0 or s.t > 4.0 or not play.me.alive(): _end(s, null, true); continue
 			s.v = to.normalized() * maxf(s.speed, 24.0); _fly(s, dt, false); continue
+		if s.get("hung", false): _hangs(s, dt); continue
 		if s.t > s.life: _finish(s, null); continue
 		if s.home > 0.0 and not s.show: _seek(s, dt)
 		s.v.y -= s.drop * dt; _fly(s, dt, true)
@@ -82,10 +84,15 @@ func _grind(s: Dictionary, dt: float) -> void:
 	_put(s)
 	if s.wait <= 0.0: s.on = null; _go_on(s, null)
 
+func _hangs(s: Dictionary, dt: float) -> void:                  # hang: s it stays in the air where it got to; beat, shoots: func(place) so often
+	s.hang -= dt; s.tick -= dt
+	if s.tick <= 0.0 and not s.show: s.tick = s.beat; s.shoots.call(s.p)
+	if s.hang <= 0.0: _end(s, null, false)
 func _finish(s: Dictionary, m: Node) -> void:                    # its way out is over; some come back
+	if s.has("hang"): s.hung = true; s.p -= s.v.normalized() * (0.7 if m else 0.25); s.v = Vector3.ZERO; s.tick = 0.1; _put(s); return
 	if s.back and not s.homeward:
 		s.homeward = true; s.t = 0.0
-		if s.both: s.seen = {}
+		if s.both: s.seen = {}; s.pierce = maxi(s.pierce, int(s.get("again", 0)))
 		return
 	_end(s, m, false)
 func _end(s: Dictionary, m: Node, home: bool) -> void:

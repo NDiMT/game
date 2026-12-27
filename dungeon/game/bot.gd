@@ -1,6 +1,6 @@
 extends RefCounted
 ## A player for tests, with a human's limits: sees the monsters as they were a quarter of a second ago, turns at a human's speed, aims a little beside, misses dodges.
-## bot=walk in the address or tools/sim.gd. opts: skill 0.6..1.4 (1 = average), pick "random" | "good" | "id+id+..." (cards it wants), green true = a beginner on a touch screen: late, aims badly, never dodges or steps aside
+## bot=walk in the address or tools/sim.gd. opts: skill 0.6..1.4 (1 = average), pick "random" | "good" | "id+id+..." (cards it wants), green true = a beginner on a touch screen: late, aims badly, never dodges or steps aside, loot false = leaves lying what falls and buys nothing
 ## way, a knight only: "" now and then blocks, parries, bashes | "plain" never touches the shield | "good" parries half of what comes and bashes after it, holds nothing up | "turtle" only holds the shield, lets go whenever that is a bash, never swings, never dodges | "tap" the same, but raises it again and again | "mash" tap with the sword's button held all the time | "neck" turtle who dodges out of blows (for the card brace) | "pulse" fights, dodges and leaps as always, but raises the shield in an even rhythm instead of looking | "burst" the same, but raises it only when all five are lit
 const Table := preload("res://game/table.gd")
 const Room := preload("res://world/room.gd")
@@ -9,6 +9,7 @@ var play: Node
 var skill := 1.0
 var pick := "random"
 var green := false
+var loot := true
 var way := ""
 var late := 0.25                                               # s between seeing and doing
 var _past := []                                                # [clock, {id: [p, state, t, wind, what, yaw, to]}]
@@ -34,7 +35,7 @@ var _go := 0
 var rng := RandomNumberGenerator.new()
 
 func _init(p: Node, o := {}) -> void:
-	play = p; skill = o.get("skill", 1.0); pick = o.get("pick", "random"); green = o.get("green", false); way = o.get("way", ""); late = 0.25 / clampf(skill, 0.7, 1.3); rng.seed = o.get("seed", Time.get_ticks_usec())
+	play = p; skill = o.get("skill", 1.0); pick = o.get("pick", "random"); green = o.get("green", false); way = o.get("way", ""); loot = o.get("loot", true); late = 0.25 / clampf(skill, 0.7, 1.3); rng.seed = o.get("seed", Time.get_ticks_usec())
 	if green: skill = 0.45; late = 0.45
 
 func drive(input: Node, dt: float) -> void:
@@ -271,7 +272,7 @@ func worth(o: Dictionary) -> float:
 	var life: float = play.me.life / play.me.most; var n := 1
 	for q in play.others.values(): life += clampf(float(q.life) / q.most, 0.0, 1.0); n += 1
 	life /= n; var x: float = {"skill": 3.0, "item": 2.8, "weapon": 1.9, "gold": 1.4, "life": 6.0 * (1.0 - life), "": 0.0, "?": 2.6}[o.pay]
-	x += {"shrine": 4.5 * (1.0 - life) + 0.8, "merchant": 4.0 * (1.0 - life) + 1.8, "treasure": 3.5, "encounter": 3.2, "elite": 1.8, "unknown": 0.4}.get(o.kind, 0.0)
+	x += {"shrine": 4.5 * (1.0 - life) + 0.8, "merchant": 4.0 * (1.0 - life) + 1.8, "treasure": 3.5, "forge": 3.0, "encounter": 3.2, "elite": 1.8, "unknown": 0.4}.get(o.kind, 0.0)
 	return x - o.risk * (0.25 + 2.4 * (1.0 - life))
 func _door() -> int:
 	var best := 1; var bv := -INF
@@ -280,11 +281,20 @@ func _door() -> int:
 		if v > bv: bv = v; best = i + 1
 	return best
 
+func _loot(input: Node, dt: float) -> bool:                      # puts on what is better, if there is time; the rest melts by itself
+	if not loot or play.phase != "clear" or _door_t > 24.0: return false
+	var d: Dictionary = play.fallen.wish()
+	if d.is_empty(): return false
+	if Vector2(d.p.x - play.me.p.x, d.p.z - play.me.p.z).length() > 1.1: _walk(input, d.p, 0.7, dt); return true
+	_aim(input, d.p + Vector3.UP * 0.4, dt)
+	if play.usable() == "loot" and rng.randf() < 0.2: _tap(input, "use")
+	return true
 func _onwards(input: Node, dt: float) -> void:
 	var me: Node = play.me; _door_t += dt
 	if play.room.doors.size() < 2: return
 	if Room.passage_at(play.room, me.p.x, me.p.z) == 0: _walk(input, Room.from_door(Room.door(play.room, 0), Vector3(0, 0, -2.8)), 0.3, dt, true); return
 	if play.events.bot(self, input, dt): return
+	if _loot(input, dt): return
 	if play.phase == "clear" and play.spec.kind in ["merchant", "shrine", "treasure"] and _door_t < 14.0:
 		for t in play.room.things:
 			if t.kind in ["stall", "shrine", "chest"] and not play.used.has(t.id):

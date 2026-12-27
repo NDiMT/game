@@ -21,7 +21,15 @@ const STAND := {
 	"censer": {"r": [Vector3(-0.270, 1.16, 0.30), Vector3(0.0, 0.92, 0.38), Vector3(0.10, -0.38, 0.92)], "l": [Vector3(0.130, 1.17, 0.22), Vector3(0.15, 0.85, 0.5), Vector3(-0.80, 0.2, 0.55)], "swing": 0.5},
 	"bell": {"r": [Vector3(-0.290, 0.98, 0.24), Vector3(-0.12, -0.92, 0.36), Vector3(0.05, -0.36, -0.92)], "l": [Vector3(0.130, 1.17, 0.22), Vector3(0.15, 0.85, 0.5), Vector3(-0.80, 0.2, 0.55)]},
 	"candlestick": {"r": [Vector3(-0.340, 1.08, 0.24), Vector3(-0.04, 1.0, 0.08), Vector3(0.30, -0.08, 0.95)], "l": [Vector3(0.130, 1.17, 0.22), Vector3(0.15, 0.85, 0.5), Vector3(-0.80, 0.2, 0.55)], "swing": 0.4},
-	"beads": {"r": [Vector3(-0.240, 1.20, 0.30), Vector3(0.0, 0.95, 0.30), Vector3(0.25, -0.30, 0.92)], "l": [Vector3(0.130, 1.12, 0.24), Vector3(0.15, 0.85, 0.5), Vector3(-0.80, 0.2, 0.55)], "swing": 0.5}}
+	"beads": {"r": [Vector3(-0.240, 1.20, 0.30), Vector3(0.0, 0.95, 0.30), Vector3(0.25, -0.30, 0.92)], "l": [Vector3(0.130, 1.12, 0.24), Vector3(0.15, 0.85, 0.5), Vector3(-0.80, 0.2, 0.55)], "swing": 0.5},
+	"axe": {"r": [Vector3(-0.300, 1.12, 0.20), Vector3(-0.34, 0.80, -0.42), Vector3(0.10, 0.42, 0.90)], "l": SHIELD},
+	"greatsword": {"r": [Vector3(-0.200, 1.12, 0.24), Vector3(-0.42, 0.88, -0.22), Vector3(-0.35, 0.10, 0.93)], "l": SHIELD, "c": Vector3(0.02, -0.18, 0), "swing": 0.2},
+	"mace2": {"r": [Vector3(-0.285, 1.16, 0.20), Vector3(-0.30, 0.86, -0.34), Vector3(0.0, 0.34, 0.92)], "l": [Vector3(0.130, 1.17, 0.22), Vector3(0.15, 0.85, 0.5), Vector3(-0.80, 0.2, 0.55)]},
+	"repeater": {"r": [Vector3(-0.170, 1.04, 0.20), Vector3(0.06, 0.95, 0.28), Vector3(0.36, -0.28, 0.88)], "l": [Vector3(-0.010, 1.13, 0.36), Vector3(0.94, 0.10, 0.20), Vector3(0.10, -0.60, 0.70)], "swing": 0.15, "c": Vector3(0.04, 0.14, 0)},
+	"chakram": {"r": [Vector3(-0.320, 1.00, 0.24), Vector3(-0.05, 0.90, 0.35), Vector3(-0.30, -0.35, 0.90)], "l": HANG_L},
+	"orb": {"r": [Vector3(-0.330, 1.14, 0.30), Vector3(-0.90, 0.10, 0.25), Vector3(-0.15, 0.55, 0.80)], "l": [Vector3(0.300, 1.00, 0.20), Vector3(-0.3, 0.1, 0.95), Vector3(0.10, -0.75, 0.55)], "swing": 0.4},
+	"lantern": {"r": [Vector3(-0.290, 1.26, 0.32), Vector3(0.0, 0.94, 0.32), Vector3(-0.10, -0.32, 0.94)], "l": HANG_L, "swing": 0.4},
+	"icon": {"r": [Vector3(-0.300, 1.16, 0.30), Vector3(-0.04, 0.99, 0.08), Vector3(-0.10, -0.08, 0.98)], "l": [Vector3(0.130, 1.17, 0.22), Vector3(0.15, 0.85, 0.5), Vector3(-0.80, 0.2, 0.55)], "swing": 0.3}}
 const FEET := {"knight": {"fr": Vector3(-0.050, 0, -0.10), "fl": Vector3(0.050, 0, 0.09), "h": Vector3(0, -0.20, 0.0)}, "ranger": {"fr": Vector3(-0.030, 0, -0.13), "fl": Vector3(0.045, 0, 0.10), "h": Vector3(0.0, -0.34, 0.03)},
 	"mage": {"fr": Vector3(-0.010, 0, 0.06), "fl": Vector3(0.020, 0, -0.05), "h": Vector3(0.0, 0.12, 0.0)}, "cleric": {"fr": Vector3(-0.020, 0, 0.04), "fl": Vector3(0.020, 0, -0.02), "h": Vector3(0, 0.05, 0)}}
 const BLOCK := {"l": [Vector3(0.080, 1.24, 0.42), Vector3(-0.12, 1.0, -0.05), Vector3(-0.05, 0.05, 1.0)], "r": [Vector3(-0.330, 1.02, 0.02), Vector3(-0.25, 0.45, 0.86), Vector3(0.1, -0.86, 0.45)], "hp": Vector3(0, -0.13, 0.02), "h": Vector3(0.05, -0.35, 0), "c": Vector3(0.18, -0.10, 0), "fr": Vector3(-0.07, 0, -0.24), "fl": Vector3(0.05, 0, 0.18)}
@@ -31,6 +39,14 @@ static func drawn(k: float, up: float) -> Dictionary:
 	var a := Vector3(0.0, sin(up), cos(up)); return {"h": Vector3(0.02, -0.55, 0), "c": Vector3(-0.02, -0.75, 0.0), "hp": Vector3(0, -0.07, -0.03), "fr": Vector3(-0.08, 0, -0.24), "fl": Vector3(0.02, 0, 0.18), "l": [Vector3(0.62, 1.42 + 0.45 * sin(up), 0.24), Vector3(0.10, 0.97, 0.10), Vector3(0.95, 0.35 * a.y, 0.30)], "r": [Vector3(lerpf(0.30, -0.10, k), 1.46, lerpf(0.22, 0.17, k)), Vector3(0.1, 0.95, 0.2), Vector3(0.96, 0.0, 0.25)]}
 
 static func find(n: String, fam: String, cls: String) -> Array:      # [length, keys] or []
+	match fam:
+		"mace2": if n == "censer": return _deed("heavy", fam)
+		"greatsword": if n == "heavy": return _deed("whirl", fam)
+		"repeater": if n in ["arrow", "pierce"]: return _deed("burst", fam)
+		"chakram": if n in ["arrow", "pierce", "knife"]: return _deed("fling", fam)
+		"orb": if n == "bolt": return _deed("bolt_tome", fam)
+		"lantern": if n == "bolt": return _deed("thrust", fam)
+		"icon": if n in ["bead", "censer"]: return _deed("raise", fam)
 	if n in ["censer", "bead"] and fam in ["bell", "candlestick"]: return _deed({"bell": "ring_bell", "candlestick": "poke"}[fam], fam) if n == "censer" else _deed(n, fam)
 	if n == "censer" and fam == "beads": return _deed("bead", fam)
 	if n in ["arrow", "pierce"]: return _deed({"crossbow": "shoot", "knives": "knife"}.get(fam, "loose"), fam)
@@ -38,12 +54,17 @@ static func find(n: String, fam: String, cls: String) -> Array:      # [length, 
 	if n == "swing2" and fam == "flail": return _deed("whirl", fam)
 	if n in ["heavy", "swing", "swing2"] and fam == "spear": return _deed("poke", fam)
 	return _deed(n, fam)
-const AT := {"sword": 0.13, "mace": 0.22, "spear": 0.12, "flail": 0.13, "censer": 0.13, "bell": 0.22, "candlestick": 0.13}
+const AT := {"sword": 0.13, "mace": 0.22, "spear": 0.12, "flail": 0.13, "censer": 0.13, "bell": 0.22, "candlestick": 0.13, "axe": 0.13, "greatsword": 0.22, "mace2": 0.22}
 static func _deed(n: String, fam: String) -> Array:
 	if not ALL.has(n): return []
 	var d: Array = ALL[n]; return [AT.get(fam, 0.15) * 2.9 if d[0] == 0.0 else d[0], d[1]]
 ## 0.0 as a length = the blow's own: it lands at 0.345 of the way
 const ALL := {
+	"burst": [0.55, [[0.10, 0.5, {"r": [Vector3(-0.13, 1.34, 0.24), Vector3(0.0, 1.0, 0.05), Vector3(0.08, -0.05, 1.0)], "l": [Vector3(0.04, 1.42, 0.34), Vector3(0.95, 0.10, 0.10), Vector3(0.05, -0.6, 0.75)], "c": Vector3(0.04, 0.12, 0), "hp": Vector3(0, -0.07, -0.02), "fr": Vector3(-0.07, 0, -0.24), "fl": Vector3(0.03, 0, 0.18)}],
+		[0.80, 1.0, {"r": [Vector3(-0.13, 1.36, 0.20), Vector3(0.0, 1.0, -0.02), Vector3(0.08, 0.02, 1.0)], "l": [Vector3(0.04, 1.44, 0.30), Vector3(0.95, 0.10, 0.10), Vector3(0.05, -0.6, 0.75)], "c": Vector3(-0.02, 0.12, 0), "hp": Vector3(0, -0.07, -0.04), "fr": Vector3(-0.07, 0, -0.24), "fl": Vector3(0.03, 0, 0.18)}]]],
+	"fling": [0.68, [[0.18, 0.5, {"r": [Vector3(0.14, 1.20, 0.26), Vector3(0.1, 0.95, -0.1), Vector3(0.9, 0.0, -0.3)], "c": Vector3(0.10, 0.62, 0), "h": Vector3(0, 0.30, 0), "hp": Vector3(0, -0.06, -0.03)}], [0.34, 1.5, {"r": [Vector3(-0.40, 1.34, 0.50), Vector3(-0.3, 0.6, 0.7), Vector3(-0.4, -0.7, 0.55)], "c": Vector3(0.06, -0.45, 0), "h": Vector3(0.04, -0.2, 0), "hp": Vector3(0, -0.08, 0.12), "fl": Vector3(0.05, 0, 0.26)}], [0.72, 0.8, {"r": [Vector3(-0.30, 1.42, 0.40), Vector3(0.0, 1.0, 0.1), Vector3(0.0, -0.1, 1.0)], "c": Vector3(-0.04, 0.10, 0)}]]],
+	"thrust": [0.62, [[0.25, 0.6, {"r": [Vector3(-0.16, 1.50, 0.52), Vector3(0.0, 0.92, 0.38), Vector3(0.0, -0.38, 0.92)], "c": Vector3(0.04, 0.30, 0), "h": Vector3(0.02, 0.1, 0), "hp": Vector3(0, -0.05, 0.05), "fl": Vector3(0.03, 0, 0.16)}], [0.85, 1.0, {"r": [Vector3(-0.14, 1.52, 0.53), Vector3(0.0, 0.92, 0.38), Vector3(0.0, -0.38, 0.92)], "c": Vector3(0.05, 0.30, 0), "h": Vector3(0.02, 0.1, 0), "hp": Vector3(0, -0.05, 0.05), "fl": Vector3(0.03, 0, 0.16)}]]],
+	"raise": [1.20, [[0.16, 0.6, {"r": [Vector3(-0.12, 1.42, 0.50), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0)], "l": [Vector3(0.34, 1.36, 0.22), Vector3(0.6, 0.6, 0.4), Vector3(0.1, 0.4, 0.9)], "c": Vector3(-0.08, 0.20, 0), "n": Vector3(-0.08, 0, 0), "hp": Vector3(0, 0.01, 0.04)}], [0.85, 1.0, {"r": [Vector3(-0.12, 1.44, 0.50), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0)], "l": [Vector3(0.34, 1.38, 0.22), Vector3(0.6, 0.6, 0.4), Vector3(0.1, 0.4, 0.9)], "c": Vector3(-0.08, 0.20, 0), "n": Vector3(-0.08, 0, 0), "hp": Vector3(0, 0.01, 0.04)}]]],
 	"swing": [0.0, [[0.16, 0.5, {"r": [Vector3(-0.44, 1.46, -0.02), Vector3(-0.50, 0.62, -0.60), Vector3(-0.55, 0.30, 0.78)], "c": Vector3(-0.06, -0.62, 0.05), "h": Vector3(0, -0.40, 0), "hp": Vector3(0, -0.03, -0.05), "fr": Vector3(-0.07, 0, -0.20), "fl": Vector3(0.04, 0, 0.10)}],
 		[0.345, 1.3, {"r": [Vector3(-0.10, 1.20, 0.54), Vector3(0.10, 0.10, 0.99), Vector3(0.90, -0.42, 0.0)], "c": Vector3(0.22, 0.40, -0.06), "h": Vector3(0.06, 0.20, 0), "hp": Vector3(0.02, -0.09, 0.12), "fr": Vector3(-0.04, 0, -0.16), "fl": Vector3(0.05, 0, 0.30), "l": [Vector3(0.36, 1.06, 0.02), Vector3(0.1, 1, 0.1), Vector3(0.95, 0, 0.3)]}],
 		[0.48, 0.6, {"r": [Vector3(0.18, 1.00, 0.38), Vector3(0.86, -0.34, 0.36), Vector3(0.25, -0.60, -0.76)], "c": Vector3(0.26, 0.66, -0.08), "h": Vector3(0.06, 0.30, 0), "hp": Vector3(0.02, -0.10, 0.13), "fr": Vector3(-0.04, 0, -0.16), "fl": Vector3(0.05, 0, 0.30), "l": [Vector3(0.38, 1.06, -0.04), Vector3(0.1, 1, 0.1), Vector3(0.98, 0, 0.1)]}]]],

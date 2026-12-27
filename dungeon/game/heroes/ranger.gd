@@ -13,6 +13,7 @@ func gauge() -> float: return 0.0 if not kit.weapon.has("rest") or out else 1.0 
 func attack(dt: float) -> void:
 	var w: Dictionary = kit.weapon; var was := great(); if me.held.is_empty(): rest += dt
 	if great() and not was: play.feel.emit("full", 1.0)
+	if (w.has("burst") or w.has("out")) and not kit.has("onearrow"): _others(w, kit.has("cheapstring"), dt); return
 	if out or not strikes(): return
 	var bow: bool = w.has("rest"); var big := great(); breaths += int(bow and rest >= _breath() and count > 1); rest = 0.0
 	if kit.has("onearrow"): out = true; swing = 0.25; _loose(3.6 * maxf(1.0, w.every / 0.55), 9, true); return
@@ -35,6 +36,29 @@ func _hits(m: Node, p: Vector3, dir: Vector3, k: float) -> void:
 	if kit.has("mark"):
 		_marks[m.id] = _marks.get(m.id, 0) + 1
 		if _marks[m.id] % 3 == 0: me.area(m.p, 2.8 * kit.area(), 34.0, bits(), "attack", "burst")
+
+# ------------------------------------------------------------------ the repeater and the chakram
+var _left := 0                                                  # bolts of this breath still to come
+var _next := 0.0
+var _run := 0
+func _others(w: Dictionary, string: bool, dt: float) -> void:
+	_next -= dt; if not w.has("burst"): _left = 0
+	if _left > 0 and _next <= 0.0: _bolt(w, string)
+	if not strikes(): return
+	count += 1; swing = w.every / kit.haste() * (1.4 if string else 1.0)
+	if w.has("burst"): act("arrow"); _left = int(w.burst); _run = 0; _bolt(w, string); return
+	act("knife"); var d := toward(w.speed, 8.0)                    # out and back, through everybody, twice
+	for a in ([-13.0, 13.0] if w.legend == "moons" else [0.0]):
+		shoot({"kind": "chakram", "speed": w.speed, "range": w.range, "dir": turned(d, a), "dmg": dmg() * (1.6 if string else 1.0), "bits": bits(), "pierce": 99, "r": 0.45, "back": true, "both": true, "hit": _hits.bind(0.7), "home": 3.0 if kit.has("thread") else 0.0})
+func _bolt(w: Dictionary, string: bool) -> void:                # one of a burst; the Wasp goes on for as long as it hits
+	var first := _run == 0; _left -= 1; _next = w.gap; _run += 1; var d := toward(w.speed, 7.0); if not first: d = turned(d, randf_range(-1.8, 1.8))
+	shoot({"kind": "arrow", "speed": w.speed, "dir": d, "dmg": dmg() * (1.8 if string else 1.0), "bits": bits(), "pierce": 3 if string else 0, "bounce": 2 if kit.has("thread") else 0,
+		"hit": _stung.bind(first, w.legend == "wasp")})
+	if not first and not play.bare: me.hands.act("arrow")
+
+func _stung(m: Node, p: Vector3, dir: Vector3, first: bool, wasp: bool) -> void:
+	if wasp and _left < 2 and _run < 30: _left += 1; swing = maxf(swing, 0.2)
+	if first: _hits(m, p, dir, 0.6)
 
 func skill1() -> void:                                          # a snare
 	act("trap"); spend("skill1", 7.5); var to := ground(12.0); var f := (4 if kit.has("spring") else 0) | (8 if kit.has("web") else 0)

@@ -1,4 +1,5 @@
 extends Node
+## (armour: +a;<helm>;<chest>;<hands>;<feet> each <set>.<rare>[.<seed>] or -; +s;<set>;<rare> the whole set; for hands- too; cell piece-<slot>:<set>:<rare>:<turn> a thing alone)
 ## A table for looking at friends, hands and weapons in the dark look: dark/heroes/shot.sh out=/x.png set="hero-knight:swing:0.13:30,hands-mage:bolt:0.1::w;wand;fire;2,arm-mace::0:90:frost;2,skull-mage::0:20" cols=4 zoom=2 size=320x360
 ##   one cell = what : deed or run or draw or block : seconds : turn in degrees : more, joined with + (black = a shape against light, d<metres>, y<height looked at>, h<height of the eye>, x<aside>, w;fam;elem;grade a weapon, carry, floor)
 ##   place=nave: the four in the drowned nave, one picture: who=knight:walk:0.4:x:z:yaw[:w;fam;elem;grade],.. at=x,y,z,yaw,pitch hands=mage[:deed:seconds]
@@ -27,6 +28,11 @@ func lamp(p: Vector3, c: Color, s: float, r: float, sh := false) -> void: _lamps
 func _cell(c: PackedStringArray) -> Image:
 	while c.size() < 5: c.append("")
 	var what := c[0]; var deed := c[1]; var at := float(c[2]); var turn := deg_to_rad(float(c[3])); var more := c[4].split("+", false); var kind := what.get_slice("-", 1); var hands := what.begins_with("hands"); var black := "black" in more
+	var worn := {}
+	for m in more:
+		var q := m.split(";")
+		if q[0] == "s": for sl in ["helm", "chest", "hands", "feet"]: worn[sl] = "a:%s:%s:%s:%s" % [sl, q[1], q[2], q[3] if q.size() > 3 else "0"]
+		elif q[0] == "a": for i in 4: if q[i + 1] != "-": var u := q[i + 1].split("."); var sl: String = ["helm", "chest", "hands", "feet"][i]; worn[sl] = "a:%s:%s:%s:%s" % [sl, u[0], u[1], u[2] if u.size() > 2 else "0"]
 	var dist := 3.6; var y := 0.92; var high := 1.25; var x := 0.0; var weapon := ""; var notch := 0.0
 	for m in more:
 		if m.begins_with("w;"): weapon = m.replace(";", ":")
@@ -36,12 +42,13 @@ func _cell(c: PackedStringArray) -> Image:
 		elif m.begins_with("x"): x = float(m.substr(1))
 		elif m.begins_with("g"): notch = float(m.substr(1)) / 5.0        # so many notches on the shield
 	for l in _lamps: light.remove(l)
-	_lamps.clear(); look.fov = 60.0 if hands else float(args.get("fov", "38")); look.cam.environment.background_color = Color(0.62, 0.66, 0.70) if black else Color(0, 0, 0); look.out.set_shader_parameter("bloom", 0.0 if black else 1.0); floor_.visible = not black and not hands and not what.begins_with("arm")
+	_lamps.clear(); look.fov = 60.0 if hands else float(args.get("fov", "38")); look.cam.environment.background_color = Color(0.62, 0.66, 0.70) if black else Color(0, 0, 0); look.out.set_shader_parameter("bloom", 0.0 if black or args.has("flat") else 1.0); floor_.visible = not black and not hands and not what.begins_with("arm")
 	for q in look.cam.get_children(): q.visible = false
 	var n: Node3D; var bg := Color(str(args.get("bg", "0b0e14")))
 	if hands:
 		look.cam.position = Vector3(0, 1.6, 0); look.cam.rotation = Vector3.ZERO; light.moon_dir = Vector3(0.5, -0.6, 0.55).normalized(); lamp(Vector3(-1.5, 2.45, 0.15), Color(1.0, 0.52, 0.2), float(args.get("lamp", "5")), 9.0); lamp(Vector3(2.2, 2.1, -1.7), Color(1.0, 0.42, 0.14), 9.0, 8.0); look.cam.environment.background_color = bg
-		n = load("res://dark/hands/hands.gd").new(); look.cam.add_child(n); n.setup(kind); if weapon != "": n.arm(weapon); n.settle()
+		n = load("res://dark/hands/hands.gd").new(); look.cam.add_child(n); n.setup(kind); if worn: n.wear(worn, true)
+		if weapon != "": n.arm(weapon); n.settle()
 		for i in 50: n.move(0.0, 0.0, Vector2.ZERO, 0.0, DT)
 		if deed.ends_with("+"): deed = deed.left(-1); n.act("draw"); for i in 50: n.move(0.0, 0.0, Vector2.ZERO, 0.0, DT)
 		if deed != "" and deed != "rest" and deed != "run": n.act(deed)
@@ -55,9 +62,11 @@ func _cell(c: PackedStringArray) -> Image:
 			if deed == "empty": n.loaded = false; n.cock = 0.0
 			for i in 60 + roundi(at / DT): n.pose(DT)
 			look.cam.environment.background_color = bg if not black else Color(0.62, 0.66, 0.70)
+		elif what.begins_with("piece"): n = load("res://dark/heroes/armour.gd").piece("a:%s:%s:%s:%s" % [kind, deed, c[2], "0"]); look.world.add_child(n); floor_.visible = false; n.position.y = 1.0; n.rotation.y = turn; look.cam.environment.background_color = bg
 		elif what.begins_with("skull"): n = load("res://dark/heroes/skull.gd").new(); look.world.add_child(n); n.setup(0, kind); n.rotation.y = turn; _bites(n, deed)
 		else:
-			n = load("res://dark/heroes/hero.gd").new(); look.world.add_child(n); n.setup(0, kind); n.set_process(false); n._t = float(args.get("t", "2")); if weapon != "": n.arm(weapon)
+			n = load("res://dark/heroes/hero.gd").new(); look.world.add_child(n); n.setup(0, kind); n.set_process(false); n._t = float(args.get("t", "2")); if worn: n.wear(worn, true)
+			if weapon != "": n.arm(weapon)
 			n.gauge(notch); n.rotation.y = turn; if "carry" in more: n.carry(true); var sk: Node3D = load("res://dark/heroes/skull.gd").new(); n.anchors.arm.add_child(sk); sk.setup(1, "ranger"); sk.position.y = -0.12
 			for i in 90: n.pose(0.0, 0.0, 0.0, DT)
 			var sp := 5.0 if deed == "run" else 2.0 if deed == "walk" else 0.0

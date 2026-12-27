@@ -4,6 +4,7 @@ const Pack := preload("res://net/pack.gd")
 const Hero := preload("res://art/hero.gd")
 const Skull := preload("res://art/skull.gd")
 const Table := preload("res://game/table.gd")
+const Gear := preload("res://game/gear.gd")
 var play: Node
 var id := ""
 var seat := 0
@@ -23,6 +24,8 @@ var body: Node3D
 var skull: Node3D
 var _deed := -1
 var _speed := 0.0
+var cone: Variant = null                                       # the light of his lantern (play.echo)
+var _worn := []                                                # what he wears, as it came
 
 func setup(play_: Node, id_: String, seat_: int) -> void:
 	play = play_; id = id_; seat = seat_; visible = false
@@ -31,7 +34,7 @@ func dress(c: String) -> void:                                   # another class
 	if c == cls_shown: return
 	cls = c; cls_shown = c
 	if body: body.queue_free()
-	body = play.bare.figure() if play.bare else Hero.new(); add_child(body); body.setup(seat, cls)
+	body = play.bare.figure() if play.bare else Hero.new(); add_child(body); body.setup(seat, cls); _worn = []
 
 func alive() -> bool: return mode == 0 and where == play.step()
 func arm() -> Vector3: return body.anchors.arm.global_position
@@ -70,6 +73,7 @@ func show_state(s: Array, dt: float) -> void:
 	body.visible = mode == 0 and bits & 16 == 0 and (p + Vector3.UP * 1.6).distance_to(play.look.cam.position) > 0.62; skull.visible = mode == 1
 	if mode == 0:
 		body.arm(play.arms.get(id, "")); body.carry(play.carries(id) != ""); if body.has_method("gauge"): body.gauge(Pack.num(Pack.at(y, 12)) * 0.01)
+		var on := Pack.list(Pack.at(y, 13)); if on != _worn and body.has_method("wear"): _worn = on; body.wear(Gear.unpacked(on))
 		body.pose(_speed, vel.dot(Vector3(cos(yaw), 0, -sin(yaw))) / 6.0, pitch, dt)
 	elif mode == 1:
 		var by: String = play.carried_by(id)

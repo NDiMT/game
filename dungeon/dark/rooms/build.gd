@@ -32,6 +32,7 @@ func _init(view: Node3D, room := {}, where := {}) -> void:
 	v = view; r = v.r if v else room; place = v.place if v else where; rng.seed = place.seed; var i: Rect2 = r.inner; box = i.grow(FACE)
 	var tall: bool = r.storeys > 1; var king: bool = r.spec.get("kind", "") == "boss"; spring = 7.2 if tall else 4.5; rise = clampf(box.size.x * 0.36, 3.2, 7.6) if tall else clampf(box.size.x * 0.17, 1.8, 3.4)
 	if king: spring = 10.8; rise = 8.6
+	if r.spec.get("kind", "") == "forge": spring = 4.2; rise = 2.3      # low and close; the hood of the furnace goes up into it
 	if r.get("grid", {}): grand = Grand.new(self)
 	tops_ = [spring, rise]
 	if v == null: return                                            # bake.gd
@@ -169,12 +170,14 @@ static func frame(w: Dictionary) -> Transform3D: var d := Room.DIRS[w.dir]; var 
 func outer(w: Dictionary) -> bool: return absf([box.end.x - w.x, box.end.y - w.z, w.x - box.position.x, w.z - box.position.y][w.dir]) < FACE + 0.1
 const LOWER := {"nave": {"arch": ["blind", "niche", "tomb", "blind", "niche"], "shelves": ["bones", "tomb"], "plain": ["plain", "window", "crack"]},
 	"cistern": {"arch": ["drain", "niche", "blind", "drain"], "shelves": ["bones", "niche"], "plain": ["crack", "plain", "plain"]},
+	"forge": {"arch": ["blind", "crack", "blind"], "shelves": ["niche", "blind"], "plain": ["plain", "crack"]},
 	"archive": {"arch": ["shelf", "shelf_burnt", "hearth", "niche", "shelf_burnt"], "shelves": ["shelf_burnt", "shelf"], "plain": ["crack", "shelf_burnt", "plain"]}}
 var _turn := {}
 func _pick(kind: String) -> String:                             # by turns, so that neighbours differ
-	var l: Array = LOWER[place.name][kind]; if not _turn.has(kind): _turn[kind] = rng.randi() % l.size()
+	var l: Array = LOWER["forge" if place.kind == "forge" else place.name][kind]; if not _turn.has(kind): _turn[kind] = rng.randi() % l.size()
 	_turn[kind] += 1; return l[_turn[kind] % l.size()]
 func _end() -> void:                                            # the widest stretch of the far wall carries the great window
+	if place.get("kind", "") == "forge": return                     # there the furnace stands (dark/things/smithy.gd)
 	if grand:
 		if grand.out != "": return
 		var h: Array = grand.at(box.get_center().x, box.position.y + 1.0); spring = h[0]; rise = h[1]
@@ -196,11 +199,12 @@ func _wall(w: Dictionary) -> void:
 	if w.in > 0: return                                            # the passages are made as one piece
 	var f := frame(w); var piece := "door"
 	if w.kind == "torch": piece = "plain"; put("torch", f)
+	elif w.kind == "blank": piece = "plain"                          # a scene has something of its own there
 	elif w.kind in ["arch", "shelves", "plain"]: piece = _pick(w.kind); if piece == "window" and not outer(w): piece = "blind"
 	put(piece, f); if has_.has(piece): has_[piece].append(f)
 	if grand and piece in preload("res://dark/rooms/cull.gd").WALLS: put("veil", f)
 	if w.kind != "door": tops.append(f)
-	if piece in ["plain", "crack", "blind"] and w.kind != "torch": bare.append(f)
+	if piece in ["plain", "crack", "blind"] and not w.kind in ["torch", "blank"]: bare.append(f)
 	if _s == null: _s = Shape.new()
 	_s.kind = 0; _s.id = 0
 	if end and w.dir == 3 and outer(w) and w.x > end.from and w.x < end.to: return
@@ -328,6 +332,7 @@ func _shadows() -> void:
 		if grand and (t.kind == "pillar" or grand.OWN.has(t.kind)): continue
 		if t.kind == "pillar": var ph: float = 3.2 if place.mood == "hole" and int(t.id) % 3 == 0 else over(t.x, t.z) - t.y; block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86)); block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86), PI / 4); continue
 		var w: float = k.r * 1.7; solid.append(Transform3D(Basis(Vector3.UP, t.yaw).scaled_local(Vector3(w + float(k.get("long", 0.0)) * 2.0, k.h * 0.92, w)), Vector3(t.x, t.y + k.h * 0.46, t.z)))
+	solid.append_array(r.get("blocks", []))                         # what a scene has brought along (game/events/forge.gd)
 	for p in r.piers: if p[2]: var ph: float = 8.0 if grand == null or grand.out == "" else 4.0; block(Vector3(p[0], ph * 0.5, p[1]), Vector3(0.84, ph, 0.84))
 	var seen := {}; var edge := roundi((box.position.y - FACE) / T)       # rock and raised floors, as few boxes as possible; behind the great window only up to its sill
 	for y: int in int(r.h):

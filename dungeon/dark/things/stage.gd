@@ -34,6 +34,7 @@ func _put(s: String) -> void:
 		"door", "bars": n = load("res://dark/things/door.gd").leaf(int(w[1]) if w.size() > 1 else 0) if w[0] == "door" else load("res://dark/things/door.gd").bars()
 		"sign": n = load("res://dark/things/signs.gd").make({"lead": w[1], "kind": w[2], "pay": w[3] if w.size() > 3 else "", "risk": int(w[4]) if w.size() > 4 else 0}, 1)
 		"relic": n = load("res://dark/things/loot.gd").make({"slot": w[1], "rare": int(w[2])})
+		"drop": n = load("res://dark/things/drop.gd").make(":".join(w.slice(1)))
 		"zone": n = load("res://dark/magic/spells.gd").zone(w[1], float(w[2]))
 		"shot": n = load("res://dark/magic/spells.gd").shot(w[1])
 		"flash": n = null

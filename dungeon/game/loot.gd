@@ -2,16 +2,9 @@ extends RefCounted
 ## What a room pays: three cards, chosen by one player for himself. Nothing here travels; it is the same again for the same (seed, step, player).
 const Items := preload("res://game/items.gd")
 const Book := preload("res://game/book.gd")
-const CHANCE := [[62, 30, 8, 0], [44, 38, 15, 3], [22, 44, 26, 8], [6, 38, 38, 18]]       # how often each rarity, by luck 0..3
-const PRICE := [18, 28, 42, 65]
+const Gear := preload("res://game/gear.gd")
+const PRICE := [18, 28, 42, 60, 85]                            # items and skills; weapons: Gear.price
 const HEAL_PRICE := 15
-
-static func _rare(rng: RandomNumberGenerator, luck: float) -> int:
-	var c: Array = CHANCE[clampi(int(luck) + (1 if rng.randf() < luck - int(luck) else 0), 0, 3)]; var x := rng.randi_range(1, 100)
-	for i in 4:
-		x -= c[i]
-		if x <= 0: return i
-	return 0
 
 static func pool(kit: RefCounted, kind: String) -> Array:        # everything of a kind this hero could still get
 	return Items.ALL.keys().filter(func(id): return Items.ALL[id].has("slot") == (kind == "skill") and Items.fits(id, kit.cls) and not kit.full(id) and Book.open(id) and not _against(kit, id))
@@ -23,20 +16,15 @@ static func _against(kit: RefCounted, id: String) -> bool:       # things that w
 static func _one(from: Array, rng: RandomNumberGenerator, luck: float, had: Array) -> String:
 	var can := from.filter(func(i): return not had.has(i))
 	if can.is_empty(): return ""
-	var r := _rare(rng, luck)
-	for d in [0, -1, 1, -2, 2, -3, 3]:
+	var r: int = Gear.rarity(rng, luck)
+	for d in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
 		var l := can.filter(func(i): return Items.ALL[i].rare == r + d)
 		if l: return l[rng.randi() % l.size()]
 	return can[0]
 
-static func weapon(kit: RefCounted, rng: RandomNumberGenerator, luck: float, had: Array) -> String:
-	var r := _rare(rng, luck + 0.5); var f := Items.families(kit.cls)
-	var used := had.map(func(h): return h.split(":")[1])
-	var fresh := f.filter(func(w): return not used.has(w))
-	if fresh: f = fresh
-	var e: String = ["fire", "frost", "spark", "rot"][rng.randi() % 4] if r > 0 else "-"
-	return "w:%s:%s:%d" % [f[rng.randi() % f.size()], e, r]
-
+static func _deep(kit: RefCounted) -> int: return int(kit.me.play.spec.get("floor", 0)) if kit.me and kit.me.play.spec else 0
+static func weapon(kit: RefCounted, rng: RandomNumberGenerator, luck: float, had: Array) -> String:      # another family than those lying there, and not just what he holds
+	return Gear.roll(rng, kit.cls, "weapon", luck + 0.5, _deep(kit), had.map(func(h): return h.split(":")[1]) + ([kit.weapon.fam] if had.size() < 3 and rng.randf() < 0.5 else []))
 ## kind: skill item weapon. Skills come from different slots when they can, and one of them fits a slot already begun, so that two may work together
 static func cards(kind: String, kit: RefCounted, rng: RandomNumberGenerator, luck: float, count := 3) -> Array:
 	var o := []; luck += kit.s("luck")
@@ -67,7 +55,7 @@ static func cards(kind: String, kit: RefCounted, rng: RandomNumberGenerator, luc
 ## The merchant: three things and a bandage
 static func goods(kit: RefCounted, rng: RandomNumberGenerator, floor_: int) -> Array:
 	var o := cards("item", kit, rng, 1.0, 2) + cards("weapon", kit, rng, 1.0, 1) + cards("skill", kit, rng, 0.5, 1)
-	for c in o: c.price = roundi(PRICE[c.rare] * (1.0 + 0.3 * floor_) * rng.randf_range(0.85, 1.15))
+	for c in o: c.price = roundi((Gear.PRICE if c.kind == "weapon" else PRICE)[c.rare] * (1.0 + 0.3 * floor_) * rng.randf_range(0.85, 1.15))
 	o.append({"id": "!heal", "name": "Bandage", "text": "Dead people do not need this. Half your life.", "rare": 0, "kind": "deal", "slot": "", "price": roundi(HEAL_PRICE * (1.0 + 0.3 * floor_))})
 	return o
 ## The shrine: it always wants something

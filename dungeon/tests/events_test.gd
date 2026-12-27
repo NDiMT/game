@@ -153,7 +153,7 @@ func _well(w: String) -> void:
 	ok(w + "it says when it is full", lines.all(func(l): return l.any(func(x): return x.contains("full"))) and s.how == 0)
 	a.due.clear(); a.cards = {}; stand(a, Vector3(0, 0, -1.9)); run_(1.0); words = use(a); run_(0.3); var paid: bool = a.me.kit.ids.is_empty() and a.due.size() + int(not a.cards.is_empty()) == 1; run_(2.2)
 	ok(w + "one gift too many is taken too, and then it runs over", words.begins_with("Give ") and paid and s.how == 2 and men.all(func(m): return m.phase == "fight" and m.monsters.size() >= 3) and agree("well"), words)
-	ok(w + "they can be sent back", fight_out()); ok(w + "it wants nothing more", a.use_words() == "" and leave())
+	ok(w + "they can be sent back", fight_out()); a.fallen.leave(); run_(0.1); ok(w + "it wants nothing more", a.use_words() == "" and leave())
 	enter("well"); a.me.life = 1200.0; a.me.most = 5000.0; stand(a, Vector3(sin(0.62), 0, cos(0.62)) * 1.9); run_(1.0); use(a); ok(w + "it never takes the last of anybody", a.me.life > 1100.0 and a.events.scene.gifts == 0); ok(w + "one may walk past it", leave())
 
 func _past(w: String) -> void:                                   # nonsense from the line changes nothing and breaks nothing

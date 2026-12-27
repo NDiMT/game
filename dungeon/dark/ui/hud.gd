@@ -9,6 +9,7 @@ const Items := preload("res://game/items.gd")
 const Names := preload("res://dark/ui/names.gd")
 const Teach := preload("res://dark/ui/teach.gd")
 const Backdrop := preload("res://dark/ui/backdrop.gd")
+const Find := preload("res://dark/ui/find.gd")
 const BONES := 12
 const CALL := {"help": ["HELP", Kit.BLOOD], "here": ["HERE", Kit.GOLD], "loot": ["LOOT", Kit.GOLD], "run": ["RUN", Kit.EMBER]}
 var play: Node
@@ -42,7 +43,7 @@ func setup(play_: Node) -> void:
 	cards = preload("res://dark/ui/cards.gd").new(); add_child(cards); cards.setup(self); over = preload("res://dark/ui/over.gd").new(); add_child(over); over.setup(self); teach = Teach.new(); teach.setup(play)
 	play.said.connect(func(t: String) -> void: say(t)); play.feel.connect(_felt); play.entered.connect(func() -> void: _title = 3.2; _say = []; _numbers.clear(); if play.step() == 0: Set.v.cls = play.cls)
 	play.number.connect(_number); play.hurt_from.connect(func(p: Vector3, n: float) -> void: if p != Vector3.ZERO: _from.append([p, 0.0, n]))
-	play.got.connect(func(id: String, from: String) -> void: var c: Dictionary = Items.card(id); say(("%s gives you: " % from if from else "") + c.name, Kit.GOLD, Kit.of(c, 28)))
+	play.got.connect(func(id: String, from: String) -> void: var c: Dictionary = Items.card(id) if not Find.Gear.is_gear(id) else Find.Gear.card(id); var was: Array = play.fallen.last; var paid := " The old one: %d gold" % was[2] if was and was[0] == id and was[2] > 0 else ""; say(("%s gives you: " % from if from else "") + c.name + ("." if paid else "") + paid, Kit.ink(c.rare), Kit.of(c, 28)))
 	input.called.connect(play.ping)
 func say(t: String, tint := Kit.BONE, sign := "") -> void: _say = [t, 2.2 + t.length() * 0.03, tint, sign]
 func _felt(k: String, s: float) -> void:
@@ -88,7 +89,8 @@ func _draw() -> void:
 	if play == null or play.room.is_empty() or over.mode != "": last(); return
 	var s: Rect2 = Kit.safe(look); var a := Kit.art(look); var m := (a * 0.5).round(); var me: Node = play.me
 	if not input.loose: _people(s, a); _hits()
-	_pings(s); _marks(s); _edges(a)
+	if not input.loose: _tags(s)
+	_pings(s); _marks(s); _edges(a); _loot(s, a)
 	if me.alive() and not input.loose: _aim(m)
 	_me(s)
 	if not input.loose or a.x > 520: _way(s)
@@ -152,13 +154,19 @@ func _way(s: Rect2) -> void:
 	x -= 20.0; Kit.pic(self, "c:king@18", Vector2(x, y), Color.WHITE if at >= n else Color(0.62, 0.58, 0.60))
 	if at >= n: Kit.glow(self, Vector2(x + 9, y + 9), 20, Color(Kit.EMBER, 0.3))
 	for i in range(n - 1, 0, -1):
-		x -= 11.0; Kit.pic(self, "way:done" if i < at else "way:now" if i == at else "way:next", Vector2(x, y + 4)); if i == at: Kit.glow(self, Vector2(x + 6, y + 7), 13, Color(Kit.EMBER, 0.22 + 0.06 * sin(_t * 9.0)))
+		x -= 11.0
+		if Run.COURSE[i - 1] == "forge": _anvil(Vector2(x + 1, y + 4), i - at); continue
+		Kit.pic(self, "way:done" if i < at else "way:now" if i == at else "way:next", Vector2(x, y + 4)); if i == at: Kit.glow(self, Vector2(x + 6, y + 7), 13, Color(Kit.EMBER, 0.22 + 0.06 * sin(_t * 9.0)))
 	var todo: Dictionary = play.task if play.get("task") else {}
 	if todo and not input.loose:                                      # what clears this place, for as long as it is not done
 		var c: int = todo.get("left", 0); var t: String = todo.words + ("" if todo.kind == "key" or c < 2 else ": %d left" % c if todo.kind == "roots" else ": %d packs" % c)
 		Kit.text(self, t, Vector2(s.end.x - hold - 2, y + 31), Color(Kit.GOLD, 0.7 if play.phase == "fight" else 1.0), "serif", 2); return
 	var left := n - at; if not input.loose and (play.phase in ["clear", "calm", ""] or _title > 0.0): Kit.text(self, "The King is here" if left == 0 else "Next: the King" if left == 1 else "%d rooms to the King" % left, Vector2(s.end.x - hold - 2, y + 31), Kit.DIM, "serif", 2)
 
+func _anvil(p: Vector2, to: int) -> void:                         # a step at the smith's: -1 behind us, 0 here, 1 to come
+	var c := Color(0.36, 0.33, 0.33) if to < 0 else Color("ffb45a") if to == 0 else Color("c08a52")
+	if to == 0: Kit.glow(self, p + Vector2(5, 3), 13, Color(Kit.EMBER, 0.22 + 0.06 * sin(_t * 9.0)))
+	for q: Rect2 in [Rect2(0, 0, 10, 2), Rect2(2, 2, 7, 1), Rect2(4, 3, 3, 2), Rect2(2, 5, 7, 2)]: Kit.fill(self, Rect2(p + q.position, q.size), c)
 func _middle(s: Rect2, a: Vector2, m: Vector2) -> void:
 	var me: Node = play.me; var y := s.position.y + (2.0 if a.x >= 520 else 24.0); var b: Node = play.boss()      # small pictures: below the life, there is no room beside it
 	if b and play.phase == "fight":
@@ -166,7 +174,7 @@ func _middle(s: Rect2, a: Vector2, m: Vector2) -> void:
 		_boss_was = maxf(k, move_toward(_boss_was, k, get_process_delta_time() * 0.3)); var w := Kit.size("bar").x; var x := roundf(m.x - w * 0.5)
 		Kit.pic(self, "bar", Vector2(x, y)); Kit.fill(self, Rect2(x + 12, y + 6, roundf((w - 24) * _boss_was), 4), Color("d9b98a")); Kit.part(self, "molten", Rect2(0, 0, roundf((w - 24) * k), 5), Rect2(x + 12, y + 6, roundf((w - 24) * k), 5)); y += 17; Kit.text(self, n, Vector2(m.x, y + 13), Color.WHITE, "caps", 1); y += 17
 	elif _title > 0.0 and play.step() > 0 and not cards.wants():
-		var c := Color(1, 1, 1, clampf(_title, 0.0, 1.0) * clampf((3.2 - _title) * 4.0, 0.0, 1.0)); var kind: String = {"fight": Names.MON.get(play.spec.lead, "Company"), "elite": Names.MON.get(play.spec.lead, "Trouble"), "shrine": "A Shrine", "merchant": "A Merchant", "treasure": "A Chest", "boss": "The King Below"}.get(play.spec.kind, "")
+		var c := Color(1, 1, 1, clampf(_title, 0.0, 1.0) * clampf((3.2 - _title) * 4.0, 0.0, 1.0)); var kind: String = {"fight": Names.MON.get(play.spec.lead, "Company"), "elite": Names.MON.get(play.spec.lead, "Trouble"), "shrine": "A Shrine", "merchant": "A Merchant", "treasure": "A Chest", "forge": "The Forge", "boss": "The King Below"}.get(play.spec.kind, "")
 		Kit.text(self, kind, Vector2(m.x, y + 14), c, "caps", 1); y += 20
 	if play.link.why == "lost" and play.link.status != "in": Kit.tag(self, "The line is dead. You go on alone", Vector2(m.x, y + 16), Kit.BONE); y += 20
 	elif _late() > 2.5: Kit.tag(self, "Waiting for the others%s" % ".".repeat(1 + int(_t * 2.0) % 3), Vector2(m.x, y + 16), Kit.DIM); y += 20
@@ -182,8 +190,35 @@ func _middle(s: Rect2, a: Vector2, m: Vector2) -> void:
 	elif me.waiting: t = "They are fighting. You get in at the next door"
 	if t != "": Kit.tag(self, t, Vector2(m.x, foot), tint); foot -= 22
 	var use: String = play.use_words() if me.alive() else ""
-	if use != "" and not thumbs(): var w := Kit.wide(use) + 16.0; Kit.key(self, "E", Vector2(m.x - w * 0.5 - 6, a.y * 0.70)); Kit.tag(self, use, Vector2(m.x + 8, a.y * 0.70 + 5), Kit.GOLD)
-	if learn and not input.loose and not input.wheel: var w := Kit.wide(learn[0]) + 34.0; var r := Rect2(roundf(m.x - w * 0.5), a.y * 0.70 - 40 if not thumbs() else a.y * (0.66 if a.x >= 520 else 0.54), w, 32); Kit.nine(self, "plate", r); Kit.text(self, learn[0], r.position + Vector2(w * 0.5, 21), Kit.BONE, "serif", 1)
+	if use != "" and not thumbs() and _found == "": var w := Kit.wide(use) + 16.0; Kit.key(self, "E", Vector2(m.x - w * 0.5 - 6, a.y * 0.70)); Kit.tag(self, use, Vector2(m.x + 8, a.y * 0.70 + 5), Kit.GOLD)
+	if learn and not input.loose and not input.wheel and _found == "": var w := Kit.wide(learn[0]) + 34.0; var r := Rect2(roundf(m.x - w * 0.5), a.y * 0.70 - 40 if not thumbs() else a.y * (0.66 if a.x >= 520 else 0.54), w, 32); Kit.nine(self, "plate", r); Kit.text(self, learn[0], r.position + Vector2(w * 0.5, 21), Kit.BONE, "serif", 1)
+# ------------------------------------------------------------------ what lies there, and what hangs on the smith's wall
+var _found := ""                                                 # the id whose card stands there
+var _card_at := Vector2.INF
+var _short := false                                              # with enemies near only its head is shown
+var _card_t := 0.0
+var _card_n := 0                                                 # its price or -1
+func _loot(s: Rect2, a: Vector2) -> void:                          # one small card between the thumbs, low; it leaves the middle and whoever stands there free
+	var d: Dictionary = play.fallen.near(); var w: Dictionary = play.fallen.at_wall(); var id: String = d.get("id", w.get("id", "")); var dt := get_process_delta_time()
+	if input.loose or not play.me.alive() or input.wheel: id = ""
+	if id != "" and id != _found: _found = id; _card_n = int(w.price) if d.is_empty() else -1; _card_t = minf(_card_t, 0.4); _card_at = Vector2.INF
+	if id == "" and play.fallen.last and play.fallen.last[0] == _found: _card_t = 0.0                    # it is his now
+	_card_t = move_toward(_card_t, 1.0 if id != "" else 0.0, dt * 7.0)
+	if _card_t <= 0.0: _found = ""; return
+	var short: bool = not d.is_empty() and play.fallen.danger() or _card_t < 1.0 and _short; _short = short; var h := Find.tall(_found, _card_n, short); var lo: float = s.position.x + (u(150) if thumbs() and not input.left else u(236) if thumbs() else 0.0); var hi: float = s.end.x - (u(236) if thumbs() and not input.left else u(150) if thumbs() else 0.0) - Find.W
+	if hi < lo: hi = roundf((hi + lo) * 0.5); lo = hi
+	var q := Vector2(a.x * 0.5, a.y)
+	if id != "": var p: Vector3 = d.p + Vector3.UP * 0.5 if d else Vector3(w.p.x, play.me.p.y + 1.35, w.p.z); if not look.cam.is_position_behind(p): q = _seen(p)
+	var to := Vector2(clampf(q.x - Find.W * 0.5, lo, hi), s.end.y - h - 2.0 if d else clampf(q.y + 26.0, s.position.y + 60.0, s.end.y - h - 2.0)); _card_at = to if not _card_at.is_finite() else _card_at.lerp(to, minf(1.0, dt * 10.0)) if id != "" else _card_at
+	var r := Find.card(self, _found, play.me.kit, _card_at + Vector2(0, roundf(10.0 * (1.0 - _card_t))), _card_n, play.gold, _card_t, 0.5 + 0.5 * sin(_t * 6.0), short)
+	if not thumbs() and id != "": Kit.key(self, "E", Vector2(r.position.x - 14, r.position.y + 14)); Kit.text(self, play.use_words(), Vector2(r.position.x - 26, r.position.y + 18), Kit.GOLD, "serif", 2)
+func _tags(s: Rect2) -> void:                                       # what the smith wants, under each thing on his wall
+	for w: Dictionary in play.wall:
+		if w.get("sold", false) or play.fallen.at_wall() == w: continue
+		var p := Vector3(w.p.x, play.me.p.y + 0.95, w.p.z); var far: float = p.distance_to(play.me.p)
+		if far > 9.0 or look.cam.is_position_behind(p): continue
+		var q := _seen(p); if not s.grow(-20).has_point(q) or thumbs() and q.y > s.end.y - u(170) and absf(q.x - (s.position.x if input.left else s.end.x)) < u(240): continue
+		var t := str(int(w.price)); var x := roundf(q.x - (Kit.wide(t) + 17) * 0.5); Kit.nine(self, "tag", Rect2(x - 7, roundf(q.y) - 14, Kit.wide(t) + 31, 19), 9); Kit.pic(self, "d:gold@14", Vector2(x, q.y - 12)); Kit.text(self, t, Vector2(x + 17, q.y), Kit.GOLD if play.gold >= int(w.price) else Kit.BLOOD); Kit.fill(self, Rect2(x - 1, roundf(q.y) + 4, Kit.wide(t) + 18, 1), Kit.hue(Find.Gear.look(w.id).rare))
 func _late() -> float:                                             # s since the one who decides was heard
 	var l: RefCounted = play.link; return (l.now() - l.peers[l.host].last) * 0.001 if l.peers.has(l.host) else 0.0
 
@@ -260,7 +295,7 @@ func _medal(n: String, p: Vector2, r: float, down: bool) -> void:
 	match n:
 		"attack": id = Kit.arm(me.kit.weapon, most) if me.held.is_empty() else Kit.icon("c:skull", most)
 		"dodge": id = Kit.icon("s:%s0" % play.cls, most)
-		"use": id = {"grab": Kit.icon("c:skull", most), "drop": Kit.icon("c:skull", most), "class": Kit.icon("c:" + str(play._near_statue().get("cls", "knight")), most), "start": Kit.icon("w:" + me.kit.weapon.fam, most), "trade": Kit.icon("d:gold", most), "pray": Kit.icon("d:life", most), "open": "p:lock@26"}.get(play.usable(), "p:help@26" if most >= 26 else "p:help@20"); if play.usable() == "": dim = Color(1, 1, 1, 0.75)
+		"use": id = {"grab": Kit.icon("c:skull", most), "drop": Kit.icon("c:skull", most), "class": Kit.icon("c:" + str(play._near_statue().get("cls", "knight")), most), "start": Kit.icon("w:" + me.kit.weapon.fam, most), "trade": Kit.icon("d:gold", most), "pray": Kit.icon("d:life", most), "loot": Kit.of({"id": play.fallen.near().get("id", "")}, most), "buy": Kit.of({"id": play.fallen.at_wall().get("id", "")}, most), "open": "p:lock@26"}.get(play.usable(), "p:help@26" if most >= 26 else "p:help@20"); if play.usable() == "": dim = Color(1, 1, 1, 0.75)
 		_:
 			var s: String = "s:%s%s" % [play.cls, n[-1]]; id = Kit.icon(s, most); var k: float = me.arts.left(n) if me.arts else 0.0
 			if k > 0.0: dim = Color(0.62, 0.62, 0.7)

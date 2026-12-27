@@ -14,6 +14,7 @@ var wait := {"skill1": 1.0, "skill2": 1.0}
 var charges := {}
 var swing := 0.0                                               # s until the next blow
 var count := 0                                                 # blows or shots so far
+var _told := 0                                                 # of them, what game/powers.gd knows
 var soft := 1.0                                                 # how much of the next blow gets through when block() says no (a shield pushed aside takes half)
 var want := {"skill1": 0.0, "skill2": 0.0}                    # pressed a little too early
 var early := 0.0                                               # the same for the blow: a quick tap is never lost
@@ -45,14 +46,15 @@ func tick(dt: float) -> void:
 		for s in SLOTS:
 			if want[s] > 0.0 and ready(s) and calm(): want[s] = 0.0; call(s)
 	attack(dt)
+	if count != _told: _told = count; if count > 0: kit.pow.began()
 func attack(_dt: float) -> void: pass
 func skill1() -> void: pass
 func skill2() -> void: pass
 
 # ------------------------------------------------------------------ helpers
 func bits() -> int: return T.ELEMENTS.get(kit.weapon.elem, 0) | int(kit.weapon.get("bits", 0))
-func learned() -> float: return 1.0 + 0.2 * kit.weapon.rare      # what mage and cleric cast grows with what they hold
-func dmg() -> float: return kit.weapon.dmg * (1.0 + 0.17 * kit.weapon.rare)
+func learned() -> float: return kit.weapon.up      # what mage and cleric cast grows with what they hold
+func dmg() -> float: return kit.weapon.dmg * kit.weapon.up
 func act(n: String) -> void: me.hands.act(n); me.do(n); play.feel.emit("swing", 1.0)
 ## Direction of a shot: the way one looks, bent towards whoever is nearly in the middle, and ahead of him
 func toward(speed_: float, angle := 7.0, far := 24.0) -> Vector3:
@@ -66,6 +68,7 @@ func muzzle() -> Vector3: return me.eye() + Vector3(cos(me.yaw), 0, -sin(me.yaw)
 func shoot(d: Dictionary) -> Dictionary:
 	if not d.has("from"): d.from = muzzle()
 	if not d.has("dir"): d.dir = toward(d.speed)
+	kit.pow.shape(d)
 	return play.shots.fire(d)
 func ground(far: float) -> Vector3:                              # the place on the floor one looks at, at most so far away; in front of a wall, never in a pit
 	var a: Vector3 = me.eye(); var d: Vector3 = me.aim(); var t: Node = play.aimed(a, d, far, 12.0)

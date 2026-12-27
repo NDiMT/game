@@ -7,6 +7,7 @@ const Hands := preload("res://art/hands.gd")
 const Pack := preload("res://net/pack.gd")
 const Kit := preload("res://game/kit.gd")
 const Book := preload("res://game/book.gd")
+const Gear := preload("res://game/gear.gd")
 const H := Table.HERO
 
 var play: Node                                                 # game/play.gd
@@ -32,6 +33,7 @@ var held := {}                                                 # swallowed: {by:
 var unseen := 0.0                                              # s in which no monster cares
 var halo := 0.0                                                # s in which the next blow misses
 var rising := 0.0                                              # s of a skull in a circle that raises
+var _worn := -1                                                # what the hands have been told of the armour
 var passed := {}                                               # whom this dodge has gone through already
 var dealt_by := {}                                             # what of mine did how much, for the end and for tests
 var far_sum := Vector2.ZERO                                    # metres times damage, damage
@@ -67,7 +69,7 @@ func setup(play_: Node) -> void:
 func become(cls: String) -> void:                               # take a class: everything begins anew
 	play.cls = cls; kit = Kit.new(self, cls); kit.take("w:%s:-:0" % Book.start(cls)); arts = load("res://game/heroes/%s.gd" % cls).new(); arts.setup(self); fit(); life = most; guard = 0.0
 	if hands: hands.queue_free()
-	hands = play.bare.figure() if play.bare else Hands.new(); cam.add_child(hands); hands.setup(cls); do("switch")
+	hands = play.bare.figure() if play.bare else Hands.new(); cam.add_child(hands); hands.setup(cls); _worn = -1; do("switch")
 func fit() -> void:                                              # after the kit has changed
 	var was := most; most = roundf(Table.LIFE[kit.cls] * maxf(0.3, 1.0 + kit.s("life"))); life = clampf(life + maxf(0.0, most - was), 1.0 if alive() else 0.0, most)
 func take(id: String) -> void: kit.take(id); fit(); do("switch"); if id.begins_with("w:"): hands.act("switch")
@@ -83,7 +85,7 @@ func safe_now() -> bool: return _dodge > 0.0 or not _fly.is_empty()
 
 ## bits: 1 monsters do not see him, 2 they like him, 4 they notice late, 8 the shield is up, 16 swallowed, 32 skulls in his arm wake quicker
 func bits() -> int: return int(unseen > 0.0) | (2 if kit.s("taunt") > 0.0 else 0) | (4 if kit.s("sly") > 0.0 else 0) | (8 if arts.has_method("raised") and arts.raised() else 0) | (16 if not held.is_empty() else 0) | (32 if kit.has("smelling") else 0)
-func state() -> Array: return [p.x, p.y, p.z, roundi(yaw * 100), roundi(pitch * 100), roundi(life), roundi(most), 1 if skull else 2 if waiting else 0, deed, deed_kind, bits(), roundi(guard), roundi(arts.gauge() * 100.0)]
+func state() -> Array: return [p.x, p.y, p.z, roundi(yaw * 100), roundi(pitch * 100), roundi(life), roundi(most), 1 if skull else 2 if waiting else 0, deed, deed_kind, bits(), roundi(guard), roundi(arts.gauge() * 100.0), Gear.packed(kit.worn)]
 func do(kind: String) -> void: deed = (deed + 1) % 1000; deed_kind = kind
 
 func tick(dt: float) -> void:
@@ -91,6 +93,7 @@ func tick(dt: float) -> void:
 	yaw = wrapf(yaw - l.x, -PI, PI); pitch = clampf(pitch + l.y, -1.4, 1.4); _looks = 0.0 if l.length() > 0.003 else _looks + dt
 	if waiting: _watch(dt); return
 	if skull: _lie(dt); return
+	if _worn != kit.changes: _worn = kit.changes; if hands.has_method("wear"): hands.wear(kit.worn)
 	unseen = maxf(0.0, unseen - dt); halo = maxf(0.0, halo - dt); _mercy = maxf(0.0, _mercy - dt); guard = maxf(0.0, guard - dt * 2.0); kit.tick(dt)
 	if not held.is_empty(): _in_mouth(dt); return
 	if not _fly.is_empty(): _flying(dt)
@@ -110,7 +113,7 @@ func _walk(dt: float) -> void:
 	_thrown = maxf(0.0, _thrown - dt); var before := p
 	flat = flat.move_toward(goal, dt * (52.0 if goal.length() > 0.1 else 38.0) * (1.0 if ground else 0.35))
 	var many := 2.0 if kit.has("twice") else 1.0
-	_dodges = minf(many, _dodges + dt / H.dodge_wait)
+	_dodges = minf(many, _dodges + dt * (1.0 + kit.s("ready")) / H.dodge_wait)
 	_wants = 0.22 if input.pressed("dodge") else maxf(0.0, _wants - dt)                 # a thumb that was a little early is not ignored
 	if _wants > 0.0 and _dodges >= 1.0 and _dodge <= 0.0:
 		_wants = 0.0
@@ -208,7 +211,9 @@ func _flying(dt: float) -> void:
 	if k >= 1.0:
 		var then: Callable = _fly.then; _fly = {}; p.y = maxf(p.y, play.solid.floor_at(p)); ground = true; _dip_v -= 1.2; play.feel.emit("land", 1.0); then.call()
 
-func push(dir: Vector3, own := false) -> void: _shove = (_shove + dir).limit_length(11.0); if not own: _thrown = 0.45
+func push(dir: Vector3, own := false) -> void:
+	if not own: dir *= maxf(0.0, 1.0 - kit.s("firm")); if dir.length() < 0.3: return
+	_shove = (_shove + dir).limit_length(11.0); if not own: _thrown = 0.45
 func shake(k: float) -> void: _shake = maxf(_shake, k)
 func _drown() -> void:                                          # out again, on his feet and still: whoever came back in the air and moving fell again at once
 	place(safe, yaw); ground = true; _shove = Vector3.ZERO; _thrown = 0.0; _dodge = 0.0; _leap = false; play.look.fade = 0.8; hurt(Table.DROWN, Vector3.ZERO, true)
@@ -232,11 +237,13 @@ func strike(m: Node, dmg: float, dir: Vector3, bits_ := 0, src := "attack", echo
 		if not echo: bits_ |= kit.bits()
 	if kit.has("verdict") and m.state == "stun": d *= 1.5
 	if not m.aware(): d *= Table.UNAWARE; how = "crit"
-	if randf() < kit.s("crit") and dmg > 1.0: d *= 2.0; how = "crit"
+	if randf() < kit.s("crit") and dmg > 1.0: d *= 2.0 + kit.s("luckier"); how = "crit"
 	var k: float = m.takes(p, bits_, d)
 	if k > 1.2: how = "crit"
 	elif k < 0.7: how = "block"
 	d = maxf(1.0, d * k * play.late()); var n := roundi(d); dealt_by[src] = dealt_by.get(src, 0) + n; far_sum += Vector2(m.p.distance_to(p) * n, n)
+	if bits_ & Table.HEAVY and dir == Vector3.ZERO: var out: Vector3 = m.p - p; out.y = 0.0; dir = out.normalized() * 0.7      # light and words push too, when they are heavy
+	dir *= 1.0 + kit.s("push")
 	if bits_ & Table.FIRE: m.fire_by_me = 1.0 + kit.s("fire")
 	m.shown_hit(n, dir, bits_); play.claim(m, n, dir, bits_, kit.s("fire"))
 	play.number.emit(m.middle() + Vector3.UP * m.k.h * 0.4, n, how); play.feel.emit("hit", clampf(d / 40.0, 0.2, 1.0)); _stop = maxf(_stop, 0.045 if d < 30.0 else 0.08)
@@ -249,6 +256,7 @@ func strike(m: Node, dmg: float, dir: Vector3, bits_ := 0, src := "attack", echo
 			var q: Node = play.shots.nearest(from, 5.0, seen)
 			if q == null: break
 			seen[q.id] = true; play.flash("spark", from, q.middle(), 1.0, true); strike(q, dmg * 0.4, Vector3.ZERO, bits_ & ~(Table.SPARK | Table.HEAVY | Table.STUN), "item", true); from = q.middle()
+	if src == "attack" and not echo: kit.pow.landed(m, n)
 	if m.doomed: play.killed(m)
 	return n
 
@@ -283,15 +291,17 @@ func hurt(dmg: float, from: Vector3, deep := false, who: Node = null, shot := {}
 		if halo > 0.0: halo = 0.0; play.flash("block", eye(), from, 1.0, true); play.feel.emit("block", 0.6); return false
 		if arts.block(from, who, shot, dmg): warded = true; return true
 		dmg *= arts.soft; arts.soft = 1.0
-	dmg *= 1.0 - minf(0.6, kit.s("hide")); if _mercy > 0.0 and not deep: dmg *= 0.5
+		if kit.pow.saves(): return false
+	dmg = maxf(dmg * (1.0 - Gear.TOUGHEST), kit.pow.eased(dmg) * (1.0 - minf(Gear.TOUGHEST, kit.s("hide")))); if _mercy > 0.0 and not deep: dmg *= 0.5
 	if dmg <= 0.0: return false
 	_mercy = Table.MERCY; var by: String = who.kind if who else "the floor"
 	var g := minf(guard, dmg); guard -= g; dmg -= g; life -= dmg; hurt_by[by] = hurt_by.get(by, 0.0) + dmg; play.last_blow = by; var how := by + ("." + str(who.blow.get("what", shot.get("kind", "?"))) if who else ""); hurt_how[how] = hurt_how.get(how, 0.0) + dmg
 	do("hurt"); hands.act("hurt"); shake(1.0); play.look.pain = minf(1.0, play.look.pain + 0.25 + dmg * 0.012)
 	if from != Vector3.ZERO: _roll += 0.06 * signf((from - p).dot(Vector3(cos(yaw), 0, -sin(yaw))))
 	play.feel.emit("hurt", dmg / 30.0); play.hurt_from.emit(from, dmg)
-	kit.tell("hurt")
+	kit.tell("hurt"); kit.pow.hurt(dmg + g, who)
 	if life <= 0.0:
+		if kit.pow.dies(): life = most * 0.3; _mercy = 1.0; play.look.flash = 0.5; return true
 		if kit.has("opinion") and _refused != play.step(): _refused = play.step(); life = most * 0.35; _mercy = 1.0; play.look.flash = 0.6; play.said.emit("No"); area(p, 3.5, 20.0, Table.HEAVY, "item", "nova")
 		else: die()
 	return true

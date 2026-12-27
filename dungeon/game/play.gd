@@ -8,6 +8,7 @@ signal hurt_from(place: Vector3, dmg: float)                    # where it came 
 signal threat(place: Vector3, side: float, secs: float)         # a blow meant for me begins where I do not see it: side = radians to the right of where I look (PI = behind me), it falls in secs
 signal got(id: String, from: String)                            # something new in my kit; from: a friend's name or ""
 signal news(kind: String, args: Array)                          # every event of the line, after the game has dealt with it
+signal dropped(d: Dictionary)                                    # something of mine fell on the floor: {key, id, p, rare} (game/drops.gd)
 signal entered                                                 # a new room
 
 const Link := preload("res://net/link.gd")
@@ -32,6 +33,7 @@ const Loot := preload("res://game/loot.gd")
 const Book := preload("res://game/book.gd")
 const Hero := preload("res://art/hero.gd")
 const Events := preload("res://game/events/events.gd")
+const Drops := preload("res://game/drops.gd")
 const PINGS := ["help", "here", "loot", "run"]
 
 var look: Node
@@ -63,6 +65,10 @@ var pings := []                                                # [{from, kind, p
 var threats := []                                              # such blows under way, for a mark at the edge: [{id, p, side, left, all, seen}], kept up to date
 var tally := {"kills": 0, "rooms": 0, "falls": 0, "time": 0.0, "teeth": 0, "new": []}      # of this run
 var events: RefCounted = Events.new(self)                       # encounters without a fight, and a friend one may find there (game/events)
+var gaze: Variant = null                                         # where one looks from while it is not out of the hero's eyes (the hero page of the pause)
+var fallen: RefCounted = Drops.new(self)                         # what lies on the floor for me, and the weapons on the smith's wall (game/drops.gd)
+var drops: Array: get = _drops                                   # the list itself: [{key, id, p, seen}]
+var wall := []                                                   # the forge: [{id, p, price, sold}], my own three
 var straw: Node3D = null                                        # start room: the straw man (game/straw.gd)
 var statues := []                                              # start room: [{cls, p, node}]
 var used := {}                                                 # things of this room I have used up
@@ -112,6 +118,8 @@ func now() -> int: return link.now()
 func world_clock() -> float: return (link.now() if link.is_host() or not link.peers.has(link.host) else link.shown(link.host)) * 0.001      # s, the same for everybody who sees the same moment
 func after(s: float, what: Callable) -> void: _later.append([s, what])
 func _gold() -> int: return me.kit.gold if me else 0
+func _drops() -> Array: return fallen.list
+func near_drop() -> Dictionary: return fallen.near()
 func seat(id: String) -> int: return maxi(0, link.seats.find(id))
 func late() -> float: return 1.0 if phase not in ["fight", "calm"] or spec.kind == "boss" else 1.0 + maxf(0.0, stay - Table.HUNT) / 60.0 if den else 1.0 if phase != "fight" else 1.0 + maxf(0.0, since - Table.TOO_LONG) / 45.0      # a fight that drags on: whoever is left grows weak
 func company() -> float: return Table.company([cls] + others.values().filter(func(o): return link.seats.has(o.id)).map(func(o): return o.cls))      # who I am in this with, see Table
@@ -140,6 +148,7 @@ func _build(budget: int) -> void:
 func go_on(k: int) -> void: _enter(path + [k], false); host.enter()       # host
 
 func _enter(p: Array, fresh: bool) -> void:
+	var melted: int = fallen.leave(); wall = []
 	var last := {"room": room, "view": view}; var follows: bool = not fresh and not room.is_empty() and p.size() == path.size() + 1 and p.slice(0, -1) == path
 	if _next.get("path") != p or fresh:
 		if _next: _next.view.queue_free()
@@ -149,6 +158,8 @@ func _enter(p: Array, fresh: bool) -> void:
 	path = p; spec = n.spec; room = n.room; solid = n.solid; nav = n.nav; view = n.view; den = Packs.plan(room); task = {}; marks = []; _full.clear(); _calm_t = 0.0; stay = 0.0; running = 0.0; offers = Run.offers(seed_, path).map(Run.sign)
 	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); threats.clear(); statues.clear(); straw = null; _moves.clear(); _stands.clear(); _fell = Vector3.INF; _lit = -1
 	if cards.get("shop", false): cards = {}
+	if fresh: fallen.begin()
+	elif melted: after(3.4, func(): said.emit("What you left melts: %d gold" % melted); feel.emit("gold", 0.6))
 	for m in monsters.values(): m.queue_free()
 	monsters.clear(); _dead.clear(); carried.clear(); _bridge = []; _shut0 = false
 	if follows: _bridge = [last.room, p[-1], room]
@@ -214,7 +225,7 @@ func phase_is(s: String) -> void:                               # the picture an
 			_close_entry(); view.bars(true)
 			if was != "": feel.emit("wake", 1.0)
 		"clear":
-			if was in ["fight", "calm"]: feel.emit("clear", 1.0)
+			if was in ["fight", "calm"]: feel.emit("clear", 1.0); fallen.cleared(_fell)
 			view.bars(false)
 			for i in range(1, room.doors.size()): if view.has_meta("sign%d" % i): view.get_meta("sign%d" % i).visible = true
 			if me.waiting: _late_in()
@@ -238,7 +249,7 @@ func tick(dt_: float) -> void:
 	for l in _later.duplicate():
 		l[0] -= dt
 		if l[0] <= 0.0: _later.erase(l); l[1].call()
-	_hurry(); me.tick(dt); _quietly(); _marks(dt); events.tick(dt); shots.tick(dt); zones.tick(dt); _shocks(dt); _spikes()
+	_hurry(); me.tick(dt); fallen.tick(dt); _quietly(); _marks(dt); events.tick(dt); shots.tick(dt); zones.tick(dt); _shocks(dt); _spikes()
 	if not _claims.is_empty(): link.tell("hits", _claims.values(), Link.HOST); _claims = {}
 	if link.is_host():
 		host.tick(dt)
@@ -255,7 +266,7 @@ func tick(dt_: float) -> void:
 	for g in pings: g.t += dt
 	pings = pings.filter(func(g): return g.t < 5.0)
 	input.show_use = usable() != ""
-	view.light.tick(dt, me.eye())
+	view.light.tick(dt, me.eye() if gaze == null else gaze)
 
 func _state(_room: int) -> Variant:
 	if room.is_empty(): return [null, null]
@@ -303,7 +314,7 @@ func _sync() -> bool:                                           # what the host 
 		if Pack.num(x[8]) < m.hp - 0.5: m.settled(m.hp - Pack.num(x[8])); m.visual.hurt()
 		m.guest_tick(was.get(x[0], x), x, a[2], dt)
 	for id in monsters.keys():
-		if not here.has(id): monsters[id].fall(); monsters.erase(id)
+		if not here.has(id): fallen.gone(monsters[id]); monsters[id].fall(); monsters.erase(id)
 	return true
 
 func add_monster(id: int, kind: String, p: Vector3, yaw: float, rule := "") -> Node:
@@ -364,6 +375,7 @@ func _smash(id: int, loud: bool) -> void:
 	fx.burst(p + Vector3.UP * 0.5, 14); feel.emit("smash", 1.0)
 	if link.is_host(): host.noise(p, 26.0 if t.kind == "keg" else 7.0, 1.7 if t.kind == "keg" else 0.4)
 	if t.kind == "urn" and hash([seed_, step(), id]) % 3 == 0: me.kit.earn(2); _coins(p + Vector3.UP * 0.4, 5); feel.emit("gold", 0.5)
+	elif t.kind == "urn" and hash([seed_, step(), id, link.me]) % 1000 < Drops.URN * 1000: fallen.spill(p, 1, 0.0, "urn%d" % id)
 	if t.kind == "keg":
 		view.light.add(p + Vector3.UP, 9.0, 0.45); fx.burst(p + Vector3.UP, 24, 9.0); look.flash = maxf(look.flash, 0.35); feel.emit("boom", 1.0)
 		shake_near(p, 1.0); flash("nova", p, p, 3.6)
@@ -417,9 +429,12 @@ func killed(m: Node) -> void:                                    # by me; once, 
 
 func _dies(id: int, by: String, frozen: bool, away: bool) -> void:
 	_dead[id] = now()
-	if not monsters.has(id): return
+	if not monsters.has(id):
+		if not away: fallen.late(id)
+		return
 	var m: Node = monsters[id]; m.hp = 0.0
 	if not away:
+		fallen.fell(m)
 		fx.burst(m.middle(), 10); me.kit.earn(m.k.get("purse", 0) * 0.4 * (2.0 if m.rule != "" else 1.0) / (0.55 + 0.45 * maxi(1, link.seats.size())))
 		if by == link.me: killed(m)
 		else: feel.emit("kill", 0.6)
@@ -510,8 +525,12 @@ func boss() -> Node:                                             # what deserves
 const ECHO := {"arrow": ["arrow", 36.0, 1.0], "pierce": ["pierce", 44.0, 1.0], "knife": ["knife", 25.0, 0.45], "bolt": ["bolt", 24.0, 1.2], "fireball": ["fireball", 19.0, 1.6], "bead": ["bead", 21.0, 1.2], "throw": ["shield", 21.0, 0.7], "censer": ["ember", 17.0, 0.55]}
 func echo(o: Node, what: String) -> void:
 	if not ECHO.has(what): return
-	var e: Array = ECHO[what]; var f := Vector3(-sin(o.yaw) * cos(o.pitch), sin(o.pitch), -cos(o.yaw) * cos(o.pitch))
-	shots.fire({"kind": e[0], "speed": e[1], "life": e[2], "from": o.p + Vector3.UP * 1.35 + f * 0.6, "dir": f, "show": true})
+	var e: Array = ECHO[what]; var held := str(arms.get(o.id, "")); var fam := held.get_slice(":", 1); var f := Vector3(-sin(o.yaw) * cos(o.pitch), sin(o.pitch), -cos(o.yaw) * cos(o.pitch))
+	if fam == "lantern" and what == "bolt" and not bare:
+		var c: Vector3 = o.body.n.weapon.shine() if o.body.n.get("weapon") else Vector3(0.35, 0.65, 1.0); o.cone = load("res://dark/magic/spells.gd").beam(o.cone, view, o.p + Vector3.UP * 1.25 + f * 0.5, f, 6.8, 24.0, Color(c.x, c.y, c.z), 0.55); return
+	if what == "bolt" and fam == "orb": e = ["orb", 17.0, 0.45]
+	if what == "knife" and fam == "chakram": e = ["chakram", 21.0, 0.62]
+	shots.fire({"kind": e[0], "speed": e[1], "life": e[2], "from": o.p + Vector3.UP * 1.35 + f * 0.6, "dir": f, "show": true, "arm": held, "bits": Table.ELEMENTS.get(held.get_slice(":", 2), 0)})
 
 func _shocks(dt_: float) -> void:                                # rings that run over the floor: be further away, higher, or in the middle of a dodge
 	for w in waves.duplicate():
@@ -621,13 +640,15 @@ func usable() -> String:                                        # what "use" wou
 	if carries(link.me) != "": return "drop"
 	if _near_skull() != "": return "grab"
 	if events.icon() != "": return events.icon()
+	if not fallen.near().is_empty(): return "loot"
+	if not fallen.at_wall().is_empty(): return "buy"
 	if phase in ["clear", "go"]:
 		var s := _near_statue()
 		if not s.is_empty(): return "class" if s.cls != cls else "start" if Items.families(cls).filter(func(w): return Book.open(w)).size() > 1 else ""
 		var t := _near_thing()
 		if not t.is_empty(): return {"stall": "trade", "shrine": "pray", "chest": "open"}[t.kind]
 	return ""
-func use_words() -> String: return events.words() if usable() == events.icon() and usable() != "" else {"grab": "Take the skull", "drop": "Put it down", "class": "Be the %s" % _near_statue().get("cls", ""), "start": "Another weapon", "trade": "Trade", "pray": "Kneel", "open": "Open"}.get(usable(), "")
+func use_words() -> String: return events.words() if usable() == events.icon() and usable() != "" else {"grab": "Take the skull", "drop": "Put it down", "class": "Be the %s" % _near_statue().get("cls", ""), "start": "Another weapon", "trade": "Trade", "pray": "Kneel", "open": "Open", "loot": "Wear it" if not str(fallen.near().get("id", "")).begins_with("w:") else "Take it", "buy": "Buy it"}.get(usable(), "")
 func _near_statue() -> Dictionary:
 	for s in statues: if s.p.distance_to(me.p) < 1.7: return s
 	return {}
@@ -644,6 +665,8 @@ func use() -> void:
 	if usable() != "": _use_again = now() + 600
 	if usable() == events.icon() and events.use(): return
 	match usable():
+		"loot": fallen.take()
+		"buy": fallen.buy()
 		"grab": link.tell("grab", [_near_skull()], Link.HOST)
 		"drop": link.tell("drop", [], Link.HOST)
 		"class": me.become(_near_statue().cls); flash("take", me.p, me.p, 1.0); feel.emit("card", 1.0)
@@ -652,7 +675,7 @@ func use() -> void:
 		"pray":
 			var t := _near_thing()
 			if cards.is_empty(): used[t.id] = true; cards = {"why": "pray", "list": Loot.deals(me.kit, _rng("deal")), "shop": false}; if view.things.has(t.id): _moves.append([view.things[t.id], "used", 0.0, 1.2])
-		"open": var t := _near_thing(); used[t.id] = true; if view.things.has(t.id): _moves.append([view.things[t.id], "open", 0.0, 0.55]); feel.emit("card", 1.0); _paid(); link.tell("chest", [], Link.HOST)
+		"open": var t := _near_thing(); used[t.id] = true; if view.things.has(t.id): _moves.append([view.things[t.id], "open", 0.0, 0.55]); feel.emit("card", 1.0); fallen.spill(Vector3(t.x, t.y, t.z), 2, 1.0, "chest%d" % t.id); _paid(); link.tell("chest", [], Link.HOST)
 
 # ------------------------------------------------------------------ people
 func _seated(id: String) -> void:

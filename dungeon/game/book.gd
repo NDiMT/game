@@ -30,12 +30,13 @@ static func locked() -> Array:                                   # [[teeth neede
 static func home(more: int, won: bool) -> Array:                 # a run is over: returns the ids that have just come open
 	var was := teeth(); _read().teeth = was + more; _b.runs = int(_b.runs) + 1; _b.won = int(_b.won) + int(won); _write()
 	return locked().filter(func(l): return l[0] > was and l[0] <= was + more).map(func(l): return l[1])
+static func key(id: String) -> String: return id.split(":")[1] if id.begins_with("w:") else "a:" + ":".join(id.split(":").slice(1, 3)) if id.begins_with("a:") else id      # a family, "a:<slot>:<set>", or the id itself: what the book remembers
 static func see(id: String) -> bool:                             # true the first time
-	var k := id.split(":")[1] if id.begins_with("w:") else id
+	var k := key(id)
 	if _read().seen.has(k): return false
 	_b.seen.append(k); _write()
 	return true
-static func seen(id: String) -> bool: return _read().seen.has(id)
+static func seen(id: String) -> bool: return _read().seen.has(key(id))
 static func start(cls: String) -> String:                        # the weapon this class begins with
 	var w: String = _read().start.get(cls, Items.FIRST[cls])
 	return w if Items.WEAPONS.has(w) and open(w) else Items.FIRST[cls]
