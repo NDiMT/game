@@ -1,9 +1,11 @@
 extends CanvasLayer
-## The picture of the dark look: the world in colour at about 1266, 844 or 600 pixels across, then glow, tone and the soft grade of the place, blown up by a whole number.
+## The picture of the dark look: the world in colour at about 844 pixels across (or finer, or coarser: restyle), then glow, tone and the colours of the place, blown up by a whole number. The interface lies over it on a glass of its own.
 ## Same calls as core/look.gd: world, cam, hud, art, px, pain, fade, flash, gain, fov, resized, heard, to_art, picture(), theme(floor), pal.
 ##   settle(args)    tier= and info= from main.gd      tier   0 high, 1 middle, 2 low; tiered(tier) tells who draws      ramp(place) the colours, look.air the air of a place
 ## The tier follows the frame time: it falls when pictures take longer than 28 ms for one and a half seconds and climbs only after a long easy time; a climb that fails makes the next wait longer, a second one was the last (_weigh).
-static var WIDE := [1266.0, 844.0, 600.0]                            # art pixels across, about, by tier: 2, 3 and 4 pixels of a glass of 2532
+const WIDES := [[1266.0, 844.0, 600.0], [844.0, 844.0, 600.0], [600.0, 600.0, 480.0]]      # art pixels across, about: by style (0 fine, 1 pixels, 2 big pixels) and tier. On a glass of 2532: 2 3 4, 3 3 4, 4 4 5 of its pixels
+static var WIDE: Array = WIDES[1]
+static var style := 1                                           # the player's choice (dark/ui/set.gd), or pixels=0..2 from the page's address
 const STEPS := [10, 7, 5]                                       # of the shafts, by tier; two neighbours share their finds (air.gdshader)
 const MIRROR := [20, 12, 7]                                     # of the mirror of the floor
 const TIERS := ["high", "middle", "low"]
@@ -17,6 +19,8 @@ var cam: Camera3D
 var hud: Control
 var art := Vector2i(632, 292)
 var px := 2
+var ui := Vector2i(632, 292)                                    # the interface has a glass of its own: always about 633 wide, whatever the picture is
+var uipx := 2
 var fov := 56.0
 var pain := 0.0
 var fade := 0.0
@@ -34,6 +38,8 @@ var _v2: SubViewport
 var _g: Array[SubViewport] = []
 var _rect: ColorRect
 var _out: TextureRect
+var _vh: SubViewport
+var _over: TextureRect
 
 static func shader(path: String) -> ShaderMaterial:
 	if not _shaders.has(path): _shaders[path] = load("res://dark/%s.gdshader" % path)
@@ -53,30 +59,38 @@ func _init() -> void:
 	for i in 3:                                                    # gathered, blurred across, blurred down
 		var v := _flat(); var r := ColorRect.new(); r.material = shader("glow"); v.add_child(r); add_child(v); _g.append(v)
 	_v2 = _flat(); _rect = ColorRect.new(); out = shader("screen"); _rect.material = out; _v2.add_child(_rect)
-	hud = Control.new(); hud.name = "Hud"; hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; _v2.add_child(hud); add_child(_v2)
+	hud = Control.new(); hud.name = "Hud"; hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_v2); _vh = _flat(); _vh.transparent_bg = true; _vh.add_child(hud); add_child(_vh)
 	_out = TextureRect.new(); _out.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _out.mouse_filter = Control.MOUSE_FILTER_IGNORE; _out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(_out)
+	_over = _out.duplicate(); var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA; _over.material = m; add_child(_over)
 
 func _flat() -> SubViewport:
 	var v := SubViewport.new(); v.disable_3d = true; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; v.gui_disable_input = true; v.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; return v
 
 func _ready() -> void:
 	for i in 3: var m: ShaderMaterial = _g[i].get_child(0).material; m.set_shader_parameter("src", _v3.get_texture() if i == 0 else _g[i - 1].get_texture()); m.set_shader_parameter("dir", Vector2(1, 0) if i == 1 else Vector2(0, 1)); m.set_shader_parameter("first", 1.0 if i == 0 else 0.0)
-	out.set_shader_parameter("src", _v3.get_texture()); out.set_shader_parameter("glow", _g[2].get_texture()); ramp("nave"); _out.texture = _v2.get_texture()
+	out.set_shader_parameter("src", _v3.get_texture()); out.set_shader_parameter("glow", _g[2].get_texture()); ramp("nave"); _out.texture = _v2.get_texture(); _over.texture = _vh.get_texture(); restyle(style)
 	get_window().size_changed.connect(_fit); _fit(); if not cold: add_child(load("res://dark/warm.gd").new())
 
 func ramp(place: String) -> void:                                # the colours of a place: dark/tex/ramp_<place>.png.bin, made by dark/tools/ramp.py
-	if not _ramps.has(place): _ramps[place] = ImageTexture.create_from_image(preload("res://dark/light.gd").picture("res://dark/tex/ramp_%s.png.bin" % place))
-	out.set_shader_parameter("lut", _ramps[place])
+	_place = place; var n := ("ramp_" if style == 0 else "hard_") + place
+	if not _ramps.has(n): _ramps[n] = ImageTexture.create_from_image(preload("res://dark/light.gd").picture("res://dark/tex/%s.png.bin" % n))
+	out.set_shader_parameter("lut", _ramps[n])
+var _place := "nave"
+func restyle(n: int) -> void:                                    # 0 fine and smooth, 1 pixels and few colours, 2 the same with big ones
+	var was := style; style = clampi(n, 0, 2); if not _odd_wide: WIDE = WIDES[style]
+	out.set_shader_parameter("hard", 0.0 if style == 0 else 1.0); ramp(_place); if is_inside_tree() and was != style: _fit()
+var _odd_wide := false
 static var _ramps := {}
 
 func _input(e: InputEvent) -> void: heard.emit(e)
 
 func _fit() -> void:
 	var w := get_window().size; var big := maxf(w.x, w.y); var was := 0
-	for t in tier + 1: px = maxi(1, roundi(big / WIDE[t])); px = maxi(px, was if big / (was + 1) < 540.0 else was + 1); was = px      # every tier coarser than the one above, but none under 540 across
+	for t in tier + 1: px = maxi(1, roundi(big / WIDE[t])); px = maxi(px, was if t == 0 or WIDE[t] == WIDE[t - 1] or big / (was + 1) < 480.0 + 60.0 * float(style < 2) else was + 1); was = px      # a tier that shall be coarser than the one above is, but none under 540 across
 	art = Vector2i(maxi(64, ceili(float(w.x) / px)), maxi(64, ceili(float(w.y) / px)))
 	art += art % 2                                                  # blocks of 2 x 2 share their work (air.gdshader)
-	_v3.size = art; _v2.size = art; _rect.size = art; hud.size = art
+	_v3.size = art; _v2.size = art; _rect.size = art
+	uipx = maxi(1, roundi(big / 640.0)); ui = Vector2i(ceili(float(w.x) / uipx), ceili(float(w.y) / uipx)); _vh.size = ui; hud.size = ui; _over.size = ui * uipx; _over.position = Vector2.ZERO
 	for v in _g: v.size = Vector2i(ceili(art.x / 4.0), ceili(art.y / 4.0)); v.get_child(0).size = v.size; v.get_child(0).material.set_shader_parameter("far", v.size.x * 0.066)
 	_out.size = art * px; _out.position = Vector2.ZERO; resized.emit()
 
@@ -85,7 +99,8 @@ func theme(_floor: int) -> void: RenderingServer.global_shader_parameter_set("g_
 
 # ------------------------------------------------------------------ how much this machine can bear
 func settle(a: Dictionary) -> void:
-	if a.has("wide"): var f := float(a.wide); WIDE = [f, f / 1.5, f / 2.0]                    # how fine the picture is, to compare
+	if a.has("pixels"): restyle(int(a.pixels))
+	if a.has("wide"): var f := float(a.wide); _odd_wide = true; WIDE = [f, f / 1.5, f / 2.0]                    # how fine the picture is, to compare
 	cold = a.get("warm", "1") == "0"; info = a.has("info"); own = not a.has("tier"); if own and (a.has("shot") or a.has("film")): own = false; set_tier(0)      # pictures for looking at
 	elif not own: set_tier(maxi(0, TIERS.find(a.tier)))
 	elif OS.has_feature("web") or OS.has_feature("mobile"): set_tier(1)         # a phone begins in the middle
@@ -133,4 +148,4 @@ func _process(dt: float) -> void:
 	for k: String in ["pain", "fade", "flash", "gain"]: out.set_shader_parameter(k, get(k))
 	flash = move_toward(flash, 0.0, dt * 6.0); fade = move_toward(fade, 0.0, dt * 1.8)
 
-func picture() -> Image: return _v2.get_texture().get_image()
+func picture() -> Image: return (get_window() if hud.visible and hud.get_child_count() > 0 else _v2).get_texture().get_image()      # with the interface: the whole glass

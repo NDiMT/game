@@ -16,7 +16,7 @@ func start(look_: Node) -> void:
 	tell = look_.get_parent() != null and look_.get_parent().get("args") is Dictionary and look_.get_parent().args.has("spots"); name = get_script().resource_path.get_file().get_basename()
 	look = look_; Kit.begin(); Set.read(); Kit.measure(look); set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	look.heard.connect(_heard); look.resized.connect(_measure); _measure()
-func _measure() -> void: Kit.measure(look); scale = Vector2.ONE * (1 if get_parent() is Control and get_parent().get("_spots") is Array else Kit.k)      # a page on a page is large already
+func _measure() -> void: Kit.measure(look)
 func u(css: float) -> int: return Kit.u(look, css)
 func _process(dt: float) -> void: _t += dt; queue_redraw()
 func first() -> void: _new = []

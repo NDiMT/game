@@ -24,12 +24,15 @@ func settings(r: Rect2) -> void:                                     # six lines
 			spot(o[0] + str(i), q, func() -> void: Set.put(o[0], i, look, input))
 		y += h
 	var g := roundf(r.size.x * 0.5); g = maxf(g, 104.0)
-	for o: Array in [["hand", "Attack with", "Left thumb" if Set.v.left else "Right thumb"], ["picture", "Picture", {"auto": "Finds its own", "high": "High", "middle": "Middle", "low": "Low"}[Set.v.picture]], ["name", "They call you", Set.v.name]]:
-		Kit.text(self, o[1], Vector2(r.position.x, y + h * 0.5 + 5)); var q := Rect2(r.end.x - g, y + 1, g, h - 2); Kit.nine(self, "plate:gold" if hot(o[0]) else "plate", q); Kit.text(self, o[2], q.get_center() + Vector2(0, 5), Kit.GOLD, "serif", 1); spot(o[0], q, _turn.bind(o[0])); y += h
+	for o: Array in [["hand", "Attack with", "Left thumb" if Set.v.left else "Right thumb"], ["picture", "Picture", {"auto": "Quality: auto", "high": "Quality: high", "middle": "Quality: middle", "low": "Quality: low"}[Set.v.picture]], ["name", "They call you", Set.v.name]]:
+		Kit.text(self, o[1], Vector2(r.position.x, y + h * 0.5 + 5)); var q := Rect2(r.end.x - g, y + 1, g, h - 2); Kit.nine(self, "plate:gold" if hot(o[0]) else "plate", q); Kit.text(self, o[2], q.get_center() + Vector2(0, 5), Kit.GOLD, "serif", 1); spot(o[0], q, _turn.bind(o[0]))
+		if o[0] == "picture": var z := Rect2(r.position.x + 56, y + 1, q.position.x - r.position.x - 60, h - 2); Kit.nine(self, "plate:gold" if hot("pixels") else "plate", z); Kit.text(self, Set.PIXELS[Set.v.pixels], z.get_center() + Vector2(0, 5), Kit.GOLD, "serif", 1); spot("pixels", z, _turn.bind("pixels"))
+		y += h
 func _turn(k: String) -> void:
 	match k:
 		"hand": Set.put("left", not Set.v.left, look, input)
 		"picture": Set.put("picture", Set.PICTURE[(Set.PICTURE.find(Set.v.picture) + 1) % 4], look, input)
+		"pixels": Set.put("pixels", (Set.v.pixels + 1) % 3, look, input)
 		"name": Set.put("name", Set.NAMES[(Set.NAMES.find(Set.v.name) + 1) % Set.NAMES.size()], look, input); named()
 func named() -> void: pass
 
