@@ -1,0 +1,7 @@
+shader_type spatial;
+// The air behind a fast blade: hard steps from the edge inwards, coldest at its end. UV.x 0 old .. 1 new, UV.y 0 hilt .. 1 point.
+render_mode unshaded,cull_disabled,shadows_disabled,ambient_light_disabled,fog_disabled,blend_add,depth_draw_never;
+void vertex(){POSITION=PROJECTION_MATRIX*(MODELVIEW_MATRIX*vec4(VERTEX,1.));POSITION.z=mix(POSITION.z,POSITION.w,.90);}
+float h(float n){return fract(sin(n*127.1)*43758.5453);}
+void fragment(){float line=h(floor(UV.y*26.)+3.),k=UV.x*UV.x*smoothstep(.05,.9,UV.y)*(.35+.8*line)*step(line*.55,UV.x);float s=floor(k*5.+.2)/5.;if(s<=0.)discard;      // drawn in lines, as the edge leaves them
+	ALBEDO=mix(vec3(.02,.035,.06),vec3(.34,.34,.32),s*s)*s;}
