@@ -473,6 +473,7 @@ func _look_about() -> void:                                      # what is left 
 			if l.size() > 2: l = l.slice(0, 1) if _calm_t > 5.0 else []                  # the nearest ones, when nothing has happened for a while
 			for m in l: _mark("pack", m.middle())
 func _mark(kind: String, p: Vector3) -> void: marks.append({"kind": kind, "p": p, "side": 0.0, "far": 0.0, "seen": false})
+func _rare(id: String) -> int: return clampi(int(id.get_slice(":", 3)), 0, 4)
 func _marks(dt_: float) -> void:
 	_marks_t -= dt_
 	if _marks_t <= 0.0:
@@ -481,6 +482,9 @@ func _marks(dt_: float) -> void:
 		else:
 			task = {}
 			if den and phase == "clear": for d in room.doors: if d.id > 0: _mark("door", Room.from_door(d, Vector3(0, 1.6, 0)))
+			if den and phase == "clear":                              # what still lies about behind a wall: the three best
+				var l := drops.duplicate(); l.sort_custom(func(a, b): return _rare(a.id) > _rare(b.id))
+				for d in l.slice(0, 3): _mark("loot", d.p); marks[-1].rare = _rare(d.id)
 	for m in marks: m.side = side_of(m.p); m.far = m.p.distance_to(me.p); m.seen = absf(m.side) < 0.8 and solid.sees(me.p + Vector3.UP * 1.5, m.p)
 
 func smash_near(p: Vector3, r: float) -> void:

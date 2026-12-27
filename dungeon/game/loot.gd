@@ -55,8 +55,8 @@ static func cards(kind: String, kit: RefCounted, rng: RandomNumberGenerator, luc
 ## The merchant: three things and a bandage
 static func goods(kit: RefCounted, rng: RandomNumberGenerator, floor_: int) -> Array:
 	var o := cards("item", kit, rng, 1.0, 2) + cards("weapon", kit, rng, 1.0, 1) + cards("skill", kit, rng, 0.5, 1)
-	for c in o: c.price = roundi((Gear.PRICE if c.kind == "weapon" else PRICE)[c.rare] * (1.0 + 0.3 * floor_) * rng.randf_range(0.85, 1.15))
-	o.append({"id": "!heal", "name": "Bandage", "text": "Dead people do not need this. Half your life.", "rare": 0, "kind": "deal", "slot": "", "price": roundi(HEAL_PRICE * (1.0 + 0.3 * floor_))})
+	for c in o: c.price = roundi((Gear.PRICE if c.kind == "weapon" else PRICE)[c.rare] * (1.0 + Gear.DEARER * floor_) * rng.randf_range(0.85, 1.15))
+	o.append({"id": "!heal", "name": "Bandage", "text": "Dead people do not need this. Half your life.", "rare": 0, "kind": "deal", "slot": "", "price": roundi(HEAL_PRICE * (1.0 + Gear.DEARER * floor_))})
 	return o
 ## The shrine: it always wants something
 static func deals(kit: RefCounted, rng: RandomNumberGenerator) -> Array:

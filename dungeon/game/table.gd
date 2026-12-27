@@ -81,11 +81,11 @@ const ELEMENTS := {"fire": FIRE, "frost": FROST, "spark": SPARK, "rot": ROT}
 const ON := {"burns": 1, "slow": 2, "ice": 4, "rot": 8, "held": 16, "sees": 32, "bag": 64, "key": 512}                 # 128 and 256 belong to monster.gd
 
 ## How much harder it gets: with the friends, along a floor, with the floors. Whoever comes down carries what a whole floor gave him, about twice as strong as he began
-const DEEP_LIFE := [1.0, 1.95, 3.0]
-const DEEP_BLOWS := [1.0, 1.6, 3.1]
+const DEEP_LIFE := [1.0, 2.2, 3.4]
+const DEEP_BLOWS := [1.0, 1.75, 3.3]
 const DEEP_PARTY := [1.0, 1.1, 1.15, 1.25]                     # below the first floor friends help each other more than they did above
 const DEEP_HEAL := [1.0, 0.55, 0.35]                              # circles and holy smoke are far from home down there: else nobody who has them ever falls
-static func tougher(players: int, at: int, floor_: int) -> float: return (FIRST_LIFE.get(at, 1.0) if floor_ == 0 else 1.0) * 1.54 * (1.0 + 0.85 * (players - 1) + 0.06 * (players - 1) * (players - 2)) * (1.0 + 0.07 * (at - 1)) * DEEP_LIFE[clampi(floor_, 0, 2)]
+static func tougher(players: int, at: int, floor_: int) -> float: return (FIRST_LIFE.get(at, 1.0) if floor_ == 0 else 1.0) * 1.75 * (1.0 + 0.85 * (players - 1) + 0.06 * (players - 1) * (players - 2)) * (1.0 + 0.07 * (at - 1)) * DEEP_LIFE[clampi(floor_, 0, 2)]
 const BLOWS := [1.0, 1.36, 1.71, 1.82]                          # for one to four
 ## Somebody who heals and somebody who stands in front carry a party, those who only shoot have nobody: blows count for that. Alone: 1.
 ## Mage and cleric as a pair freeze and stun a whole room in turns: they won 95 of 100 at 1.25
@@ -94,6 +94,6 @@ static func company(who: Array) -> float:
 	if who.size() < 2: return 1.0
 	return (1.1 if two else 1.15) if heals and front else ((1.45 if who.has("mage") else 1.2) if two else 1.05) if heals else (1.0 if two else 0.92) if front else 0.89
 ## Somebody who holds the phone for the first time learns to walk, look and strike in the first two rooms: there they hit softly and fall soon
-const FIRST_BLOWS := {1: 0.5, 2: 0.65, 3: 0.85}
+const FIRST_BLOWS := {1: 0.36, 2: 0.55, 3: 0.75}
 const FIRST_LIFE := {1: 0.75, 2: 0.85}
-static func harder(at: int, floor_: int, players := 1) -> float: return (FIRST_BLOWS.get(at, 1.0) if floor_ == 0 else 1.0) * BLOWS[clampi(players, 1, 4) - 1] * 0.53 * (1.0 + 0.04 * (at - 1)) * DEEP_BLOWS[clampi(floor_, 0, 2)] * (DEEP_PARTY[clampi(players, 1, 4) - 1] if floor_ > 0 else 1.0)
+static func harder(at: int, floor_: int, players := 1) -> float: return (FIRST_BLOWS.get(at, 1.0) if floor_ == 0 else 1.0) * BLOWS[clampi(players, 1, 4) - 1] * 0.85 * (1.0 + 0.04 * (at - 1)) * DEEP_BLOWS[clampi(floor_, 0, 2)] * (DEEP_PARTY[clampi(players, 1, 4) - 1] if floor_ > 0 else 1.0)

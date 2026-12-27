@@ -1,5 +1,5 @@
 extends "res://tools/watch.gd"
-## The forge in the running game:  STEP=30 TIME=170 tools/shot.sh dark/things/smith_view.tscn 844x390 dpr=1 pixels=1 tier=high cls=knight out=/x floor=0 visit=0 see="x:z:turn:pitch;..." after=2 [gold=200] [life=0.5: share of life] [use=1: presses use before the last picture] [seed=] [no=4: the doors here lead to the next one]
+## The forge in the running game:  STEP=30 TIME=170 tools/shot.sh dark/things/smith_stage.tscn 844x390 dpr=1 pixels=1 tier=high cls=knight out=/x floor=0 visit=0 see="x:z:turn:pitch;..." after=2 [gold=200] [life=0.5: share of life] [use=1: presses use before the last picture] [seed=] [no=4: the doors here lead to the next one]
 ##   x and z from the middle of the far wall; every place is one picture (after s of game before each)
 func enter_(_shape: String) -> void:
 	var p := []; for i in int(args.get("no", "1")): p.append(1)

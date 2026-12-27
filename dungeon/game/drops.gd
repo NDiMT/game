@@ -7,7 +7,7 @@ const Room := preload("res://world/room.gd")
 const APART := 1.25                                             # metres between two of them
 const NEAR := 2.3
 ## how often each kind leaves something, before the number of players; whoever has a rule, and the Executioner, always does
-const CHANCE := {"slime": 0.13, "slimelet": 0.04, "bats": 0.06, "imp": 0.18, "hound": 0.15, "watcher": 0.18, "boulder": 0.26, "clerk": 1.0, "hollow": 0.14, "grave": 0.0, "it": 1.0}
+const CHANCE := {"slime": 0.12, "slimelet": 0.04, "bats": 0.06, "imp": 0.18, "hound": 0.15, "watcher": 0.18, "boulder": 0.26, "clerk": 1.0, "hollow": 0.12, "grave": 0.0, "it": 1.0}
 const URN := 0.07
 var play: Node
 var list := []
@@ -32,7 +32,7 @@ func _fell(m: Dictionary) -> void:
 	if _had.has(m.id): return                                       # a hollow that got up again has given what it had
 	var g := _rng(m.id); var luck := _luck(); _had[m.id] = true
 	if g.randf() >= chance(m.kind, m.rule, play.link.seats.size()): return
-	if m.kind == "it": _several(m.p, m.mid, 3, luck + 2.0, g, m.id, 3); return
+	if m.kind == "it": _several(m.p, m.mid, 3, luck + 1.2, g, m.id, 3); return
 	_several(m.p, m.mid, 1, luck + (1.6 if m.rule != "" or m.kind == "clerk" else 0.0), g, m.id)
 func _luck() -> float: return 0.35 * float(play.spec.get("luck", 0)) + play.me.kit.s("luck") * 0.6
 func spill(p: Vector3, n: int, luck: float, what: Variant) -> void: if not _had.has(what): _had[what] = true; _several(p, p + Vector3.UP * 0.7, n, luck + _luck(), _rng(what), what)

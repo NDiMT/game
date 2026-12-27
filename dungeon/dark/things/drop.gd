@@ -32,6 +32,7 @@ static func piece(id_: String) -> Node3D:
 
 func _build(id_: String) -> void:
 	id = id_; rare = rarity(id_); _t = randf() * 9.0; add_to_group("drops"); var c: Color = LIGHT[rare]; _up = Node3D.new(); add_child(_up); _thing = piece(id_); _up.add_child(_thing); _up.position.y = HOVER
+	_fine(_lod)                                                     # six of them may lie about in a fight
 	if _quad == null:
 		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(-1, 0, 0), Vector3(1, 1, 0), Vector3(-1, 1, 0)]); a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]); _quad = ArrayMesh.new(); _quad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var b := MeshInstance3D.new(); b.mesh = _quad; _beam = Shape.Look.shader("things/beam"); _beam.render_priority = 6; b.material_override = _beam; b.custom_aabb = AABB(Vector3(-1, 0, -1), Vector3(2, HIGH[rare], 2)); add_child(b)
@@ -40,10 +41,16 @@ func _build(id_: String) -> void:
 func _ready() -> void: _l = Glow.of(self); _id = Glow.lamp(_l, global_transform * Vector3(0, 0.75, 0), LIGHT[rare], 0.01, 2.4 + 0.7 * rare, 0.25, false); _fx = get_tree().get_first_node_in_group("fx")
 func _exit_tree() -> void: Glow.remove(_l, _id)
 func fly(from: Vector3) -> void: _from = from; _air = 0.0; _way = clampf(from.distance_to(position) * 0.16, 0.42, 0.8); _up.position = to_local(from) if is_inside_tree() else Vector3.UP
+func _fine(k: float) -> void: for g: GeometryInstance3D in _thing.find_children("*", "GeometryInstance3D", true, false): g.lod_bias = k
+var _lod := 0.5; var _look := 0
 func act(what: String, k: float) -> void: if what == "near": _want = k
 func take() -> void: if _go < 0.0: _go = 0.0; remove_from_group("drops")
 func _process(dt: float) -> void: step(dt)
 func step(dt: float) -> void:
+	_look -= 1
+	if _look < 0:                                                  # before one's feet it is as fine as it is, from four metres on coarse
+		_look = 7; var cam := get_viewport().get_camera_3d() if is_inside_tree() else null; var k := 0.5 if cam == null else 8.0 if cam.global_position.distance_to(global_position) < (3.4 if _lod < 1.0 else 3.9) else 0.5
+		if k != _lod: _lod = k; _fine(k)
 	_t += dt; _near = move_toward(_near, _want, dt * 5.0); var w: Node3D = _thing.get_child(0); if w.has_method("pose"): w.pose(dt)
 	_up.rotation.y = wrapf(_up.rotation.y + dt * (0.7 + 0.5 * _near), -PI, PI)
 	if _air >= 0.0:

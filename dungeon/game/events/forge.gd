@@ -47,7 +47,7 @@ func enter() -> void:
 	if _smithy: _smithy.lit(play.view.light); _smithy.hang(ids)
 ## Three for this hero alone: other families than each other and than the one in his hand while there are enough, one of them rare or better, better ones deeper down
 static func offers(seed_: int, step: int, me: String, kit: RefCounted, floor_: int, second: int) -> Array:
-	var g := RandomNumberGenerator.new(); g.seed = hash([seed_, step, me, "forge"]); var o := []; var but := []; var luck := 1.1 + 0.7 * floor_ + 0.3 * second
+	var g := RandomNumberGenerator.new(); g.seed = hash([seed_, step, me, "forge"]); var o := []; var but := []; var luck := 1.7 + 0.7 * floor_ + 0.5 * second
 	if Items.families(kit.cls).size() > 3: but.append(str(kit.weapon.id).get_slice(":", 1))
 	for i in 3:
 		var id := Gear.roll(g, kit.cls, "weapon", luck, floor_, but); but.append(Gear.look(id).fam); o.append(id)

@@ -1,6 +1,6 @@
 extends Node3D
 ## Everything that flies, on every machine. A shot of one's own hero is judged here and claimed; those of friends are only shown; a monster's shot asks the hero of this machine.
-##   fire({kind, from, dir, speed, life or range, dmg, bits, src, pierce, r, home rad/s, bounce, back, both, stay, drop, foe, who, show, end: func(p, monster or null), hit: func(monster, p, dir)})
+##   fire({kind, from, dir, speed, life or range, dmg, bits, src, pierce, r, home rad/s, bounce, back, both, less (what is left of dmg on its way home), stay, drop, foe, who, show, end: func(p, monster or null), hit: func(monster, p, dir)})
 const Spells := preload("res://art/spells.gd")
 const T := preload("res://game/table.gd")
 const Room := preload("res://world/room.gd")
@@ -91,7 +91,7 @@ func _hangs(s: Dictionary, dt: float) -> void:                  # hang: s it sta
 func _finish(s: Dictionary, m: Node) -> void:                    # its way out is over; some come back
 	if s.has("hang"): s.hung = true; s.p -= s.v.normalized() * (0.7 if m else 0.25); s.v = Vector3.ZERO; s.tick = 0.1; _put(s); return
 	if s.back and not s.homeward:
-		s.homeward = true; s.t = 0.0
+		s.homeward = true; s.t = 0.0; s.dmg *= s.get("less", 1.0)
 		if s.both: s.seen = {}; s.pierce = maxi(s.pierce, int(s.get("again", 0)))
 		return
 	_end(s, m, false)

@@ -69,7 +69,7 @@ func _rates() -> void:
 		var g1: int = kit.gold; var got: int = play.fallen.leave(); ok(got == sum and kit.gold == g1 + sum and play.drops.is_empty(), "what stayed melts: %d %d" % [got, sum]); ok(play.fallen.total.gold - had == kit.gold - earned, "the books are right: %d %d" % [play.fallen.total.gold - had, kit.gold - earned])
 		far = maxf(far, count)
 	ok(least >= 1.2, "too close: %.2f" % least); ok(elite == elites, "every elite leaves something: %d of %d" % [elite, elites]); var s := func(x: Array) -> float: return float(x.reduce(func(p, q): return p + q, 0)) / maxi(1, x.size())
-	print("RATES rooms %d (large %d) dead %d  a large place %.2f, a small one %.2f, most %d, none in %d  rarity %s  slots %s  closest %.2f  %d elites" % [n, large.size(), dead, s.call(large), s.call(small), far, empty, by, slots, least, elites]); ok(not large or s.call(large) > 1.8 and s.call(large) < 4.5, "2 to 4 in a large place")
+	print("RATES rooms %d (large %d) dead %d  a large place %.2f, a small one %.2f, most %d, none in %d  rarity %s  slots %s  closest %.2f  %d elites" % [n, large.size(), dead, s.call(large), s.call(small), far, empty, by, slots, least, elites]); ok(not large or s.call(large) > 1.3 and s.call(large) < 3.0, "1 to 3 in a large place, so 8 to 14 on a floor")
 	for g in by.size() - 1: ok(by[g] >= by[g + 1] - 6, "rarer is rarer")
 
 func _king_and_chest() -> void:

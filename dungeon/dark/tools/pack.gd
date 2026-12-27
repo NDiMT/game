@@ -28,7 +28,7 @@ func _init() -> void:
 			if j.has("near"):
 				var r := "king/base.gd" if dir == "king" else "beasts/mesh.gd"; var m: Dictionary = load("res://dark/" + r).call("read" if dir == "king" else "model", n)
 				add(r, n, "near", m.near, m.bones); add(r, n, "far", m.far)
-			elif j.has("levels"): for k in mini(2, j.levels.size()): add("hands/mesh.gd", "%s/%s#%d" % [dir, n, k], "", load("res://dark/hands/mesh.gd").mesh(dir + "/" + n, k))
+			elif j.has("levels"): for k in mini(1 if n.left(2) in ["a_", "g_", "c_"] else 2, j.levels.size()): add("hands/mesh.gd", "%s/%s#%d" % [dir, n, k], "", load("res://dark/hands/mesh.gd").mesh(dir + "/" + n, k))
 			else: add("arms/mesh.gd", dir + "/" + n, "", load("res://dark/arms/mesh.gd").mesh(dir + "/" + n))
 	add("arms/mesh.gd", "arms/hand#low", "", load("res://dark/arms/mesh.gd").coarse("arms/hand"))      # the knight's hand on the low tier
 	var head := JSON.stringify(list).to_utf8_buffer(); var w := FileAccess.open(out, FileAccess.WRITE); w.store_32(head.size()); w.store_buffer(head); w.store_buffer(data); w.close(); print("RAW ", list.size(), " meshes, ", data.size() / 1024, " KB"); quit()

@@ -18,7 +18,7 @@ func attack(dt: float) -> void:
 	act("bolt"); var d := toward(w.speed, 8.0)
 	for i in int(w.get("count", 1)):
 		var a: float = 0.0 if not w.has("count") else [-14.0, 14.0, -30.0, 30.0][i % 4]
-		_bolt(turned(d, a), w, b, 1.0)
+		_bolt(turned(d, a), w, b, 1.0 if i < 2 else 0.6)
 	if kit.has("fork"): for a in [-11.0, 11.0]: _bolt(turned(d, a), w, bits(), 0.4)
 func _bolt(d: Vector3, w: Dictionary, b: int, k: float) -> void:
 	var s := {"kind": "orb" if w.has("splash") else "bolt", "speed": w.speed, "dir": d, "dmg": dmg() * k, "bits": b, "r": 0.24 if not w.has("splash") else 0.4, "home": w.get("home", 0.0) + (4.0 if kit.has("seeker") else 0.0)}
@@ -27,18 +27,18 @@ func _bolt(d: Vector3, w: Dictionary, b: int, k: float) -> void:
 func _pull(p: Vector3, w: Dictionary, k: float) -> void:        # Grandmother: they come closer, and it bursts again
 	play.flash("nova", p, p, 3.0, true)
 	for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed and m.p.distance_to(p) < 5.5: me.strike(m, 2.0, (m.p - p).normalized() * 1.6, T.PULL, "item")
-	play.after(0.4, func(): if me.alive(): me.area(p, w.splash * 1.3 * kit.area(), dmg() * k * 0.8, bits(), "item", "burst"))
+	play.after(0.4, func(): if me.alive(): me.area(p, w.splash * 1.3 * kit.area(), dmg() * k * 0.55, bits(), "item", "burst"))
 ## The orb: thrown to where one looks, it hangs there and shoots at whoever is nearest. Three at a time; the oldest goes when a fourth comes
 var _orbs := []
 func _hang(w: Dictionary, b: int) -> void:
 	act("bolt"); _orbs = _orbs.filter(func(o): return not o.gone)
 	if _orbs.size() >= int(w.most): _orbs.pop_front().hang = 0.0
 	var sun: bool = w.legend == "sun"; var o := {"kind": "orb", "speed": w.speed, "range": 7.5, "dir": toward(w.speed, 9.0), "dmg": dmg() * 1.2, "bits": b, "r": 0.4, "hang": w.hang / (0.5 + 0.5 * kit.haste()), "beat": w.beat / kit.haste(), "shoots": _orb.bind(w, b)}
-	if sun: o.end = func(p, _m): me.area(p, 3.4, dmg() * 4.0, bits() | T.FIRE, "item", "burst")
+	if sun: o.end = func(p, _m): me.area(p, 3.4, dmg() * 2.5, bits() | T.FIRE, "item", "burst")
 	_orbs.append(shoot(o))
 func _orb(p: Vector3, w: Dictionary, b: int) -> void:
 	if not me.alive(): return
-	if w.legend == "sun": for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed and m.middle().distance_to(p) < 3.0 + m.k.r: me.strike(m, dmg() * 0.55, Vector3.ZERO, T.FIRE, "item"); play.flash("spark", p, m.middle(), 0.4)
+	if w.legend == "sun": for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed and m.middle().distance_to(p) < 3.0 + m.k.r: me.strike(m, dmg() * 0.3, Vector3.ZERO, T.FIRE, "item"); play.flash("spark", p, m.middle(), 0.4)
 	var seen := {}
 	for i in (2 if kit.has("fork") else 1):
 		var q: Node = play.shots.nearest(p, w.beam * kit.area() + (3.0 if kit.has("seeker") else 0.0), seen)

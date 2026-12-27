@@ -24,7 +24,7 @@ func _swing(w0: Dictionary) -> void:
 	if w.has("ring") and not got.is_empty(): me.area(got[0].p, w.ring * kit.area(), 10.0 * learned(), T.FROST | bits(), "attack", "nova")
 	if w.has("sparks") and not got.is_empty(): _sparks(got, w)
 	if w.legend == "house" and count % 3 == 0: var at: Vector3 = got[0].p if got else ground(2.5); play.cast("smoke", at, 2.4 * kit.area(), 3.0, "", 3.0, 0); play.cast("fire", at, 2.4 * kit.area(), 3.0, "", minf(40.0, dmg() * 0.4), 0)
-	if w.legend == "curfew" and count % 3 == 0: me.area(me.p, 7.5, dmg() * 0.4, T.STUN | T.LONG, "item", "nova")
+	if w.legend == "curfew" and count % 3 == 0: me.area(me.p, 6.5, dmg() * 0.4, T.STUN, "item", "nova")
 	var n: int = w.embers * (2 if kit.has("embers") else 1); var d := toward(17.0, 10.0, 10.0)
 	for i in n: shoot({"kind": "ember", "speed": 17.0, "range": 9.5, "dir": turned(d, (i - (n - 1) * 0.5) * 11.0), "dmg": w.ember * learned(), "bits": bits(), "home": 6.0 if kit.has("guided") else 0.0})
 

@@ -1,5 +1,5 @@
 extends "res://tests/gear_test.gd"
-## What is broken? Every legend, trait, set and named piece in a fight by itself:   tools/gd.sh 170 -s tools/sim_gear.gd -- only=legends,traits,sets,relics,pairs [cls=knight] [n=4] [floor=0] [live=0]
+## What is broken? Every legend, trait, set and named piece in a fight by itself:   tools/gd.sh 170 -s tools/sim_gear.gd -- only=legends,elements,traits,sets,relics,pairs [cls=knight] [n=4] [floor=0] [live=0]
 ##   one / three = damage a second at dolls (x = against a plain epic one of the same family)      live: a bot against nine who mean it, begun with 60 percent of life: seconds, life at the end, how often he fell
 ##   ! more than twice a good epic one, or it does nothing, or he ends with more life than he began in a hard fight
 const Bot := preload("res://game/bot.gd")
@@ -57,6 +57,8 @@ func _bodies() -> void:
 		for c in Table.CLASSES: if wants_(c): for f in F[c]:
 			var b := base_(f)
 			for k in Gear.TRAITS: if Gear.TRAITS[k].get("way", Gear.WAY[f]) == Gear.WAY[f] and arg("k", k) == k: line("%s %s" % [f, k], up(f, [k]), b)
+	if wants("elements"): for c in Table.CLASSES: if wants_(c): for f in Items.families(c):
+		var b := base_(f); for e in Gear.ELEM: line("%s %s" % [f, e], Gear.forged(f, e, 3), b)
 	if wants("sets"):
 		for c in Table.CLASSES: if wants_(c):
 			var f: String = Items.FIRST[c]; var b := base_(f); arena(c)
@@ -69,4 +71,13 @@ func _bodies() -> void:
 				var sd := 1 + 2 * i; var x: Dictionary = Gear.RELIC[slot][i]
 				while Gear.piece("a:%s:rag:4:%d" % [slot, sd]).legend != x.key: sd += 1
 				var o := NONE.duplicate(); o[slot] = "a:%s:rag:4:%d" % [slot, sd]; line("%s %s %s" % [f, x.key, "dodge" if slot == "feet" else ""], up(f), b, {"worn": o, "style": "dodge" if slot == "feet" else ""})
+	if wants("pairs"):                                               # the strongest one can put together, by somebody who looks for it; against: four epic pieces and a good epic weapon
+		var P := {"knight": [["sword", ["frantic", "hungry", "double"], "oath", ""], ["greatsword", ["heavy", "hungry", "bursting"], "siege", "still"], ["flail", ["hungry", "crowded", "sweeping"], "drown", "still"], ["axe", ["hungry", "thirsty", "desperate"], "rag", ""], ["sword", ["merciless", "loud", "frantic"], "gold", ""]],
+			"ranger": [["longbow", ["patient", "quiet", "rude"], "moss", "still"], ["knives", ["bursting", "bouncing", "clever"], "crow", ""], ["repeater", ["frantic", "hungry", "splintered"], "crow", ""], ["crossbow", ["double", "twin", "bursting"], "king", ""], ["bow", ["patient", "clever", "sticky"], "moss", ""], ["chakram", ["hungry", "sticky", "frantic"], "drown", ""]],
+			"mage": [["orb", ["clever", "hungry", "bursting"], "star", ""], ["lantern", ["hungry", "sticky", "clever"], "star", ""], ["lantern", ["hungry", "loud", "heartless"], "drown", "still"], ["wand", ["double", "twin", "spiteful"], "ash", ""], ["skulls", ["hungry", "clever", "queue"], "star", ""]],
+			"cleric": [["candlestick", ["hungry", "spiteful", "thirsty"], "candle", ""], ["censer", ["hungry", "spiteful", "bursting"], "candle", ""], ["icon", ["hungry", "clever", "loud"], "candle", ""], ["bell", ["thundering", "hungry", "loud"], "bone", ""], ["mace2", ["messy", "thirsty", "bursting"], "bone", ""], ["icon", ["hungry", "sticky", "spiteful"], "bone", "still"]]}
+		for c in Table.CLASSES: if wants_(c):
+			for p in P[c]:
+				var good := {"helm": "a:helm:rag:3:3", "chest": "a:chest:king:3:4", "hands": "a:hands:gold:3:5", "feet": "a:feet:drown:3:6"}; var f: String = p[0]; var g := up(f, ["keen", "double", "hungry"]); var b := [dolls(g, {"worn": good}), live(g, {"worn": good})]
+				print("  -- good epic %-33s one %5.0f        three %5.0f        live %3.0f s  life %3.0f  fell %d" % [f, b[0][0], b[0][1], b[1][0], b[1][1], b[1][2]]); line("%s %s %s %s" % [f, "+".join(p[1]), p[2], p[3]], up(f, p[1], true), b, {"worn": full(p[2], 4, 4), "gold": 120, "style": p[3]})
 	print("done")

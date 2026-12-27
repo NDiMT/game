@@ -7,8 +7,8 @@ extends RefCounted
 const T := preload("res://game/table.gd")
 const Gear := preload("res://game/gear.gd")
 const GAP := 0.16
-const HOUSE := 0.01                                            # so much of his whole life a second at most comes back through hits and kills, all sources together (mend)
-const PURSE := 0.04                                            # and so much of it at once
+const HOUSE := 0.007                                           # so much of his whole life a second at most comes back through hits and kills, all sources together (mend)
+const PURSE := 0.03                                            # and so much of it at once
 var kit: RefCounted
 var has := {}                                                   # keys of traits, legends, named armour and sets of four that are worn
 var hits := 0                                                   # plain hits, counted by GAP
@@ -51,14 +51,14 @@ func _again_at(m: Node, s: float, dmg: float, bits := 0) -> void:
 
 # ------------------------------------------------------------------ time
 func tick(dt: float) -> void:
-	var me := _me(); _clock += dt; _gap -= dt; idle += dt; twice = maxf(0.0, twice - dt); _cold -= dt; _shy -= dt; _budget = minf(PURSE, _budget + (HOUSE * 1.6 if has.has("debts") else HOUSE) * dt)
+	var me := _me(); _clock += dt; _gap -= dt; idle += dt; twice = maxf(0.0, twice - dt); _cold -= dt; _shy -= dt; _budget = minf(PURSE, _budget + (HOUSE * 1.4 if has.has("debts") else HOUSE) * dt)
 	still = still + dt if Vector2(me.v.x, me.v.z).length() < 0.4 and not me.dodging() else 0.0
 	_streak_t -= dt; if _streak_t <= 0.0: _streak = maxf(0.0, _streak - dt * 6.0)
-	if has.has("patient") and idle > 1.3: kit.next = maxf(kit.next, 1.0)
+	if has.has("patient") and idle > maxf(1.3, kit.weapon.every * 1.5 + 0.3): kit.next = maxf(kit.next, 1.0)
 	if has.has("4moss") and still > 1.2 and _shy <= 0.0: me.unseen = maxf(me.unseen, 0.25); kit.next = maxf(kit.next, 2.0)
 	if has.has("vigil"):
 		_warm += dt
-		if _warm > 1.0: _warm = 0.0; var n := _near(me.p, 8.0).filter(func(m): return m.on(T.ON.burns)).size(); if n > 0: me.heal(me.most * minf(n * 0.006, 0.014), true, true)
+		if _warm > 1.0: _warm = 0.0; var n := _near(me.p, 8.0).filter(func(m): return m.on(T.ON.burns)).size(); if n > 0: me.heal(me.most * minf(n * 0.004, 0.01), true, true)
 func told(when: String) -> void:
 	var me := _me()
 	match when:
@@ -97,13 +97,15 @@ func shape(d: Dictionary) -> void:                              # a plain shot i
 	if has.has("swift"): d.speed *= 1.4
 	if has.has("fat"): d.r = d.get("r", 0.22) + 0.45
 	if has.has("bouncing"): d.bounce = int(d.get("bounce", 0)) + 1
-	if has.has("cutlery"): d.back = true; d.both = true; d.again = 3; d.range = 9.0
+	if has.has("cutlery"): d.back = true; d.both = true; d.again = 3; d.less = 0.6; d.range = 9.0
 	if has.has("moonwidow") and d.kind == "pierce":
 		var me := _me(); var end: Callable = d.get("end", Callable()); d.end = func(p, m):
 			if end.is_valid(): end.call(p, m)
 			var f: float = me.play.solid.floor_at(p); if absf(f) < 50.0: me.play.cast("volley", Vector3(p.x, f, p.z), 2.6, 1.6, "", minf(40.0, _dmg() * 0.3), 0)
 	if has.has("murmur") and (swings + 1) % 10 == 0:
-		var me := _me(); d.kind = "orb"; d.r = 0.5; var x: float = _dmg(); d.dmg = 0.0; d.end = func(p, _m): me.area(p, 2.6, x * 10.0, _elem() | T.HEAVY, "attack", "burst")
+		var me := _me(); d.kind = "orb"; d.r = 0.5; var x: float = _dmg(); d.dmg = 0.0; d.end = func(p, m):
+				if m: me.strike(m, x * 4.5, Vector3.ZERO, _elem() | T.HEAVY, "attack")
+				me.area(p, 2.6, x * 3.5, _elem() | T.HEAVY, "attack", "burst")
 	if has.has("twin") and (swings + 1) % 3 == 0 and not d.has("hang"):
 		var e := d.duplicate(); e.dir = d.dir.rotated(Vector3.UP, 0.09); e.erase("from"); kit.me.arts.shoot(e)
 
@@ -134,7 +136,7 @@ func landed(m: Node, n: int) -> void:
 	if has.has("thundering") and hits % 8 == 0: play.flash("spark", m.middle() + Vector3.UP * 6.0, m.middle(), 1.0, true); me.strike(m, d * 2.4, Vector3.ZERO, T.SPARK, "item")
 	if has.has("gossiping") and hits % 3 == 0: var q := _next_to(m, 6.0); if q: play.flash("spark", m.middle(), q.middle(), 0.6, true); me.strike(q, d * 0.9, Vector3.ZERO, _elem(), "item", true)
 	if has.has("splintered") and hits % 3 == 0: for a in [-0.6, 0.0, 0.6]: me.arts.shoot({"kind": "knife", "from": m.middle(), "dir": (m.p - me.p).normalized().rotated(Vector3.UP, a), "speed": 24.0, "range": 7.0, "dmg": d * 0.4, "bits": _elem(), "src": "item", "seen": {m.id: true}})
-	if has.has("4crow") and hits % 5 == 0: me.arts.shoot({"kind": "knife", "from": me.eye() + Vector3.UP * 0.5, "dir": (m.middle() - me.eye()).normalized() + Vector3.UP * 0.35, "speed": 17.0, "life": 1.8, "dmg": d * 1.3, "home": 9.0, "pierce": 1, "src": "item", "seen": {}})
+	if has.has("4crow") and hits % 5 == 0: me.arts.shoot({"kind": "knife", "from": me.eye() + Vector3.UP * 0.5, "dir": (m.middle() - me.eye()).normalized() + Vector3.UP * 0.35, "speed": 17.0, "life": 1.8, "dmg": d * 1.1, "home": 9.0, "pierce": 1, "src": "item", "seen": {}})
 	if has.has("debts") and hits % 10 == 0: mend(me.most * 0.04)
 	if has.has("applause") and hits % 12 == 0: me.area(me.p, 4.5, 20.0 * me.arts.learned(), T.HEAVY | T.STUN, "item", "slam")
 	if has.has("argument"): var at: Vector3 = m.p; play.after(0.8, func(): if me.alive(): me.area(m.p if is_instance_valid(m) else at, 2.8, d * 0.45, _elem() | T.HEAVY, "item", "burst"))
@@ -154,7 +156,7 @@ func _dead(p: Vector3, mid: Vector3, burns: bool, id: int) -> void:
 	if has.has("4ash") and burns: me.area(p, 3.0, 24.0 * me.arts.learned(), T.FIRE, "item", "burst")
 	if has.has("4bone") and _kills % 3 == 0 and bones < 3: bones += 1; play.said.emit("A bone for later"); play.flash("take", me.p, me.p, 1.0)
 	if has.has("unfinished") and _clock - _sent.get(id, -9.0) < 0.5: var q: Node = play.shots.nearest(mid, 15.0, {id: true}); if q: me.arts.shoot({"kind": "pierce", "from": mid, "dir": (q.middle() - mid).normalized(), "speed": 40.0, "dmg": _dmg() * 1.8, "bits": _elem(), "home": 5.0, "seen": {id: true}})
-	if has.has("morning"): var q: Node = play.shots.nearest(mid, 11.0, {id: true}); if q: play.after(0.35, func(): if me.alive() and is_instance_valid(q): play.flash("spark", q.middle() + Vector3.UP * 7.0, q.p, 1.0, true); me.area(q.p, 2.3, d * 0.7, T.FIRE | T.HEAVY, "item", "burst"))
+	if has.has("morning"): var q: Node = play.shots.nearest(mid, 11.0, {id: true}); if q: play.after(0.35, func(): if me.alive() and is_instance_valid(q): play.flash("spark", q.middle() + Vector3.UP * 7.0, q.p, 1.0, true); me.area(q.p, 2.3, d * 0.5, T.FIRE | T.HEAVY, "item", "burst"))
 
 # ------------------------------------------------------------------ being struck
 func saves() -> bool:                                           # this blow does nothing at all

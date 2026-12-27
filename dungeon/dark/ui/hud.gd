@@ -246,8 +246,8 @@ func _marks(s: Rect2) -> void:                                       # the way t
 	if not l is Array or input.loose: return
 	var near: Array = l.duplicate(); near.sort_custom(func(x, y): return x.far < y.far); var had: Array[Rect2] = []; var calm: float = 0.6 if play.phase == "fight" else 1.0       # in a fight they step back
 	for g: Dictionary in near:
-		var at: Vector3 = g.p + Vector3.UP * 1.5; var foe: bool = str(g.get("kind", "")) == "pack"; var tint: Color = Kit.BLOOD if foe else Kit.GOLD; var q := _seen(at); var frame := Rect2(s.position + Vector2(24, 74), (s.size - Vector2(48, 104)).max(Vector2.ONE)); var far: float = at.distance_to(play.me.p); var see := Color(1, 1, 1, 0.9 * calm)
-		if g.get("seen", false) and far < (14.0 if foe else 4.0): continue                       # he stands before one's eyes
+		var at: Vector3 = g.p + Vector3.UP * 1.5; var foe: bool = str(g.get("kind", "")) == "pack"; var loot: bool = str(g.get("kind", "")) == "loot"; var tint: Color = Kit.BLOOD if foe else Kit.hue(int(g.get("rare", 0))) if loot else Kit.GOLD; var q := _seen(at); var frame := Rect2(s.position + Vector2(24, 74), (s.size - Vector2(48, 104)).max(Vector2.ONE)); var far: float = at.distance_to(play.me.p); var see := Color(1, 1, 1, 0.9 * calm)
+		if g.get("seen", false) and far < (14.0 if foe else 99.0 if loot else 4.0): continue                       # he stands before one's eyes
 		if not look.cam.is_position_behind(at) and frame.has_point(q):
 			if had.any(func(r): return r.has_point(q)): continue
 			if far > 6.0: Kit.glow(self, q, 12, Color(tint, 0.3 * calm)); Kit.mid(self, "way:8@15", q - Vector2(0, 8 + roundf(1.5 * sin(_t * 4.0))), see); had.append(Rect2(q - Vector2(14, 20), Vector2(28, 26)))

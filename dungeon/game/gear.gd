@@ -123,7 +123,7 @@ const LEGEND := {
 	"icon": {"key": "saint", "name": "Saint Nobody", "dry": "Eyes follow you.", "text": "Seen long enough, they kneel"}}
 
 const SETS := {
-	"oath": {"name": "The Broken Oath", "for": "knight", "pieces": ["Oath Helm", "Oath Mail", "Oath Gauntlets", "Oath Greaves"], "two": "A parry heals you", "four": "After a parry or bash you strike twice", "add2": {}, "on2": {"parry": {"heal": 9}}},
+	"oath": {"name": "The Broken Oath", "for": "knight", "pieces": ["Oath Helm", "Oath Mail", "Oath Gauntlets", "Oath Greaves"], "two": "A parry heals you", "four": "After a parry or bash you strike twice", "add2": {}, "on2": {"parry": {"heal": 6}}},
 	"siege": {"name": "Siege Plate", "for": "knight", "pieces": ["Siege Helm", "Siege Plate", "Siege Fists", "Siege Boots"], "two": "Nothing pushes you. Less hurt", "four": "Stand still: half hurt, heavy blows", "add2": {"hide": 0.06, "firm": 1.0}},
 	"moss": {"name": "Moss Warden", "for": "ranger", "pieces": ["Moss Hood", "Moss Coat", "Moss Gloves", "Moss Boots"], "two": "They notice you late", "four": "Stand still: they lose you, next shot triple", "add2": {"sly": 0.5}, "vs2": {"unaware": 0.35}},
 	"crow": {"name": "Crow Feathers", "for": "ranger", "pieces": ["Crow Mask", "Crow Coat", "Crow Claws", "Crow Boots"], "two": "Kills make you fast", "four": "Every fifth hit sends out a crow", "add2": {"move": 0.05}, "on2": {"kill": {"quick": [2.5, 0.25]}}},
@@ -265,7 +265,7 @@ static func against(id: String, kit: RefCounted) -> Dictionary:
 	return {"up": 2 if k > 1.28 else 1 if k > 1.05 else 0 if k > 0.95 else -1 if k > 0.78 else -2}
 
 # ------------------------------------------------------------------ finding
-const CHANCE := [[60, 26, 10, 3, 1], [46, 30, 16, 6, 2], [28, 32, 25, 11, 4], [10, 26, 35, 20, 9], [0, 14, 38, 32, 16]]      # percent of each rarity, by luck 0..4
+const CHANCE := [[61, 26, 10, 3, 0], [47, 30, 16, 6, 1], [29, 32, 25, 11, 3], [11, 27, 36, 19, 7], [0, 14, 40, 33, 13]]      # percent of each rarity, by luck 0..4
 static func rarity(rng: RandomNumberGenerator, luck: float) -> int:
 	luck = clampf(luck, 0.0, 4.0); var c: Array = CHANCE[int(luck) + (1 if rng.randf() < luck - int(luck) else 0)]; var x := rng.randi_range(1, 100)
 	for i in 5: x -= c[i]; if x <= 0: return i
@@ -283,7 +283,8 @@ static func roll(rng: RandomNumberGenerator, cls: String, slot := "", luck := 0.
 	if kit and rng.randf() < 0.4: var begun: Array = kit.sets().keys().filter(func(x): return sets.has(x) and SETS[x].pieces); if begun: set_ = begun[rng.randi() % begun.size()]
 	return "a:%s:%s:%d:%d" % [slot, set_, r, s]
 static func melt(id: String) -> int: return roundi(MELT[look(id).rare] * (1.0 + 0.3 * level(id))) if id != "" else 0
-static func price(id: String, floor_: int) -> int: return roundi(PRICE[look(id).rare] * (1.0 + 0.3 * floor_))
+const DEARER := 0.8                                            # so much more everything costs with every floor: purses are twice as heavy down there
+static func price(id: String, floor_: int) -> int: return roundi(PRICE[look(id).rare] * (1.0 + DEARER * floor_))
 
 ## Four numbers for the line: what a friend has on. In player.state() as field 13; other.gd: worn = Gear.unpacked(...), then figure.wear(worn)
 static func packed(worn: Dictionary) -> Array: return PARTS.map(func(s): return _number(worn.get(s, "")))

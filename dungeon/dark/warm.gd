@@ -33,6 +33,7 @@ func list() -> void:
 	for n: String in ["pray", "guard", "mother", "lying", "rock_a'", "rock_b'", "wax'", "pray'", "guard'", "mother'", "lying'"]: _jobs.append(["stone " + n, Dress.part.bind(n)])
 	for n in DirAccess.get_files_at("res://dark/tex"): if n.begins_with("glass_"): _jobs.append(["pane", load("res://dark/light.gd").pane.bind(n.trim_prefix("glass_").trim_suffix(".png.bin"))])
 	_jobs.append(["door", func() -> void: load("res://dark/things/door.gd").leaf().free()]); _jobs.append(["bars", func() -> void: load("res://dark/things/door.gd").bars().free()])
+	for c: String in ["knight", "ranger", "mage", "cleric"]: _jobs.append(["armour " + c, func() -> void: load("res://dark/heroes/armour.gd")._class("heroes/" + c)])      # the hero page dresses him in one frame
 	_jobs.append(["hand low", func() -> void: load("res://dark/arms/mesh.gd").coarse("arms/hand")])
 	_jobs.append(["sign", func() -> void: load("res://dark/things/signs.gd").make({"kind": "fight"}, 1).free()])
 	for dir: String in ["beasts", "king", "hollow", "things", "magic", "heroes", "hands", "events"]:
@@ -42,7 +43,7 @@ func _mesh(dir: String, n: String) -> void:                      # by its own re
 	if arms._mesh.has(dir + "/" + n): return
 	if dir == "king": load("res://dark/king/base.gd").read(n); return
 	if dir == "beasts": load("res://dark/beasts/mesh.gd").model(n); return
-	if dir in ["hands", "heroes"]: for k in 2: load("res://dark/hands/mesh.gd").mesh(dir + "/" + n, k)
+	if dir in ["hands", "heroes"]: for k in (1 if n.left(2) in ["a_", "g_", "c_"] else 2): load("res://dark/hands/mesh.gd").mesh(dir + "/" + n, k)
 	elif FileAccess.file_exists(path): arms.mesh(dir + "/" + n)
 var _tri: ArrayMesh
 func _draw(f: String) -> void:

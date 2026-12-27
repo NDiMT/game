@@ -16,16 +16,18 @@ var sent := false
 const NAMES := ["you", "Morty", "Ash", "Grim"]
 func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): var k := s.split("=", true, 1); a[k[0]] = k[1] if k.size() > 1 else "1"
+	Look.dark = a.get("look", "dark") != "old"; if Look.dark: load("res://dark/pack.gd").fill(); load("res://dark/rooms/kit.gd").baked("")
 	Book.on = false; Book._read().teeth = 0; World.bus.clear(); seed(int(a.get("seed", "1")))
 	var c: PackedStringArray = a.cls.split(",")
 	for i in c.size():
 		var m := {"id": "p%d" % i, "cls": c[i], "seen": i == 0}
-		m.look = Look.new() if i == 0 else Parts.Look.new(); add_child(m.look); m.input = Input_.new(); m.input.look = m.look; add_child(m.input); m.input.set_process(false); m.input.set_process_input(false)
+		m.look = Look.make() if i == 0 else Parts.Look.new(); if i == 0 and Look.dark: m.look.settle(a)
+		add_child(m.look); m.input = Input_.new(); m.input.look = m.look; add_child(m.input); m.input.set_process(false); m.input.set_process_input(false)
 		m.link = Parts.SimLink.new(); m.play = null; men.append(m); m.link.open(Parts.Line.new(m.id, 30, 10, 0), "BONE", i == 0)
 func start(m: Dictionary, i: int) -> void:
 	m.play = Play.new(); m.play.cls = m.cls; m.play.called = NAMES[i]
 	if not m.seen: m.play.bare = Parts.Bare.new()
-	else: m.look.theme(0)
+	else: m.look.theme(0); Look.play = m.play
 	add_child(m.play); m.play.setup(m.look, m.input, m.link); m.input.on = m.seen
 	if m.seen: m.hud = Hud.new(); m.look.hud.add_child(m.hud); m.hud.setup(m.play)
 	for s in m.link.seats: m.play._seated(s)

@@ -75,7 +75,7 @@ func _pause() -> void:
 	var by := s.end.y - bh; var side := clampf(roundf(s.size.x * 0.29), 150.0, 206.0); var b := [["on", "Go on", show_page.bind("")], ["set", "Options", show_page.bind("set")], ["book", "Book", show_page.bind("book")], ["leave", "Leave", leave]]; var room := s.size.x - side - 10.0; var bw := floorf(room / 4.0)
 	for i in 4: button(b[i][0], Rect2(s.position.x + i * bw, by, bw - 5, bh), b[i][1], b[i][2], "", i == 0)
 	# the five
-	var top := y0 + 24.0; var high := by - top - 6.0; var f := floorf(minf(48.0, high / 3.0 - 6.0)); var mid := s.position.x + roundf(room * 0.5); var row := floorf(high / 3.0); var nw := mid - s.position.x - f - 58.0
+	var top := y0 + 24.0; var high := by - top - 6.0; var f := maxf(1.0, floorf(minf(48.0, high / 3.0 - 6.0))); var mid := s.position.x + roundf(room * 0.5); var row := floorf(high / 3.0); var nw := mid - s.position.x - f - 58.0
 	for q: Array in [["helm", 0, 0], ["chest", 0, 1], ["hands", 0, 2], ["weapon", 1, 0], ["feet", 1, 2]]:
 		var slot: String = q[0]; var id := _worn(slot); var left: bool = q[1] == 0; var r := Rect2(s.position.x if left else s.position.x + room - 6.0 - f, top + q[2] * row + floorf((row - f) * 0.5), f, f); var on := piece == slot; var tx := r.end.x + 7.0 if left else r.position.x - 7.0; var al := 0 if left else 2
 		if id != "": Find.face(self, id, r, 1.0 if on or hot(slot) else 0.0)
@@ -83,7 +83,7 @@ func _pause() -> void:
 		if on: Kit.nine(self, "frame:gold", r.grow(2))
 		var n: PackedStringArray = Kit.lines(Find.Gear.name(id) if id != "" else Find.EMPTY[slot], nw).slice(0, 3); var ty := r.get_center().y + 5.0 - (n.size() - 1) * Kit.line() * 0.5
 		for t in n: Kit.text(self, t, Vector2(tx, ty), Kit.ink(Find.Gear.look(id).rare) if id != "" else Kit.ASH, "serif", al); ty += Kit.line()
-		spot(slot, r.merge(Rect2(tx - (0.0 if left else nw), r.position.y, nw, f)), func() -> void: piece = "" if piece == slot else slot)
+		spot(slot, r.merge(Rect2(tx - (0.0 if left else maxf(nw, 0.0)), r.position.y, maxf(nw, 0.0), f)), func() -> void: piece = "" if piece == slot else slot)
 	if stand: stand.at = Vector2(mid, 0.0)
 	var c := Rect2(s.end.x - side, y0, side, s.size.y); Kit.hang(self, Rect2(c.position + Vector2(0, 7), c.size - Vector2(0, 7))); Kit.rod(self, c.position.x - 5, c.position.y, side + 10, Find.Gear.look(_worn(piece)).rare if piece != "" and _worn(piece) != "" else "iron")
 	if piece != "": _about(c, _worn(piece))

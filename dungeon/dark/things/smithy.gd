@@ -34,9 +34,10 @@ func lit(l: Node) -> void:                                       # the lamps: on
 func hang(ids: Array) -> void:
 	var s := spots(_side, _half); var C := preload("res://game/gear.gd").COLOUR
 	for i in mini(3, ids.size()):
-		var n: Node3D = load("res://dark/hands/arm.gd").new(); var h := Node3D.new(); add_child(h); h.position = s.hooks[i]; h.rotation.y = PI / 2 * _side; h.add_child(n); n.setup(ids[i], 0, false); n.pose(0.0); _fit(n, h); _arms[i] = h
-		var c: Color = C[clampi(int(str(ids[i]).get_slice(":", 3)), 0, 4)].srgb_to_linear(); var k: float = [2.9, 3.0, 3.1, 3.2, 3.8][clampi(int(str(ids[i]).get_slice(":", 3)), 0, 4)]
-		_lamps["w%d" % i] = [Glow.lamp(_light, global_transform * (s.hooks[i] + Vector3(0.66 * _side, 0.72, 0.0)), Color(1.0, 0.78, 0.52).lerp(c / maxf(0.05, c.get_luminance()) * 0.55, 0.78), k, 2.3, 0.15, false), k]
+		var n: Node3D = load("res://dark/hands/arm.gd").new(); var h := Node3D.new(); add_child(h); h.position = s.hooks[i]; h.rotation.y = PI / 2 * _side; h.add_child(n); n.setup(ids[i], 0, false); if "loaded" in n and "bow" in n.fam: n.loaded = false
+		n.pose(0.0); _fit(n, h); _arms[i] = h
+		var c: Color = C[clampi(int(str(ids[i]).get_slice(":", 3)), 0, 4)].srgb_to_linear(); var k: float = [7.0, 6.2, 5.4, 5.4, 6.2][clampi(int(str(ids[i]).get_slice(":", 3)), 0, 4)]
+		_lamps["w%d" % i] = [Glow.lamp(_light, global_transform * (s.hooks[i] + Vector3(0.80 * _side, 0.62, 0.0)), Color(1.0, 0.78, 0.52).lerp(c / maxf(0.05, c.get_luminance()) * 0.55, 0.78), k, 2.7, 0.15, false), k]
 static func _fit(n: Node3D, h: Node3D) -> void:                   # to the size of its place, its middle on the hook, its broad side to the room
 	var box := AABB(); var first := true
 	for m: Node in n.find_children("*", "MeshInstance3D", true, false):
@@ -45,8 +46,10 @@ static func _fit(n: Node3D, h: Node3D) -> void:                   # to the size 
 		while up != n: t = up.transform * t; up = up.get_parent()
 		var a: AABB = t * m.mesh.get_aabb(); box = a if first else box.merge(a); first = false
 	if first: return
-	var turn := Basis(Vector3.UP, PI / 2) if box.size.z > box.size.x * 1.25 else Basis(); var q := Transform3D(turn, Vector3.ZERO) * box; var k := clampf(minf(TALL / maxf(q.size.y, 0.1), WIDE / maxf(q.size.x, 0.1)), 0.5, 2.3); var tilt := Basis(Vector3(0, 0, 1), 0.20 if q.size.y > q.size.x * 2.0 else 0.0)
-	n.transform = Transform3D(tilt * turn, -(tilt * (q.get_center() * Vector3(1, 1, 0)))); h.scale = Vector3.ONE * k; h.position += h.basis.orthonormalized().z * maxf(0.0, -q.position.z * k - 0.20)
+	var turn := Basis(Vector3.UP, PI / 2) if box.size.z > box.size.x * 1.25 else Basis(); var q := Transform3D(turn, Vector3.ZERO) * box
+	if n.fam == "tome": turn = Basis(Vector3.RIGHT, 1.15) * turn; q = Transform3D(turn, Vector3.ZERO) * box      # what lies flat (an open book) shows its face
+	var k := clampf(minf(TALL / maxf(q.size.y, 0.1), WIDE / maxf(q.size.x, 0.1)), 0.5, 2.3) * (1.2 if n.fam == "lantern" else 1.0); var tilt := Basis(Vector3(0, 0, 1), 0.20 if q.size.y > q.size.x * 2.0 else 0.0)
+	n.transform = Transform3D(tilt * turn, -(tilt * (q.get_center() * Vector3(0.15 if "bow" in n.fam and n.fam != "crossbow" else 1.0, 1.0 if n.fam != "lantern" else 1.25, 0)))); h.scale = Vector3.ONE * k; h.position += h.basis.orthonormalized().z * maxf(0.0, -q.position.z * k - 0.20)
 func sold(i: int) -> void:
 	if _arms[i]: _arms[i].queue_free(); _arms[i] = null
 	if _lamps.has("w%d" % i): Glow.power(_light, _lamps["w%d" % i][0], 0.0); _lamps.erase("w%d" % i)
