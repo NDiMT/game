@@ -1,11 +1,12 @@
 shader_type spatial;render_mode unshaded,cull_front;
 // Night over the ruin: a moon in torn clouds, a tower that still stands, dead trees
 #include "res://dark/surface.gdshaderinc"
+uniform vec3 moon=vec3(5.,27.5,1.);                             // where it stands in degrees (right of -z, up), and how big
 varying vec3 d;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(d_h21(i),d_h21(i+vec2(1,0)),f.x),mix(d_h21(i+vec2(0,1)),d_h21(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.27+vn(p*4.3+9.)*.15+vn(p*9.+1.)*.08;}
 void vertex(){d=VERTEX;POSITION=PROJECTION_MATRIX*vec4(mat3(VIEW_MATRIX)*VERTEX,1.);}
-void fragment(){vec3 r=normalize(d);vec2 a=vec2(atan(r.x,-r.z),asin(r.y))*57.3;a=(floor(a*4.6)+.5)/4.6;vec2 m=a-vec2(5.0,27.5);float l=length(m*vec2(1.,1.05));
+void fragment(){vec3 r=normalize(d);vec2 a=vec2(atan(r.x,-r.z),asin(r.y))*57.3;a=(floor(a*4.6)+.5)/4.6;vec2 m=(a-moon.xy)/moon.z;float l=length(m*vec2(1.,1.05));
 	float c=fb(a*vec2(.055,.13)+vec2(d_time*.006,3.)),c2=fb(a*vec2(.10,.24)-vec2(d_time*.011,7.));
 	float v=.03+1.25*exp(-l*.095)+.8*exp(-l*.30);v*=mix(.42,1.28,smoothstep(.34,.70,c));v*=mix(.55,1.,smoothstep(.30,.55,c2));
 	vec3 o=mix(vec3(.10,.19,.34),vec3(.50,.76,.98),clamp(v*1.1,0.,1.))*v*1.9;

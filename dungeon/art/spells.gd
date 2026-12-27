@@ -6,9 +6,15 @@ extends RefCounted
 ##   flash(play, kind, from, to, size)   hit crit spark burst nova slam heal block shatter take
 const Spell := preload("res://art/spell.gd")
 const Zone := preload("res://art/zone.gd")
-static func shot(kind: String) -> Node3D: var n := Spell.new(); n.fly(kind); return n
-static func zone(kind: String, r: float) -> Node3D: var n := Zone.new(); n.lie(kind, r); return n
+static func _dark() -> GDScript: return load("res://dark/figures.gd").find(load("res://dark/figures.gd").SPELLS) if preload("res://core/look.gd").dark else null
+static func shot(kind: String) -> Node3D:
+	if _dark(): return _dark().shot(kind)
+	var n := Spell.new(); n.fly(kind); return n
+static func zone(kind: String, r: float) -> Node3D:
+	if _dark(): return _dark().zone(kind, r)
+	var n := Zone.new(); n.lie(kind, r); return n
 static func flash(play: Node, kind: String, from: Vector3, to: Vector3, size: float) -> void:
+	if _dark(): _dark().flash(play, kind, from, to, size); return
 	var fx: Node = play.fx; if "solid" in fx: fx.solid = play.solid
 	burst(play.view, fx, play.view.light, kind, from, to, size)
 static func burst(home: Node, fx: Node, light: Node, kind: String, from: Vector3, to: Vector3, size: float) -> void:

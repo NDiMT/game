@@ -34,6 +34,8 @@ It is a film played by the engine, not a level: camera and blows are written dow
 The triangles are over the wish while a corpse, the hound and the near statues share the picture. The hands alone are 26 thousand; a leaner glove and shield is the first place to save. **It has only been run on a software renderer. Frames per second on a real phone are not known and must be measured before anybody decides.** If it is slow: fewer steps in the shafts first, then two shadow lamps instead of four, then a smaller picture.
 
 ## Moving the whole game
+This is being done: `look=dark` draws the whole game (see "The dark look" in `ARCHITECTURE.md`). The table below is the estimate from before.
+
 Rules, network, input and bots stay as they are; the pictures change. Sizes: S = days, M = one to two weeks, L = more, for one person who knows the code. These are estimates, not measurements.
 
 | part | what | size |

@@ -4,7 +4,10 @@ extends Node
 ##   var l := Light.new(); add_child(l)  then l.lamp(place, colour, strength, reach, shadow) -> number, l.move(id, place), l.remove(id), l.tick(dt, eye)
 ##   l.test()                            three lamps and a moon for looking at a figure
 ##   l.solid(boxes, only for the moon)                    what stands still and throws shadows: [Transform3D of a unit cube, ...]
-##   l.bodies = [[from, to, radius], ...] what moves and throws shadows (capsules, in the world), set it every frame
+##   l.bodies = [[from, to, radius], ...] what moves and throws shadows (capsules, in the world), set it every frame; or l.gather = true: everything in the group "dark_bodies" that has capsules()
+## In the game every room has its own: Light.new(true) sleeps (the next room is made while one still stands in the old one) until activate(). There it also has the calls of art/light.gd:
+##   add(place, strength, seconds, colour, reach) -> number   a flash or a glowing shot (seconds 0 stays); move, remove      shine(door, on) the lamps of a passage (lamps[id].door = its number)
+## The 12 that matter most are taken by nearness and strength (_choose). Whoever comes or goes does so in a third of a second, its shadow too, so nothing jumps.
 const MAX := 12
 const CAST := 4                                                 # lamps with shadows at the same time: the nearest ones that ask for it
 static var _on := false
@@ -17,6 +20,10 @@ var moon_wide := 13.0
 var window := Rect2()                                             # the window with coloured glass the moon shines through (x, y in the world), and its z; see glass()
 var window_z := 0.0
 var bodies: Array = []
+var wet := Vector4(-9, 0, 0, 0)                                 # the water on the floor, see floor.gdshaderinc; -9: as in the nave of the proof
+var cast := CAST                                                  # so many of them now (tiers)
+var gather := false
+var hidden := {}                                                # doors whose passage is dark
 var every := 3                                                  # shadows are drawn anew every n frames
 var time := 0.0
 var _img: Image
@@ -46,15 +53,22 @@ static func _array(name: String) -> Texture2DArray:             # one tall strip
 	var t := Texture2DArray.new(); t.create_from_images(all)
 	return t
 
-func _init() -> void:
-	begin(); _img = Image.create_empty(16, 4, false, Image.FORMAT_RGBAF); _tex = ImageTexture.create_from_image(_img)
-	RenderingServer.global_shader_parameter_set("d_lamps", _tex)
+var _asleep := false
+func _init(asleep := false) -> void:
+	_asleep = asleep; begin(); _img = Image.create_empty(16, 4, false, Image.FORMAT_RGBAF); _tex = ImageTexture.create_from_image(_img)
+	if not asleep: RenderingServer.global_shader_parameter_set("d_lamps", _tex)
 	_view = SubViewport.new(); _view.size = Vector2i(1024, 1024); _view.own_world_3d = true; _view.positional_shadow_atlas_size = 0; _view.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(_view)
 	var c := Camera3D.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.WHITE; c.environment = e; _view.add_child(c)
 	_mat = ShaderMaterial.new(); _mat.shader = load("res://dark/shadow.gdshader"); _mat.set_shader_parameter("squares", CAST * 6)
 	_still = _many(); _moving = _many()
 
-func _ready() -> void: RenderingServer.global_shader_parameter_set("d_shadow", _view.get_texture())
+func _ready() -> void: if not _asleep: RenderingServer.global_shader_parameter_set("d_shadow", _view.get_texture())
+func activate() -> void:
+	_asleep = false; _frame = 0; RenderingServer.global_shader_parameter_set("d_lamps", _tex); RenderingServer.global_shader_parameter_set("d_shadow", _view.get_texture())
+	if _glass: RenderingServer.global_shader_parameter_set("d_window", _glass)
+func tier(t: int) -> void:                                       # 0 high 1 middle 2 low
+	cast = [4, 2, 1][t]; every = [3, 3, 4][t]; _mat.set_shader_parameter("squares", cast * 6); _frame = 0; _slots.fill(0); _shade.fill(0.0)
+	if _still.multimesh: _still.multimesh.visible_instance_count = cast * 6 + 1
 
 var _view: SubViewport
 var _mat: ShaderMaterial
@@ -85,7 +99,7 @@ func _boxes(boxes: Array) -> ArrayMesh:
 func _bodies() -> void:
 	if _moving.multimesh == null:
 		var c := CylinderMesh.new(); c.top_radius = 0.92; c.bottom_radius = 0.92; c.height = 1.0; c.radial_segments = 5; c.rings = 0; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = c; _moving.multimesh = mm
-	var m := _moving.multimesh; var k := CAST * 6 + 1
+	var m := _moving.multimesh; var k := cast * 6 + 1
 	if m.instance_count != bodies.size() * k: m.instance_count = bodies.size() * k
 	var b := PackedFloat32Array(); b.resize(bodies.size() * k * 12); var o := 0
 	for q: Array in bodies:
@@ -101,28 +115,98 @@ func lamp(p: Vector3, c: Color, strength := 6.0, reach := 9.0, shadow := false, 
 	return _next - 1
 func move(id: int, p: Vector3) -> void:
 	if lamps.has(id): lamps[id].p = p
-func glass(where: Rect2, z: float, img: Image) -> void: window = where; window_z = z; RenderingServer.global_shader_parameter_set("d_window", ImageTexture.create_from_image(img))    # img: half of what the glass does to the light (grey .5 = nothing), top row first
+var _glass: Texture2D
+func glass(where: Rect2, z: float, img: Image) -> void:
+	window = where; window_z = z; _glass = ImageTexture.create_from_image(img)
+	if not _asleep: RenderingServer.global_shader_parameter_set("d_window", _glass)    # img: half of what the glass does to the light (grey .5 = nothing), top row first
 func power(id: int, s: float) -> void:
 	if lamps.has(id): lamps[id].s = s
 func remove(id: int) -> void: lamps.erase(id)
+func add(p: Vector3, strength: float, secs := 0.0, c := Color(1.0, 0.60, 0.28), reach := 0.0) -> int:
+	var id := lamp(p, c, strength * 1.5, reach if reach > 0.0 else 4.5 + strength * 0.6, false, 0.4, secs <= 0.0); lamps[id].left = secs; lamps[id].all = secs; lamps[id].flash = true; return id
+func shine(door: int, on: bool) -> void:
+	if on: hidden.erase(door)
+	else: hidden[door] = true
 
 func test() -> void:
 	lamp(Vector3(-2.2, 2.2, 1.6), Color(1.0, 0.5, 0.18), 14.0, 9.0); lamp(Vector3(2.8, 1.2, 0.6), Color(1.0, 0.42, 0.14), 5.0, 7.0); lamp(Vector3(1.5, 3.2, -2.5), Color(0.4, 0.6, 1.0), 9.0, 9.0)
 	moon_at = Vector3.ZERO; tick(0.0, Vector3.ZERO)
 
+# ------------------------------------------------------------------ who shines
+var _fresh := 0
+var _on_: Array = []                                            # numbers of the lamps that shine, 12 at most
+var _u := {}                                                    # number -> how far it has come up, 0..1
+var _slots := [0, 0, 0, 0]                                      # shadow squares: number of the lamp, 0 free
+var _shade := [0.0, 0.0, 0.0, 0.0]                              # how dark its shadows are yet
+func _worth(l: Dictionary, id: int, eye: Vector3, way: Vector3) -> float:      # smaller is more important; one behind the back counts less
+	var d: Vector3 = l.p - eye; if not gather: return d.length_squared() - l.s
+	var r := d.length(); var w := r / (sqrt(float(l.s)) * float(l.r)) * 10.0         # what it gives to the picture: strong and wide counts, far does not
+	if way != Vector3.ZERO and r > l.r and d.dot(way) < -float(l.r) * 0.5: w *= 2.2
+	if l.has("flash"): w *= 0.35
+	return w * (0.85 if _u.has(id) else 1.0)
+func _choose(dt: float, eye: Vector3) -> void:
+	var way := Vector3.ZERO; var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if gather and cam: way = -cam.global_basis.z
+	var list := []
+	for id: int in lamps: if lamps[id].s > 0.0 and not hidden.has(lamps[id].get("door", -1)): list.append([_worth(lamps[id], id, eye, way), id])
+	list.sort_custom(func(a, b): return a[0] < b[0]); var want := {}; var step := dt * 3.5; var first := _frame <= 1 or not gather
+	for i in mini(MAX, list.size()): want[list[i][1]] = list[i][0]
+	for id: int in _on_.duplicate():
+		if not lamps.has(id) or not want.has(id) and _u[id] <= step: _on_.erase(id); _u.erase(id)
+		else: _u[id] = clampf(_u[id] + (step if want.has(id) else -step), 0.0, 1.0)
+	for id: int in want:
+		if _u.has(id): continue
+		if _on_.size() >= MAX and (first or lamps[id].has("flash")): for x: int in _on_.duplicate(): if not want.has(x): _on_.erase(x); _u.erase(x); break
+		if _on_.size() < MAX: _on_.append(id); _u[id] = 1.0 if first or lamps[id].has("flash") else 0.0
+	# shadows: the most important ones that ask for them; who has a square keeps it until its shadow has faded
+	var ask := []; for x: Array in list: if lamps[x[1]].sh and _u.has(x[1]) and ask.size() < cast: ask.append(x[1])
+	for i in CAST:
+		var id: int = _slots[i]
+		if id and ask.has(id) and i < cast: _shade[i] = minf(1.0, _shade[i] + step * 0.8); ask.erase(id)
+		elif id: _shade[i] -= step * 0.8; if _shade[i] <= 0.0 or not _u.has(id) or i >= cast or first: _slots[i] = 0; _shade[i] = 0.0
+	for id: int in ask:
+		var i := _slots.find(0); if i < 0 or i >= cast: break
+		_slots[i] = id; _shade[i] = 1.0 if first else 0.0; _fresh = 3                    # its square is drawn now
+
+func _gather(eye: Vector3) -> void:                             # shadows of whoever is near; the nearest first, 70 pieces at most
+	var near := []
+	for n: Node in get_tree().get_nodes_in_group("dark_bodies"):
+		if n is Node3D and n.is_visible_in_tree() and n.has_method("capsules"): var d: float = n.global_position.distance_to(eye); if d < 16.0: near.append([d, n])
+	near.sort_custom(func(a, b): return a[0] < b[0]); bodies = []
+	for x: Array in near:
+		var c: Array = x[1].capsules()
+		if x[0] > 8.0 and c.size() > 6: c = c.slice(0, 6)
+		if bodies.size() + c.size() > 70: break
+		bodies.append_array(c)
+	bodies.append_array(also)
+var also: Array = []                                            # e.g. the one who looks
+
 func tick(dt: float, eye: Vector3) -> void:
-	time += dt; RenderingServer.global_shader_parameter_set("d_time", time); _frame += 1
+	time = fmod(time + dt, 3600.0); RenderingServer.global_shader_parameter_set("d_time", time); _frame += 1
+	for id: int in lamps.keys():
+		var l: Dictionary = lamps[id]
+		if l.get("all", 0.0) > 0.0: l.left -= dt; if l.left <= 0.0: lamps.erase(id)
+	_choose(dt, eye)
 	var beat := floorf(time * 12.0) / 12.0                          # fire moves in steps, like the drawn flames
-	var ids := lamps.keys(); ids.sort_custom(func(a, b): return eye.distance_squared_to(lamps[a].p) - lamps[a].s < eye.distance_squared_to(lamps[b].p) - lamps[b].s)
-	var slot := 0
+	for i in CAST: if _slots[i] == 0: _img.set_pixel(i, 3, Color(0, 0, 0, 0))
 	for i in MAX:
-		if i >= ids.size(): _img.set_pixel(i, 0, Color(0, 0, 0, 0)); continue
-		var l: Dictionary = lamps[ids[i]]; var p: Vector3 = l.p; var c: Color = l.c; var s: float = l.s; var k: float = l.k; var sh := -1.0 if l.h else -2.0
+		if i >= _on_.size(): _img.set_pixel(i, 0, Color(0, 0, 0, 0)); continue
+		var id: int = _on_[i]; var l: Dictionary = lamps[id]; var p: Vector3 = l.p; var c: Color = l.c; var s: float = l.s * _u[id]; var k: float = l.k; var sh := -1.0 if l.h else -2.0
+		if l.get("all", 0.0) > 0.0: s *= l.left / l.all
 		s *= 1.0 + l.f * (0.09 * sin(beat * 11.0 + k * 9.0) + 0.08 * sin(beat * 23.7 + k * 5.0))
 		p += Vector3(sin(beat * 7.3 + k), sin(beat * 9.1 + k * 3.0) * 0.6, sin(beat * 8.3 + k * 2.0)) * 0.035 * l.f
-		if l.sh and slot < CAST: sh = slot; _img.set_pixel(slot, 3, Color(p.x, p.y, p.z, l.r)); slot += 1
+		var slot := _slots.find(id); if slot >= 0: sh = slot + 0.9 * _shade[slot]; _img.set_pixel(slot, 3, Color(p.x, p.y, p.z, l.r))      # the number of the square, and behind the point how dark
 		_img.set_pixel(i, 0, Color(p.x, p.y, p.z, l.r)); _img.set_pixel(i, 1, Color(c.r * s, c.g * s, c.b * s, sh))
-	for i in range(slot, CAST): _img.set_pixel(i, 3, Color(0, 0, 0, 0))
 	_img.set_pixel(0, 2, Color(moon_dir.x, moon_dir.y, moon_dir.z)); _img.set_pixel(1, 2, moon); _img.set_pixel(2, 2, ambient); _img.set_pixel(5, 2, Color(window.position.x, window.position.y, 1.0 / maxf(window.size.x, 0.01), 1.0 / maxf(window.size.y, 0.01))); _img.set_pixel(6, 2, Color(window_z, 1.0 if window.size.x > 0.0 else 0.0, 0)); _img.set_pixel(4, 2, Color(moon_at.x, moon_at.y, moon_at.z, moon_wide))
-	_tex.update(_img)
-	if _frame % every == 0 or _frame < 4: _bodies(); _view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_img.set_pixel(7, 2, Color(wet.x, wet.y, wet.z, wet.w)); _tex.update(_img)
+	_fresh -= 1
+	if _frame % every == 0 or _frame < 4 or _fresh > 0:
+		if gather: _gather(eye)
+		_bodies(); _view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if gather: _grey()
+
+var _gi: Image; var _gt: ImageTexture
+func _grey() -> void:                                           # the same lamps for what still has its old picture (art/shade.gdshaderinc)
+	if _gi == null: _gi = Image.create_empty(MAX, 2, false, Image.FORMAT_RGBAF); _gt = ImageTexture.create_from_image(_gi); _gi.fill(Color(-1, -1, 0, 0))
+	for i in MAX: var p := _img.get_pixel(i, 0); var c := _img.get_pixel(i, 1); _gi.set_pixel(i, 0, Color(p.r, p.g, p.b, c.g * 0.30 if p.a > 0.0 else 0.0))
+	_gt.update(_gi); RenderingServer.global_shader_parameter_set("g_lights", _gt)

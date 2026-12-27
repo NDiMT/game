@@ -1,0 +1,1 @@
+{"src": ["kit.glsl", "rooms.glsl"], "all": {"aoh": 0.04, "edge": 0.012, "crease": 0.8}, "parts": {"a": {"fn": "spikes", "box": [-0.76, -0.005, -0.76, 0.76, 0.07, 0.76], "cell": 0.0085, "tris": 900, "share": 0.4, "away":15}}}

@@ -8,7 +8,9 @@ const Mats := preload("res://art/mats.gd")
 
 const CANDLE_TIPS := [[-0.17, 0.33, 0.05, 0.05], [0.0, 0.55, -0.05, 0.06], [0.17, 0.23, 0.08, 0.045], [0.09, 0.14, 0.2, 0.04]]
 
+static func _dark() -> GDScript: return load("res://dark/figures.gd").find(load("res://dark/figures.gd").PROPS) if preload("res://core/look.gd").dark else null
 static func make(t: Dictionary) -> Node3D:
+	if _dark(): var d: Node3D = _dark().make(t); if d: return d
 	var n: Node3D = preload("res://art/prop.gd").new()
 	n.kind = t.kind
 	var who: int = 0 if t.kind in ["pillar", "candles", "bones", "wheel", "spikes", "shrine"] else Mats.WHO.thing + int(t.id) % 40

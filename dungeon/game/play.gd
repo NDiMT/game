@@ -1,10 +1,11 @@
 extends Node
 ## A run on this machine: the room one is in, the next one in the making, heroes, monsters, and the talk with the others (net/link.gd).
 ## The screens and the sounds listen to the signals below, and read phase, spec, offers, count, door, gold, me, others, cards, pings, boss(). What they may call: take give refuse ping use.
-signal feel(kind: String, strength: float)                      # "step" "swing" "dodge" "miss" "land" "hurt" "block" "hit" "kill" "death" "grow" "bite" "monster" "wake" "clear" "door" "smash" "boom" "wave" "card" "gold"
+signal feel(kind: String, strength: float)                      # "step" "swing" "dodge" "miss" "land" "hurt" "block" "hit" "kill" "death" "grow" "bite" "monster" "wake" "clear" "door" "smash" "boom" "wave" "card" "gold" "behind"
 signal said(text: String)                                      # one short line for the screen
 signal number(place: Vector3, amount: int, how: String)        # my own hits: how is "" "crit" "block"
 signal hurt_from(place: Vector3, dmg: float)                    # where it came from, for a mark at the edge
+signal threat(place: Vector3, side: float, secs: float)         # a blow meant for me begins where I do not see it: side = radians to the right of where I look (PI = behind me), it falls in secs
 signal got(id: String, from: String)                            # something new in my kit; from: a friend's name or ""
 signal news(kind: String, args: Array)                          # every event of the line, after the game has dealt with it
 signal entered                                                 # a new room
@@ -57,6 +58,7 @@ var gold: int: get = _gold                                      # my own
 var cards := {}                                                # what lies before me: {why, list: [Items.card() + price], shop: bool}; {} = nothing
 var due := []                                                  # what else is owed to me: [{why, luck}]
 var pings := []                                                # [{from, kind, p, t}], newest last, 5 s each
+var threats := []                                              # such blows under way, for a mark at the edge: [{id, p, side, left, all, seen}], kept up to date
 var tally := {"kills": 0, "rooms": 0, "falls": 0, "time": 0.0, "teeth": 0, "new": []}      # of this run
 var statues := []                                              # start room: [{cls, p, node}]
 var used := {}                                                 # things of this room I have used up
@@ -129,7 +131,7 @@ func _enter(p: Array, fresh: bool) -> void:
 	var n := _next; _next = {}
 	if not n.done: n.view.step(); n.nav.step()
 	path = p; spec = n.spec; room = n.room; solid = n.solid; nav = n.nav; view = n.view; offers = Run.offers(seed_, path).map(Run.sign)
-	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); statues.clear(); _moves.clear(); _lit = -1
+	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); threats.clear(); statues.clear(); _moves.clear(); _lit = -1
 	if cards.get("shop", false): cards = {}
 	for m in monsters.values(): m.queue_free()
 	monsters.clear(); _dead.clear(); carried.clear(); _bridge = []; _shut0 = false
@@ -225,7 +227,7 @@ func tick(dt_: float) -> void:
 	for m in monsters.values(): if m.hp > 0.0: m.every_tick(dt)
 	if not _shut0 and phase in ["calm", "clear"] and Room.to_door(Room.door(room, 0), me.p).z < -2.5 and others.values().all(func(o): return o.where != step() or Room.to_door(Room.door(room, 0), o.p).z < -1.2): _close_entry()
 	if phase == "clear" and door > 0 and count > 0.0: prepare(door)
-	_build(4000)
+	_threats(); _build(4000)
 	if input.pressed("use"): use()
 	if cards.is_empty() and not due.is_empty() and (me.waiting or phase != "fight" and me.alive()): _deal()    # who has to wait chooses meanwhile
 	for g in pings: g.t += dt
@@ -401,6 +403,20 @@ func smash_near(p: Vector3, r: float) -> void:
 	for id in view.things.keys():
 		var t: Dictionary = room.things[id]
 		if Room.THINGS[t.kind].has("hp") and Vector2(t.x - p.x, t.z - p.z).length() < r and absf(t.y - p.y) < 2.0: link.tell("smash", [id])
+func side_of(q: Vector3) -> float: return -wrapf(atan2(me.p.x - q.x, me.p.z - q.z) - me.yaw, -PI, PI)      # radians to the right of where I look
+func in_view(q: Vector3, r := 0.0) -> bool: return absf(side_of(q)) < 0.86 + atan2(r, maxf(1.0, me.p.distance_to(q))) and solid.sees(me.p + Vector3.UP * 1.5, q + Vector3.UP * 1.2)
+func beware(m: Node) -> void:                                    # a wind-up has begun
+	var left: float = (m.blow.at - now()) * 0.001
+	if left < 0.12 or m.blow.has("told") or not me.alive() or not m.meant_for_me() or in_view(m.p, m.k.r): return
+	m.blow.told = true; threats.append({"id": m.id, "p": m.p, "side": side_of(m.p), "left": left, "all": left, "seen": false})
+	threat.emit(m.p, side_of(m.p), left); feel.emit("behind", clampf(1.2 - m.p.distance_to(me.p) / 14.0, 0.3, 1.0))
+func _threats() -> void:                                        # also for whoever turns his back or walks into it while it winds up
+	for m in monsters.values(): if not m.blow.is_empty() and m.hp > 0.0: beware(m)
+	for t in threats.duplicate():
+		t.left -= dt; var m: Variant = monsters.get(t.id)
+		if t.left <= 0.0 or m == null or m.hp <= 0.0 or m.blow.is_empty(): threats.erase(t); continue
+		t.p = m.p; t.side = side_of(m.p); t.seen = in_view(m.p, m.k.r)
+
 func shake_near(p: Vector3, k: float) -> void: me.shake(k * clampf(1.2 - me.p.distance_to(p) / 12.0, 0.0, 1.0))
 func flash(kind: String, from: Vector3, to: Vector3, size: float, share := false) -> void:
 	if not bare: Spells.flash(self, kind, from, to, size)
@@ -449,7 +465,7 @@ func _spikes() -> void:
 
 # ------------------------------------------------------------------ what a room pays, each player for himself
 func _paid() -> void:
-	tally.rooms += 1; tally.teeth += {"elite": 3, "boss": 10}.get(spec.kind, 1); me.kit.tell("clear"); me.heal(me.most * 0.06, true); me.kit.earn(spec.purse)
+	tally.rooms += 1; tally.teeth += {"elite": 3, "boss": 10}.get(spec.kind, 1); me.kit.tell("clear"); me.heal(me.most * 0.08, true); me.kit.earn(spec.purse)
 	match spec.pay:
 		"life": me.heal(me.most * 0.45, true, true); flash("heal", me.p, me.p, 1.0)
 		"gold": me.kit.earn(26 + 10 * spec.luck + 12 * spec.floor); feel.emit("gold", 1.0)

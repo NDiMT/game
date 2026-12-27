@@ -40,4 +40,5 @@ float fog(float dist){return exp(-max(dist-8.,0.)*.045);}
 vec3 to_linear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
 // Measured in 4.8, here and in the browser: what a shader gives comes out of the viewport as it was given, except that values under about .1 lose a little. So the two numbers go out bare
 // (as to_linear(who) every number under 60, that is all heroes and most monsters, came out as 0 and had no outline); brightness keeps the curve all pictures were made with.
-vec3 put(float v,float dist,float who){return vec3(to_linear(vec3(pow(clamp(v,0.,1.2),.82))).r,exp(-dist*.125),who);}
+// With look=dark (g_theme 9) what has no new picture yet comes out as plain grey stone in the measure of dark/screen.gdshader.
+vec3 put(float v,float dist,float who){if(g_theme>8.)return vec3(sqrt(v*v*.45/(1.+v*v*.45)))*vec3(1.05,1.,.93);return vec3(to_linear(vec3(pow(clamp(v,0.,1.2),.82))).r,exp(-dist*.125),who);}

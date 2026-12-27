@@ -16,7 +16,7 @@
 // Before the first such material is made, once per program: preload("res://dark/light.gd").begin()   (adds the globals, loads the textures)
 // ids: 0 stone 1 wet stone 2 iron 3 rust 4 old gold 5 leather 6 cloth 7 bone 8 flesh 9 wood 10 moss 11 wax 12 hair 13 ember (glows) 14 eye light (glows)
 // The colour that comes back is bent for the dark screen (dark/screen.gdshader): give it to ALBEDO as it is, never scale or mix it afterwards; mix albedo or glow before.
-global uniform sampler2D d_lamps : filter_nearest, repeat_disable;     // see light.gd: one column a lamp; row 0 place + reach, row 1 colour + shadow number, row 2 the place's own numbers
+global uniform sampler2D d_lamps : filter_nearest, repeat_disable;     // see light.gd: one column a lamp; row 0 place + reach, row 1 colour + shadow number (behind the point: how dark, .9 = all; -1 none, -2 no haze either), row 2 the place's own numbers
 global uniform sampler2D d_shadow : filter_nearest, repeat_disable;    // distances seen from the lamps
 global uniform sampler2D d_window : filter_nearest, repeat_disable;    // what the great window lets through
 global uniform sampler2DArray d_skin : filter_nearest, repeat_enable;  // colour, height
@@ -33,6 +33,7 @@ vec3 d_linear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3
 vec3 d_put(vec3 c){c=max(c,0.);return sqrt(c/(1.+c));}       // light 0..many -> what the screen shader reads
 vec3 d_paint(vec3 c){return pow(c,vec3(1.45))*.80+.004;}                 // the painted colour as a surface: softer than the picture on paper, light does the rest
 
+float d_vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(d_h21(i),d_h21(i+vec2(1,0)),f.x),mix(d_h21(i+vec2(0,1)),d_h21(i+vec2(1,1)),f.x),f.y);}
 // how many texels fall on one pixel, as a power of two (whole steps: picture and light stay on one grid)
 float d_level(vec3 p){vec3 x=dFdx(p),y=dFdy(p);float a=dot(x,x),b=dot(y,y),s=sqrt(pow(max(a,b),.65)*pow(min(a,b)+1e-12,.35))*dark_density;return clamp(floor(log2(max(s,1e-4))+.35),0.,5.);}
 
@@ -81,7 +82,7 @@ vec3 dark_shade(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float g
 	for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec4 c=texelFetch(d_lamps,ivec2(i,1),0);
 		vec3 d=l.xyz-p;float q=dot(d,d),f=1.-q/(l.w*l.w);if(f<=0.)continue;d*=inversesqrt(q);
 		f*=f*f/(.35+q);bounce+=c.rgb*f;float w=max(dot(n,d)*.94+.06,0.);if(w*f*c.r<.0015&&w*f*c.b<.0015)continue;
-		if(c.w>-.5)f*=d_lit(c.w,l.xyz,l.w,p+n*.05+d*.03);
+		if(c.w>=0.){float sl=floor(c.w);f*=mix(1.,d_lit(sl,l.xyz,l.w,p+n*.05+d*.03),min((c.w-sl)/.88,1.));}
 		e+=c.rgb*f*w;h+=c.rgb*f*w*pow(max(dot(n,normalize(d+v)),0.),gl)*(gl+2.)*.055;}
 	vec4 md=texelFetch(d_lamps,ivec2(0,2),0),mc=texelFetch(d_lamps,ivec2(1,2),0),am=texelFetch(d_lamps,ivec2(2,2),0);
 	float mw=max(dot(n,-md.xyz)*.9+.1,0.);if(mw>0.){vec3 ml=vec3(d_moonlit(p+n*.06));if(ml.x>0.)ml*=d_pane(p);e+=mc.rgb*mw*ml;h+=mc.rgb*ml*pow(max(dot(n,normalize(v-md.xyz)),0.),gl)*(gl+2.)*.05;}

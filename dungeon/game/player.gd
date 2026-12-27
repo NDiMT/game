@@ -43,8 +43,11 @@ var _bob := 0.0
 var _dodge := 0.0
 var _dodges := 1.0                                             # how many are ready
 var _dodge_dir := Vector3.ZERO
+var _wants := 0.0
+var _looks := 0.0                                              # s since the player turned his head himself
 var _fly := {}                                                 # {from, to, t, all, high, then}
 var _shove := Vector3.ZERO
+var _thrown := 0.0                                             # s in which he has no say in where he goes: only then, and in a dodge, an edge lets him over
 var _mercy := 0.0
 var _swing := 0.0
 var _dip := 0.0
@@ -84,7 +87,7 @@ func do(kind: String) -> void: deed = (deed + 1) % 1000; deed_kind = kind
 
 func tick(dt: float) -> void:
 	var l: Vector2 = input.take_look()
-	yaw = wrapf(yaw - l.x, -PI, PI); pitch = clampf(pitch + l.y, -1.4, 1.4)
+	yaw = wrapf(yaw - l.x, -PI, PI); pitch = clampf(pitch + l.y, -1.4, 1.4); _looks = 0.0 if l.length() > 0.003 else _looks + dt
 	if waiting: _watch(dt); return
 	if skull: _lie(dt); return
 	unseen = maxf(0.0, unseen - dt); halo = maxf(0.0, halo - dt); _mercy = maxf(0.0, _mercy - dt); guard = maxf(0.0, guard - dt * 2.0); kit.tick(dt)
@@ -103,24 +106,24 @@ func _walk(dt: float) -> void:
 	var fast: float = H.speed * (1.0 + kit.s("move")) * arts.speed()
 	var goal := (forward() * w.y + Vector3(cos(yaw), 0, -sin(yaw)) * w.x) * fast * (0.9 if w.y < -0.3 else 1.0)
 	var flat := Vector3(v.x, 0, v.z)
+	_thrown = maxf(0.0, _thrown - dt); var before := p
 	flat = flat.move_toward(goal, dt * (52.0 if goal.length() > 0.1 else 38.0) * (1.0 if ground else 0.35))
 	var many := 2.0 if kit.has("twice") else 1.0
 	_dodges = minf(many, _dodges + dt / H.dodge_wait)
-	if input.pressed("dodge") and _dodges >= 1.0 and _dodge <= 0.0:
-		_dodge_dir = goal.normalized() if goal.length() > 0.4 else -forward(); _dodge = H.dodge; _dodges -= 1.0; passed.clear()
-		hands.act("dodge"); do("dodge"); play.feel.emit("dodge", 1.0); kit.tell("dodge"); arts.dodged(_dodge_dir)
+	_wants = 0.22 if input.pressed("dodge") else maxf(0.0, _wants - dt)                 # a thumb that was a little early is not ignored
+	if _wants > 0.0 and _dodges >= 1.0 and _dodge <= 0.0:
+		_wants = 0.0
+		_dodge_dir = goal.normalized() if goal.length() > 0.4 else -forward(); _dodge = H.dodge; _dodges -= 1.0; passed.clear(); _shouldered.clear(); _past = 0.0
+		_leap = _over_edge(_dodge_dir); hands.act("dodge"); do("dodge"); play.feel.emit("dodge", 1.0); kit.tell("dodge"); arts.dodged(_dodge_dir)
 	if _dodge > 0.0: _dodge -= dt; flat = _dodge_dir * H.dodge_speed * arts.dodge_far() * clampf(_dodge / H.dodge + 0.35, 0.0, 1.0); arts.dodging(dt)
 	v.x = flat.x; v.z = flat.z; _shove = _shove.move_toward(Vector3.ZERO, dt * 30.0)
 	var s: RefCounted = play.solid
-	p = s.move(p, (v + _shove) * dt, H.r)
-	for m in play.monsters.values():                                # nobody walks through a monster
-		if m.hp > 0.0 and m.state != "rise" and not m.doomed and not m.k.has("fly") and m.p.y > p.y - 1.5:
-			var d := Vector3(p.x - m.p.x, 0, p.z - m.p.z); var r: float = m.k.r * 0.8 + H.r
-			if d.length() < r and _dodge <= 0.0: p = s.resolve(p + d.normalized() * (r - d.length()) * minf(1.0, dt * 14.0), H.r)
+	p = s.move(p, _held_off((v + _shove) * dt), H.r); _bodies(dt)
 	for o in play.others.values():                                  # friends give way to each other a little, nobody blocks a door
 		if o.alive():
 			var d := Vector3(p.x - o.p.x, 0, p.z - o.p.z); var gap := d.length()
 			if gap < 0.95 and absf(o.p.y - p.y) < 1.5: p = s.resolve(p + (d / gap if gap > 0.05 else Vector3(cos(yaw), 0, -sin(yaw))) * (0.95 - gap) * minf(1.0, dt * 9.0), H.r)
+	if ground and _thrown <= 0.0 and not (_leap and _dodge > 0.0): p = _off_the_edge(p, before)
 	var f: float = s.floor_at(p)
 	if ground and f < p.y and f > p.y - 0.4: _step_y += p.y - f; p.y = f; v.y = 0.0     # down the stairs without hopping
 	elif f >= p.y - 0.001:
@@ -130,13 +133,81 @@ func _walk(dt: float) -> void:
 	else: ground = false; v.y -= 24.0 * dt; p.y += v.y * dt
 	if ground and f > -4.0: if s.fits(p, H.r + 0.25): safe = p
 
+## Monsters are solid. Walking brings him no closer than Table.near: from there he sees whom he fights; past his shoulder he may squeeze by.
+func _solid(m: Node) -> bool: return m.hp > 0.0 and not m.doomed and m.state != "rise" and m.low() < p.y + 1.5 and m.low() + m.k.h > p.y + 0.3 and not (m.k.has("fly") and m.state == "strike")
+func _near_to(m: Node, d: Vector3, l: float) -> float: var r := Table.touch(m.k); return lerpf(r + 0.08, Table.near(m.k), smoothstep(0.2, 0.75, -d.dot(forward()) / maxf(l, 0.01)))
+func _held_off(step: Vector3) -> Vector3:
+	if _dodge > 0.0: return step
+	for m in play.monsters.values():
+		if not _solid(m): continue
+		var d := Vector3(p.x - m.p.x, 0, p.z - m.p.z); var l := d.length(); var r := _near_to(m, d, l)
+		if l > r + 0.6 or l < 0.05: continue
+		var in_ := -step.dot(d / l); var may := maxf(0.0, l - r)
+		if in_ > may: step += d / l * (in_ - may)
+	return step
+func _bodies(dt: float) -> void:                                 # out of whoever has come too close: at once if they touch, gently if he is only too near to be seen
+	for m in play.monsters.values():
+		if not _solid(m): continue
+		var d := Vector3(p.x - m.p.x, 0, p.z - m.p.z); var l := d.length(); var r := Table.touch(m.k)
+		if l >= maxf(r, _near_to(m, d, l)): continue
+		if _dodge > 0.0:
+			_shoulder(m)
+			if kit.has("ram"): if l < r and _dodge < dt * 1.5 and _past < 0.25: _dodge += dt; _past += dt                  # through, and out on the other side
+			if kit.has("ram") and _dodge > dt: continue
+		if l >= r:
+			if _dodge <= 0.0: p = play.solid.move(p, d / l * minf(_near_to(m, d, l) - l, dt * 2.2), H.r)
+			continue
+		var out := d / l if l > 0.02 else -forward(); var way: Vector3 = m.blow.to - m.blow.from if m.state == "strike" else Vector3.ZERO; way.y = 0.0
+		if way.length() > 2.5: var w := way.normalized(); var side := d - w * d.dot(w); out = side.normalized() if side.length() > 0.04 else Vector3(-w.z, 0, w.x) * (1.0 if m.id % 2 else -1.0)      # whoever is run over ends beside it, not before it
+		var was := p; p = play.solid.move(p, out * minf(r - l + 0.02, dt * 15.0), H.r)
+		if p.distance_to(was) < 0.01: p = play.solid.move(p, -out * dt * 15.0 if way.length() > 2.5 else Vector3(-out.z, 0, out.x) * dt * 9.0, H.r)      # a wall behind him: the other way
+var _leap := false                                             # this dodge goes straight into a pit; one along its edge does not
+func _over_edge(d: Vector3) -> bool: return [1.0, 1.7, 2.4].all(func(l): return play.solid.floor_at(p + d * l) < -50.0) or play.solid.floor_at(p + d * 0.5) < -50.0 and [1.2, 2.0].all(func(l): return play.solid.floor_at(p + d.rotated(Vector3.UP, 0.4) * l) < -50.0 and play.solid.floor_at(p + d.rotated(Vector3.UP, -0.4) * l) < -50.0)
+var _past := 0.0
+var _shouldered := {}
+func _shoulder(m: Node) -> void:                                 # a dodge pushes the lighter ones aside: there is a way out of every corner
+	if _shouldered.has(m.id) or m.k.get("tough", 0.0) >= 0.5: return
+	_shouldered[m.id] = true; var d: Vector3 = m.p - p; d.y = 0; var side := d - _dodge_dir * d.dot(_dodge_dir)
+	side = side.normalized() if side.length() > 0.05 else Vector3(-_dodge_dir.z, 0, _dodge_dir.x)
+	play.claim(m, 0, (side + _dodge_dir * 0.3).normalized() * 1.3, Table.HEAVY, 0.0)
+	if not play.link.is_host(): m._nudge += side * 0.8
+## Nobody walks into a pit: it holds him like a wall. A blow, a push or a dodge may still send him down.
+func _off_the_edge(q: Vector3, from: Vector3) -> Vector3:
+	if _pits_of != play.path.size() + play.seed_ * 100: _pits_of = play.path.size() + play.seed_ * 100; _pits = play.room.hgt.has(Room.PIT)
+	if not _pits or play.solid.floor_at(from) < -50.0: return q
+	var a := Vector2(q.x, q.z); var tx := floori(a.x / Room.TILE); var tz := floori(a.y / Room.TILE); var r: Dictionary = play.room
+	for i in 2:
+		for z in range(tz - 1, tz + 2):
+			for x in range(tx - 1, tx + 2):
+				if x < 0 or z < 0 or x >= r.w or z >= r.h or r.hgt[z * r.w + x] > -50.0: continue
+				var b := Rect2(x * Room.TILE, z * Room.TILE, Room.TILE, Room.TILE); var n := a.clamp(b.position, b.end); var l := a.distance_to(n)
+				if l >= EDGE: continue
+				if l > 0.001: a = n + (a - n) / l * EDGE
+				else: a = Vector2(from.x, from.z); break
+	var o: Vector3 = play.solid.resolve(Vector3(a.x, q.y, a.y), H.r)
+	return o if play.solid.floor_at(o) > -50.0 else from
+const EDGE := 0.16
+var _pits := true
+var _pits_of := -1
+## A place to land on that nobody else stands on, on my side of whoever stands there
+func beside(q: Vector3) -> Vector3:
+	for i in 3:
+		for m in play.monsters.values():
+			if m.hp <= 0.0 or m.doomed or m.k.has("fly") or absf(m.p.y - q.y) > 1.5: continue
+			var d := Vector3(q.x - m.p.x, 0, q.z - m.p.z); var r := Table.near(m.k)
+			if d.length() >= r - 0.05: continue
+			var mine := Vector3(p.x - m.p.x, 0, p.z - m.p.z); var way := d.normalized() if d.length() > r * 0.5 else mine.normalized() if mine.length() > 0.1 else -forward()
+			var o: Vector3 = play.solid.resolve(Vector3(m.p.x, q.y, m.p.z) + way * r, H.r); var f: float = play.solid.floor_at(o)
+			if absf(f - q.y) < 1.5: q = Vector3(o.x, f, o.z)
+	return q
+
 func fly(to: Vector3, secs: float, high: float, then: Callable) -> void: _fly = {"from": p, "to": to, "t": 0.0, "all": secs, "high": high, "then": then}
 func _flying(dt: float) -> void:
 	_fly.t += dt; var k: float = minf(1.0, _fly.t / _fly.all); p = _fly.from.lerp(_fly.to, k); p.y += sin(PI * k) * _fly.high; v = Vector3.ZERO; ground = false
 	if k >= 1.0:
 		var then: Callable = _fly.then; _fly = {}; p.y = maxf(p.y, play.solid.floor_at(p)); ground = true; _dip_v -= 1.2; play.feel.emit("land", 1.0); then.call()
 
-func push(dir: Vector3) -> void: _shove = (_shove + dir).limit_length(11.0)
+func push(dir: Vector3, own := false) -> void: _shove = (_shove + dir).limit_length(11.0); if not own: _thrown = 0.45
 func shake(k: float) -> void: _shake = maxf(_shake, k)
 func _drown() -> void: place(safe, yaw); play.look.fade = 0.8; hurt(Table.DROWN, Vector3.ZERO, true)
 
@@ -144,8 +215,10 @@ func _drown() -> void: place(safe, yaw); play.look.fade = 0.8; hurt(Table.DROWN,
 func reach_for(reach: float) -> void:
 	var dt: float = play.dt; var t: Node = play.aimed(eye(), aim(), reach + 1.6, 32.0)
 	if t == null: return
-	var d: Vector3 = t.p - p; yaw = rotate_toward(yaw, atan2(-d.x, -d.z), dt * 1.8)
-	if Vector2(d.x, d.z).length() > t.k.r + 1.1 and input.move.y > -0.3 and arts.swing > 0.0: p = play.solid.move(p, forward() * 2.6 * dt, H.r)
+	var d: Vector3 = t.p - p; var help := 1.0 if _looks > 0.15 else 0.35                 # his own hand comes first
+	yaw = rotate_toward(yaw, atan2(-d.x, -d.z), dt * 1.8 * help)
+	if t.k.h > 1.9 and absf(d.y) < 1.0 and _looks > 0.15: pitch = move_toward(pitch, clampf(atan2(t.k.h * 0.62 - H.eye, Vector2(d.x, d.z).length()), 0.0, 0.5), dt * 0.5)      # a tall one: up to where it bites
+	if Vector2(d.x, d.z).length() > Table.near(t.k) + 0.1 and input.move.y > -0.3 and arts.swing > 0.0: p = _off_the_edge(play.solid.move(p, _held_off(forward() * 2.6 * dt), H.r), p)
 
 # ------------------------------------------------------------------ giving
 ## One hit of this hero: everything that changes it, shown here at once, claimed at the end of the frame. dir: the push, longer = harder
@@ -226,6 +299,7 @@ func die() -> void:
 
 func grow(share: float, at: Variant = null) -> void:             # the body comes back
 	if at is Vector3: p = at
+	if waiting or skull: p = beside(p)
 	skull = false; waiting = false; life = maxf(1.0, most * share); _mercy = 1.0; hands.visible = true; hands.show_hands(true); v = Vector3.ZERO; p.y = maxf(p.y, play.solid.floor_at(p)); pitch = 0.0; play.look.flash = 0.5; do("grow"); play.feel.emit("grow", 1.0)
 
 func swallowed(by: int) -> void: held = {"by": by, "t": 3.0, "tick": 0.0, "bit": 0.0}; _fly = {}; _dodge = 0.0; play.said.emit("Bite it"); play.feel.emit("hurt", 1.0)
@@ -235,10 +309,10 @@ func _in_mouth(dt: float) -> void:                               # in ITs mouth:
 		held = {}
 		if m != null: p = play.solid.move(m.p, m.forward() * 3.0, H.r); p.y = play.solid.floor_at(p); push(m.forward() * 9.0); _mercy = 0.8
 		return
-	p = m.p; p.y = m.p.y + 1.2; v = Vector3.ZERO
+	p = m.p; p.y = m.p.y + 1.6; v = Vector3.ZERO
 	if held.tick <= 0.0: held.tick = 0.5; life -= 3.0; play.look.pain = maxf(play.look.pain, 0.5); if life <= 0.0: p = play.solid.move(m.p, m.forward() * 2.5, H.r); p.y = play.solid.floor_at(p); die(); return
 	if (input.attack or input.pressed("dodge")) and _swing <= 0.0: _swing = 0.35; hands.act("swing"); strike(m, 26.0, Vector3.ZERO, 0, "item"); held.t -= 0.25; shake(0.4)
-	cam.position = m.p + Vector3.UP * 1.9 + m.forward() * 0.9; cam.rotation = Vector3(pitch * 0.5, yaw, sin(held.t * 9.0) * 0.05)
+	cam.position = m.p + Vector3.UP * m.k.h * 0.5 + m.forward() * m.k.r * 0.75; cam.rotation = Vector3(pitch * 0.5, yaw, sin(held.t * 9.0) * 0.05)
 
 func _lie(dt: float) -> void:                                    # a skull: rolls to rest, looks about, bites
 	lying += dt; rising = maxf(0.0, rising - dt * 0.3)

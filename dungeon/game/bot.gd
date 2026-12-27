@@ -11,6 +11,8 @@ var late := 0.25                                               # s between seein
 var _past := []                                                # [clock, {id: [p, state, t, wind, what, yaw, to]}]
 var _seen := {}
 var _t := 0.0
+var _half := false
+var _dt := 0.0
 var _err := Vector2.ZERO
 var _idle := 0.0                                               # s in which nobody lost anything: a tomb may stand between
 var _all := 0.0
@@ -32,7 +34,9 @@ var rng := RandomNumberGenerator.new()
 func _init(p: Node, o := {}) -> void: play = p; skill = o.get("skill", 1.0); pick = o.get("pick", "random"); late = 0.25 / clampf(skill, 0.7, 1.3); rng.seed = o.get("seed", Time.get_ticks_usec())
 
 func drive(input: Node, dt: float) -> void:
-	_t += dt; input.move = Vector2.ZERO
+	_t += dt; _half = not _half; _dt += dt
+	if _half and _t > 1.0: return                                  # it thinks 15 times a second
+	dt = _dt; _dt = 0.0; input.move = Vector2.ZERO
 	if play.room.is_empty(): return
 	if play.nav: play.nav.step()
 	_remember(); var me: Node = play.me
@@ -57,7 +61,7 @@ func drive(input: Node, dt: float) -> void:
 
 func _remember() -> void:
 	var s := {}
-	for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed: s[m.id] = {"id": m.id, "p": m.p, "mid": m.middle(), "state": m.state, "at": m.blow.get("at", 0), "what": m.blow.get("what", ""), "from": m.blow.get("from", m.p), "to": m.blow.get("to", m.p), "r": m.k.r, "kind": m.kind, "vel": m.vel, "yaw": m.yaw, "hp": m.hp, "bag": m.on(Table.ON.bag)}
+	for m in play.monsters.values(): if m.hp > 0.0 and not m.doomed: s[m.id] = {"id": m.id, "p": m.p, "mid": m.p + Vector3.UP * (m.up + m.k.h * (0.5 if m.k.h < 2.0 else 0.6)), "state": m.state, "at": m.blow.get("at", 0), "what": m.blow.get("what", ""), "from": m.blow.get("from", m.p), "to": m.blow.get("to", m.p), "r": m.k.r, "kind": m.kind, "vel": m.vel, "yaw": m.yaw, "hp": m.hp, "bag": m.on(Table.ON.bag), "guard": m.guards()}
 	_past.append([_t, s])
 	while _past.size() > 1 and _past[1][0] <= _t - late: _past.pop_front()
 	_seen = _past[0][1]
@@ -94,7 +98,7 @@ func _fight(input: Node, m: Dictionary, dt: float) -> void:
 			var y := -1.0 if far < want - 1.5 else 0.6 if far > want + 1.5 else 0.0
 			input.move = Vector2(_side * 0.85, y).limit_length(1.0); _mind_the_edge(input)
 	elif far > reach * 0.85 + m.r or not sees: _walk(input, m.p, 0.3, dt)
-	else: input.move = Vector2(_side * 0.5, 0.0 if far > 1.4 else -0.4); _mind_the_edge(input)
+	else: input.move = Vector2(_side * (0.5 if not m.guard else 0.9), 0.0 if far > 1.4 else -0.4); _mind_the_edge(input)
 	var on: bool = sees and by < (0.16 + m.r / maxf(far, 1.0)) and far - m.r < reach + (0.2 if not _far() else 0.0)
 	var all: float = _seen.values().reduce(func(a, s): return a + s.hp, 0.0)
 	_idle = 0.0 if absf(all - _all) > 0.5 else _idle + dt; _all = all
@@ -115,20 +119,22 @@ func _near(p: Vector3, r: float) -> int: return _seen.values().filter(func(s): r
 func _tap(input: Node, n: String) -> void: input.press(n); input.release(n)
 func _skills(input: Node, m: Dictionary, far: float, by: float, sees: bool) -> void:
 	var me: Node = play.me; var a: RefCounted = me.arts
-	if rng.randf() > 0.06 or not sees or play.phase == "calm": return                                                     # a thumb is not always ready
+	if rng.randf() > (0.12 if m.guard else 0.06) or not sees or play.phase == "calm": return                                                     # a thumb is not always ready
 	var near := _near(me.p, 4.2); var bunch := _near(m.p, 3.2)
 	if a.ready("skill1") and _hold <= 0.0:
 		match me.kit.cls:
-			"knight": if by < 0.25 and far < 11.0 and (far > 3.2 or near > 1 or me.kit.has("secondsword") or me.kit.has("sixshields")): _tap(input, "skill1"); return
+			"knight":
+				if m.guard and by < 0.3 and far < 3.0 and not me.kit.has("secondsword"): input.press("skill1"); _hold = 0.3; return      # the bash opens a shield
+				if by < 0.25 and far < 11.0 and (m.guard or far > 3.2 or near > 1 or me.kit.has("secondsword") or me.kit.has("sixshields")): _tap(input, "skill1"); return
 			"ranger": if by < 0.4 and far < 11.0 and (bunch > 1 or far < 5.0 or m.kind in ["hound", "it", "clerk", "imp"]): _tap(input, "skill1"); return
 			"mage": if near > 1 or (near > 0 and far < 2.8) or (me.kit.has("toss") and bunch > 1 and by < 0.3 and far < 12.0): _tap(input, "skill1"); return
 			"cleric": if (me.life < me.most * 0.75 or near > 1 or play.others.values().any(func(o): return o.alive() and o.life < o.most * 0.6 and o.p.distance_to(me.p) < 4.0)): _tap(input, "skill1"); return
 	if a.ready("skill2"):
 		match me.kit.cls:
-			"knight": if far < 8.0 and by < 0.3 and (bunch > 1 or far > 3.0 or m.kind in ["watcher", "clerk", "it"]): _tap(input, "skill2")
+			"knight": if far < 8.0 and by < 0.3 and (bunch > 1 or far > 3.0 or m.guard or m.kind in ["watcher", "clerk", "it"]): _tap(input, "skill2")
 			"ranger": if by < 0.25 and far < 18.0 and (bunch > 1 or m.hp > 60.0): _tap(input, "skill2")
-			"mage": if by < 0.2 and far > 2.5 and far < 18.0 and (bunch > 1 or m.hp > 40.0): _tap(input, "skill2")
-			"cleric": if _near(me.p, 8.5) > 1 or m.kind in ["it", "clerk"]: _tap(input, "skill2")
+			"mage": if by < 0.2 and far > 2.5 and far < 18.0 and (bunch > 1 or m.guard or m.hp > 40.0): _tap(input, "skill2")
+			"cleric": if _near(me.p, 8.5) > 1 or m.guard and far < 7.0 or m.kind in ["it", "clerk"]: _tap(input, "skill2")
 
 # ------------------------------------------------------------------ not being hit
 func _avoid(input: Node, dt: float) -> bool:                      # true: this is all it does now
@@ -167,11 +173,12 @@ func _avoid(input: Node, dt: float) -> bool:                      # true: this i
 			side = off.normalized() if off.length() > 0.15 else Vector3(-f.z, 0, f.x) * _side
 		else: danger = s.to.distance_to(me.p) < a.reach + 0.6; side = (me.p - s.from); side.y = 0; side = side.normalized()
 		if not danger: continue
+		var blind: bool = not play.in_view(s.p, s.r)                 # hears it, does not see it
 		var key := "%d:%d" % [s.id, s.at]
-		if me.kit.cls == "knight" and not me.kit.has("secondsword") and me.arts.ready("skill1") and not s.what in ["swallow"] and left < 0.5 and _hold <= 0.0 and _will("k" + key, 0.45): input.press("skill1"); _hold = left + 0.25; _aim(input, s.p, dt); return true
+		if me.kit.cls == "knight" and not me.kit.has("secondsword") and me.arts.ready("skill1") and not s.what in ["swallow"] and left < 0.5 and _hold <= 0.0 and not blind and _will("k" + key, 0.45): input.press("skill1"); _hold = left + 0.25; _aim(input, s.p, dt); return true
 		if _hold > 0.0: _aim(input, s.p, dt); return true
-		if left < 0.16 and _will(key, 0.68): _step(input, side if _free(me.p + side * 2.0) else -side); _tap(input, "dodge"); return false
-		if left < 0.45 and s.what in ["charge", "roll", "swallow"] and _will("a" + key, 0.75): _step(input, side if _free(me.p + side * 2.0) else -side); return true
+		if left < 0.16 and _will(key, 0.45 if blind else 0.68): _step(input, side if _free(me.p + side * 2.0) else -side); _tap(input, "dodge"); return false
+		if left < 0.45 and s.what in ["charge", "roll", "swallow", "lunge"] and _will("a" + key, 0.4 if blind else 0.75): _step(input, side if _free(me.p + side * 2.0) else -side); return true
 	return false
 func _will(key: String, chance: float) -> bool:                  # decided once for every attack
 	if not _judged.has(key): _judged[key] = rng.randf() < 1.0 - (1.0 - chance) / skill

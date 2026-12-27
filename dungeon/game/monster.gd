@@ -7,11 +7,14 @@ extends Node3D
 ##   told()      the wind-up begins (every machine)                  strikes()   the moment of the blow (every machine, asks only its own hero)
 ##   sweeps(s)   every frame while the blow lasts (every machine)     landed()    the blow is over (host)
 ##   takes(from, bits, dmg)  factor for a hit from there, asked by whoever hits        died_here()  host: what is left behind
+## With "crowd" in its line it takes turns: come close only while `turn`, else wait_for(prey, dt)
 const Table := preload("res://game/table.gd")
 const Pack := preload("res://net/pack.gd")
 const Visuals := preload("res://art/visuals.gd")
 const CALL := {"wind": 1.6, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.4, "leap": 0.0}
-const STATES := ["sleep", "idle", "walk", "wind", "strike", "after", "rise", "stun", "pace", "flee", "open"]      # pace: walks and has noticed nobody
+const RISE := 0.7                                              # s of coming up; nobody hits it, it hits nobody
+const BIG := 1.15                                              # an elite is so much larger, body and picture
+const STATES := ["sleep", "idle", "walk", "wind", "strike", "after", "rise", "stun", "pace", "flee", "open", "guard"]      # pace: walks and has noticed nobody; guard: behind its shield. Only append: the number travels
 
 var play: Node
 var id := 0
@@ -50,7 +53,11 @@ var suspicious := 0.0                                          # 0..1, at 1 it h
 var wake_in := -1.0
 var bag := {}                                                  # hero id -> gold it has stolen
 var fear := {}                                                 # hero id -> threat
-var _way := Vector3.ZERO
+var turn := false                                              # of a crowd: it is its turn to come close and strike (host._crowd)
+var turn_t := 0.0                                              # s it has had it, or has waited for it
+var slot := Vector3.INF                                        # where it waits meanwhile
+var _stands := false
+var _way := Vector3.INF
 var _way_t := 0.0
 var _burn_t := 0.0
 var _call_t := 4.0
@@ -62,14 +69,16 @@ var _still := 0.0
 var _mute := 0                                                 # my clock until which its blows do not count for me: I have just stunned it
 
 func setup(play_: Node, id_: int, kind_: String, at: Vector3, yaw_: float, rule_ := "") -> void:
-	play = play_; id = id_; kind = kind_; k = Table.MONSTERS[kind]; p = at; yaw = yaw_; most = k.hp; hp = most; _way_t = id * 0.07; rule = rule_; up = k.get("fly", 0.0); rest = 0.3 + fmod(id * 0.37, 1.0)
-	if rule == "loud": k = k.duplicate(true); k.moves["call"] = CALL
-	visual = play.bare.figure() if play.bare else Visuals.make(k.get("look", kind), id); add_child(visual); visual.scale = Vector3.ONE * k.get("size", 1.0) * (1.22 if rule != "" else 1.0)
+	play = play_; id = id_; kind = kind_; k = Table.MONSTERS[kind]; p = at; yaw = yaw_; most = k.hp; hp = most; _way_t = 0.0; rule = rule_; up = k.get("fly", 0.0); rest = 0.3 + fmod(id * 0.37, 1.0)
+	if rule != "": k = k.duplicate(true); k.r *= BIG; k.h *= BIG; if k.has("near"): k.near *= BIG
+	if rule == "loud": k.moves["call"] = CALL
+	visual = play.bare.figure() if play.bare else Visuals.make(k.get("look", kind), id); add_child(visual); visual.scale = Vector3.ONE * k.get("size", 1.0) * (BIG if rule != "" else 1.0)
 	if visual.has_method("rule") and rule != "": visual.rule(rule)
 	begins(); _show(0.0)
 var idle_for := 0.0                                             # host: s since anything happened with it
 func begins() -> void: pass
 
+func guards() -> bool: return false                              # it is behind its shield now
 func aware() -> bool: return not state in ["sleep", "pace"]
 func low() -> float: return p.y + up
 func middle() -> Vector3: return p + Vector3.UP * (up + k.h * 0.5)
@@ -87,7 +96,7 @@ func host_tick(dt: float) -> void:
 	v = v.move_toward(Vector3.ZERO, dt * 26.0)
 	if v.length() > 0.1: _walk(v * dt)
 	if state == "rise":
-		if t > 0.7: enter("idle")
+		if t > RISE: enter("idle")
 	elif state in ["stun", "open"]:
 		stay -= dt
 		if stay <= 0.0: enter("idle")
@@ -96,7 +105,7 @@ func host_tick(dt: float) -> void:
 	elif not aware(): _unaware(dt)
 	elif rule == "loud" and _call_t < 0.0: _call_t = 11.0; begin("call", p)
 	else: think(dt * (0.55 if slow > 0.0 else 1.0))
-	_fall(dt)
+	_apart(dt); _fall(dt)
 	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0)
 
 func _fall(dt: float) -> void:
@@ -126,14 +135,55 @@ func _unaware(dt: float) -> void:
 	quiet(dt)
 func quiet(_dt: float) -> void: pass                             # its habit
 
-func think(dt: float) -> void:                                  # plain: sees, comes, strikes
+func think(dt: float) -> void:                                  # plain: sees, waits for its turn, comes, strikes
 	var h: Dictionary = prey()
 	if h.is_empty(): _idle(); return
-	var d: Vector3 = h.p - p; var far := Vector2(d.x, d.z).length(); var n: String = k.moves.keys()[0]; var a: Dictionary = k.moves[n]
+	var far := Vector2(h.p.x - p.x, h.p.z - p.z).length(); var n: String = k.moves.keys()[0]; var a: Dictionary = k.moves[n]
 	turn_to(h.p, dt, 5.0)
-	if far < a.reach + a.leap * 0.6 and absf(d.y) < 1.2 and may_strike() and play.solid.sees(middle(), h.p + Vector3.UP): begin(n)
-	elif far > a.reach * 0.8: walk_to(h.p, k.speed, dt)
+	if not turn: wait_for(h, dt); return
+	if far < a.reach + a.leap * 0.6 and absf(h.p.y - p.y) < 1.2 and may_strike() and play.solid.sees(middle(), h.p + Vector3.UP): begin(n)
+	elif far > Table.near(k) + 0.25: walk_to(about(h, h.p), k.speed, dt)
 	else: _idle()
+
+## Not its turn: it stands where the hero sees it, 3 to 5 m away, and looks at him
+func wait_for(h: Dictionary, dt: float, as_ := "idle") -> void:
+	turn_to(h.p, dt, 5.0); var q := slot
+	if q == Vector3.INF:                                          # no room for it there: not in his way, at least
+		var d := Vector3(p.x - h.p.x, 0, p.z - h.p.z)
+		if d.length() < 3.0: q = p + d.normalized() * 1.5
+		elif d.length() > 6.5: q = h.p
+		else: _stands = true
+	var far := Vector2(q.x - p.x, q.z - p.z).length() if q != Vector3.INF else 0.0
+	if far < 0.35: _stands = true
+	elif far > 1.0: _stands = false
+	if _stands:
+		if state != as_: enter(as_)
+	else: walk_to(about(h, q), k.speed * clampf(far * 0.7, 0.55, 1.5), dt, false); turn_to(h.p, dt, 5.0)
+## On the way to q, but round the hero and not through him
+func about(h: Dictionary, q: Vector3) -> Vector3:
+	var a := Vector2(p.x - h.p.x, p.z - h.p.z); var b := Vector2(q.x - h.p.x, q.z - h.p.z)
+	if b.length() < 0.5:                                          # to him: come into his view first
+		var off: float = wrapf(atan2(-a.x, -a.y) - h.yaw, -PI, PI)
+		if absf(off) < 0.95 or a.length() < 0.5 or a.length() > 9.0: return q
+		b = Vector2(-sin(h.yaw + signf(off) * 0.7), -cos(h.yaw + signf(off) * 0.7)) * 2.8
+	var w := a.angle_to(b)
+	if absf(w) < 0.8 or a.length() < 0.2: return q if b.length() > 0.5 else h.p
+	var c := a.normalized().rotated(signf(w) * 0.75) * clampf(lerpf(a.length(), b.length(), 0.4), Table.near(k) + 0.7, 6.0)
+	return Vector3(h.p.x + c.x, h.p.y, h.p.z + c.y)
+## Bodies are solid: it gives way to its like, to walls and, if it stands too close, to heroes. Heroes do the same on their own machines (player.gd _bodies)
+func _apart(dt: float) -> void:
+	if not blow.is_empty() or state == "rise" or ice > 0.0 or k.speed <= 0.0: return
+	var s := Vector3.ZERO; var fast := 2.4
+	for m in play.monsters.values():
+		if m == self or m.hp <= 0.0 or k.has("fly") != m.k.has("fly") or absf(m.p.y - p.y) > 1.5: continue
+		var d := Vector3(p.x - m.p.x, 0, p.z - m.p.z); var l := d.length(); var r: float = k.r + m.k.r + 0.3
+		if l < r: s += (d / l if l > 0.01 else Vector3(cos(id), 0, sin(id))) * (r - l) * clampf(m.k.r / k.r, 0.3, 1.0)
+	if aware(): for h in play.host.heroes():
+		if absf(h.p.y - p.y) > 1.5: continue
+		var d := Vector3(p.x - h.p.x, 0, p.z - h.p.z); var l := d.length(); var r := Table.near(k)
+		if l < r: s += (d / l if l > 0.01 else -forward()) * (r - l); if l < Table.touch(k): fast = 6.0
+	if not k.has("fly"): var q: Vector3 = play.solid.resolve(p, k.r); s += Vector3(q.x - p.x, 0, q.z - p.z)
+	if s.length() > 0.02: _walk(s.limit_length(fast * (1.0 - 0.7 * k.get("tough", 0.0)) * dt))
 func _idle() -> void: if state != "idle": enter("idle")
 
 func prey() -> Dictionary:                                      # {id, p, yaw, bits}: the nearest hero on his feet, but not a new one every moment
@@ -144,7 +194,8 @@ func prey() -> Dictionary:                                      # {id, p, yaw, b
 		if d < bd: bd = d; best = h
 	target = best.get("id", "")
 	return best
-func may_strike() -> bool: return rest <= 0.0 and play.host.turn_for(self)
+func may_strike() -> bool: return rest <= 0.0 and play.host.turn_for(self) and (rest < -PATIENCE or play.host.sees_it(target, self))
+const PATIENCE := 2.6                                          # s it waits to be looked at before it strikes from the side or from behind
 
 func turn_to(q: Vector3, dt: float, speed := 5.0) -> void: yaw = rotate_toward(yaw, atan2(p.x - q.x, p.z - q.z), dt * speed)
 
@@ -165,10 +216,6 @@ func walk_to(q: Vector3, speed: float, dt: float, face := true) -> bool:       #
 	return false
 
 func _walk(s: Vector3) -> void:
-	for m in play.monsters.values():                                # they keep off each other
-		if m == self or m.hp <= 0.0: continue
-		var d: Vector3 = p - m.p; d.y = 0; var r: float = (k.r + m.k.r) * 0.95
-		if d.length() < r: s += (d.normalized() if d.length() > 0.01 else Vector3(1, 0, 0)) * (r - d.length()) * 0.25
 	if k.has("fly"):
 		var a := Vector3(p.x, p.y + 1.6, p.z); var b: Vector3 = play.solid.move(a, s, 0.3); p.x = b.x; p.z = b.z; return
 	var q: Vector3 = play.solid.move(p, s, k.r * 0.75)
@@ -176,7 +223,10 @@ func _walk(s: Vector3) -> void:
 
 ## Tells everybody: this blow falls in `wind` seconds. to: where it carries it; x: whatever the move needs (places, directions)
 func begin(what: String, to: Variant = null, x: Array = [], dur := -1.0, quicker := 1.0) -> void:
-	var a: Dictionary = k.moves[what]; var q: Vector3 = p + forward() * a.leap if to == null else to
+	var a: Dictionary = k.moves[what]; var far: float = a.leap
+	if to == null:                                                # up to him, not into him
+		for h in play.host.heroes(): var d := Vector3(h.p.x - p.x, 0, h.p.z - p.z); if d.dot(forward()) > 0.0 and (d - forward() * d.dot(forward())).length() < Table.touch(k): far = minf(far, maxf(0.0, d.length() - Table.touch(k) - 0.2))
+	var q: Vector3 = p + forward() * far if to == null else to
 	if to == null: q = play.solid.move(p, q - p, k.r * 0.75); q.y = p.y; if play.solid.floor_at(q) < -4.0 and not k.has("fly"): q = p
 	if bound > 0.0: q = p
 	var w := int(a.wind * 1000.0 * quicker * (1.35 if slow > 0.0 else 1.0))
@@ -186,13 +236,20 @@ func _attack_tick() -> void:                                    # states follow 
 	var s: float = (play.now() - blow.at) / 1000.0
 	state = "wind" if s < 0.0 else "strike" if s < blow.dur else "after"
 	t = s + blow.wind if s < 0.0 else s if s < blow.dur else s - blow.dur
-	if s >= 0.0 and blow.from != blow.to: var q: Vector3 = blow.from.lerp(blow.to, _pace(minf(s / blow.dur, 1.0))); p.x = q.x; p.z = q.z
+	if s >= 0.0 and blow.from != blow.to: var q: Vector3 = blow.from.lerp(blow.to, _pace(minf(s / blow.dur, 1.0))); if k.moves[blow.what].get("through", false) or not _into_somebody(q): p.x = q.x; p.z = q.z
 	if s >= blow.dur and not blow.over:
 		blow.over = true
 		if play.link.is_host():
+			turn = false; turn_t = 0.0
 			if blow.what != "call": landed()
-			elif play.monsters.size() < 12 + play.link.seats.size(): play.host.spawn({"slimelet": 1, "bats": 1}, false)
+			elif play.monsters.size() < Table.AT_ONCE + 2 + 2 * play.link.seats.size(): play.host.spawn({"slimelet": 1, "bats": 1}, false)
 	if not blow.is_empty() and s > blow.dur + k.moves[blow.what].after: blow = {}; enter("idle")
+func _into_somebody(q: Vector3) -> bool:                         # a lunge ends in front of whoever stands in its way
+	for h in ([play.me] if play.me.alive() else []) + play.others.values():
+		if not h.alive() or absf(h.p.y - p.y) > 1.5: continue
+		var l := Vector2(h.p.x - q.x, h.p.z - q.z).length()
+		if l < Table.touch(k) + 0.1 and l < Vector2(h.p.x - p.x, h.p.z - p.z).length(): return true
+	return false
 func _pace(u: float) -> float: return u
 func landed() -> void: rest = maxf(rest, 0.5)
 
@@ -239,20 +296,28 @@ func heard_attack(a: Array, at_ms: float) -> void:              # "atk": [id, wh
 	if not k.moves.has(what): return
 	blow = {"what": what, "at": at_ms, "from": Pack.vec(a[2]), "to": Pack.vec(a[3]), "yaw": Pack.num(a[4]) * 0.01, "wind": Pack.num(a[6]) * 0.001, "dur": maxf(0.05, Pack.num(a[7]) * 0.001), "x": Pack.list(a[8]), "done": false, "hit": false, "over": false}
 	if "how" in visual: visual.how = HOW.get(what, what)
-	told()
+	told(); play.beware(self)
+func meant_for_me() -> bool:                                    # would this blow reach my hero if he stood still?
+	var a: Dictionary = k.moves[blow.what]
+	if a.dmg <= 0.0 or not play.me.alive(): return false
+	if a.reach <= 0.0: return blow.x.is_empty() or not blow.x[0] is String or blow.x[0] == play.link.me
+	var d: Vector3 = blow.to - blow.from; d.y = 0; var q: Vector3 = play.me.p - blow.from; q.y = 0
+	return (q - d * (clampf(q.dot(d) / d.length_squared(), 0.0, 1.0) if d.length() > 0.05 else 0.0)).length() < a.reach + 0.6
 func told() -> void: pass
 
 func guest_tick(a: Array, b: Array, f: float, dt: float) -> void:   # between two snapshots of the host
 	var x := Vector3(Pack.num(a[2]), Pack.num(a[3]), Pack.num(a[4])); var y := Vector3(Pack.num(b[2]), Pack.num(b[3]), Pack.num(b[4]))
 	hp = Pack.num(b[8]); most = maxf(Pack.num(Pack.at(b, 10)), hp); marks = Pack.whole(Pack.at(b, 9))
 	if blow.is_empty():
-		p = x.lerp(y, f) if x.distance_to(y) < 3.0 else y; yaw = lerp_angle(Pack.num(a[5]) * 0.01, Pack.num(b[5]) * 0.01, minf(f, 1.0))
+		var here := p; p = x.lerp(y, f) if x.distance_to(y) < 3.0 else y; if _struck: _struck = false; _nudge += (here - p).limit_length(1.6)      # its blow ended elsewhere there: it slides, it does not jump
+		yaw = lerp_angle(Pack.num(a[5]) * 0.01, Pack.num(b[5]) * 0.01, minf(f, 1.0))
 		var s: String = STATES[clampi(Pack.whole(b[6]), 0, STATES.size() - 1)]
 		if s in ["wind", "strike", "after"]: s = "idle"
 		if s != state and play.now() > _mute: enter(s); t = Pack.num(b[7]) * 0.1; stay = 0.9
 		else: t += dt
 	else:
-		yaw = lerp_angle(yaw, blow.yaw, 0.3); p.y = y.y; _attack_tick()
+		yaw = lerp_angle(yaw, blow.yaw, 0.3); p.y = y.y; _struck = true; _attack_tick()
+var _struck := false
 
 func every_tick(dt: float) -> void:
 	if not blow.is_empty():
@@ -283,7 +348,7 @@ func hurt_me(what: String, shove := 0.0) -> bool:
 		if rule == "thieving": play.steal(self, 8)
 	return got
 ## For charges: am I in the way of its body now?
-func body_meets_me(r: float) -> bool: return play.me.alive() and Vector2(play.me.p.x - p.x, play.me.p.z - p.z).length() < r + 0.34 and absf(play.me.p.y - p.y) < 1.5
+func body_meets_me(r: float) -> bool: return play.me.alive() and Vector2(play.me.p.x - p.x, play.me.p.z - p.z).length() < r + 0.4 and absf(play.me.p.y - p.y) < 1.5
 
 static func in_arc(q: Vector3, from: Vector3, dir: Vector3, reach: float, arc: float) -> bool:
 	var d := Vector3(q.x - from.x, 0, q.z - from.z); var l := d.length()
@@ -297,14 +362,15 @@ func shown_hit(n: float, dir: Vector3, bits: int) -> void:       # my own hit, a
 	if _debt >= hp and not play.link.is_host(): doomed = true; enter("stun")
 func settled(n: float) -> void: _debt = maxf(0.0, _debt - n)       # the host has answered
 
-const SHOWN := {"pace": "walk", "flee": "walk", "open": "stun"}      # what a picture may not know
-const HOW := {"snap": "bite", "charge": "", "eye": "", "hop": "", "dive": "", "snatch": ""}      # names of moves in the pictures
+const SHOWN := {"pace": "walk", "flee": "walk", "open": "stun", "guard": "idle"}      # what a picture may not know
+const HOW := {"snap": "bite", "charge": "", "eye": "", "hop": "", "dive": "", "snatch": "", "lunge": ""}      # names of moves in the pictures
 func _show(dt: float) -> void:
 	position = p + _nudge + Vector3.UP * up; rotation.y = yaw + PI
-	if "fly" in visual: visual.fly = up; visual.visible = middle().distance_to(play.look.cam.global_position) > k.r + 0.35      # not with its belly over the glass
+	if "fly" in visual: visual.fly = up; visual.visible = middle().distance_to(play.look.cam.global_position) > minf(k.r, 0.7) + 0.2 and play.me.held.get("by", 0) != id      # not with its belly over the glass
 	if _still > 0.0 or on(Table.ON.ice): return
-	var len_: float = {"wind": blow.get("wind", 1.0), "strike": blow.get("dur", 0.2), "after": k.moves[blow.what].after if blow else 1.0, "rise": 0.7, "stun": 0.9, "open": 1.8}.get(state, 0.0)
+	var len_: float = {"wind": blow.get("wind", 1.0), "strike": blow.get("dur", 0.2), "after": k.moves[blow.what].after if blow else 1.0, "rise": RISE, "stun": 0.9, "open": 1.8}.get(state, 0.0)
 	visual.set_state(SHOWN.get(state, state), clampf(t / len_, 0.0, 1.0) if len_ > 0.0 else t)
+	if "guard" in visual: visual.guard = move_toward(visual.guard, 1.0 if guards() else 0.0, dt * 5.0)
 	if state == "flee" and "how" in visual: visual.how = "flee"
 	if state == "open" and visual.has_method("opened"): visual.opened(clampf(t / len_, 0.0, 1.0))
 	if visual.has_method("loot"): visual.loot(1.0 if on(Table.ON.bag) else 0.0)

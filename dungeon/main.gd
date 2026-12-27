@@ -1,5 +1,6 @@
 extends Node
 ## The beginning of everything: picture, input, line, menu, run. Settings come as name=value from the command line (after --) or from the page's address (#a=1&b=2):
+##   look=dark (or old)   tier=high|middle|low (dark look; without it, it finds its own)   info=1 (prints tier, frame time, draws, triangles)
 ##   open=CODE join=CODE alone=1   via=relay|room   relay=ws://...   lag= jitter= loss= (0..1)   seed=   name=   bot=walk   cls=<class>   life=<hero's life, for tests>   report=<every s, 1 = 0.5> (tests/tools)   shot=<png> at=<s>
 const Files := preload("res://core/files.gd")
 const Look := preload("res://core/look.gd")
@@ -10,6 +11,7 @@ const Hud := preload("res://ui/hud.gd")
 const Menu := preload("res://ui/menu.gd")
 const Bot := preload("res://game/bot.gd")
 const RoomLine := preload("res://net/room.gd")
+const LOOK := "old"                                            # the look when nobody says which
 const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 var args := {}
@@ -31,7 +33,10 @@ func _ready() -> void:
 		if n:
 			n.up()
 			for s in str(n.args).split("&", false): _arg(s)
-	look = Look.new(); add_child(look); input = Input_.new(); input.look = look; add_child(input)
+	Look.dark = args.get("look", LOOK) == "dark"
+	look = Look.make()
+	if Look.dark: look.settle(args); load("res://dark/pack.gd").fill(); load("res://dark/rooms/kit.gd").baked("")      # reads all figures and stones once
+	add_child(look); input = Input_.new(); input.look = look; add_child(input)
 	link = Link.new(); link.changed.connect(_changed)
 	if args.has("open"): _go("open", args.open)
 	elif args.has("join"): _go("join", args.join)
@@ -69,7 +74,7 @@ func _changed() -> void:
 				if link.why == "lost": play.said.emit("The others are gone. You go on alone")
 				return
 			menu.queue_free(); menu = null; look.theme(0)
-			play = Play.new(); add_child(play); play.called = str(args.get("name", "")).left(12); play.cls = args.cls if args.get("cls", "") in Play.Table.CLASSES else play.cls; play.setup(look, input, link); hud = Hud.new(); look.hud.add_child(hud); hud.setup(play)
+			play = Play.new(); Look.play = play; add_child(play); play.called = str(args.get("name", "")).left(12); play.cls = args.cls if args.get("cls", "") in Play.Table.CLASSES else play.cls; play.setup(look, input, link); hud = Hud.new(); look.hud.add_child(hud); hud.setup(play)
 			for s in link.seats: play._seated(s)
 			if args.has("life"): play.me.most = float(args.life); play.me.life = play.me.most
 			if args.has("bot"): input.bot = Bot.new(play)

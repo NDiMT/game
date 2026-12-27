@@ -1,0 +1,17 @@
+vec3 wr(vec3 r,vec3 p,int j){vec3 a,b,c,d;hfj(j,a,b,c,d);float L;vec3 q=loc(p,a,b,vec3(.62,0.,-.78),L);float s=sin(atan(q.y,q.z)+float(j)*2.);for(int i=0;i<2;i++)r=A(r,max(length(q.yz)-.0142-.0008*float(i),abs(q.x-L*(.32+.26*float(i))-.004*s)-.0078)*.8,CLOTH,.10+.25*h11(float(i)+float(j)));if(j==1||j==3){q=loc(p,b,c,vec3(0.,0.,-1.),L);r=A(r,max(length(q.yz)-.0132,abs(q.x-L*.46-.004*s)-.0085)*.8,CLOTH,.35);}return r;}
+vec3 f0(vec3 p){return wr(fingerbone(N3(),p,0,BONE),p,0);} vec3 f1(vec3 p){return wr(fingerbone(N3(),p,1,BONE),p,1);} vec3 f3(vec3 p){return wr(fingerbone(N3(),p,3,BONE),p,3);}
+vec3 f2(vec3 p){vec3 r=fingerbone(N3(),p,2,BONE);vec3 a,b,c,d;hfj(2,a,b,c,d);float L;vec3 q=loc(p,a,b,vec3(.82,0.,-.57),L);r=A(r,max(abs(length(q.yz)-.0138)-.0030,abs(q.x-L*.50)-.0066+.0018*abs(sin(atan(q.y,q.z)*5.))),GOLD,.1);vec3 g=q-vec3(L*.5,.0178,0.);r=A(r,sdEll(g,vec3(.0092,.0070,.0080)),GEM,0.);for(int i=0;i<4;i++){float e=float(i)*1.5708+.785;r=A(r,sdCone(g,vec3(cos(e)*.0085,-.004,sin(e)*.0078),vec3(cos(e)*.0065,.0050,sin(e)*.0058),.0024,.0012),GOLD,.0);}return r;}
+vec3 thumb(vec3 p){vec3 r=thumbbone(N3(),p,BONE);float L;vec3 q=loc(p,TA,TB,vec3(0.,1.,0.),L);for(int i=0;i<2;i++)r=A(r,max(length(q.yz)-.0165,abs(q.x-L*(.25+.35*float(i))-.004*sin(atan(q.y,q.z)))-.0092)*.8,CLOTH,.15+.2*float(i));return r;}
+vec3 palm(vec3 p){vec3 r=palmbone(N3(),p,BONE);
+  // linen, round and round the hand, crossing on its back
+  for(int i=0;i<4;i++){float f=float(i);float y=p.y+.004,x=p.x-.050,l=length(max(abs(vec2(x,y))-vec2(.004,.040),0.))-.0205-.0012*f;float s=i<3?p.z-.022-.0165*f+.10*(y)*(mod(f,2.)*2.-1.)*.55:p.z-.040-.75*y;r=A(r,max(l,abs(s)-.0092-.0008*sin(y*300.))*.8,CLOTH,.08+.14*f);}
+  vec3 q;float L=along(p,q);float a=atan(q.y,q.z);for(int i=0;i<2;i++)r=A(r,max(length(q.yz*vec2(1.,1.1))-.0345-.0012*float(i),abs(q.x-.010-.017*float(i)-.005*sin(a+float(i)*2.))-.0105)*.8,CLOTH,.15+.15*float(i));return r;}
+vec3 fore(vec3 p){vec3 r=forebone2(N3(),p);vec3 q;float L=along(p,q);for(int i=0;i<2;i++)r=A(r,max(length(q.yz)-.0325,abs(q.x-.052-.022*float(i)-.006*sin(atan(q.y,q.z)*1.+float(i)*2.))-.0110)*.8,CLOTH,.25);
+  // a string of gold beads round the wrist, a small bell on it
+  for(int i=0;i<14;i++){float b=float(i)*.4488;vec3 c=q-vec3(.034+.006*sin(b),cos(b)*.0405,sin(b)*.0385);r=A(r,length(c)-.0056,GOLD,.1);}
+  vec3 c=p-vec3(.060,-.094,.118);float R=.0075+.0095*smoothstep(.006,-.026,c.y);r=A(r,max(length(c.xz)-R,max(c.y-.008,-.026-c.y))*.8,GOLD,.15);r=A(r,length(c-vec3(0.,.012,0.))-.0045,GOLD,.1);r=A(r,length(c-vec3(0.,-.030,0.))-.0050,IRON,.3);return r;}
+vec3 cuff(vec3 p){vec3 q;float L=along(p,q);vec3 r=N3();float a=atan(q.y,q.z),x=q.x;float R=.0600+.020*smoothstep(.22,.10,x)+.010*smoothstep(.2,.45,x);float f=1.-abs(sin(a*3.+.8+x*6.))*1.45;float d=length(q.yz)-R-.0075*f*(.35+.65*smoothstep(.13,.22,x));float h=x-.108-.006*sin(a*2.);
+  r=A(r,max(max(d,-max(d+.0065,x-.235)),-h)*.72,h<.052?BRAID:CLOTH,.12);r=A(r,max(max(abs(d-.0005)-.0052,abs(h-.004)-.0052),-9.)*.75,GOLD,.1);r=A(r,max(max(abs(d-.0005)-.0045,abs(h-.054)-.0042),-9.)*.75,GOLD,.2);
+  for(int i=0;i<7;i++){float b=float(i)*.8976;float e=mod(a-b+3.1416,6.2832)-3.1416;r=A(r,sdEll(vec3(e*R,d-.0015,h-.029),vec3(.0072,.0060,.0095)),i%2==0?GEM:GOLD,0.);}
+  r=A(r,max(d+.004,abs(x-.242)-.006),VOID,0.);return r;}
+vec3 all_(vec3 p){return AU(AU(palm(p),AU(fore(p),cuff(p))),AU(thumb(p),AU(AU(f0(p),f1(p)),AU(f2(p),f3(p)))));}

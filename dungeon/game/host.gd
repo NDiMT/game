@@ -25,6 +25,10 @@ var _wave_t := 0.0
 var _up := []
 var _up_at := -1
 var _spiked := {}
+var _views := {}                                               # hero -> where he looks, a little calmer than he does
+var _crowd_t := 0.0
+var dug := 0                                                   # how often somebody had to be fetched out of a hole, for tests
+var _fallen := []                                              # who will get up again: [s, kind, place, yaw]
 var rng := RandomNumberGenerator.new()
 
 func _init(play_: Node) -> void: play = play_
@@ -32,7 +36,7 @@ func _init(play_: Node) -> void: play = play_
 func set_phase(s: String) -> void: phase = s; since = 0.0; play.phase_is(s)
 
 func enter() -> void:                                          # the party has just come into play.spec
-	var spec: Dictionary = play.spec; carried.clear(); smashed.clear(); _spiked.clear(); count = 0.0; door = 0; _up_at = -1; _wave_t = 0.0
+	var spec: Dictionary = play.spec; carried.clear(); smashed.clear(); _spiked.clear(); count = 0.0; door = 0; _up_at = -1; _wave_t = 0.0; _views.clear(); _fallen.clear()
 	waves = _all_waves(); waves_sprung = false
 	rng.seed = hash([spec.seed, "wave"]); _next = spec.step * 1000 + 1
 	if waves.is_empty(): set_phase("clear"); return
@@ -42,7 +46,7 @@ func _more(w: Dictionary) -> Dictionary:                         # a wave for as
 	for kind in w: o[kind] = maxi(1, roundi(w[kind] * more)) if kind != "it" and not String(kind).contains(":") else 1
 	return o
 func _all_waves() -> Array:                                      # what would be too many at once comes in two halves
-	var o := []; var most := 6 + 2 * _players()
+	var o := []; var most := Table.AT_ONCE + 2 * _players()
 	for w in play.spec.waves:
 		var m: Dictionary = _more(w); var n := 0; for k in m: n += m[k]
 		if n <= most or m.has("it"): o.append(m); continue
@@ -57,7 +61,7 @@ func take_over(w: Array) -> void:                              # the old host is
 	waves = _all_waves(); waves = waves.slice(maxi(0, waves.size() - Pack.whole(w[9])))
 	waves_sprung = true
 	rng.randomize(); _next = maxi(play.spec.step * 1000, (play.monsters.keys() + play._dead.keys()).reduce(func(a, b): return maxi(a, b), 0)) + 30
-	carried.clear()
+	carried.clear(); _fallen.clear(); _views.clear()
 	for m in play.monsters.values(): m.blow = {}; m.doomed = false; m.enter("idle" if phase != "calm" else "sleep"); if m.has_method("resume"): m.resume()
 
 ## What everybody has to know: [seed, path, phase, s in it, door, s left, carried, monsters, smashed, waves to come]
@@ -78,16 +82,16 @@ func heroes() -> Array:
 func _real(l: Array) -> Array: return l.filter(func(h): return not h.id.contains("."))
 
 func tick(dt: float) -> void:
-	since += dt; _wave_t += dt
+	since += dt; _wave_t += dt; _crowd(dt)
 	for m in play.monsters.values(): if m.hp > 0.0: m.host_tick(dt)
-	_spikes(); _lost(dt)
+	_spikes(); _lost(dt); _again(dt)
 	_carry(dt)
 	var up := _real(heroes())
 	match phase:
 		"calm", "fight":
-			var alive := 0
+			var alive := _fallen.size()
 			for m in play.monsters.values(): alive += 1 if m.hp > 0.0 and m.kind != "grave" else 0
-			if phase == "fight" and not waves.is_empty() and ((alive <= 1 and _wave_t > 1.2) or _wave_t > LONGEST): spawn(waves.pop_front(), false); _wave_t = 0.0; play.link.tell("wave", [])
+			if phase == "fight" and not waves.is_empty() and ((alive <= 1 and _wave_t > 1.2) or (_wave_t > LONGEST and alive <= 2 + _players())): spawn(waves.pop_front(), false); _wave_t = 0.0; play.link.tell("wave", [])
 			elif alive == 0 and waves.is_empty() and _wave_t > 0.4: cleared()
 			elif phase == "calm" and alive == 0: _wave_t = 1.0; set_phase("fight")
 		"clear": _doors(dt, up)
@@ -114,10 +118,74 @@ func _lost(dt: float) -> void:                                  # no fight hangs
 	for m in play.monsters.values():
 		if m.hp <= 0.0 or not m.aware() or m.k.speed <= 0.0 or m.kind == "it" or not m.blow.is_empty(): m.idle_for = 0.0; continue
 		m.idle_for += dt * (4.0 if Room.passage_at(play.room, m.p.x, m.p.z) >= 0 else 1.0)
+		if m.idle_for > 1.0 and heroes().any(func(h): return h.p.distance_to(m.p) < 9.0 and absf(h.p.y - m.p.y) < 1.2 and play.solid.sees(h.p + Vector3.UP * 1.5, m.middle())): m.idle_for = 1.0      # one can get at it
 		if m.idle_for > FORGOTTEN:
 			var l := places().filter(func(q): return heroes().all(func(h): return h.p.distance_to(q) > 4.0) and heroes().any(func(h): return play.nav.reach(q, h.p)))
 			m.idle_for = 0.0; if l.is_empty(): continue
-			l.sort_custom(func(a, b): return _away(a) < _away(b)); m.p = l[0]; m.v = Vector3.ZERO; m.enter("rise"); m.fear.clear()
+			l.sort_custom(func(a, b): return _away(a) < _away(b)); m.p = l[0]; m.v = Vector3.ZERO; m.enter("rise"); dug += 1; m.fear.clear()
+
+# ------------------------------------------------------------------ a crowd that can be read
+## Who has "crowd" in its line takes turns: per hero two come close and strike, the others stand before him in an arc, 3 to 5 m off, far enough from each other. slot = where.
+const RING := 3.7                                               # m from the hero to the skin of those who wait
+func _crowd(dt: float) -> void:
+	_crowd_t -= dt
+	if _crowd_t > 0.0: return
+	_crowd_t = 0.2; var by := {}
+	for h in heroes(): _views[h.id] = lerp_angle(_views.get(h.id, h.yaw), h.yaw, 0.35); by[h.id] = []
+	for m in play.monsters.values():
+		if m.hp <= 0.0 or not m.aware() or not m.k.get("crowd", false): continue
+		m.turn_t += 0.2
+		if by.has(m.target): by[m.target].append(m)
+		else: m.turn = false; m.slot = Vector3.INF
+	for h in heroes():
+		var l: Array = by[h.id]
+		if l.is_empty(): continue
+		for m in l: if m.turn and m.turn_t > 8.0 and m.blow.is_empty(): m.turn = false; m.turn_t = 0.0      # it does not get there: another one
+		while l.filter(func(m): return m.turn).size() < Table.TURNS:
+			var best: Node = null; var bd := INF
+			for m in l:
+				if m.turn or m.state in ["stun", "open", "rise"]: continue
+				var d: float = h.p.distance_to(m.p) - m.turn_t * 1.2 + (0.0 if sees_it(h.id, m) else 3.0) + (2.0 if m.rest > 0.5 else 0.0)
+				if d < bd: bd = d; best = m
+			if best == null: break
+			best.turn = true; best.turn_t = 0.0; best.slot = Vector3.INF
+		_arc(h, l.filter(func(m): return not m.turn))
+func _arc(h: Dictionary, l: Array) -> void:
+	var view: float = _views[h.id]; var kept := []; var lost := []
+	for m in l:                                                       # whoever stands well stays
+		var off := _off(h.p, view, m.slot) if m.slot != Vector3.INF else 9.0; var far: float = h.p.distance_to(m.slot) - m.k.r if m.slot != Vector3.INF else 0.0
+		if off < 0.85 and far > 2.7 and far < 5.6 and _room_for(m, m.slot, h, kept): kept.append(m)
+		else: lost.append(m)
+	lost.sort_custom(func(a, b): return _turned(h.p, view, a.p) < _turned(h.p, view, b.p))
+	for i in lost.size():
+		var m: Node = lost[i]; m.slot = Vector3.INF; var want := (float(i) + 0.5) / lost.size() * 1.5 - 0.75
+		for far in [RING, RING + 1.5, RING - 0.8]:
+			for more in [0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]:
+				var a := view + clampf(want + more, -0.85, 0.85); var q: Vector3 = h.p + Vector3(-sin(a), 0, -cos(a)) * (far + m.k.r); q.y = play.solid.floor_at(q)
+				if _room_for(m, q, h, kept): m.slot = q; break
+			if m.slot != Vector3.INF: break
+		if m.slot != Vector3.INF: kept.append(m)
+func _room_for(m: Node, q: Vector3, h: Dictionary, kept: Array) -> bool:
+	return absf(q.y - h.p.y) < 1.4 and kept.all(func(o): return o.slot.distance_to(q) > m.k.r + o.k.r + 0.45) and play.solid.fits(q, m.k.r * 0.8 + 0.15) and play.solid.sees(h.p + Vector3.UP * 1.5, q + Vector3.UP)
+func _turned(p: Vector3, yaw: float, q: Vector3) -> float: return wrapf(atan2(p.x - q.x, p.z - q.z) - yaw, -PI, PI)
+func _off(p: Vector3, yaw: float, q: Vector3) -> float: return absf(_turned(p, yaw, q))
+## A little further round the hero, for those who cannot stand still
+func beside(m: Node, h: Dictionary, turn: float) -> Vector3:
+	var d: Vector3 = (m.slot - h.p).rotated(Vector3.UP, turn); var q: Vector3 = h.p + d; q.y = play.solid.floor_at(q)
+	return q if _off(h.p, _views.get(h.id, h.yaw), q) < 0.85 and absf(q.y - m.slot.y) < 0.5 and play.solid.fits(q, m.k.r + 0.1) and play.monsters.values().all(func(o): return o == m or o.hp <= 0.0 or o.p.distance_to(q) > m.k.r + o.k.r + 0.3) else m.slot
+## Does this hero have it before his eyes?
+func sees_it(id: String, m: Node) -> bool:
+	for h in heroes(): if h.id == id: return id.contains(".") or (_off(h.p, h.yaw, m.p) < 0.82 and play.solid.sees(h.p + Vector3.UP * 1.5, m.middle()))
+	return true
+
+## A dead soldier who is not done yet
+func comes_back(m: Node) -> void: _fallen.append([Table.UP_AGAIN, m.kind, m.p, m.yaw, m.rule])
+func _again(dt: float) -> void:
+	for f in _fallen.duplicate():
+		f[0] -= dt
+		if f[0] > 0.0: continue
+		_fallen.erase(f)
+		if phase == "fight": var m := _new(f[1], f[2], f[3], "", 0.5); m.again = true; m.enter("rise"); m.rest = 0.8
 
 func _breath() -> void:                                         # whoever comes back alone gets a moment
 	for m in play.monsters.values(): if m.hp > 0.0: m.struck(0.0, (m.p - play.me.p).normalized() * 3.0, "", Table.HEAVY | Table.STUN | Table.LONG)
@@ -189,7 +257,8 @@ func born(kind: String, p: Vector3, from: Node, share := 1.0) -> Node:      # ou
 func _away(p: Vector3) -> float:
 	var d := 99.0
 	for h in heroes(): d = minf(d, h.p.distance_to(p))
-	return d if d < 12.0 else 12.0 - d * 0.1                        # far enough, not at the other end
+	var seen := heroes().any(func(h): return _off(h.p, h.yaw, p) < 0.8)
+	return (d if d < 12.0 else 12.0 - d * 0.1) + (3.0 if seen else 0.0)      # far enough, not at the other end, and rather before one's eyes than behind one's back
 
 func noticed(m: Node) -> Dictionary:                             # whom does it see or hear? {p, far, sly} or {}
 	var o := {}; var bd := INF
@@ -204,11 +273,12 @@ func wake(first: Node) -> void:                                 # it goes round:
 	for m in play.monsters.values():
 		if not m.aware() and m.wake_in < 0.0: m.wake_in = 0.05 if m == first else 0.25 + m.p.distance_to(first.p) * 0.07
 
-func turn_for(m: Node) -> bool:                                  # they do not all strike at once
-	if m.rule != "" or m.kind in ["it", "clerk", "grave"]: return true
-	var n := 0
-	for o in play.monsters.values(): if o != m and o.state in ["wind", "strike"] and o.hp > 0.0: n += 1
-	return n < ceili(0.5 + 1.5 * _real(heroes()).size()) + play.spec.floor
+func turn_for(m: Node) -> bool:                                  # they do not all strike at once: two on one hero, and one more than there are heroes
+	if m.kind in ["it", "clerk", "grave"]: return true
+	var n := 0; var on := 0
+	for o in play.monsters.values():
+		if o != m and o.hp > 0.0 and o.kind != "grave" and not o.blow.is_empty() and play.now() < o.blow.at + o.blow.dur * 1000.0: n += 1; on += int(o.target == m.target)
+	return on < Table.TURNS and n < _real(heroes()).size() + 1
 
 func died(m: Node, by: String, unseen := false) -> void:
 	if m.gone: return

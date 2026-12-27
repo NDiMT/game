@@ -7,11 +7,15 @@ var look: Node
 var note := ""
 var typing := false
 var code := ""
-var busy := false
+var busy := false:
+	set(b): busy = b; if _d: _d.busy = b
+var _d: Control                                                 # with look=dark: dark/ui/front.gd
 var _spots := {}
 
-func setup(look_: Node, note_ := "") -> void: look = look_; look.heard.connect(_heard); note = note_; set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-func _process(_dt: float) -> void: queue_redraw()
+func setup(look_: Node, note_ := "") -> void:
+	if preload("res://core/look.gd").dark: set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _d = load("res://dark/ui/front.gd").new(); add_child(_d); _d.setup(look_, note_); _d.chosen.connect(chosen.emit); return
+	look = look_; look.heard.connect(_heard); note = note_; set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func _process(_dt: float) -> void: if look: queue_redraw()
 func _box(n: String, r: Rect2, t: String, big := true) -> void:
 	_spots[n] = r; var c: Array = look.pal; draw_rect(r.grow(1), c[0]); draw_rect(r, c[3])
 	var f := Files.font("Jacquard24" if big else "Jersey10"); var s := 22 if big else 19; var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
@@ -20,6 +24,7 @@ func _line(t: String, y: float, s: int, font := "Jersey10", c := 3) -> void:
 	var f := Files.font(font); var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
 	draw_string(f, Vector2(roundf((size.x - w) * 0.5), roundf(y)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, look.pal[c])
 func _draw() -> void:
+	if look == null: return
 	_spots.clear(); var m := size.x * 0.5
 	if typing:
 		_line("Four letters", 25, 22, "Jacquard24")

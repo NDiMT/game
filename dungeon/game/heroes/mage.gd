@@ -59,4 +59,4 @@ func dodged(dir: Vector3) -> void:
 	if kit.has("blink"):
 		for i in 12:
 			var q: Vector3 = me.p + dir * 6.0 * kit.area() * (1.0 - i / 12.0); var f: float = play.solid.floor_at(q)
-			if f > -4.0 and f < 50.0 and absf(f - me.p.y) < 2.0 and play.solid.fits(Vector3(q.x, f, q.z), 0.36) and play.nav.reach(me.p, q) and play.Room.passage_at(play.room, q.x, q.z) == play.Room.passage_at(play.room, me.p.x, me.p.z): me.p = Vector3(q.x, f, q.z); play.look.flash = 0.2; break
+			if f > -4.0 and f < 50.0 and absf(f - me.p.y) < 2.0 and play.solid.fits(Vector3(q.x, f, q.z), 0.36) and play.nav.reach(me.p, q) and play.Room.passage_at(play.room, q.x, q.z) == play.Room.passage_at(play.room, me.p.x, me.p.z): me.p = me.beside(Vector3(q.x, f, q.z)); play.look.flash = 0.2; break

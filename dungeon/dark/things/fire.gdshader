@@ -1,0 +1,16 @@
+shader_type spatial;render_mode unshaded,cull_disabled,shadows_disabled;
+// Fire in hard pixels, as dark/flame.gdshader, but it turns with the camera also from above, and it has a cold kind. INSTANCE_CUSTOM: seed, squares across, calm (0 fire, 1 candle, 2 cold fire, 3 green)
+#include "res://dark/surface.gdshaderinc"
+varying flat vec4 ic;varying vec2 q;
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(d_h21(i),d_h21(i+vec2(1,0)),f.x),mix(d_h21(i+vec2(0,1)),d_h21(i+vec2(1,1)),f.x),f.y);}
+void vertex(){ic=INSTANCE_CUSTOM;q=UV;vec3 c=MODEL_MATRIX[3].xyz,s=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),1.),d=CAMERA_POSITION_WORLD-c;d.y=0.;d=normalize(d+1e-5);vec3 r=vec3(d.z,0.,-d.x);
+	POSITION=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(c+r*VERTEX.x*s.x+vec3(0.,VERTEX.y+.5,0.)*s.y,1.));}
+void fragment(){float n=ic.y,t=floor(d_time*12.)/12.+ic.x*7.;vec2 u=(floor(q*vec2(n,n*1.4))+.5)/vec2(n,n*1.4);u.y=1.-u.y;float x=(u.x-.5)*2.,y=u.y;
+	if(abs(ic.z-1.)<.3){x+=sin(t*5.+ic.x*9.)*.18*y;float w=.62*sqrt(max(sin(pow(y,.62)*3.1416),0.))*(1.-.35*y);float d=abs(x)/max(w,.001);if(d>1.)discard;ALBEDO=d_put(d<.55&&y>.12&&y<.72?vec3(9.,6.6,3.2):y<.14?vec3(.5,.7,2.):vec3(5.,2.3,.5));}
+	else{float a=vn(vec2(u.x*4.+ic.x*13.,y*3.2-t*3.6)),b=vn(vec2(u.x*9.+ic.x*5.,y*7.-t*5.6));x+=(a-.5)*1.1*y+(b-.5)*.35*y;float w=.92*pow(max(1.-y,0.),.75)*smoothstep(-.08,.16,y);
+		float f=1.-abs(x)/max(w,.001)+(a-.5)*.75*y+(b-.5)*.8*y-(1.-smoothstep(0.,.1,1.-y));f-=max(y-.45,0.)*(vn(vec2(u.x*6.,y*4.-t*4.4)+40.)*1.9);if(f<.03)discard;
+		float h=f*(1.35-y*.85);h+=(vn(vec2(u.x*15.+ic.x*3.,y*11.-t*6.5))-.5)*.42;int i=h>1.12?0:h>.86?1:h>.60?2:h>.34?3:h>.14?4:5;
+		const vec3 W[6]=vec3[6](vec3(9.,6.8,3.4),vec3(6.8,4.,1.15),vec3(4.9,2.,.36),vec3(2.9,.8,.10),vec3(1.3,.24,.035),vec3(.5,.07,.02));
+		const vec3 C[6]=vec3[6](vec3(5.5,7.2,8.5),vec3(2.2,4.8,7.4),vec3(.55,2.3,5.2),vec3(.13,.95,2.9),vec3(.04,.36,1.5),vec3(.03,.12,.6));
+		const vec3 G[6]=vec3[6](vec3(6.5,8.,4.),vec3(3.,6.,1.6),vec3(1.1,3.4,.7),vec3(.35,1.7,.35),vec3(.10,.7,.18),vec3(.04,.25,.08));
+		ALBEDO=d_put(ic.z<.5?W[i]:ic.z<2.5?C[i]:G[i]);}}

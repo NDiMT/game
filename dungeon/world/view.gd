@@ -2,6 +2,10 @@ extends Node3D
 ## The picture of one room, made ahead of time and a little at a time: setup(room), then step(budget) until it says true, then activate().
 ## Contains no rules. door(id, open), far(id, open), bars(down), things[id] are for the game to move.
 
+## With look=dark everything is passed on to dark/rooms/view.gd (_d); things and light are then its own.
+
+const Look := preload("res://core/look.gd")
+var _d: Node3D
 const Room := preload("res://world/room.gd")
 const Shell := preload("res://world/shell.gd")
 const Light := preload("res://art/light.gd")
@@ -24,6 +28,7 @@ var _flames: MultiMeshInstance3D
 
 func setup(room: Dictionary) -> void:
 	r = room; visible = false
+	if Look.dark: _d = load("res://dark/rooms/view.gd").new(); add_child(_d); _d.setup(r); light = _d.light; things = _d.things; return
 	light = Light.new(); light.name = "Light"; add_child(light)
 	_shell = Shell.new(r)
 	for d in r.doors:
@@ -39,6 +44,7 @@ func setup(room: Dictionary) -> void:
 	_jobs.append(func(): _flames.done())
 
 func step(budget := 1 << 30) -> bool:                          # microseconds; true when the room stands
+	if _d: return _d.step(budget)
 	var t := Time.get_ticks_usec()
 	while not _jobs.is_empty() and Time.get_ticks_usec() - t < budget: _jobs.pop_front().call()
 	if not _jobs.is_empty(): return false
@@ -48,7 +54,9 @@ func step(budget := 1 << 30) -> bool:                          # microseconds; t
 	return true
 
 func activate() -> void:
-	step(); visible = true; light.activate()
+	step(); visible = true
+	if _d: _d.activate()
+	else: light.activate()
 
 func _put(to: Node3D, m: Mesh, p: Vector3, yaw: float, who := 0) -> MeshInstance3D:
 	var n := MeshInstance3D.new(); n.mesh = m; n.material_override = Mats.world(who); n.position = p; n.rotation.y = yaw
@@ -99,22 +107,27 @@ func _thing(t: Dictionary) -> void:
 func _go(n: Node3D, what: String, to: float, speed: float) -> void: _want[n] = [what, to, speed]
 
 func door(id: int, open: bool) -> void:                        # the leaf swings out into the passage
+	if _d: _d.door(id, open); return
 	if open: _passages[id].visible = true; light.shine(id, true)
 	_leaf(leaves[id][0], open)
 	if not open and id > 0: get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(self) and not _is_open(id): _passages[id].visible = false; light.shine(id, false))
-func far(id: int, open: bool) -> void: _leaf(leaves[id][1], open)
+func far(id: int, open: bool) -> void:
+	if _d: _d.far(id, open); return
+	_leaf(leaves[id][1], open)
 func _is_open(id: int) -> bool: return absf(leaves[id][0].get_meta("swing", 0.0)) > 0.02
 func _leaf(h: Node3D, open: bool) -> void:
 	if not h.has_meta("yaw"): h.set_meta("yaw", h.rotation.y)
 	_go(h, "swing", 1.72 if open else 0.0, 3.6 if open else 5.0)
 
 func bars(down: bool) -> void:
+	if _d: _d.bars(down); return
 	for id in _bars:
 		var b: Node3D = _bars[id]
 		if down: b.visible = true
 		_go(b, "drop", 0.0 if down else 2.75, 9.0 if down else 3.0)
 
 func smash(id: int) -> void:
+	if _d: _d.smash(id); return
 	if things.has(id): things[id].smash(); things.erase(id)
 
 func _process(dt: float) -> void:

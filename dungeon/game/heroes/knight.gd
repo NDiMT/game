@@ -46,7 +46,7 @@ func _hold(dt: float) -> void:
 	else: _bash()
 func _bash() -> void:
 	act("bash"); spend("skill1", 3.2 if not kit.has("sixshields") else 1.2)
-	play.blow(me.eye(), me.forward(), {"reach": 3.3 * kit.area(), "arc": 60.0, "dmg": 17.0, "bits": T.HEAVY | T.STUN, "src": "skill1"}); me.push(me.forward() * 5.0)
+	play.blow(me.eye(), me.forward(), {"reach": 3.3 * kit.area(), "arc": 60.0, "dmg": 17.0, "bits": T.HEAVY | T.STUN, "src": "skill1"}); me.push(me.forward() * 5.0, true)
 func _throw() -> void:
 	act("throw"); var six: bool = kit.has("sixshields")
 	if six: charges["skill1"] = charges.get("skill1", 6) - 1; spend("skill1", 0.4)
@@ -73,7 +73,7 @@ func block(from: Vector3, who: Node, shot: Dictionary, dmg_: float) -> bool:
 func skill2() -> void:
 	var to := ground(8.0); act("leap"); spend("skill2", 8.0); play.feel.emit("dodge", 1.0)
 	if to.distance_to(me.p) < 1.5: to = me.p + me.forward() * 1.5 if play.solid.fits(me.p + me.forward() * 1.5, 0.34) and play.solid.floor_at(me.p + me.forward() * 1.5) > -4.0 else me.p
-	me.fly(to, 0.32 + me.p.distance_to(to) * 0.03, 1.5, _land)
+	to = me.beside(to); me.fly(to, 0.32 + me.p.distance_to(to) * 0.03, 1.5, _land)
 func _land() -> void:
 	act("slam"); var r: float = 3.2 * kit.area(); me.shake(0.9); _storm += 1; var wave := _storm
 	if kit.has("drag"): for m in play.monsters.values(): if m.p.distance_to(me.p) < r + 3.5: me.strike(m, 3.0, (m.p - me.p).normalized() * 1.6, T.PULL, "skill2")

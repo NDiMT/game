@@ -4,7 +4,7 @@ func think(dt: float) -> void:
 	var h: Dictionary = prey()
 	if h.is_empty(): _idle(); return
 	var far := Vector2(h.p.x - p.x, h.p.z - p.z).length(); turn_to(h.p, dt, 3.0)
-	if far < 2.4 and may_strike(): begin("drop", p); return
+	if far < 2.6 and may_strike(): begin("drop", p); return
 	if far < 12.0 and absf(h.p.y - p.y) < 0.6 and may_strike() and play.nav.clear(p, h.p, 0.5):
 		yaw = atan2(p.x - h.p.x, p.z - h.p.z); var far_to: Vector3 = p + forward() * k.moves.roll.leap; var to: Vector3 = play.solid.move(p, far_to - p, k.r * 0.75); to.y = p.y
 		var steps := 24
@@ -12,14 +12,15 @@ func think(dt: float) -> void:
 			var q: Vector3 = p.lerp(to, float(i) / steps)
 			if absf(play.solid.floor_at(q) - p.y) > 0.5: to = p.lerp(to, float(i - 1) / steps); break
 		begin("roll", to, [int(to.distance_to(p) < k.moves.roll.leap - 0.6)], maxf(0.3, to.distance_to(p) / k.moves.roll.speed)); return
-	walk_to(h.p, k.speed, dt)
+	if far > Table.near(k) + 0.25: walk_to(h.p, k.speed, dt)
+	else: _idle()
 func strikes() -> void:
 	_loud(p)
-	if blow.what == "drop": play.shake_near(p, 0.6); play.flash("slam", p, p, 2.6); if hits_me(p, forward(), k.moves.drop.reach, 180.0): hurt_me("drop", 5.0)
+	if blow.what == "drop": play.shake_near(p, 0.6); play.flash("slam", p, p, k.moves.drop.reach); if hits_me(p, forward(), k.moves.drop.reach, 180.0): hurt_me("drop", 5.0)
 func sweeps(_s: float) -> void:
 	if blow.what != "roll": return
 	play.shake_near(p, 0.15)
-	if body_meets_me(0.95): hurt_me("roll", 10.0)
+	if body_meets_me(k.r + 0.1): hurt_me("roll", 10.0)
 	if play.link.is_host():
 		play.smash_near(p, 1.1)
 		for m in play.monsters.values():

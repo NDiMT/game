@@ -42,16 +42,16 @@ func think(dt: float) -> void:
 	turn_to(h.p, dt, k.turn * (1.25 if part == 3 else 1.0))
 	if rest <= 0.0:
 		_n += 1; var front := in_front(h.p, 38.0)
-		if part == 3 and _n % 4 == 0 and front and far < 9.0 and far > 2.0: begin("swallow", p, [], -1.0, q); return
-		if far > 8.0 and (_n % 2 == 0 or part == 2): _jump(h.p, q); return
-		if _n % 3 == 0 or (far < 3.2 and not front and _n % 2): begin("stomp", p, [2 if part == 3 else 1], -1.0, q); return
-		if far < 4.8 and front: begin("bite", null, [], -1.0, q); return
-		if far >= 4.0 and front: begin("spit", p, [2 + 2 * part + play.link.seats.size() / 2], -1.0, q); return
+		if part == 3 and _n % 4 == 0 and front and far < 9.0 and far > 2.4: begin("swallow", p, [], -1.0, q); return
+		if far > 8.5 and (_n % 2 == 0 or part == 2): _jump(h.p, q); return
+		if _n % 3 == 0 or (far < 3.6 and not front and _n % 2): begin("stomp", p, [2 if part == 3 else 1], -1.0, q); return
+		if far < 5.2 and front: begin("bite", null, [], -1.0, q); return
+		if far >= 4.4 and front: begin("spit", p, [2 + 2 * part + play.link.seats.size() / 2], -1.0, q); return
 		_n -= 1
-	if far > 3.0: walk_to(h.p, k.speed * (1.35 if part == 3 else 1.0), dt, false)
+	if far > 3.4: walk_to(h.p, k.speed * (1.35 if part == 3 else 1.0), dt, false)
 	else: _idle()
 func _jump(to: Vector3, q: float) -> void:
-	var d := Vector3(to.x - p.x, 0, to.z - p.z).limit_length(11.0); var e := p + d
+	var d := Vector3(to.x - p.x, 0, to.z - p.z); d = d.limit_length(clampf(d.length() - 1.4, 0.0, 11.0)); var e := p + d                    # down before him, not on his head
 	for i in 10:
 		if absf(play.solid.floor_at(e)) < 20.0 and play.solid.fits(Vector3(e.x, play.solid.floor_at(e), e.z), 1.0): break
 		e = p + d * (1.0 - (i + 1) * 0.1)
@@ -66,9 +66,9 @@ func strikes() -> void:
 			for i in Pack.whole(Pack.at(blow.x, 0), 1): play.waves.append({"p": p, "t": -0.75 * i, "speed": k.moves.stomp.speed, "far": k.moves.stomp.reach, "dmg": harm("stomp"), "who": id, "done": false})
 		"spit":
 			_loud(p); var n: int = clampi(Pack.whole(Pack.at(blow.x, 0), 5), 1, 13)
-			for i in n: play.shots.fire({"kind": "bone", "from": p + Vector3.UP * 1.5 + f * 1.5, "dir": (f + Vector3.DOWN * 0.03).rotated(Vector3.UP, deg_to_rad((i - (n - 1) * 0.5) * 64.0 / n)), "speed": k.moves.spit.speed * (1.0 + 0.12 * (i % 2)), "life": 2.4, "dmg": harm("spit"), "foe": true, "who": id, "r": 0.25})
+			for i in n: play.shots.fire({"kind": "bone", "from": p + Vector3.UP * 2.1 + f * 1.8, "dir": (f + Vector3.DOWN * 0.12).rotated(Vector3.UP, deg_to_rad((i - (n - 1) * 0.5) * 64.0 / n)), "speed": k.moves.spit.speed * (1.0 + 0.12 * (i % 2)), "life": 2.4, "dmg": harm("spit"), "foe": true, "who": id, "r": 0.25})
 		"swallow":
-			_loud(p); play.flash("spark", p + Vector3.UP * 1.6, p + f * k.moves.swallow.far + Vector3.UP, 2.0); var d: Vector3 = play.me.p - p; d.y = 0; var a := d.dot(f)
+			_loud(p); play.flash("spark", p + Vector3.UP * 2.3, p + f * k.moves.swallow.far + Vector3.UP, 2.0); var d: Vector3 = play.me.p - p; d.y = 0; var a := d.dot(f)
 			if play.me.alive() and a > 0.0 and a < k.moves.swallow.far and (d - f * a).length() < k.moves.swallow.reach and hurt_me("swallow"): play.me.swallowed(id)
 func sweeps(s: float) -> void:
 	if blow.what == "leap":
@@ -76,6 +76,9 @@ func sweeps(s: float) -> void:
 		if s >= blow.dur - 0.02 and not blow.has("down"):
 			blow.down = true; up = 0.0; play.shake_near(blow.to, 1.0); play.flash("slam", blow.to, blow.to, k.moves.leap.reach)
 			if play.me.alive() and Vector2(play.me.p.x - blow.to.x, play.me.p.z - blow.to.z).length() < k.moves.leap.reach: hurt_me("leap", 9.0)
+func meant_for_me() -> bool:
+	if blow.what != "swallow": return super()
+	var d: Vector3 = play.me.p - p; d.y = 0; return play.me.alive() and d.dot(forward()) > 0.0 and (d - forward() * d.dot(forward())).length() < 2.0
 func resume() -> void:                                          # another machine goes on with it
 	part = 1 if hp >= most * 0.66 else 2 if _shut() or hp >= most * 0.33 else 3
 func every_tick(dt: float) -> void:

@@ -11,7 +11,7 @@ const Table := preload("res://game/table.gd")
 const ROOMS := 9                                               # per floor, the last one is the boss
 const FLOORS := 3
 ## Mixes for fights: who leads, waves for one player, from which room on, how hard (0 easy, 1, 2 hard), how often. Every one wants another answer:
-## crowds something wide, bats quick hands, imps attention, hounds a wall behind them, watchers a way to get near or cover, boulders a step aside.
+## crowds something wide, bats quick hands, imps attention, hounds a wall behind them, watchers a way to get near or cover, boulders a step aside, the dead soldiers something heavy or a way round their shield.
 const MIXES := [
 	{"lead": "slime", "waves": [{"slime": 3}, {"slime": 2, "slimelet": 3}, {"slime": 3}], "from": 1, "risk": 0, "w": 3},
 	{"lead": "bats", "waves": [{"bats": 5}, {"bats": 4, "slime": 1}, {"bats": 6, "slimelet": 2}], "from": 1, "risk": 0, "w": 3},
@@ -25,13 +25,17 @@ const MIXES := [
 	{"lead": "hound", "waves": [{"hound": 3}, {"hound": 2, "watcher": 1}, {"hound": 3, "slimelet": 2}], "from": 3, "risk": 2, "w": 3},
 	{"lead": "watcher", "waves": [{"watcher": 2, "slime": 2}, {"watcher": 2, "hound": 1}, {"watcher": 2, "bats": 5}], "from": 3, "risk": 2, "w": 3},
 	{"lead": "boulder", "waves": [{"boulder": 1, "hound": 2}, {"boulder": 2, "slimelet": 3}, {"boulder": 1, "bats": 5, "imp": 1}], "from": 4, "risk": 2, "w": 3},
-	{"lead": "slime", "waves": [{"slime": 5, "imp": 1}, {"slime": 3, "watcher": 1, "bats": 3}, {"slime": 5, "hound": 1}], "from": 4, "risk": 2, "w": 2}]
+	{"lead": "slime", "waves": [{"slime": 5, "imp": 1}, {"slime": 3, "watcher": 1, "bats": 3}, {"slime": 5, "hound": 1}], "from": 4, "risk": 2, "w": 2},
+	{"lead": "hollow", "waves": [{"hollow": 2}, {"hollow": 2, "slimelet": 2}, {"hollow": 2}], "from": 1, "risk": 0, "w": 5},
+	{"lead": "hollow", "waves": [{"hollow": 2, "bats": 2}, {"hollow": 3}, {"hollow": 2, "slime": 1}], "from": 2, "risk": 1, "w": 4},
+	{"lead": "hollow", "waves": [{"hollow": 2, "watcher": 1}, {"hollow": 2, "hound": 1}, {"hollow": 3, "bats": 2}], "from": 4, "risk": 2, "w": 4}]
 ## An elite: monster and its rule, and who is with it
 const ELITES := [{"lead": "clerk", "waves": [{"clerk": 1, "slimelet": 3}, {"slime": 2, "bats": 3}]}, {"lead": "hound", "waves": [{"hound:splitting": 1, "slimelet": 3}, {"hound": 2}]}, {"lead": "slime", "waves": [{"slime:armoured": 1, "bats": 4}, {"slime": 3, "imp": 1}]},
 	{"lead": "watcher", "waves": [{"watcher:loud": 1, "slime": 2}, {"watcher": 1, "hound": 1}]}, {"lead": "imp", "waves": [{"imp:thieving": 1, "slime": 2}, {"imp": 2, "bats": 3}]}, {"lead": "boulder", "waves": [{"boulder:splitting": 1, "slimelet": 2}, {"slime": 3}]},
-	{"lead": "slime", "waves": [{"slime:loud": 1, "slime": 2}, {"bats": 5}]}, {"lead": "hound", "waves": [{"hound:armoured": 1, "bats": 3}, {"hound": 1, "slime": 2}]}]
+	{"lead": "slime", "waves": [{"slime:loud": 1, "slime": 2}, {"bats": 5}]}, {"lead": "hound", "waves": [{"hound:armoured": 1, "bats": 3}, {"hound": 1, "slime": 2}]},
+	{"lead": "hollow", "waves": [{"hollow:loud": 1, "hollow": 2}, {"hollow": 3}]}, {"lead": "clerk", "waves": [{"clerk": 1, "hollow": 1}, {"hollow": 2, "slimelet": 2}]}]
 ## What jumps out when somebody opens the chest of some treasure rooms
-const AMBUSH := [{"slime": 3, "slimelet": 3}, {"bats": 7}, {"imp": 3, "slimelet": 3}, {"hound": 2, "bats": 3}]
+const AMBUSH := [{"slime": 3, "slimelet": 3}, {"bats": 7}, {"imp": 3, "slimelet": 3}, {"hound": 2, "bats": 3}, {"hollow": 3}]
 
 static var _known := {}
 

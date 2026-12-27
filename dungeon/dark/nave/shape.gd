@@ -84,12 +84,16 @@ func box(at: Vector3, b: Basis, bev := 0.03) -> void:
 			var nn := ax[k].normalized() * s; var e := ax[(k + 1) % 3]; var f := ax[(k + 2) % 3]; var e2 := e * (1.0 - bev / maxf(e.length(), bev * 1.5)); var f2 := f * (1.0 - bev / maxf(f.length(), bev * 1.5))
 			if k == 1: var h := e2; e2 = f2; f2 = h
 			flat(at + ax[k] * s - e2 - f2, e2 * 2.0, f2 * 2.0, nn, 1, 1, off)
+	if bev <= 0.0: return
 	for k in 3:                                                     # twelve narrow slopes
 		var e := ax[k]; var f := ax[(k + 1) % 3]; var g := ax[(k + 2) % 3]; var fn := f.normalized(); var gn := g.normalized(); var e2 := e * (1.0 - bev / maxf(e.length(), bev * 1.5))
 		for s: float in [-1.0, 1.0]:
 			for r: float in [-1.0, 1.0]:
 				var p := at + f * s + g * (r - r * bev / maxf(g.length(), bev * 1.5)) - e2; var q := at + g * r + f * (s - s * bev / maxf(f.length(), bev * 1.5)) - e2
 				flat(p, e2 * 2.0, q - p, (fn * s + gn * r).normalized(), 1, 1, off)
+static var taken: Variant                                       # dark/rooms/bake.gd: a dictionary that gets the arrays of everything that has a name
+var name := ""
 func mesh() -> ArrayMesh:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TANGENT] = t; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_CUSTOM0] = c; a[Mesh.ARRAY_INDEX] = ix
+	if taken != null and name != "": taken[name] = a
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m

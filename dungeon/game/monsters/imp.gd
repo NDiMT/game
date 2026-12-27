@@ -15,9 +15,10 @@ func think(dt: float) -> void:
 	var h: Dictionary = prey()
 	if h.is_empty(): _idle(); return
 	var far := Vector2(h.p.x - p.x, h.p.z - p.z).length()
-	if far < 2.4 and may_strike(): yaw = atan2(p.x - h.p.x, p.z - h.p.z); begin("snatch"); return
+	if far < 2.5 and may_strike(): yaw = atan2(p.x - h.p.x, p.z - h.p.z); begin("snatch"); return
 	if rest > 0.0 and far < 4.0: walk_to(p + (p - h.p).normalized().rotated(Vector3.UP, 0.9 if id % 2 else -0.9) * 3.0, k.speed * 0.8, dt)       # in and out again
-	else: walk_to(h.p, k.speed, dt)
+	elif far > Table.near(k) + 0.2: walk_to(about(h, h.p), k.speed, dt)
+	else: _idle(); turn_to(h.p, dt, 6.0)
 func _run(dt: float) -> void:
 	_fled += dt; var near := INF
 	for h in play.host.heroes(): near = minf(near, h.p.distance_to(p))

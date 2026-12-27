@@ -22,6 +22,8 @@ static func _icon(c: Control, id: String, at: Vector2i) -> void:
 static func _r(c: Control, at: Vector2i, q: Array) -> void: c.draw_rect(Rect2(at.x + q[0], at.y + q[1], q[2], q[3]), INK)
 
 static func make(offer: Dictionary, id: int) -> Node3D:
+	var F: GDScript = load("res://dark/figures.gd") if preload("res://core/look.gd").dark else null
+	if F and F.find(F.SIGNS): return F.find(F.SIGNS).make(offer, id)
 	var n := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.9, 1.9 * SIZE.y / SIZE.x); q.center_offset.y = 0.1; n.mesh = q
 	var v := SubViewport.new(); v.size = SIZE; v.disable_3d = true; v.transparent_bg = true; v.render_target_update_mode = SubViewport.UPDATE_ONCE; n.add_child(v); v.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	if _faces == null: var i := Image.new(); if i.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/signs.png.bin")) == OK: _faces = ImageTexture.create_from_image(i)

@@ -3,8 +3,10 @@ shader_type spatial;render_mode unshaded;
 // kinds: 0 blocks  1 moulding (joints across u only)  2 floor  3 vault  4 plain, by its surface number
 #include "res://dark/surface.gdshaderinc"
 #include "res://dark/floor.gdshaderinc"
+uniform vec3 stone_tone=vec3(.150,.160,.175);uniform float mossy=0.;uniform float soot=0.;uniform float ember=0.;       // what a place does to its stone; ember: it burns under the floor
+uniform vec4 gap[4];                                             // what has fallen in: middle, radius (dark/rooms/build.gd)
 varying vec3 wp;varying vec3 wn;varying vec3 wt;varying vec3 wb;varying vec4 k;
-void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=mat3(MODEL_MATRIX)*NORMAL;wt=mat3(MODEL_MATRIX)*TANGENT;wb=mat3(MODEL_MATRIX)*BINORMAL;k=CUSTOM0;}
+void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=mat3(MODEL_MATRIX)*NORMAL;wt=mat3(MODEL_MATRIX)*TANGENT;wb=mat3(MODEL_MATRIX)*BINORMAL;k=CUSTOM0;for(int i=0;i<4;i++)if(gap[i].w>0.)k.w=max(k.w,clamp(.5+(gap[i].w-distance(wp,gap[i].xyz))/(gap[i].w*.95),0.,1.));vec3 o=MODEL_MATRIX[3].xyz;UV.x+=floor(dot(floor(o+.5),vec3(3.,0.,7.)))*1.3;}   // pieces of the kit (dark/rooms): each its own stones
 void fragment(){
 	int kind=int(k.x*255.+.5);float id=floor(k.z*255.+.5);
 	vec2 ux=dFdx(UV),uy=dFdy(UV);float a=dot(ux,ux),b=dot(uy,uy),lod=clamp(floor(log2(max(sqrt(pow(max(a,b),.65)*pow(min(a,b)+1e-12,.35))*40.,1e-4))+.35),0.,5.),g=40.*exp2(-lod);
@@ -22,23 +24,25 @@ void fragment(){
 	float ly=kind==2?0.:id;
 	vec4 s=textureLod(d_skin,vec3(t*40./128.+off,ly),lod),bm=textureLod(d_bump,vec3(t*40./128.+off,ly),lod);
 	vec3 al=d_paint(s.rgb);vec2 bu=(bm.xy*2.-1.)*(kind==2?.7:.95)*exp2(-lod*.5)+tilt;float ro=bm.z,me=bm.w,gw=id==13.?s.a*3.5:0.,ao=k.y;
-	if(kind!=4)al=mix(vec3(.150,.160,.175),al,.47);
+	if(kind!=4)al=mix(stone_tone,al,.47);
 	// the place writes on its stones: big stains, damp from below, soot above, moss where water runs
 	vec2 sv=kind==1?t.yx:t;float big=d_vn(sv*vec2(.6,.35)+2.)*.65+d_vn(sv*vec2(2.1,.9))*.35,run=d_vn(vec2(sv.x*3.1,sv.y*.25)+11.);
 	if(kind!=4){
 		tone*=mix(.76,1.14,big);
 		float jw=max(.016,.42*tx)+.030*max(rag-.55,0.)*step(kind==1?9.:0.,1.)+(kind==2?.006:0.);bool joint=edge<jw;
+		if(soot>0.){float so=d_vn(sv*vec2(.45,.30)+20.)*.7+d_vn(sv*vec2(1.7,.7)+5.)*.3;so=smoothstep(.62-soot*.25,.74,so)*soot;tone*=mix(1.,.30,floor(so*3.+.5)/3.);ro=mix(ro,.98,so);}
 		if(joint){al=vec3(.0035,.0045,.0065)*(1.+s.a*2.);bu=vec2(0.);ro=.95;ao*=.55;}
 		else if(edge<jw+tx*1.05){bu+=out_*(kind==2?.55:.75);tone*=1.12;}
 		float low=1.-smoothstep(.0,2.6,P.y),dampy=kind==2?0.:clamp(low*.8+run*.75-.62,0.,1.)*3.;
 		if(dampy>.35){float w2=dampy>1.1?1.:.5;tone*=1.-.26*w2;ro=min(ro,mix(.6,.42,w2));al=mix(al,al*vec3(.72,1.0,1.08),.8*w2);}
-		float ms=(joint?.30:0.)+low*.30+max(N.y,0.)*.24*step(.05,P.y)+d_vn(t*2.3+40.)*.55+(s.a-.5)*.45-(kind==2?.06:0.);
+		float ms=mossy+(joint?.30:0.)+low*.30+max(N.y,0.)*.24*step(.05,P.y)+d_vn(t*2.3+40.)*.55+(s.a-.5)*.45-(kind==2?.06:0.);
 		if(ms>(kind==2?.86:.90)){vec4 m2=textureLod(d_skin,vec3(t*40./128.,10.),lod);al=d_paint(m2.rgb)*.85;bu=(textureLod(d_bump,vec3(t*40./128.,10.),lod).xy*2.-1.)*1.2;ro=.95;tone=mix(.7,1.1,h1);}
 	}
 	vec3 n=normalize(N+T*bu.x+B*bu.y);
-	if(kind==2){float wa=P.y<.1?d_water(P.xz):0.;
-		ao*=mix(.35,1.,smoothstep(.0,1.1,length(vec2(abs(P.x)-4.7,(fract((P.z-3.)/5.+.5)-.5)*5.))-.62))*mix(.4,1.,smoothstep(0.,.9,8.4-abs(P.x)));
+	if(kind==2){float wa=abs(P.y-wet.y)<.1?d_water(P.xz):0.;
+		if(ember>0.&&N.y>.5){float he=d_vn(P.xz*.42+31.)*.7+d_vn(P.xz*1.9+4.)*.3,ln=edge/max(tx,.02);he=smoothstep(.60-ember*.2,.80,he);if(ln<1.6&&he>.05){float pu=.75+.25*sin(d_time*1.3+h1*9.);al=mix(vec3(.55,.06,.008),vec3(1.,.30,.04),he*step(ln,.9));gw=he*(ln<.9?3.6:.9)*pu;}else al*=1.-.45*he;}
+		if(wet.x<-5.)		ao*=mix(.35,1.,smoothstep(.0,1.1,length(vec2(abs(P.x)-4.7,(fract((P.z-3.)/5.+.5)-.5)*5.))-.62))*mix(.4,1.,smoothstep(0.,.9,8.4-abs(P.x)));
 		if(wa>.5){al*=vec3(.16,.22,.25);n=normalize(vec3((d_vn(P.xz*5.+d_time*.35)-.5)*.05,1.,(d_vn(P.xz*5.+9.-d_time*.3)-.5)*.05));ro=.12;}
 		else if(wa>.02){al*=vec3(.45,.52,.56);ro=.26;}else ro=min(ro,.55);}
-	else if(kind!=4)ao*=mix(.45,1.,smoothstep(0.,.7,P.y));
+	else if(kind!=4&&wet.x<-5.)ao*=mix(.45,1.,smoothstep(0.,.7,P.y));
 	ALBEDO=d_put(dark_shade(P,n,normalize(CAMERA_POSITION_WORLD-P),al*tone,ro,me,gw,ao));}

@@ -9,6 +9,11 @@ const PALETTES := {"crypt": ["#0b0a10", "#2b2838", "#8d8699", "#ece5d5"], "ciste
 const CSS_PER_PIXEL := 2.0                                     # an art pixel on a phone
 const TALLEST := 270                                           # more art lines than this would no longer look like the game
 
+## Two looks: this one, and dark/look.gd (look=dark). `dark` is set by main.gd before anything else is made; make() gives the one that is on. `play` is the run that is seen, if there is one.
+static var dark := false
+static var play: Node
+static func make() -> Node: return load("res://dark/look.gd").new() if dark else load("res://core/look.gd").new()
+
 signal resized
 signal heard(e: InputEvent)                                     # every input event: controls inside hud get none by themselves, they connect to this
 var world: Node3D

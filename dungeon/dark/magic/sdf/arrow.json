@@ -1,0 +1,1 @@
+{"src": ["../../things/sdf/kit.glsl", "shots.glsl"], "all": {"aoh": 0.02, "edge": 0.008, "crease": 0.8}, "parts": {"a": {"fn": "arrow", "box": [-0.08, -0.08, -0.5, 0.08, 0.08, 0.45], "cell": 0.0045, "tris": 420, "share": 0.4, "away": 8}}}

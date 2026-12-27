@@ -9,6 +9,7 @@ extends RefCounted
 ## A kind without a file in art/monsters is shown by the slime.
 
 static func make(kind: String, id := 0) -> Node3D:
+	if preload("res://core/look.gd").dark: var d: Node3D = load("res://dark/figures.gd").monster(kind, id); if d: return d
 	var own := "res://art/monsters/%s.gd" % kind
 	var n: Node3D = load(own if ResourceLoader.exists(own) else "res://art/monsters/slime.gd").new()
 	n.setup(id, 1.0)

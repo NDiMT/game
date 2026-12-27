@@ -4,6 +4,8 @@ const Files := preload("res://core/files.gd")
 const Input_ := preload("res://core/input.gd")
 const Run := preload("res://game/run.gd")
 const Items := preload("res://game/items.gd")
+const Look := preload("res://core/look.gd")
+var _d: Control                                                 # with look=dark everything is done by dark/ui/hud.gd
 const PAYS := {"skill": "A new trick", "item": "Something useful", "weapon": "A weapon", "trade": "What have you got", "pray": "Make a deal"}
 var play: Node
 var look: Node
@@ -17,6 +19,7 @@ var _from := []                                                # [place, t]: whe
 var _boxes := []                                               # [Rect2, what to do], of the frame that is drawn
 
 func setup(play_: Node) -> void:
+	if Look.dark: set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; _d = load("res://dark/ui/hud.gd").new(); add_child(_d); _d.setup(play_); return
 	play = play_; look = play.look; input = play.input; set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	play.said.connect(func(t): _say = t; _say_t = 3.0); play.feel.connect(func(k, _s): if k in ["hit", "kill"]: _hit = 1.0)
 	play.entered.connect(func(): _title = 2.6)
@@ -35,6 +38,7 @@ func _heard(e: InputEvent) -> void:
 		if k >= 0 and k < play.cards.list.size(): play.take(k); input.clear.call_deferred()
 		elif e.physical_keycode == KEY_0: play.refuse()
 func _process(dt: float) -> void:
+	if _d: return
 	_say_t -= dt; _hit = maxf(0.0, _hit - dt * 6.0); _title -= dt; queue_redraw()
 	for n in _numbers: n[3] += dt
 	for f in _from: f[1] += dt

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Whole runs with bots, without pictures, as fast as it goes:   tools/gd.sh 58 -s tools/sim.gd -- cls=knight,mage runs=5 seed=1
 ##   cls=a[,b..] one player each   floors=1   lag= jitter= (ms one way) loss= (0..1)   teeth=0 (what is unlocked)   skill=1 (bots: 0.6 bad .. 1.4 good)   pick=random|good|id+id+..   secs=1500 (longest run)   kit=id+id+w:mace:-:1 (what one begins with)
-##   late=<s> the last one comes later   quit=<s> the host goes   hop=<s> somebody leaves and somebody else comes every so often   agree=1 checks that all believe the same   v=1 talks
+##   late=<s> the last one comes later   quit=<s> the host goes   hop=<s> somebody leaves and somebody else comes every so often   agree=1 checks that all believe the same   v=1 talks   eyes=1 counts what a player would see (tools/sim_eyes.gd)
 ## Prints one line RUN {json} for each run; tools/tune.mjs adds them up.
 const World := preload("res://tools/sim_world.gd")
 const Parts := preload("res://tools/sim_parts.gd")
@@ -10,6 +10,7 @@ const Input_ := preload("res://core/input.gd")
 const Bot := preload("res://game/bot.gd")
 const Book := preload("res://game/book.gd")
 const Run := preload("res://game/run.gd")
+const Eyes := preload("res://tools/sim_eyes.gd")
 var a := {}
 var men := []                                                  # [{id, cls, play, input, look, link, bot}]
 var runs := 0
@@ -25,6 +26,7 @@ var _phase := ""
 var _bad := []
 var _wall := 0
 var DT := 1.0 / 30.0
+var eyes: RefCounted
 
 func _initialize() -> void:
 	for s in OS.get_cmdline_user_args(): var k := s.split("=", true, 1); a[k[0]] = k[1] if k.size() > 1 else "1"
@@ -46,7 +48,7 @@ func remove(m: Dictionary) -> void:
 	men.erase(m); m.link.close(); m.play.close(); m.input.queue_free(); m.look.queue_free()
 
 func start() -> void:
-	World.bus.clear(); men.clear(); _n = 0; World.clock = 0; seed(seed_); t = 0.0; _room = -1; _phase = ""; _quiet = 0.0; _calmest = 0.0; _bad = []
+	World.bus.clear(); men.clear(); _n = 0; World.clock = 0; seed(seed_); t = 0.0; _room = -1; _phase = ""; _quiet = 0.0; _calmest = 0.0; _bad = []; eyes = Eyes.new() if a.has("eyes") else null
 	log = {"seed": seed_, "cls": a.get("cls", "knight"), "picks": [], "rooms": [], "deaths": [], "dealt": {}, "doors": []}
 	var c: PackedStringArray = a.get("cls", "knight").split(","); for i in c.size() - (1 if a.has("late") else 0): add(i, c[i])
 
@@ -71,6 +73,7 @@ func turn() -> bool:
 			if m.link.status == "in": ready_man(m)
 			continue
 		m.bot.drive(m.input, DT); m.play.tick(DT)
+		if eyes: eyes.look(m.play, m.id, DT)
 	var p: Node = men[0].play
 	if p == null or p.room.is_empty(): return true
 	_quiet += DT; _people()
@@ -133,5 +136,6 @@ func finish(how: String) -> void:
 		if m.play == null: continue
 		for k in m.play.me.hurt_how: log.hurt[k] = roundi(log.hurt.get(k, 0) + m.play.me.hurt_how[k])
 		log.kits[m.id] = m.play.me.kit.pack(); log.by[m.id] = m.play.me.dealt_by; log.far[m.id] = snappedf(m.play.me.far_sum.x / maxf(1.0, m.play.me.far_sum.y), 0.1); log.biggest = maxi(log.biggest, m.link.biggest)
+	if eyes: eyes.n.dug = p.host.dug; log.eyes = eyes.n
 	log.wall = Time.get_ticks_msec() - _wall; _wall = Time.get_ticks_msec(); print("RUN ", JSON.stringify(log)); seed_ += 1
 	for m in men.duplicate(): remove(m)
