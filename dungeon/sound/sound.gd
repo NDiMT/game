@@ -21,19 +21,22 @@ const MIX := {
 	"it_breath": [-25, "voice", -12], "it_roar": [-11, "voice", -5], "it_jaws": [-13, "thud", -9], "it_suck": [-17, "", 0], "it_heave": [-19, "voice", -10], "it_retch": [-15, "voice", -10], "robe": [-28, "", 0], "root": [-22, "thud", -14],
 	"tail_steel": [-18, "", 0], "tail_thud": [-18, "", 0], "tail_boom": [-18, "", 0], "tail_voice": [-18, "", 0],
 	"drone": [-36, "", 0], "tone": [-29, "", 0], "fight_pulse": [-25, "", 0], "fight_drums": [-24, "", 0], "fight_dread": [-27, "", 0], "king_voice": [-26, "", 0], "king_drums": [-26, "", 0], "king_fury": [-27, "", 0], "mourn": [-23, "", 0], "won": [-21, "", 0], "sting": [-21, "", 0], "last": [-24, "", 0]}
-## What a kind does: idle [sound, s between], stride [sound, metres, speed], sees (the moment it notices), wind {move or "": [sound, speed]}, blow {..: sounds}, hurt, dies, flesh (what a blade meets)
+## What a kind does: comes (it rises out of the floor), idle [sound, s between], stride [sound, metres, speed], sees (the moment it notices), wind {move or "": [sound, speed]}, blow {..: sounds}, hurt, dies, flesh (what a blade meets)
 const KINDS := {
-	"slime": {"idle": ["slime_drag", 4.5, 0.8], "stride": ["slime_drag", 1.5, 1.0], "sees": "slime_heave", "wind": {"": ["slime_heave", 1.0]}, "blow": {"": ["slime_lunge"]}, "dies": ["slime_burst"], "flesh": "wet"},
-	"slimelet": {"idle": ["slime_drag", 6.0, 1.4], "stride": ["slime_drag", 1.3, 1.5], "sees": "", "wind": {"": ["slime_heave", 1.55]}, "blow": {"": ["slime_lunge"]}, "dies": ["slime_burst"], "flesh": "wet", "pitch": 1.45},
-	"bats": {"idle": ["bats_stir", 5.0, 1.0], "sees": "bats_shriek", "wind": {"": ["bats_shriek", 1.0]}, "blow": {"": ["wing", "swing_small"]}, "dies": ["crack", "bats_shriek"], "flesh": "crack"},
-	"imp": {"idle": ["sack", 4.0, 0.9], "stride": ["step_stone", 0.95, 1.2], "sees": "imp_gasp", "wind": {"": ["imp_gasp", 1.0]}, "blow": {"": ["swing_small", "cloth"]}, "hurt": "imp_gasp", "dies": ["fall", "sack"], "flesh": "hit"},
-	"hound": {"idle": ["hound_pant", 2.6, 0.8], "stride": ["claw", 0.62, 1.0], "sees": "hound_growl", "wind": {"": ["hound_growl", 1.0]}, "blow": {"": ["hound_snap"]}, "hurt": "hound_yelp", "dies": ["hound_yelp", "slime_burst"], "flesh": "hit"},
-	"watcher": {"idle": ["chain", 5.0, 1.2], "sees": "watcher_loose", "wind": {}, "blow": {"": ["watcher_loose"]}, "dies": ["watcher_out", "fall"], "flesh": "clang"},
-	"boulder": {"idle": ["far", 14.0, 1.0], "stride": ["tread", 1.15, 1.0], "sees": "boulder_curl", "wind": {"": ["boulder_curl", 1.0]}, "blow": {"drop": ["clerk_stamp"], "": []}, "dies": ["boulder_crash"], "flesh": "clang"},
-	"clerk": {"idle": ["clerk_breath", 4.4, 1.0], "stride": ["tread", 1.25, 0.95], "sees": "clerk_lift", "wind": {"": ["clerk_lift", 1.0]}, "blow": {"stamp": ["clerk_stamp"], "forms": [], "next": ["toll"], "": ["clerk_stamp"]}, "dies": ["clerk_lift", "boulder_crash"], "flesh": "hit"},
-	"hollow": {"idle": ["hollow_groan", 9.0, 0.9], "stride": ["step_stone", 0.85, 0.85], "sees": "hollow_groan", "wind": {"": ["hollow_draw", 1.0]}, "blow": {"": ["swing"]}, "hurt": "hollow_groan", "dies": ["hollow_die"], "flesh": "hit"},
-	"it": {"idle": ["it_breath", 4.6, 1.0], "stride": ["tread", 1.5, 0.78], "sees": "it_roar", "wind": {"swallow": ["it_suck", 1.0], "": ["it_heave", 1.0]}, "blow": {"bite": ["it_jaws"], "stomp": ["slam"], "spit": ["it_retch"], "swallow": ["it_roar"], "leap": ["swing_big", "robe"], "": ["it_jaws"]}, "dies": ["it_roar", "boulder_crash"], "flesh": "wet"},
-	"grave": {"idle": ["root", 5.0, 1.0], "wind": {"": ["root", 0.9]}, "blow": {"": ["wet"]}, "dies": ["root", "slime_burst"], "flesh": "stuck"}}
+	"slime": {"comes": "slime_drag", "idle": ["slime_drag", 4.5, 0.8], "stride": ["slime_drag", 1.5, 1.0], "sees": "slime_heave", "wind": {"": ["slime_heave", 1.0]}, "blow": {"": ["slime_lunge"]}, "dies": ["slime_burst"], "flesh": "wet"},
+	"slimelet": {"comes": "slime_drag", "idle": ["slime_drag", 6.0, 1.4], "stride": ["slime_drag", 1.3, 1.5], "sees": "", "wind": {"": ["slime_heave", 1.55]}, "blow": {"": ["slime_lunge"]}, "dies": ["slime_burst"], "flesh": "wet", "pitch": 1.45},
+	"bats": {"comes": "wing", "idle": ["bats_stir", 5.0, 1.0], "sees": "bats_shriek", "wind": {"": ["bats_shriek", 1.0]}, "blow": {"": ["wing", "swing_small"]}, "dies": ["crack", "bats_shriek"], "flesh": "crack"},
+	"imp": {"comes": "sack", "idle": ["sack", 4.0, 0.9], "stride": ["step_stone", 0.95, 1.2], "sees": "imp_gasp", "wind": {"": ["imp_gasp", 1.0]}, "blow": {"": ["swing_small", "cloth"]}, "hurt": "imp_gasp", "dies": ["fall", "sack"], "flesh": "hit"},
+	"hound": {"comes": "claw", "idle": ["hound_pant", 2.6, 0.8], "stride": ["claw", 0.62, 1.0], "sees": "hound_growl", "wind": {"snap": ["hound_growl", 1.4], "": ["hound_growl", 1.0]}, "blow": {"": ["hound_snap"]}, "hurt": "hound_yelp", "dies": ["hound_yelp", "fall"], "flesh": "hit"},
+	"watcher": {"comes": "chain", "idle": ["chain", 5.0, 1.2], "sees": "chain", "wind": {"sweep": ["chain", 0.7], "": ["chain", 1.15]}, "blow": {"": ["watcher_loose"]}, "dies": ["watcher_out", "fall"], "flesh": "clang"},
+	"boulder": {"comes": "boulder_curl", "idle": ["far", 14.0, 1.0], "stride": ["tread", 1.15, 1.0], "sees": "boulder_curl", "wind": {"drop": ["boulder_curl", 0.72], "": ["boulder_curl", 1.0]}, "blow": {"drop": ["boulder_crash"], "": []}, "dies": ["boulder_crash"], "flesh": "clang"},
+	"clerk": {"comes": "clerk_breath", "idle": ["clerk_breath", 4.4, 1.0], "stride": ["tread", 1.25, 0.95], "sees": "clerk_lift", "wind": {"forms": ["clerk_lift", 1.25], "next": ["clerk_lift", 0.8], "": ["clerk_lift", 1.0]}, "blow": {"stamp": ["clerk_stamp"], "forms": [], "next": ["toll"], "": ["clerk_stamp"]}, "dies": ["clerk_lift", "clerk_stamp"], "flesh": "hit"},
+	"hollow": {"comes": "rattle", "idle": ["hollow_groan", 9.0, 0.9], "stride": ["step_stone", 0.85, 0.85], "sees": "hollow_groan", "wind": {"": ["hollow_draw", 1.0]}, "blow": {"": ["swing"]}, "hurt": "hollow_groan", "dies": ["hollow_die"], "flesh": "hit"},
+	"it": {"comes": "it_heave", "idle": ["it_breath", 4.6, 1.0], "stride": ["tread", 1.5, 0.78], "sees": "it_roar", "wind": {"swallow": ["it_suck", 1.0], "": ["it_heave", 1.0]}, "blow": {"bite": ["it_jaws"], "stomp": ["slam"], "spit": ["it_retch"], "swallow": ["it_roar"], "leap": ["swing_big", "robe"], "": ["it_jaws"]}, "dies": ["it_roar"], "flesh": "wet"},
+	"grave": {"comes": "root", "idle": ["root", 5.0, 1.0], "wind": {"": ["root", 0.9]}, "blow": {"": ["wet"]}, "dies": ["root", "wet"], "flesh": "stuck"}}
+const NOBODY := {"wind": {}, "blow": {}}                       # a kind nobody has given a voice yet: silent, not somebody else's
+## What the King's picture says of itself (king.gd, crown.gd, dead.gd: signal heard(what, where)): [sound, dB, speed, s between]
+const PICTURES := {"step": [["tread", 1.0, 0.78, 0.2], ["robe", 0.0, 1.0, 0.5]], "robe": [["robe", 6.0, 0.85, 0.12]], "slam": [["boulder_crash", 0.0, 0.8, 0.5]], "crown": [["clang", 2.0, 0.62, 0.12], ["tail_steel", 0.0, 0.8, 0.6]], "ring": [["clang", -11.0, 1.7, 0.1]]}
 ## What a hero's deed sounds like, his own and a friend's
 const DEEDS := {"swing": ["swing"], "swing2": ["swing"], "heavy": ["swing_big"], "poke": ["swing_small"], "shieldup": ["catch"], "bash": ["bash"], "throw": ["whirl"], "catch": ["catch"], "leap": ["swing_big", "cloth"], "slam": ["land"],
 	"arrow": ["bow"], "pierce": ["bow_big"], "knife": ["swing_small"], "trap": ["catch"], "volley": ["bow_big"], "bolt": ["bolt"], "ring": ["frost"], "fireball": ["fire"], "blink": ["cloth"], "censer": ["censer"], "bead": ["bolt"], "circle": ["circle"], "light": ["light"], "dodge": ["cloth"], "bite": ["bite"], "grow": ["grow"], "switch": []}
@@ -178,9 +181,9 @@ static func _all_of(kind: String) -> Array:
 	var d: Dictionary = KINDS.get(kind, {}); var o := []
 	for x: String in ["wind", "blow"]: for m: String in d.get(x, {}): var v: Array = d[x][m]; o.append_array(v.slice(0, 1) if x == "wind" else v)
 	for x: String in ["dies"]: o.append_array(d.get(x, []))
-	for x: String in ["sees", "hurt", "flesh"]: o.append(d.get(x, ""))
+	for x: String in ["comes", "sees", "hurt", "flesh"]: o.append(d.get(x, ""))
 	for x: String in ["idle", "stride"]: if d.has(x): o.append(d[x][0])
-	o.append_array({"watcher": ["watcher_hum", "watcher_out"], "boulder": ["boulder_roll", "boulder_crash", "clerk_stamp"], "clerk": ["clerk_scrape", "slam"], "hollow": ["rattle"], "imp": ["imp_wheeze", "coin"], "it": ["slam", "robe", "boulder_crash"]}.get(kind, [])); return o
+	o.append_array({"watcher": ["watcher_hum", "watcher_out"], "boulder": ["boulder_roll", "boulder_crash"], "clerk": ["clerk_scrape", "slam"], "hollow": ["rattle"], "imp": ["imp_wheeze", "coin"], "it": ["slam", "robe", "boulder_crash"]}.get(kind, [])); return o
 func ready() -> float: return 1.0 - float(_todo.size()) / maxf(1.0, _asked.size())
 func _work() -> void:                                            # one after the other; the first of its kind for all, then the others of its kind
 	_busy = true
@@ -349,18 +352,19 @@ func _process(dt: float) -> void:
 func _beasts(dt: float) -> void:
 	_heavy = 0.0; _king = -1
 	for id: int in play.monsters:
-		var m: Node = play.monsters[id]; var at: Vector3 = m.middle(); var d: Dictionary = KINDS.get(m.kind, KINDS.hollow); var st: String = m.state; var what: String = m.blow.get("what", "") if m.blow else ""; var pitch: float = d.get("pitch", 1.0) * (0.88 if m.rule != "" else 1.0)
-		if not _seen.has(id): _seen[id] = {"p": at, "kind": m.kind, "state": st, "hp": m.hp, "aware": m.aware(), "walk": rng.randf(), "idle": rng.randf_range(0.5, 4.0), "cry": 0.0, "foot": 0}; if st == "rise": say("tread" if m.k.r > 0.5 else "slime_drag", at, -4.0, {"gap": 0.1})
+		var m: Node = play.monsters[id]; var at: Vector3 = m.middle(); var d: Dictionary = KINDS.get(m.kind, NOBODY); var st: String = m.state; var what: String = m.blow.get("what", "") if m.blow else ""; var pitch: float = d.get("pitch", 1.0) * (0.88 if m.rule != "" else 1.0)
+		if not _seen.has(id): _seen[id] = {"p": at, "kind": m.kind, "state": st, "hp": m.hp, "aware": m.aware(), "walk": rng.randf(), "idle": rng.randf_range(0.5, 4.0), "cry": 0.0, "foot": 0}; _listen(m); if st == "rise": say(d.get("comes", ""), at, 0.0, {"gap": 0.1})
 		var s: Dictionary = _seen[id]; var went: float = Vector2(at.x - s.p.x, at.z - s.p.z).length(); s.p = at; s.cry -= dt
 		if m.hp <= 0.0: continue
 		if m.kind == "it": _king = id
 		if m.aware(): _heavy += float(WEIGHT.get(m.kind, 1.0)) * (1.7 if m.rule != "" else 1.0)
-		if m.aware() and not s.aware: s.aware = true; s.cry = 1.0; if d.get("sees", "") != "": say(d.sees, at, 0.0, {"rate": pitch, "gap": 0.35})
+		if m.aware() and not s.aware and not (m.kind == "it" and st == "rise" and m.t < 0.74 * m.rise_time()): s.aware = true; s.cry = 1.0; if d.get("sees", "") != "": say(d.sees, at, 0.0, {"rate": pitch, "gap": 0.35})
 		if st != s.state:
 			if st == "wind" and what != "":
 				var left := maxf(0.15, m.blow.wind - m.t); var w: Array = d.wind.get(what, d.wind.get("", []))
 				if what == "call": say("toll", at, 2.0, {"rate": 1.3})
 				elif w: say(w[0], at, 1.5, {"rate": w[1] * (0.93 if m.rule != "" else 1.0), "end": left, "gap": 0.1}); s.cry = 1.2
+			elif st == "rise": say(d.get("comes", ""), at, 0.0, {"rate": 0.8 if m.kind == "it" else 1.0, "gap": 0.3})
 			elif s.state == "strike" or st in ["stun", "open"]:
 				if m.kind == "it" and what == "leap" or m.kind == "boulder" and st == "open": say("boulder_crash", at)
 				elif st in ["stun", "open"]: say(OPENED.get(m.kind, d.get("hurt", "crack")), at, 0.0, {"rate": pitch, "gap": 0.15})
@@ -373,7 +377,7 @@ func _beasts(dt: float) -> void:
 			if d.get("hurt", "") != "" and s.cry <= 0.0 and m.hp > 0.0 and rng.randf() < clampf((s.hp - m.hp) / m.most * 4.0, 0.15, 0.8): s.cry = 1.6; say(d.hurt, at, -2.0, {"rate": pitch, "gap": 0.2})
 		s.hp = m.hp
 		# feet, wings, plates
-		if d.has("stride") and went < 1.0 and not st in ["wind"]:
+		if d.has("stride") and not s.get("speaks", false) and went < 1.0 and not st in ["wind"]:
 			s.walk += went / float(d.stride[1])
 			if s.walk >= 1.0:
 				s.walk = fmod(s.walk, 1.0); s.foot += 1; say(d.stride[0], at, 0.0 if st != "pace" else -4.0, {"rate": d.stride[2], "gap": 0.07})
@@ -399,6 +403,13 @@ func _beasts(dt: float) -> void:
 		if not _seen[id].has("gone"): _seen[id].gone = _t
 		elif _t - float(_seen[id].gone) > 2.0: _seen.erase(id)
 
+func _listen(m: Node) -> void:                                   # a picture that tells when its foot comes down, when the robe falls, when the crown rings: also after its death
+	var v: Variant = m.get("visual"); if v == null or not is_instance_valid(v): return
+	for x: Variant in [v, v.get("crown")]: if x is Node and x.has_signal("heard") and not x.is_connected("heard", _pictured): x.connect("heard", _pictured)
+	if v.has_method("say"): _seen[m.id].speaks = true
+func _pictured(what: String, where: Vector3) -> void:
+	if play == null or not is_instance_valid(play) or play.me == null or still: return
+	for x: Array in PICTURES.get(what, []): say(x[0], where, x[1], {"rate": x[2], "gap": x[3]})
 static func _spot(q: Variant, or_: Vector3) -> Vector3:          # places in a blow come as vectors or as lists
 	if q is Vector3: return q
 	return Vector3(float(q[0]), float(q[1]) if q.size() > 2 else or_.y, float(q[-1])) if q is Array and q.size() > 1 and q[0] is float else or_

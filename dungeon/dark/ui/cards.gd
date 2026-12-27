@@ -88,7 +88,7 @@ func _foot(m: float, y: float, bh: float, s: Rect2) -> void:
 	if sel >= 0:
 		var c: Dictionary = play.cards.list[sel]; b.append(["take", "Buy" if shop else "Do it" if c.kind == "deal" else "Take", take, true])
 		if c.kind != "deal": for o: Node in _friends(): b.append(["give" + o.id, "To " + (o.called if o.called != "" else o.cls.capitalize()), give.bind(o.id), false, Kit.icon("c:" + o.cls, 24)])
-	b.append(["leave", "Done" if shop else "Or 12 gold", leave, false])
+	b.append(["leave", "Done" if shop else "Refuse, 12 gold" if play.cards.why == "pray" else "Or 12 gold", leave, false])
 	var w := []; var all := 0.0; var faces := false
 	for t in 2:                                                       # too many words for the picture: friends are shown by their faces
 		w = []; all = 0.0; faces = t == 1

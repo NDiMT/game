@@ -1,5 +1,5 @@
 extends Node
-## A photographer's room for the screens: the real game (main.tscn with look=dark), brought into a state and photographed.  tools/shot.sh dark/ui/stage.tscn 1688x780 dpr=2 out=/x.png each="fight,cards,shop:1,title,class" [touch=0] [zoom=1] [seed=5]
+## A photographer's room for the screens: the real game (main.tscn with look=dark), brought into a state and photographed.  tools/shot.sh dark/ui/stage.tscn 1688x780 dpr=2 out=/x.png each="fight,cards,shop:1,title,class" [touch=0] [zoom=1] [seed=5] [notch=47,0,47,21]
 ##   play:  walk fight boss friends ping wheel cards cards:1 shop shop:1 pray won over pause book learn       door:  title class party join settings lost
 const Items := preload("res://game/items.gd")
 const Set := preload("res://dark/ui/set.gd")
@@ -9,6 +9,7 @@ var a := {}
 var main: Node
 func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): var k := s.split("=", true, 1); a[k[0]] = k[1] if k.size() > 1 else "1"
+	if a.has("notch"): var q: PackedFloat64Array = str(a.notch).split_floats(","); preload("res://dark/ui/kit.gd").as_if = Vector4(q[0], q[1], q[2], q[3])
 	Set.on = false; Set.v.name = "Maud"; Set.v.cls = str(a.get("cls", "knight")); Set.v.taught = ["look", "walk", "hit", "dodge", "skill", "skull", "door", "call"]; Set._read = true
 	var list := str(a.get("each", "fight")).split(","); var pics: Array[Image] = []
 	for w in list: pics.append(await _one(w.get_slice(":", 0), int(w.get_slice(":", 1)) if w.contains(":") else -1))
@@ -40,7 +41,7 @@ func _one(w: String, n: int) -> Image:
 			if Time.get_ticks_msec() - t > 40000: break
 		f.turn(w if w != "lost" else "title"); if w == "join": f.code = "KRW"
 		if w == "lost": f.note = "Nobody is behind that door"
-		await _wait(14 if w != "class" else 30); _check(w, main.menu._d); return main.look.picture()
+		await _wait(int(a.get("wait", "14")) if w != "class" else 30); _check(w, main.menu._d); return main.look.picture()
 	var play: Node = main.play; var hud: Control = main.hud._d; main.input.touch = a.get("touch", "1") == "1"; play.me.kit.gold = 47; play.cards = {}; play.due.clear(); play.others.clear(); play.pings.clear(); play.threats.clear(); main.input.wheel = {}; main.input.stick = []; main.set_process(true); main.link.seats = ["me"]; main.link.code = ""; hud.cards.sel = -1; hud.over.show_page("")
 	if play.step() == 0 and w != "door": play.go_on(1); await _wait(3); play.me.p += play.me.forward() * 3.4; await _wait(20)
 	hud._say = []; hud._title = 0.0

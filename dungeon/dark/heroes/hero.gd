@@ -48,6 +48,7 @@ func _take(id: String) -> void:
 	mat.set_shader_parameter("spell", Look.SPELL.get(cls, Look.SPELL.knight))
 
 func act(n: String) -> void:
+	if n in ["throw", "bash", "swing", "swing2", "heavy", "leap"]: _up = false      # nobody says "shielddn": the shield is down again as soon as something else is done
 	match n:
 		"shieldup": _up = true
 		"shielddn": _up = false
@@ -122,8 +123,16 @@ func pose(speed: float, side: float, look_up: float, dt: float) -> void:
 	if bow and (_draw > 0.02 or _acts.any(func(a): return a[0] in ["arrow", "pierce"])): var to := Basis.from_euler(Vector3(look_up, PI, 0.0)); weapon.basis = weapon.basis.slerp(_l.basis.orthonormalized().inverse() * to * Basis(Vector3.BACK, 0.25), minf(1.0, dt * 20.0)).orthonormalized()
 	elif f != "skulls": weapon.basis = weapon.basis.slerp(Basis(), minf(1.0, dt * 14.0)).orthonormalized()
 	weapon.pose(dt); if shield: shield.visible = not _away and not _carries; shield.pose(dt)
+	if is_inside_tree() and weapon.TIP.has(f): _cut(f, dt)
 	if weapon.lit() > 0.0 and is_inside_tree(): mat.set_shader_parameter("own_at", weapon.tip()); mat.set_shader_parameter("own", weapon.colour() * weapon.lit())
 	if _hurt > 0.0: _hurt = maxf(0.0, _hurt - dt * 4.0); mat.set_shader_parameter("hurt", _hurt * _hurt)
+const BLOWS := ["swing", "swing2", "heavy", "slam", "poke", "toll", "knife"]
+var _last_tip := Vector3.INF
+func _cut(f: String, dt: float) -> void:                          # the light a blade leaves in the air, while it is fast
+	var t: Vector3 = weapon.tip(); var v := t.distance_to(_last_tip) / maxf(dt, 0.001) if _last_tip != Vector3.INF else 0.0; _last_tip = t
+	if v < 12.0 or v > 70.0 or not _acts.any(func(a): return a[0] in BLOWS): return
+	var glow: Vector3 = weapon.colour() * 1.4
+	get_tree().call_group("fx", "arc", self, weapon.global_transform * ((weapon.TIP[f] as Vector3) * 0.4), t, Color(1.6, 1.7, 1.8) if weapon.elem == "-" else Color(0.6 + glow.x, 0.6 + glow.y, 0.6 + glow.z))
 func _blend(k: Dictionary, u: float) -> void: for ch: String in k: _cur[ch] = mix(_cur[ch], _goal(ch, k), u)
 
 func _run(w: float, s: float, c2: float, per: float, home: Dictionary) -> void:          # he runs like somebody who remembers his weight

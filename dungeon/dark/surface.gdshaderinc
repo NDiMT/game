@@ -96,6 +96,9 @@ vec3 d_pane_soft(vec3 p){vec4 w=texelFetch(d_lamps,ivec2(6,2),0);if(w.y<.5)retur
 float d_step(float v,float n){v=sqrt(v);return pow(floor(v*n+.5)/n,2.);}
 
 vec3 dark_shade(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float glow,float ao){
+#ifdef DARK_BODY
+	albedo=max(mix(vec3(dot(albedo,vec3(.33))),albedo,1.4),0.);                                     // fog and ramp take colour away from figures: they start with more
+#endif
 	vec3 e=vec3(0.),h=vec3(0.),bounce=vec3(0.);float gl=exp2(8.5*(1.-rough)+1.);
 	for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec4 c=texelFetch(d_lamps,ivec2(i,1),0);
 		vec3 d=l.xyz-p;float q=dot(d,d),f=1.-q/(l.w*l.w);if(f<=0.)continue;d*=inversesqrt(q);
@@ -110,15 +113,29 @@ vec3 dark_shade(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float g
 	if(mw>0.){vec3 ml=vec3(d_moonlit(p+n*.06));if(ml.x>0.){ml*=d_pane(p);
 #ifndef DARK_BODY
 		if(n.y<.5)ml=mix(vec3(dot(ml,vec3(.30,.45,.25))),ml,.42)*.62;                                  // on a wall the panes are drawn out as wide as a man: less of their colour there
+#else
+		ml=mix(vec3(dot(ml,vec3(.30,.45,.25))),ml,.35);                                             // on a body too: it is told by its own colours
 #endif
 		}e+=mc.rgb*mw*ml;h+=mc.rgb*ml*pow(max(dot(n,normalize(v-md.xyz)),0.),gl)*(gl+2.)*.05;}
 	float r2=pow(1.-max(dot(n,v),0.),3.);
 #ifdef DARK_BODY
 	float back=max(dot(md.xyz,v)*.6+.4,0.);e+=(mc.rgb*.18+am.rgb*3.)*r2*(back*.8+.2)*(.55+.45*n.y);float sees=r2>.25?d_moonray(p+n*.45-md.xyz*.7):0.;h+=(mc.rgb*.8*mix(.22,1.,sees)+am.rgb*2.)*smoothstep(.30,.75,r2)*back*(.35+.65*max(n.y*.6+.4,0.))*mix(1.6,.55,metal);
 #endif
-	vec4 ho=texelFetch(d_lamps,ivec2(5,3),0);if(ho.w>0.){vec3 d=texelFetch(d_lamps,ivec2(4,3),0).xyz-p;float q=dot(d,d),f=1.-q/(ho.w*ho.w);if(f>0.)e+=ho.rgb*(f*f*(max(dot(n,d)*inversesqrt(q)*.8+.2,0.))/((2.+q*.10)*(1.+1.6*max(e.r,max(e.g,e.b)))));}      // what the hero carries: weak, wide, and only where nothing else shines
+	vec4 ho=texelFetch(d_lamps,ivec2(5,3),0);
+#ifdef DARK_BODY
+	ho.rgb=vec3(1.12,1.,.84)*dot(ho.rgb,vec3(.33))*1.9;ho.w*=1.25;e=mix(e,vec3(1.08,1.,.88)*dot(e,vec3(.36,.44,.20)),.55);                                  // figures keep their colours in every place: what the hero carries is neutral on them, and light from elsewhere tints them only half
+#endif
+	if(ho.w>0.){vec3 d=texelFetch(d_lamps,ivec2(4,3),0).xyz-p;float q=dot(d,d),f=1.-q/(ho.w*ho.w);if(f>0.)e+=ho.rgb*(f*f*(max(dot(n,d)*inversesqrt(q)*.8+.2,0.))/((2.+q*.10)*(1.+1.6*max(e.r,max(e.g,e.b)))));}      // what the hero carries: weak, wide, and only where nothing else shines
 	float s=max(e.r,max(e.g,e.b));if(s>0.)e*=d_step(min(s,7.),6.)/s;                                                  // light in steps
+	
+#ifdef DARK_BODY
+	am.rgb=mix(am.rgb,vec3(1.06,1.,.90)*dot(am.rgb,vec3(.33)),.6);
+#endif
 	s=max(h.r,max(h.g,h.b));if(s>0.)h*=d_step(min(s,16.),4.)/s;
 	e+=(am.rgb*(.65+.35*n.y)+dot(bounce,vec3(.3))*am.rgb*1.2+bounce*.018)*ao;                                           // what the walls throw back stays cold
-	return albedo*(1.-metal*.6)*e*mix(ao,1.,.25)+h*mix(vec3(.10),albedo*2.4,metal)*ao+albedo*glow;}
+	vec3 sheen=vec3(.10);
+#ifdef DARK_BODY
+	sheen*=mix(vec3(1.),albedo*1.25/max(max(albedo.r,max(albedo.g,albedo.b)),.02),.65);       // the light on its edges has the colour of the cloth, too
+#endif
+	return albedo*(1.-metal*.6)*e*mix(ao,1.,.25)+h*mix(sheen,albedo*2.4,metal)*ao+albedo*glow;}
 vec3 dark_light(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float glow,float ao){return d_put(dark_shade(p,n,v,albedo,rough,metal,glow,ao));}

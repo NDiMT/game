@@ -190,7 +190,23 @@ func _gather(eye: Vector3) -> void:                             # shadows of who
 	bodies.append_array(also)
 var also: Array = []                                            # e.g. the one who looks
 
+## What the figures carry: whoever in "dark_bodies" says glows() = [[place, colour, strength, reach], ..] or lamp_at() lamp_color lamp_power lamp_reach. They take part in _choose like all others.
+var _held := {}                                                 # figure and number of its lamp -> lamp
+func _carried() -> void:
+	var here := {}
+	for n: Node in get_tree().get_nodes_in_group("dark_bodies"):
+		var l: Array = []
+		if n.has_method("glows"): l = n.glows()
+		elif "lamp_power" in n and float(n.lamp_power) > 0.05: l = [[n.lamp_at(), n.lamp_color, n.lamp_power, n.lamp_reach]]
+		if l.is_empty() or not (n as Node3D).is_visible_in_tree(): continue
+		for i in l.size():
+			var key := [n.get_instance_id(), i]; here[key] = true
+			if not _held.has(key) or not lamps.has(_held[key]): _held[key] = lamp(l[i][0], l[i][1], l[i][2], l[i][3], false, 0.5)
+			var o: Dictionary = lamps[_held[key]]; o.p = l[i][0]; o.c = l[i][1]; o.s = l[i][2]; o.r = l[i][3]
+	for key: Array in _held.keys(): if not here.has(key): lamps.erase(_held[key]); _held.erase(key)
+
 func tick(dt: float, eye: Vector3) -> void:
+	if gather and is_inside_tree(): _carried()
 	time = fmod(time + dt, 3600.0); RenderingServer.global_shader_parameter_set("d_time", time); _frame += 1
 	for id: int in lamps.keys():
 		var l: Dictionary = lamps[id]

@@ -15,7 +15,7 @@ func _build(_id: int) -> void:
 	solid = [["hips", Vector3(0, 0.35, 0), Vector3(0, 1.3, 0), 0.36], ["chest", Vector3(0, 1.55, -0.05), Vector3(0, 2.2, -0.15), 0.42], ["chest", Vector3(-0.45, 2.3, -0.05), Vector3(0.45, 2.25, -0.05), 0.28], ["head", Vector3(0, 2.4, 0.25), Vector3(0, 2.55, 0.3), 0.13], ["cape2", Vector3(-0.2, 1.4, -0.52), Vector3(-0.2, 0.5, -0.62), 0.22], ["cape2", Vector3(0.2, 1.4, -0.52), Vector3(0.2, 0.5, -0.62), 0.22], ["seal", G + Vector3(0, -0.8, 0), G + Vector3(0, 1.1, 0), 0.045]]
 	for x: float in [-0.29, 0.0, 0.29]: solid.append(["seal", Vector3(G.x + x, 2.35, G.z), Vector3(G.x + x, 3.2, G.z), 0.15])
 	for q: String in ["armr1", "armr2", "arml1", "arml2"]: var n: int = rig.names[q]; solid.append([q, rig.joint[n], rig.tip[n], 0.09])
-	hang("head", "head", Vector3(0, 0.25, 0.05)); hang("mouth", "jaw", Vector3(0, -0.02, 0.18)); hang("hand", "seal", Vector3(0, 1.6, 0))
+	hang("head", "head", Vector3(0, 0.25, 0.05)); hang("mouth", "jaw", Vector3(0, -0.02, 0.18)); hang("hand", "seal", Vector3(0, 1.6, 0)); hang("edge0", "seal", Vector3(0, 1.25, 0)); hang("edge1", "seal", Vector3(0, 2.15, 0))
 	for b in [["skf", 0.10], ["skb", 0.05], ["skl", 0.12], ["skr", 0.12], ["cape1", 0.05], ["cape2", 0.012], ["keys", 0.0], ["strips", 0.006]]: rig.loose(b[0], b[1], 0.03 if b[0] != "keys" else 0.010, 0.05)
 	_breath = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.80, 0.80); _breath.mesh = q; _bm = ShaderMaterial.new(); _bm.shader = load("res://dark/beasts/breath.gdshader"); _breath.material_override = _bm; add_child(_breath); rig.hang("jaw", _breath, Vector3(0, 0.0, 0.34))
 
@@ -62,7 +62,8 @@ func _act(s: String, k: float, dt: float) -> void:
 			speed = 24.0; r.shift("hips", Vector3(0.05, -0.09, -0.06)); r.turn("spine", Vector3(0.02, 0.10, -0.05)); r.turn("chest", Vector3(0.02, 0.12, -0.06)); r.turn("head", Vector3(-0.05, 0.40, -0.28)); r.turn("jaw", Vector3(0.22, 0, 0)); r.turn("arml1", Vector3(0.18, 0, 0.16)); r.turn("arml2", Vector3(-0.35, 0, 0)); r.turn("padl", Vector3(0, 0, 0.10))
 			_seal(Vector3(-0.98, 2.15, 0.44), Basis(Vector3.UP, 0.10) * Basis(Vector3.BACK, PI - 0.035), 0.42, INF, -1.0); _feet(Vector3(0.06, 0, -0.10), Vector3(-0.06, 0, 0.0))
 		_: _seal(Vector3(-0.98, 2.17, 0.46), Basis(Vector3.BACK, PI), 0.42, INF, -1.0); _feet(Vector3.ZERO, Vector3.ZERO)
-	r.pose(dt, speed); angry(a); _elbow.r = r.at("armr2").origin; _elbow.l = r.at("arml2").origin
+	r.pose(dt, speed); angry(a); if not how in ["forms", "next"] and (s == "wind" and k > 0.97 or s == "strike" and k < 0.7): edge(self, anchors.edge0, anchors.edge1)
+	_elbow.r = r.at("armr2").origin; _elbow.l = r.at("arml2").origin
 	_bm.set_shader_parameter("phase", fmod(t * 0.302 + 0.12, 1.0)); _bm.set_shader_parameter("force", 1.0 + a * 0.6)
 
 func _rise(k: float) -> void:                                    # 0: on one knee before the light, the stone holds him up. 1: he stands

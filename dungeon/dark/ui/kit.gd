@@ -40,8 +40,9 @@ static func one(look: Node) -> float: return (dpr if dpr > 0.0 else maxf(1.0, Di
 static func u(look: Node, css: float) -> int: return roundi(css * one(look))
 static var _probe: JavaScriptObject
 static var inset := Vector4.ZERO                                # what notch and corners take, in points: left top right bottom
+static var as_if := Vector4.ZERO                                 # a notch for pictures: notch=left,top,right,bottom (stage.gd)
 static func measure(look: Node) -> void:                           # after every change of the window
-	inset = Vector4.ZERO; fine = 1.0 / one(look) >= 1.25
+	inset = as_if; fine = 1.0 / one(look) >= 1.25
 	if OS.has_feature("web"):
 		var d := JavaScriptBridge.get_interface("document"); var w := JavaScriptBridge.get_interface("window")
 		if d == null or w == null or d.body == null: return

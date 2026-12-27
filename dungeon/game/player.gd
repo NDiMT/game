@@ -134,7 +134,7 @@ func _walk(dt: float) -> void:
 	if ground and f > -4.0: if s.fits(p, H.r + 0.25) and (not _pits or [Vector3(0.7, 0, 0), Vector3(-0.7, 0, 0), Vector3(0, 0, 0.7), Vector3(0, 0, -0.7)].all(func(d): return s.floor_at(p + d) > -50.0)): safe = p
 
 ## Monsters are solid. Walking brings him no closer than Table.near: from there he sees whom he fights; past his shoulder he may squeeze by.
-func _solid(m: Node) -> bool: return m.hp > 0.0 and not m.doomed and m.state != "rise" and m.low() < p.y + 1.5 and m.low() + m.k.h > p.y + 0.3 and not (m.k.has("fly") and m.state == "strike")
+func _solid(m: Node) -> bool: return m.hp > 0.0 and not m.doomed and (m.state != "rise" or m.kind == "it") and m.low() < p.y + 1.5 and m.low() + m.k.h > p.y + 0.3 and not (m.k.has("fly") and m.state == "strike")
 func _near_to(m: Node, d: Vector3, l: float) -> float: var r := Table.touch(m.k); return lerpf(r + 0.08, Table.near(m.k), smoothstep(0.2, 0.75, -d.dot(forward()) / maxf(l, 0.01)))
 func _held_off(step: Vector3) -> Vector3:
 	if _dodge > 0.0: return step

@@ -50,7 +50,7 @@ func _hits(m: Node, p: Vector3, dir: Vector3, k: float) -> void:
 		for a in [-38.0, 0.0, 38.0]: shoot({"kind": "knife", "from": p, "dir": turned(dir, a), "speed": 24.0, "range": 7.0, "dmg": dmg() * 0.32 * k, "bits": bits(), "seen": {m.id: true}, "home": 7.0 if kit.has("thread") else 0.0})
 	if kit.has("mark"):
 		_marks[m.id] = _marks.get(m.id, 0) + 1
-		if _marks[m.id] % 3 == 0: me.area(m.p, 2.5 * kit.area(), 24.0, bits(), "attack", "burst")
+		if _marks[m.id] % 3 == 0: me.area(m.p, 2.8 * kit.area(), 42.0, bits(), "attack", "burst")
 
 func skill1() -> void:                                          # a snare
 	act("trap"); spend("skill1", 7.5); var to := ground(12.0); var f := (4 if kit.has("spring") else 0) | (8 if kit.has("web") else 0)
@@ -67,7 +67,7 @@ func skill2() -> void:
 	play.cast("volley", p, 2.7 * kit.area(), 1.9, "m%d" % t.id if t and kit.has("weather") else "", 6.6, 16 if kit.has("hail") else 0)
 func dodged(_dir: Vector3) -> void:
 	if kit.has("ghost"): me.unseen = 2.0
-	if kit.has("nails"): play.cast("trap", me.p, 1.1, 9.0, "", 0.0, 0)
+	if kit.has("nails"): play.cast("trap", me.p, 1.6, 9.0, "", 0.0, 0)
 	if kit.has("parting"):
 		var t: Node = play.shots.nearest(me.eye(), 14.0)
 		if t: for a in [-6.0, 0.0, 6.0]: shoot({"kind": "arrow", "speed": 34.0, "dir": turned((t.middle() - muzzle()).normalized(), a), "dmg": 11.0, "bits": bits(), "src": "dodge", "hit": _hits.bind(0.8)})

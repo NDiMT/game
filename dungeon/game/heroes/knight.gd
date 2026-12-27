@@ -51,7 +51,7 @@ func _throw() -> void:
 	act("throw"); var six: bool = kit.has("sixshields")
 	if six: charges["skill1"] = charges.get("skill1", 6) - 1; spend("skill1", 0.4)
 	else: _away = true; spend("skill1", 5.0)
-	shoot({"kind": "shield", "speed": 21.0, "range": 13.0, "dmg": 30.0, "bits": T.HEAVY | T.STUN, "src": "skill1", "r": 0.35, "bounce": 2 if kit.has("ricochet") else 0, "stay": 1.0 if kit.has("saw") else 0.0, "back": not six,
+	shoot({"kind": "shield", "speed": 21.0, "range": 13.0, "dmg": 38.0, "bits": T.HEAVY | T.STUN, "src": "skill1", "r": 0.35, "bounce": 2 if kit.has("ricochet") else 0, "stay": 1.0 if kit.has("saw") else 0.0, "back": not six,
 		"end": func(_p, _m): if _away: _away = false; me.hands.act("catch")})
 func _flurry() -> void:
 	spend("skill1", 4.5); act("swing")
@@ -66,8 +66,8 @@ func block(from: Vector3, who: Node, shot: Dictionary, dmg_: float) -> bool:
 	if d.length() > 0.3 and me.forward().dot(d.normalized()) < 0.2: return false
 	play.flash("block", me.eye() + me.forward() * 0.6, from, 1.0, true); play.feel.emit("block", 1.0); kit.tell("block"); me.shake(0.4)
 	var well := _up < 0.3                                          # raised at the last moment: it staggers
-	if not shot.is_empty() and (kit.has("mirror") or well): shoot({"kind": shot.kind, "speed": shot.speed * 1.4, "life": 1.6, "dir": (from - me.eye()).normalized() if who == null else (who.middle() - me.eye()).normalized(), "dmg": dmg_ * 2.0, "src": "skill1"})
-	elif who and (kit.has("mirror") or well): me.strike(who, dmg_ * (1.2 if kit.has("mirror") else 0.4), d.normalized() * -1.0, T.HEAVY | (T.STUN if well else 0), "skill1")
+	if not shot.is_empty() and (kit.has("mirror") or well): shoot({"kind": shot.kind, "speed": shot.speed * 1.4, "life": 1.6, "dir": (from - me.eye()).normalized() if who == null else (who.middle() - me.eye()).normalized(), "dmg": dmg_ * (3.0 if kit.has("mirror") else 2.0), "src": "skill1"})
+	elif who and (kit.has("mirror") or well): me.strike(who, dmg_ * (2.4 if kit.has("mirror") else 0.4), d.normalized() * -1.0, T.HEAVY | (T.STUN if well else 0), "skill1")
 	return true
 
 func skill2() -> void:

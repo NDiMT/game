@@ -31,6 +31,7 @@ func _build(id: int) -> void:
 	model("king", AABB(Vector3(-4.5, -0.6, -6.5), Vector3(9.0, 7.5, 12.0))); tall = 4.2; last = 7.5; beat = [1.05, 0.35]
 	crown = Crown.new(); crown.set_process(false); add_child(crown); crown.setup(id); rig.hang("head", crown, Vector3(0, 0.323, 0.084))
 	hang("head", "head", Vector3(0, 0.2, 0.1)); hang("mouth", "chest", Vector3(0, 0.0, 0.85)); hang("hand", "handr", Vector3(0, -0.3, 0)); hang("handl", "handl", Vector3(0, -0.3, 0))
+	for s: String in ["l", "r"]: hang("wrist" + s, "hand" + s, Vector3(0, -0.10, 0)); hang("claw" + s, "hand" + s, Vector3(0, -0.72, 0))
 	solid = [["hips", Vector3(0, 0.9, -0.12), Vector3(0, 1.5, -0.15), 0.32], ["chest", Vector3(0, 1.75, -0.15), Vector3(0, 2.55, -0.2), 0.62], ["chest", Vector3(-0.8, 2.8, -0.15), Vector3(0.8, 2.8, -0.15), 0.30], ["head", Vector3(0, 3.2, 0.38), Vector3(0, 3.6, 0.42), 0.17], ["head", Vector3(-0.35, 3.72, 0.4), Vector3(0.35, 3.72, 0.4), 0.05], ["head", Vector3(0.36, 3.7, 0.3), Vector3(0.75, 4.2, 0.3), 0.045], ["head", Vector3(-0.36, 3.7, 0.3), Vector3(-0.68, 4.0, 0.3), 0.045],
 		["bk2", Vector3(0, 1.9, -0.6), Vector3(0, 0.9, -0.8), 0.55], ["rsl2", Vector3(1.25, 1.5, -0.2), Vector3(1.35, 0.1, -0.2), 0.22], ["rsr2", Vector3(-1.25, 1.5, -0.2), Vector3(-1.35, 0.1, -0.2), 0.22], ["rsl1", Vector3(1.05, 2.6, -0.2), Vector3(1.25, 1.5, -0.2), 0.2], ["rsr1", Vector3(-1.05, 2.6, -0.2), Vector3(-1.25, 1.5, -0.2), 0.2]]
 	for s: String in ["l", "r"]:
@@ -100,6 +101,7 @@ func _act(s: String, k: float, dt: float) -> void:
 	_gape = lerpf(_gape, g, 1.0 - exp(-dt * gs)); _maw = lerpf(_maw, glow, 1.0 - exp(-dt * maxf(gs, 5.0))); _tong = lerpf(_tong, tong, 1.0 - exp(-dt * (gs if tong > _tong else 7.0)))
 	_soft_heart(s == "open", t, dt); _open(_gape); _tongue(_tong, dt); _under(dt, s); _crawl(s)
 	r.pose(dt, speed); mat.set_shader_parameter("maw", _maw)
+	if how in ["bite", "stomp", "leap"] and (s == "wind" and k > (0.86 if how == "stomp" else 0.95) or s == "strike" and (how != "stomp" or k < 0.06) and (how != "leap" or k > 0.45)): for h: String in ["l", "r"]: edge(anchors["claw" + h], anchors["wrist" + h], anchors["claw" + h], Color(1.7, 1.45, 1.15))
 	_wake = move_toward(_wake, 0.35 if s == "sleep" else 1.0, dt * 0.8); _suck = lerpf(_suck, 1.0 if how == "swallow" and (s == "wind" and k > 0.3 or s == "strike") else 0.0, 1.0 - exp(-dt * 7.0)); _candles(_wake * (1.0 + 0.25 * rage) * (1.0 - 0.85 * _suck))      # before he swallows he draws the breath out of his own candles
 var _suck := 0.0
 func _candles(v: float) -> void: mat.set_shader_parameter("wick", v if not _gone else 0.0); if not _gone: crown.light(v)

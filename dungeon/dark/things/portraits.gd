@@ -5,7 +5,7 @@ const Look := preload("res://dark/look.gd")
 const Light := preload("res://dark/light.gd")
 const Figures := preload("res://dark/figures.gd")
 #          state, k, turn, eye height, distance, looks at height, width shown
-const POSE := {"slime": ["wind", 0.7, 20, 1.3, 3.4, 0.75], "slimelet": ["walk", 0.4, 30, 0.9, 1.6, 0.3], "bats": ["idle", 0.4, 10, 1.4, 2.4, 1.3], "imp": ["walk", 0.3, 40, 1.4, 3.0, 0.8], "hound": ["wind", 0.8, 50, 0.9, 3.0, 0.7], "watcher": ["wind", 0.8, 0, 1.6, 4.4, 1.3], "boulder": ["idle", 0.5, 25, 1.8, 5.0, 1.3], "clerk": ["wind", 0.8, 15, 1.7, 5.8, 1.7], "hollow": ["wind", 0.8, 20, 1.3, 3.4, 0.95], "it": ["wind", 0.7, 0, 2.6, 8.6, 2.2]}
+const POSE := {"slime": ["wind", 0.7, 20, 1.3, 3.0, 0.75], "slimelet": ["walk", 0.4, 30, 0.9, 1.6, 0.3], "bats": ["idle", 0.4, 10, 1.4, 2.4, 1.3], "imp": ["walk", 0.3, 28, 1.35, 2.3, 0.95], "hound": ["wind", 0.8, 32, 1.0, 2.5, 0.75], "watcher": ["wind", 0.8, 0, 1.9, 2.7, 1.75], "boulder": ["idle", 0.5, 25, 1.8, 4.4, 1.3], "clerk": ["idle", 0.8, 18, 1.9, 3.9, 1.95], "hollow": ["idle", 0.8, 24, 1.5, 2.1, 1.2], "it": ["wind", 0.7, 0, 2.6, 7.0, 2.6], "grave": ["idle", 0.5, 10, 1.4, 3.6, 0.95]}
 const THING := {"shrine": [12, 1.5, 4.4, 1.1], "merchant": [0, 1.9, 3.2, 1.75], "treasure": [18, 1.5, 2.4, 0.45]}
 var a := {}
 func _ready() -> void:

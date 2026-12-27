@@ -3,7 +3,7 @@ extends "res://dark/hollow/base.gd"
 ## how = "" the lunge (point first, far too far) | "chop" (from above, both feet leaving the ground)
 var _twitch := 0.0; var _next := 1.3; var _tw := Vector3.ZERO; var _seen := 0.0
 func _build(_id: int) -> void:
-	tall = 1.72; last = 2.2; model("hollow/hollow"); mat.set_shader_parameter("dye", Color(0.62, 0.20, 0.25)); hang("head", "head", Vector3(0, 0.14, 0.05)); hang("hand", "handr", Vector3(0, -0.08, 0.75)); hang("mouth", "head", Vector3(0, 0.05, 0.12))
+	tall = 1.72; last = 2.2; model("hollow/hollow"); mat.set_shader_parameter("dye", Color(0.62, 0.20, 0.25)); hang("head", "head", Vector3(0, 0.14, 0.05)); hang("hand", "handr", Vector3(0, -0.08, 0.75)); hang("hilt", "handr", Vector3(0, -0.08, 0.30)); hang("point", "handr", Vector3(0, -0.08, 0.86)); hang("mouth", "head", Vector3(0, 0.05, 0.12))
 	solid = [["head", Vector3(0, 1.58, 0.04), Vector3(0, 1.72, 0.02), 0.15], ["chest", Vector3(0, 1.12, 0), Vector3(0, 1.40, 0), 0.18], ["hips", Vector3(0, 0.62, 0), Vector3(0, 0.98, 0), 0.17], ["armr", Vector3(-0.205, 1.42, 0), Vector3(-0.285, 1.15, -0.045), 0.065], ["forer", Vector3(-0.285, 1.15, -0.045), Vector3(-0.285, 0.9, 0.062), 0.055],
 		["handr", Vector3(-0.285, 0.88, 0.12), Vector3(-0.285, 0.80, 0.95), 0.022], ["arml", Vector3(0.215, 1.355, 0), Vector3(0.315, 1.06, -0.07), 0.06], ["forel", Vector3(0.36, 1.0, 0.0), Vector3(0.36, 0.66, 0.05), 0.15], ["legr", Vector3(-0.098, 0.93, 0), Vector3(-0.118, 0.505, 0.03), 0.075], ["shinr", Vector3(-0.118, 0.505, 0.03), Vector3(-0.118, 0.06, 0), 0.06], ["legl", Vector3(0.098, 0.93, 0), Vector3(0.118, 0.505, 0.03), 0.075], ["shinl", Vector3(0.118, 0.505, 0.03), Vector3(0.118, 0.06, 0), 0.06]]
 	body.scale *= 1.0 + 0.05 * (seed_ - 0.5)
@@ -34,6 +34,7 @@ func _act(name_: String, k: float, dt: float) -> void:
 	if guard > 0.0 and name_ in ["idle", "walk"]: _shield(smoothstep(0.0, 1.0, guard))
 	if _twitch > 0.0 and name_ in ["idle", "walk", "sleep"]: rig.turn("head", shake * 0.10 * _twitch); rig.turn("handr", shake * 0.05 * _twitch); rig.turn("chest", Vector3(0, 0, 0.05 * shake.x * _twitch))
 	rig.pose(dt, speed_)
+	if is_inside_tree() and (name_ == "strike" or name_ == "wind" and k > 0.97): get_tree().call_group("fx", "arc", self, anchors.hilt.global_position, anchors.point.global_position, Color(1.6, 1.7, 1.8))
 var speed_ := 11.0
 var guard := 0.0                                                # 0..1, the monster sets it: the shield is up
 func _shield(g: float) -> void:                                 # the dead arm is thrown across him by the shoulder; he looks over the rim, the sword waits behind it

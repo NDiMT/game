@@ -48,7 +48,7 @@ func _all() -> void:
 	var link := Parts.SimLink.new(); link.open(Parts.Line.new("p0", 0, 0, 0), "TEST", true); link.poll(DT)
 	play = Play.new(); play.bare = Parts.Bare.new(); root.add_child(play); play.setup(look, input, link); play.threat.connect(func(p, side, s): heard.append([p, side, s]))
 	seed(5)
-	_bodies(); _edges(); _crowd(); _behind(); _hollow(); _ends()
+	_bodies(); _edges(); _crowd(); _behind(); _hollow(); _ends(); _floors()
 	print("FIGHTS bad ", bad); quit(bad)
 
 func _bodies() -> void:
@@ -144,7 +144,7 @@ func _hollow() -> void:
 		var back := 0; var twice := 0
 		for i in 24:
 			for x in play.monsters.values(): x.free()
-			play.monsters.clear(); var q := put("hollow", c + Vector3(0, 0, -2.0)); q.rest = 99.0; run_(0.05); q.struck(500.0, Vector3.ZERO, "p0", Table.FIRE if fire else 0); run_(3.4)
+			play.monsters.clear(); var q := put("hollow", c + Vector3(0, 0, -2.0)); q.rest = 99.0; run_(0.05); q.struck(500.0, Vector3.ZERO, "p0", Table.FIRE if fire else 0); run_(4.4)
 			if not play.monsters.is_empty(): back += 1; var y: Node = play.monsters.values()[0]; y.struck(500.0, Vector3.ZERO, "p0", 0); run_(3.4); twice += int(not play.monsters.is_empty())
 		ok("burned they stay down" if fire else "some get up again, once", (back == 0 if fire else back > 3 and back < 16) and twice == 0, "%d of 24, twice %d" % [back, twice])
 
@@ -154,3 +154,29 @@ func _ends() -> void:                                             # no fight goe
 	room("nave"); hero(c); var m: Node = play.host._new("slime", c + Vector3(0, 0, -6.0), 0.0, "loud", 1.0); m.enter("idle"); m.rest = 9999.0; var n := [0, ""]
 	run_(80.0, func(): play.me.life = 9999.0; var w: String = m.blow.get("what", ""); n[0] += int(w == "call" and n[1] != "call"); n[1] = w; for x in play.monsters.values(): if x != m: play.monsters.erase(x.id); x.free())
 	ok("a loud one is hoarse after four calls", n[0] == 4, "%d calls in 80 s" % n[0])
+
+## Deeper down: every room behind every door is made of what exists, the King has an order for each of his parts, the first rooms are gentle
+func _floors() -> void:
+	var wrong := []; var elites := [0, 0, 0]; var rooms := [0, 0, 0]; var seen := [{}, {}, {}]; var rng := RandomNumberGenerator.new(); rng.seed = 3
+	for sd in 60:
+		var path := []
+		while true:
+			var o: Array = Run.offers(sd, path)
+			if o.is_empty(): break
+			for d in o:
+				rooms[d.floor] += 1; elites[d.floor] += int(d.kind == "elite")
+				for w in d.waves + ([d.ambush] if d.has("ambush") else []):
+					for what in w:
+						var q := String(what).split(":"); if not Table.READY.has(q[0]) or (q.size() > 1 and not Table.RULES.has(q[1])) or w[what] < 1: wrong.append(what)
+				if d.kind in ["fight", "elite"]: seen[d.floor][JSON.stringify(d.waves)] = true
+			path.append(rng.randi_range(1, o.size()))
+		if path.size() != Run.ROOMS * Run.FLOORS: wrong.append("the run ends after %d rooms" % path.size())
+	ok("every room of every floor can be filled", wrong.is_empty(), str(wrong.slice(0, 4)))
+	ok("a deeper floor has its own fights", seen[1].keys().all(func(x): return not seen[0].has(x)) and seen[2].keys().all(func(x): return not seen[1].has(x)), "%d %d %d kinds of them" % [seen[0].size(), seen[1].size(), seen[2].size()])
+	ok("and more elites", float(elites[1]) / rooms[1] > float(elites[0]) / rooms[0], "%.2f %.2f %.2f of the doors" % [float(elites[0]) / rooms[0], float(elites[1]) / rooms[1], float(elites[2]) / rooms[2]])
+	var known: Array = Table.MONSTERS.it.moves.keys(); var strange := []
+	for f in Table.KING:
+		if f.has("order") and f.order.size() != 3: strange.append("parts")
+		for part in f.get("order", []): for w in part: if not known.has(String(w).trim_suffix("2").trim_suffix("+")): strange.append(w)
+	ok("the King knows his orders", Table.KING.size() == Run.FLOORS and strange.is_empty(), str(strange))
+	ok("the first rooms are gentle", Table.harder(1, 0) < Table.harder(4, 0) * 0.6 and Table.harder(2, 0) < Table.harder(4, 0) * 0.7 and Table.harder(1, 1) > Table.harder(8, 0))

@@ -40,6 +40,7 @@ func hang(name_: String, bone: String, place: Vector3) -> Node3D:
 	var x := Node3D.new(); add_child(x); rig.hang(bone, x, place); anchors[name_] = x; return x
 func set_state(name_: String, k: float) -> void: _state = name_; _k = k
 func hurt(_dir := Vector3.ZERO) -> void: _hurt = 1.0
+func edge(who: Object, hilt: Node3D, point: Node3D, col := Color(1.6, 1.7, 1.8)) -> void: if is_inside_tree(): get_tree().call_group("fx", "arc", who, hilt.global_position, point.global_position, col)      # the light the blow leaves in the air, each frame of it
 func die() -> void: _die = 0.0
 const CHIEFS := ["", "armoured", "splitting", "thieving", "loud"]
 func mark(bits: int) -> void: mat.set_shader_parameter("marks", bits & 15)       # 1 burns 2 slow 4 frozen 8 rot

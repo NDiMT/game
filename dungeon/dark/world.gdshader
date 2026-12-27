@@ -25,7 +25,8 @@ void fragment(){
 	vec2 rg=fine>.5?d_rag(t,1.)/128.:vec2(0.);
 	vec4 s=textureLod(d_skin,vec3(t*40./128.+off+rg,ly),lod),bm=textureLod(d_bump,vec3(t*40./128.+off+rg,ly),lod);
 	vec3 al=d_paint(s.rgb);vec2 bu=(bm.xy*2.-1.)*(kind==2?.7:.95)*exp2(-lod*.5)+tilt;float ro=bm.z,me=bm.w,gw=id==13.?s.a*3.5:0.,ao=k.y;
-	if(fine>.5){vec3 e=vec3(t*160./128.+off+.37,ly);vec4 s2=textureLod(d_skin,e,2.-fine);al*=clamp(dot(s2.rgb,vec3(.33))/max(dot(textureLod(d_skin,e,7.).rgb,vec3(.33)),.02),.5,1.6);bu+=(textureLod(d_bump,e,2.-fine).xy*2.-1.)*.8;}
+	if(fine>.5){vec3 e=vec3(t*160./128.+off+.37,ly);vec4 s2=textureLod(d_skin,e,2.-fine);float gr=dot(s2.rgb,vec3(.33))/max(dot(textureLod(d_skin,e,7.).rgb,vec3(.33)),.02);al*=clamp(gr*sqrt(gr),.42,1.7);bu+=(textureLod(d_bump,e,2.-fine).xy*2.-1.)*1.25;
+		if(kind<4){float pit=d_vn(t*23.+off*40.)*.6+d_vn(t*61.+7.)*.4,cut=abs(fract((t.x+t.y*(h2<.5?.45:-.6))*15.+d_vn(t*5.)*1.6)-.5);if(pit<.33){al*=.52;bu.y+=.5;}else if(pit<.37){bu.y-=.7;al*=1.15;}else if(cut<.07&&d_vn(t*vec2(3.,7.)+bid)>.56){al*=.68;bu.y-=.4;}}}      // grain, pits and the strokes of the chisel: only seen from close by
 	if(kind==5){float wh=floor(k.w*255.+.5);vec2 sz=vec2(mod(wh,16.)*.006+.03,floor(wh/16.)*.016+.22);float c=abs(t.x)/(sz.x*.5),y=t.y/sz.y,hh=d_h21(vec2(k.w*91.,k.z*77.+floor(inst)));           // a book: round back, bands, worn gold, a title nobody can read
 		vec3 av=d_paint(textureLod(d_skin,vec3(.5,.5,id),7.).rgb);float ba=min(min(abs(y-.12),abs(y-.30)),min(abs(y-.72),abs(y-.88)))*sz.y;al=mix(al,av,.5)*mix(.55,1.25,hh);bu.x+=(t.x/(sz.x*.5))*1.3;
 		if(ba<.007){al*=1.5;bu.y-=.4;}else if(ba<.014)al*=.45;if(y>.50&&y<.66&&c<.62&&hh>.4){al=mix(al,vec3(.42,.27,.08),step(.42,d_h21(floor(vec2(t.x*g*.5,t.y*g))))*.8);ro=.4;}if(c>.86)al*=.45;if(y>.965||y<.02)al*=.6;}
@@ -34,15 +35,17 @@ void fragment(){
 	vec2 sv=kind==1?t.yx:t;float big=d_vn(sv*vec2(.6,.35)+2.)*.65+d_vn(sv*vec2(2.1,.9))*.35,run=d_vn(vec2(sv.x*3.1,sv.y*.25)+11.);
 	if(kind<4){
 		tone*=mix(.76,1.14,big);
-		float jw=max(.016,.42*tx)+.030*max(rag-.55,0.)*step(kind==1?9.:0.,1.)+(kind==2?.006:0.);bool joint=edge<jw;
+		float jw=fine>.5?.010+.011*d_vn(t*31.)+.012*max(rag-.6,0.)+(kind==2?.004:0.):max(.016,.42*tx)+.030*max(rag-.55,0.)*step(kind==1?9.:0.,1.)+(kind==2?.006:0.);bool joint=edge<jw;
 		if(soot>0.){float so=d_vn(sv*vec2(.45,.30)+20.)*.7+d_vn(sv*vec2(1.7,.7)+5.)*.3;so=smoothstep(.62-soot*.25,.74,so)*soot;tone*=mix(1.,.30,floor(so*3.+.5)/3.);ro=mix(ro,.98,so);}
-		if(joint){al=vec3(.0035,.0045,.0065)*(1.+s.a*2.);bu=vec2(0.);ro=.95;ao*=.55;}
+		if(joint&&fine>.5){float in_=clamp(edge/jw,0.,1.);al*=mix(.16,.34,step(.34,in_))*mix(.6,1.3,step(.45,rag));bu=bu*.6-out_*.5*step(.34,in_);tone=min(tone,.9);ro=.95;ao*=.7;}                  // from close by: crumbling mortar with a dark seam, not a black gap
+		else if(joint){al=vec3(.0035,.0045,.0065)*(1.+s.a*2.);bu=vec2(0.);ro=.95;ao*=.55;}
 		else if(edge<jw+tx*1.05){bu+=out_*(kind==2?.55:.75);tone*=1.12;}
 		float low=1.-smoothstep(.0,2.6,P.y),dampy=kind==2?0.:clamp(low*.8+run*.75-.62,0.,1.)*3.;
 		if(dampy>.35){float w2=dampy>1.1?1.:.5;tone*=1.-.26*w2;ro=min(ro,mix(.6,.42,w2));al=mix(al,al*vec3(.72,1.0,1.08),.8*w2);}
 		float ms=mossy+(joint?.30:0.)+low*.30+max(N.y,0.)*.24*step(.05,P.y)+d_vn(t*2.3+40.)*.55+(s.a-.5)*.45-(kind==2?.06:0.);
 		if(ms>(kind==2?.86:.90)){vec4 m2=textureLod(d_skin,vec3(t*40./128.,10.),lod);al=d_paint(m2.rgb)*.85;bu=(textureLod(d_bump,vec3(t*40./128.,10.),lod).xy*2.-1.)*1.2;ro=.95;tone=mix(.7,1.1,h1);}
 	}
+	if(kind<5){float ne=distance(wp,CAMERA_POSITION_WORLD);tone*=mix(.40,1.,smoothstep(.3,2.4,ne));}                       // who stands right before a wall takes its light away
 	vec3 n=normalize(N+T*bu.x+B*bu.y);
 	if(kind==2){float wa=abs(P.y-wet.y)<.1?d_water(P.xz):0.;
 		if(ember>0.&&N.y>.5){float he=d_vn(P.xz*.42+31.)*.7+d_vn(P.xz*1.9+4.)*.3,ln=edge/max(tx,.02);he=smoothstep(.60-ember*.2,.80,he);if(ln<1.6&&he>.05){float pu=.75+.25*sin(d_time*1.3+h1*9.);al=mix(vec3(.55,.06,.008),vec3(1.,.30,.04),he*step(ln,.9));gw=he*(ln<.9?3.6:.9)*pu;}else al*=1.-.45*he;}

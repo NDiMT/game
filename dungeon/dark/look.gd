@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Same calls as core/look.gd: world, cam, hud, art, px, pain, fade, flash, gain, fov, resized, heard, to_art, picture(), theme(floor), pal.
 ##   settle(args)    tier= and info= from main.gd      tier   0 high, 1 middle, 2 low; tiered(tier) tells who draws      ramp(place) the colours, look.air the air of a place
 ## The tier follows the frame time: it falls after about a second that is too slow and climbs only after a long easy time, each climb that fails makes the next wait longer (_weigh).
-const WIDE := [600.0, 600.0, 480.0]                             # art pixels across, about, by tier
+static var WIDE := [600.0, 600.0, 480.0]                             # art pixels across, about, by tier
 const STEPS := [22, 13, 8]                                      # of the shafts, by tier
 const MIRROR := [22, 12, 0]                                     # of the mirror of the floor
 const TIERS := ["high", "middle", "low"]
@@ -85,13 +85,17 @@ func theme(_floor: int) -> void: RenderingServer.global_shader_parameter_set("g_
 
 # ------------------------------------------------------------------ how much this machine can bear
 func settle(a: Dictionary) -> void:
+	if a.has("wide"): var f := float(a.wide); WIDE = [f, f, f * 0.8]                    # how fine the picture is, to compare
 	cold = a.get("warm", "1") == "0"; info = a.has("info"); own = not a.has("tier"); if own and (a.has("shot") or a.has("film")): own = false; set_tier(0)      # pictures for looking at
 	elif not own: set_tier(maxi(0, TIERS.find(a.tier)))
 	elif OS.has_feature("web") or OS.has_feature("mobile"): set_tier(1)         # a phone begins in the middle
 func set_tier(t: int) -> void:
-	tier = clampi(t, 0, 2); air.set_shader_parameter("steps", STEPS[tier]); air.set_shader_parameter("mirror", MIRROR[tier]); _v3.mesh_lod_threshold = [4.6, 7.5, 15.0][tier]; _t = 0.0; _n = 0; _easy = 0.0
+	tier = clampi(t, 0, 2); air.set_shader_parameter("steps", STEPS[tier]); air.set_shader_parameter("mirror", MIRROR[tier]); _lod(); _t = 0.0; _n = 0; _easy = 0.0
 	if is_inside_tree(): _fit()
 	tiered.emit(tier)
+var close := false: set = _close                                # one looks at faces (the title, who goes down): every figure as fine as it is
+func _close(on: bool) -> void: close = on; _lod()
+func _lod() -> void: _v3.mesh_lod_threshold = 1.0 if close else [4.6, 5.5, 6.5][tier]      # more than that on the low tier and friends 3 m away lose their faces
 const SLOW := 1.0 / 40.0                                        # a second slower than this: down
 const EASY := 1.0 / 56.0                                        # so long quicker than this: up
 var _t := 0.0; var _n := 0; var _easy := 0.0; var _wait := 20.0; var _since := 0.0; var _before := 0.0; var _said := 0.0; var _climbed := false; var _odd := 0; var _clock := 0

@@ -44,6 +44,7 @@ func skill2() -> void: pass
 
 # ------------------------------------------------------------------ helpers
 func bits() -> int: return T.ELEMENTS.get(kit.weapon.elem, 0) | int(kit.weapon.get("bits", 0))
+func learned() -> float: return 1.0 + 0.2 * kit.weapon.rare      # what mage and cleric cast grows with what they hold
 func dmg() -> float: return kit.weapon.dmg * (1.0 + 0.17 * kit.weapon.rare)
 func act(n: String) -> void: me.hands.act(n); me.do(n); play.feel.emit("swing", 1.0)
 ## Direction of a shot: the way one looks, bent towards whoever is nearly in the middle, and ahead of him

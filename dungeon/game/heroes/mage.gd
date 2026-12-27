@@ -9,14 +9,14 @@ func attack(dt: float) -> void:
 	var w: Dictionary = kit.weapon; _beam = maxf(0.0, _beam - dt)
 	if not input.attack or swing > 0.0 or not calm() or not me.held.is_empty(): return
 	swing = w.every / kit.haste(); count += 1; var b := bits()
-	if kit.has("jolt") and count % (4 if not w.has("beam") else 8) == 0: b |= T.SPARK
+	if kit.has("jolt") and count % (3 if not w.has("beam") else 7) == 0: b |= T.SPARK
 	if _walked >= 10.0: _walked = 0.0; b |= T.SPARK
 	if w.has("beam"): _read(w, b); return
 	act("bolt"); var d := toward(w.speed, 8.0)
 	for i in int(w.get("count", 1)):
 		var a: float = 0.0 if not w.has("count") else [-14.0, 14.0][i]
 		_bolt(turned(d, a), w, b, 1.0)
-	if kit.has("fork"): for a in [-11.0, 11.0]: _bolt(turned(d, a), w, bits(), 0.5)
+	if kit.has("fork"): for a in [-11.0, 11.0]: _bolt(turned(d, a), w, bits(), 0.4)
 func _bolt(d: Vector3, w: Dictionary, b: int, k: float) -> void:
 	var s := {"kind": "orb" if w.has("splash") else "bolt", "speed": w.speed, "dir": d, "dmg": dmg() * k, "bits": b, "r": 0.24 if not w.has("splash") else 0.4, "home": w.get("home", 0.0) + (4.0 if kit.has("seeker") else 0.0)}
 	if w.has("splash"): s.dmg = 0.0; s.end = func(p, _m): me.area(p, w.splash * kit.area(), dmg() * k, b, "attack", "burst")
@@ -36,17 +36,17 @@ func _twice(f: Callable) -> void:
 	f.call()
 	if kit.has("twoleft"): play.after(0.45, func(): if me.alive(): f.call())
 func skill1() -> void:
-	act("ring"); spend("skill1", 8.5); var to := ground(13.0)
+	act("ring"); spend("skill1", 8.5); var to := ground(13.0); me.guard = maxf(me.guard, minf(me.guard + 6.0 + 10.0 * play.spec.floor, 40.0))      # some of the ice stays on him, more the deeper he is
 	_twice(func(): _ring(to if kit.has("toss") else me.p))
 func _ring(p: Vector3) -> void:
 	var b := T.FREEZE | (T.FIRE if kit.has("allburns") else 0); var r: float = 4.6 * kit.area()
-	me.area(p, r, 22.0, b, "skill1", "nova")
+	me.area(p, r, 22.0 * learned(), b, "skill1", "nova")
 	if kit.has("winter"): play.cast("frost", me.p, r * 0.72, 4.0, play.link.me, 6.0, 0)
 func skill2() -> void:
 	act("fireball"); spend("skill2", 6.0); var l: Array = [-13.0, 0.0, 13.0] if kit.has("litter") else [0.0]; var k := 0.5 if kit.has("litter") else 1.0
 	_twice(func(): var d := toward(19.0, 8.0); for a in l: shoot({"kind": "fireball", "speed": 19.0, "dir": turned(d, a), "dmg": 0.0, "r": 0.4, "src": "skill2", "end": func(p, _m): _burst(p, k)}))
 func _burst(p: Vector3, k: float) -> void:
-	var r: float = 2.8 * kit.area() * (0.8 if k < 1.0 else 1.0); var boom := func(): me.area(p, r, 56.0 * k, T.FIRE | T.HEAVY, "skill2", "burst"); me.shake(0.25)
+	var r: float = 2.8 * kit.area() * (0.8 if k < 1.0 else 1.0); var boom := func(): me.area(p, r, 56.0 * k * learned(), T.FIRE | T.HEAVY, "skill2", "burst"); me.shake(0.25)
 	if kit.has("breath"):
 		for m in play.monsters.values(): if m.hp > 0.0 and m.p.distance_to(p) < r + 3.0: me.strike(m, 2.0, (m.p - p).normalized() * 1.5, T.PULL, "skill2")
 		play.flash("nova", p, p, r, true); play.after(0.3, boom)

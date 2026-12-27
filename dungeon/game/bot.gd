@@ -1,12 +1,13 @@
 extends RefCounted
 ## A player for tests, with a human's limits: sees the monsters as they were a quarter of a second ago, turns at a human's speed, aims a little beside, misses dodges.
-## bot=walk in the address or tools/sim.gd. opts: skill 0.6..1.4 (1 = average), pick "random" | "good" | "id+id+..." (cards it wants)
+## bot=walk in the address or tools/sim.gd. opts: skill 0.6..1.4 (1 = average), pick "random" | "good" | "id+id+..." (cards it wants), green true = a beginner on a touch screen: late, aims badly, never dodges or steps aside
 const Table := preload("res://game/table.gd")
 const Room := preload("res://world/room.gd")
 const Items := preload("res://game/items.gd")
 var play: Node
 var skill := 1.0
 var pick := "random"
+var green := false
 var late := 0.25                                               # s between seeing and doing
 var _past := []                                                # [clock, {id: [p, state, t, wind, what, yaw, to]}]
 var _seen := {}
@@ -31,7 +32,9 @@ var _look := 0.0
 var _go := 0
 var rng := RandomNumberGenerator.new()
 
-func _init(p: Node, o := {}) -> void: play = p; skill = o.get("skill", 1.0); pick = o.get("pick", "random"); late = 0.25 / clampf(skill, 0.7, 1.3); rng.seed = o.get("seed", Time.get_ticks_usec())
+func _init(p: Node, o := {}) -> void:
+	play = p; skill = o.get("skill", 1.0); pick = o.get("pick", "random"); green = o.get("green", false); late = 0.25 / clampf(skill, 0.7, 1.3); rng.seed = o.get("seed", Time.get_ticks_usec())
+	if green: skill = 0.45; late = 0.45
 
 func drive(input: Node, dt: float) -> void:
 	_t += dt; _half = not _half; _dt += dt
@@ -50,7 +53,7 @@ func drive(input: Node, dt: float) -> void:
 		_hold -= dt
 		if _hold <= 0.0: input.release("skill1")
 	var m := _choose(); var fight: bool = play.phase in ["calm", "fight"]
-	if fight and _avoid(input, dt): return
+	if fight and not green and _avoid(input, dt): return
 	if _friend(input, dt): return
 	if fight and Room.passage_at(play.room, me.p.x, me.p.z) >= 0: _walk(input, Room.from_door(Room.door(play.room, 0), Vector3(0, 0, -1.6)), 0.4, dt); return
 	if fight and not m.is_empty():

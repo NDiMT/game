@@ -133,7 +133,7 @@ func _enter(p: Array, fresh: bool) -> void:
 	var n := _next; _next = {}
 	if not n.done: n.view.step(); n.nav.step()
 	path = p; spec = n.spec; room = n.room; solid = n.solid; nav = n.nav; view = n.view; offers = Run.offers(seed_, path).map(Run.sign)
-	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); threats.clear(); statues.clear(); _moves.clear(); _lit = -1
+	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); threats.clear(); statues.clear(); _moves.clear(); _stands.clear(); _fell = Vector3.INF; _lit = -1
 	if cards.get("shop", false): cards = {}
 	for m in monsters.values(): m.queue_free()
 	monsters.clear(); _dead.clear(); carried.clear(); _bridge = []; _shut0 = false
@@ -162,6 +162,7 @@ var arms := {}                                                 # friend -> what 
 var _moves := []                                               # [node, act, s, s in all]: lids and doors of things that take a moment
 func _quietly() -> void:                                        # what lives without a fight
 	for s in statues: s.node.visible = s.cls != cls and s.p.distance_to(me.p) > 0.75; s.node.pose(0.0, 0.0, 0.0, dt)
+	_cleared_away()
 	for m in _moves.duplicate():
 		m[2] += dt
 		if not is_instance_valid(m[0]): _moves.erase(m); continue
@@ -338,7 +339,7 @@ func _smash(id: int, loud: bool) -> void:
 	if link.is_host() and not host.smashed.has(id): host.smashed.append(id)
 	if not loud: return
 	fx.burst(p + Vector3.UP * 0.5, 14); feel.emit("smash", 1.0)
-	if t.kind == "urn" and hash([seed_, step(), id]) % 3 == 0: me.kit.earn(2); feel.emit("gold", 0.5)
+	if t.kind == "urn" and hash([seed_, step(), id]) % 3 == 0: me.kit.earn(2); _coins(p + Vector3.UP * 0.4, 5); feel.emit("gold", 0.5)
 	if t.kind == "keg":
 		view.light.add(p + Vector3.UP, 9.0, 0.45); fx.burst(p + Vector3.UP, 24, 9.0); look.flash = maxf(look.flash, 0.35); feel.emit("boom", 1.0)
 		shake_near(p, 1.0); flash("nova", p, p, 3.6)
@@ -398,6 +399,7 @@ func _dies(id: int, by: String, frozen: bool, away: bool) -> void:
 		else: feel.emit("kill", 0.6)
 		if frozen: flash("shatter", m.middle(), m.middle(), 1.0)
 		if frozen and by == link.me and me.kit.has("glassware"): me.area(m.p, 3.2, 40.0, Table.FROST, "skill1", "burst")
+		_coins(m.middle(), 3 + int(m.k.get("purse", 0) * 0.5)); _fell = m.p
 	else: said.emit("It got away with the gold")
 	m.fall(); monsters.erase(id)
 
@@ -466,14 +468,29 @@ func _spikes() -> void:
 		elif not _spiked.has(t.id) and me.alive() and me.ground and absf(me.p.x - t.x) < 0.75 and absf(me.p.z - t.z) < 0.75 and absf(me.p.y - t.y) < 0.6: _spiked[t.id] = true; me.hurt(Table.SPIKES.dmg * Table.harder(spec.at, spec.floor), Vector3(t.x, t.y, t.z))
 
 # ------------------------------------------------------------------ what a room pays, each player for himself
+var _stands: Array[Node] = []                                   # one for each of `due`, the oldest first (and one for the open cards)
+var _fell := Vector3.INF                                       # where the last of them died
+func _coins(p: Vector3, n: int) -> void: if not bare: fx.throw("gold", p, clampi(n, 0, 14), Vector3.UP * 2.6, 1.5, 0.06, 2.6)
+func _raise(slot: String, luck: float) -> void:                  # what the room pays stands on its floor, for me alone, until I took it or left it
+	if bare or not Fx.Look.dark: return
+	var to: Vector3 = me.forward(); var p: Vector3 = me.p + to * 2.6
+	for q: Vector3 in [_fell, me.p + to * 2.6, me.p + to.rotated(Vector3.UP, 0.7) * 2.2, me.p + to.rotated(Vector3.UP, -0.7) * 2.2, me.p + to * 1.4]:
+		if q.is_finite() and q.distance_to(me.p) < 9.0 and q.distance_to(me.p) > 1.2 and solid.fits(q, 0.35) and absf(solid.floor_at(q) - me.p.y) < 1.2 and not _stands.any(func(s): return is_instance_valid(s) and s.position.distance_to(q) < 0.9): p = q; break
+	var n: Node3D = load("res://dark/things/loot.gd").make({"slot": slot, "rare": clampi(roundi(luck), 0, 2)}); p.y = solid.floor_at(p); n.position = p; n.rotation.y = atan2(me.p.x - p.x, me.p.z - p.z); view.add_child(n)
+	if slot in ["life", "gold"]: _coins(p + Vector3.UP * 0.8, 12 if slot == "gold" else 0); n.act("lift", 1.0); get_tree().create_timer(1.1).timeout.connect(func(): if is_instance_valid(n): n.take())
+	else: _stands.append(n)
+func _cleared_away() -> void:                                    # taken, given away or refused
+	while _stands.size() > due.size() + int(not cards.is_empty() and not cards.shop): var n: Variant = _stands.pop_front(); if is_instance_valid(n): n.take()
+	if not cards.is_empty() and _stands and is_instance_valid(_stands[0]): _stands[0].act("lift", 1.0)
 func _paid() -> void:
+	if spec.pay != "": _raise(spec.pay, spec.luck)
 	tally.rooms += 1; tally.teeth += {"elite": 3, "boss": 10}.get(spec.kind, 1); me.kit.tell("clear"); me.heal(me.most * 0.08, true); me.kit.earn(spec.purse)
 	match spec.pay:
 		"life": me.heal(me.most * 0.45, true, true); flash("heal", me.p, me.p, 1.0)
 		"gold": me.kit.earn(26 + 10 * spec.luck + 12 * spec.floor); feel.emit("gold", 1.0)
 		"": pass
 		_: due.append({"why": spec.pay, "luck": spec.luck})
-	if spec.kind == "boss": due.append({"why": "skill", "luck": 2}); me.heal(me.most * 0.5, true, true)
+	if spec.kind == "boss": due.append({"why": "skill", "luck": 2}); _raise("skill", 2.0); me.heal(me.most * 0.5, true, true)
 func _rng(what: Variant) -> RandomNumberGenerator: var g := RandomNumberGenerator.new(); g.seed = hash([seed_, path, link.me, what, me.kit.ids.size()]); return g
 func _deal() -> void:
 	var d: Dictionary = due.pop_front(); var l := Loot.cards(d.why, me.kit, _rng(due.size()), d.luck)

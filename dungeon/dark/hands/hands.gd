@@ -137,6 +137,7 @@ func _me() -> Node: var p: Variant = Core.play if "play" in Core else null; retu
 
 func act(n: String) -> void:
 	var f: String = weapon.fam if weapon else "sword"
+	if n in ["throw", "bash", "swing", "swing2", "heavy", "leap"]: _up = false      # nobody says "shielddn": the shield is down again as soon as something else is done
 	match n:
 		"dodge": _kick = 1.0; _tilt = randf_range(0.6, 1.0) * (1.0 if randf() > 0.5 else -1.0); _pulls = false
 		"land": _kick = 0.8
@@ -193,6 +194,7 @@ func move(speed: float, bob: float, turn: Vector2, fall: float, dt: float) -> vo
 	if bow: ro = 0.12
 	r.p += Vector3(0.0015 * br2, 0.0055 * br, 0.0) * still + step; r.q = (r.q as Quaternion) * Quaternion.from_euler(Vector3(0.016 * br2 * still - 0.05 * absf(sin(bob)) * w, 0.03 * sin(bob) * w, 0.010 * br * still + 0.05 * sin(bob + 0.5) * w))
 	l.p += Vector3(0.0, 0.0050 * br2, 0.0) * still + Vector3(-step.x * 0.8, -absf(sin(bob)) * 0.020 * w, 0.03 * sin(bob) * w); l.q = (l.q as Quaternion) * Quaternion.from_euler(Vector3(0.06 * sin(bob) * w, 0.0, 0.012 * br * still))
+	if _up: var kn := _me(); if kn and "arts" in kn and kn.arts and "up" in kn.arts and not kn.arts.up: _up = false
 	_block = move_toward(_block, 1.0 if _up else 0.0, dt * (8.0 if _up else 5.0))
 	if _block > 0.0 and cls == "knight":
 		var u := 1.0 - pow(1.0 - _block, 3.0) if _up else smoothstep(0.0, 1.0, _block); _to(l, UP_L, u); l.p += Vector3(0, 0.0035 * br, 0) * u
@@ -319,7 +321,7 @@ func _shine() -> void:                                          # the light of t
 
 func _streak(dt: float, on: bool) -> void:                      # the air a fast blade has cut
 	for w in _way: w[2] += dt
-	while _way and (_way[0][2] > 0.10 or _way.size() > 12): _way.pop_front()
+	while _way and (_way[0][2] > 0.13 or _way.size() > 12): _way.pop_front()
 	var len_: float = (Arm.TIP.get(weapon.fam, Vector3(0, 0.5, 0)) as Vector3).y
 	if on: var t: Transform3D = _hands[0].n.transform; _way.append([t * Vector3(0, len_ * 0.45, 0), t * Vector3(0, len_ * 1.01, 0), 0.0])
 	var im: ImmediateMesh = _trail.mesh; im.clear_surfaces(); _trail.visible = _way.size() > 1

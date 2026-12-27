@@ -66,6 +66,7 @@ func show_state(s: Array, dt: float) -> void:
 		_deed = d
 	var vel := (p - was) / maxf(dt, 0.001); _speed = lerpf(_speed, Vector2(vel.x, vel.z).length(), minf(1.0, dt * 12.0))
 	position = p; rotation.y = yaw + PI
+	if mode != 0 and body.visible: body.act("shielddn")
 	body.visible = mode == 0 and bits & 16 == 0 and (p + Vector3.UP * 1.6).distance_to(play.look.cam.position) > 0.62; skull.visible = mode == 1
 	if mode == 0:
 		body.arm(play.arms.get(id, "")); body.carry(play.carries(id) != ""); body.pose(_speed, vel.dot(Vector3(cos(yaw), 0, -sin(yaw))) / 6.0, pitch, dt)

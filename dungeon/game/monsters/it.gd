@@ -7,6 +7,7 @@ var _n := 0
 var _roots := 0
 var _threat := {}
 func quiet(_dt: float) -> void: pass
+func wakes() -> String: return "rise"                           # he gets up from his seat, and there is time to see it
 func takes(from: Vector3, bits: int, dmg: float) -> float:
 	var x := super(from, bits, dmg)
 	if _shut(): return x * 0.12
@@ -83,6 +84,7 @@ func resume() -> void:                                          # another machin
 	part = 1 if hp >= most * 0.66 else 2 if _shut() or hp >= most * 0.33 else 3
 func every_tick(dt: float) -> void:
 	if "rage" in visual: visual.rage = move_toward(visual.rage, 0.0 if hp >= most * 0.66 else 0.35 if hp >= most * 0.33 else 1.0, dt * 0.5)
+	if "shut" in visual: visual.shut = move_toward(visual.shut, 1.0 if _shut() else 0.0, dt * 1.5)      # he feeds: nothing gets between his ribs
 	super(dt)
 func landed() -> void:
 	up = 0.0; rest = randf_range(0.7, 1.2) * (0.6 if part == 3 else 1.0)

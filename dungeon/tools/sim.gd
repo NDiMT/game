@@ -2,6 +2,8 @@ extends SceneTree
 ## Whole runs with bots, without pictures, as fast as it goes:   tools/gd.sh 58 -s tools/sim.gd -- cls=knight,mage runs=5 seed=1
 ##   cls=a[,b..] one player each   floors=1   lag= jitter= (ms one way) loss= (0..1)   teeth=0 (what is unlocked)   skill=1 (bots: 0.6 bad .. 1.4 good)   pick=random|good|id+id+..   secs=1500 (longest run)   kit=id+id+w:mace:-:1 (what one begins with)
 ##   late=<s> the last one comes later   quit=<s> the host goes   hop=<s> somebody leaves and somebody else comes every so often   agree=1 checks that all believe the same   v=1 talks   eyes=1 counts what a player would see (tools/sim_eyes.gd)
+##   from=9 kits=/x.runs   begins behind the door of the King of floor 1 (18: of floor 2) with what the winners written down there carried (tools/tune.mjs keep=)   floors=2 ends after floor 2
+##   green=1  a beginner on a touch screen: late, aims badly, never dodges   until=2 ends well when so many rooms are done   (floors= counts from the top: floors=1 ends with the first King)
 ## Prints one line RUN {json} for each run; tools/tune.mjs adds them up.
 const World := preload("res://tools/sim_world.gd")
 const Parts := preload("res://tools/sim_parts.gd")
@@ -27,10 +29,17 @@ var _bad := []
 var _wall := 0
 var DT := 1.0 / 30.0
 var eyes: RefCounted
+var bank := {}                                                 # party -> [[kit.pack(), ...] of a run that was won, ...]
 
 func _initialize() -> void:
 	for s in OS.get_cmdline_user_args(): var k := s.split("=", true, 1); a[k[0]] = k[1] if k.size() > 1 else "1"
 	Book.on = false; Book._read().teeth = int(a.get("teeth", "0")); seed_ = int(a.get("seed", "1")); DT = 1.0 / float(a.get("fps", "30")); _wall = Time.get_ticks_msec()
+	if a.has("kits"):
+		for l in FileAccess.get_file_as_string(a.kits).split("\n"):
+			if not l.begins_with("RUN "): continue
+			var r: Dictionary = JSON.parse_string(l.substr(4)); if r.end != "won": continue
+			if not bank.has(r.cls): bank[r.cls] = []
+			bank[r.cls].append(range(r.kits.size()).map(func(i): return r.kits["p%d" % i]))
 
 func add(i: int, cls: String) -> void:
 	var m := {"id": "p%d" % _n, "cls": cls}; _n += 1
@@ -40,16 +49,27 @@ func add(i: int, cls: String) -> void:
 func ready_man(m: Dictionary) -> void:                           # as main.gd does it
 	m.play = Play.new(); m.play.bare = Parts.Bare.new(); m.play.cls = m.cls; root.add_child(m.play); m.play.setup(m.look, m.input, m.link); m.input.on = false; m.play.called = m.id
 	for s in m.link.seats: m.play._seated(s)
-	m.bot = Bot.new(m.play, {"skill": float(a.get("skill", "1")), "pick": a.get("pick", "random"), "seed": hash([seed_, m.id])}); m.input.bot = m.bot
+	m.bot = Bot.new(m.play, {"skill": float(a.get("skill", "1")), "pick": a.get("pick", "random"), "green": a.has("green"), "seed": hash([seed_, m.id])}); m.input.bot = m.bot
 	m.play.news.connect(_news.bind(m)); m.play.got.connect(func(id, _f): log.picks.append(m.id + ":" + id); _calmest = maxf(_calmest, _quiet); _quiet = 0.0); m.play.number.connect(func(_p, n, _h): log.dealt[m.id] = log.dealt.get(m.id, 0) + n)
-	if m.link.is_host(): m.play.begin(seed_)
+	if m.link.is_host():
+		m.play.begin(seed_)
+		if a.has("from"):
+			var p := []; for i in int(a.from) + 1: p.append(1 + hash([seed_, i]) % Run.offers(seed_, p).size())
+			m.play._enter(p, false); m.play.host.enter()
 	for id in str(a.get("kit", "")).split("+", false): m.play.me.take(id)
+func dress(m: Dictionary) -> void:                              # what somebody who comes from the floor above carries, and the King's thanks
+	m.dressed = true
+	var who: String = a.get("cls", "knight"); if not bank.has(who): who = m.cls                       # nobody has won like that: as one who won alone
+	if not bank.has(who): return
+	var l: Array = bank[who]; var k: Array = l[seed_ % l.size()][int(m.id.substr(1)) if who.contains(",") else 0]; var me: Node = m.play.me
+	me.become(m.cls); for id in k[1]: me.take(id)
+	me.take(k[2]); me.kit.gold = int(k[3]) + 60; me.life = me.most * 0.9; m.play.cards = {}; m.play.due.assign([{"why": "item", "luck": 3}, {"why": "skill", "luck": 2}])
 func remove(m: Dictionary) -> void:
 	men.erase(m); m.link.close(); m.play.close(); m.input.queue_free(); m.look.queue_free()
 
 func start() -> void:
 	World.bus.clear(); men.clear(); _n = 0; World.clock = 0; seed(seed_); t = 0.0; _room = -1; _phase = ""; _quiet = 0.0; _calmest = 0.0; _bad = []; eyes = Eyes.new() if a.has("eyes") else null
-	log = {"seed": seed_, "cls": a.get("cls", "knight"), "picks": [], "rooms": [], "deaths": [], "dealt": {}, "doors": []}
+	log = {"seed": seed_, "cls": a.get("cls", "knight"), "picks": [], "rooms": [], "deaths": [], "dealt": {}, "doors": [], "from": int(a.get("from", "0"))}
 	var c: PackedStringArray = a.get("cls", "knight").split(","); for i in c.size() - (1 if a.has("late") else 0): add(i, c[i])
 
 func _news(kind: String, args: Array, m: Dictionary) -> void:
@@ -72,6 +92,7 @@ func turn() -> bool:
 			m.link.poll(DT)
 			if m.link.status == "in": ready_man(m)
 			continue
+		if a.has("from") and not m.has("dressed") and m.play.path.size() > int(a.from): dress(m)
 		m.bot.drive(m.input, DT); m.play.tick(DT)
 		if eyes: eyes.look(m.play, m.id, DT)
 	var p: Node = men[0].play
@@ -82,6 +103,7 @@ func turn() -> bool:
 		_room = p.step(); _room_t = 0.0; _calmest = maxf(_calmest, _quiet); _quiet = 0.0; log.rooms.append([p.spec.kind, p.spec.shape, p.spec.lead, 0.0, 0.0, roundi(p.me.life / p.me.most * 100)])
 	_room_t += DT
 	if p.phase == "fight": log.rooms[-1][3] += DT
+	if a.has("until") and p.phase == "clear" and p.step() >= int(a.until): finish("won"); return false
 	if p.phase == "clear" and _phase in ["fight", "calm"]: log.rooms[-1][4] = _room_t; if p.spec.at == Run.ROOMS and p.spec.floor + 1 >= int(a.get("floors", "1")): finish("won"); return false
 	_phase = p.phase
 	if p.phase in ["over", "won"]: finish(p.phase); return false

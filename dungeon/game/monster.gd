@@ -13,6 +13,9 @@ const Pack := preload("res://net/pack.gd")
 const Visuals := preload("res://art/visuals.gd")
 const CALL := {"wind": 1.6, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.4, "leap": 0.0}
 const RISE := 0.7                                              # s of coming up; nobody hits it, it hits nobody
+const RISES := {"it": 3.6, "clerk": 1.5, "grave": 1.3, "boulder": 1.1, "watcher": 1.0, "hollow": 1.1}      # who takes his time, the first time; whoever rises once more is quick about it
+const AGAIN := 0.42                                            # so much of that then
+const HURRIES := 128                                           # bit in marks beside those of Table.ON: this rise is a quick one (so that all machines agree)
 const BIG := 1.15                                              # an elite is so much larger, body and picture
 const STATES := ["sleep", "idle", "walk", "wind", "strike", "after", "rise", "stun", "pace", "flee", "open", "guard"]      # pace: walks and has noticed nobody; guard: behind its shield. Only append: the number travels
 
@@ -85,7 +88,12 @@ func low() -> float: return p.y + up
 func middle() -> Vector3: return p + Vector3.UP * (up + k.h * 0.5)
 func forward() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 func on(bit: int) -> bool: return marks & bit > 0
-func enter(s: String) -> void: state = s; t = 0.0
+func enter(s: String) -> void:
+	state = s; t = 0.0
+	if s == "rise" and (play.link == null or play.link.is_host()): hurries = _rose; _rose = true
+var hurries := false
+var _rose := false
+func rise_time() -> float: return maxf(minf(RISE, RISES.get(kind, RISE)), RISES.get(kind, RISE) * (AGAIN if hurries else 1.0))
 func move_of(n: String) -> Dictionary: return k.moves[n]
 func harm(n: String) -> float: return k.moves[n].dmg * Table.harder(play.spec.at, play.spec.floor, maxi(1, play.link.seats.size())) * play.company() * (1.25 if rule != "" else 1.0) * (0.75 if on(Table.ON.rot) else 1.0)
 
@@ -97,7 +105,7 @@ func host_tick(dt: float) -> void:
 	v = v.move_toward(Vector3.ZERO, dt * 26.0)
 	if v.length() > 0.1: _walk(v * dt)
 	if state == "rise":
-		if t > RISE: enter("idle")
+		if t > rise_time(): enter("idle")
 	elif state in ["stun", "open"]:
 		stay -= dt
 		if stay <= 0.0: enter("idle")
@@ -107,7 +115,7 @@ func host_tick(dt: float) -> void:
 	elif rule == "loud" and _call_t < 0.0 and _calls < 4: _calls += 1; _call_t = 11.0; begin("call", p)
 	else: think(dt * (0.55 if slow > 0.0 else 1.0))
 	_apart(dt); _fall(dt)
-	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0)
+	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0) | (HURRIES if hurries else 0)
 
 func _fall(dt: float) -> void:
 	var f: float = play.solid.floor_at(p)
@@ -124,7 +132,7 @@ func _suffer(dt: float) -> void:                                # what is on it
 func _unaware(dt: float) -> void:
 	if wake_in >= 0.0:
 		wake_in -= dt
-		if wake_in < 0.0: enter("idle"); rest = maxf(rest, 0.5)
+		if wake_in < 0.0: enter(wakes()); rest = maxf(rest, 0.5)
 		return
 	var s: Dictionary = play.host.noticed(self)
 	if s.is_empty(): suspicious = maxf(0.0, suspicious - dt * 0.5)
@@ -135,6 +143,7 @@ func _unaware(dt: float) -> void:
 		if suspicious >= 1.0 or s.far < 1.4: play.host.wake(self); return
 	quiet(dt)
 func quiet(_dt: float) -> void: pass                             # its habit
+func wakes() -> String: return "idle"                            # the state it wakes into
 
 func think(dt: float) -> void:                                  # plain: sees, waits for its turn, comes, strikes
 	var h: Dictionary = prey()
@@ -308,7 +317,7 @@ func told() -> void: pass
 
 func guest_tick(a: Array, b: Array, f: float, dt: float) -> void:   # between two snapshots of the host
 	var x := Vector3(Pack.num(a[2]), Pack.num(a[3]), Pack.num(a[4])); var y := Vector3(Pack.num(b[2]), Pack.num(b[3]), Pack.num(b[4]))
-	hp = Pack.num(b[8]); most = maxf(Pack.num(Pack.at(b, 10)), hp); marks = Pack.whole(Pack.at(b, 9))
+	hp = Pack.num(b[8]); most = maxf(Pack.num(Pack.at(b, 10)), hp); marks = Pack.whole(Pack.at(b, 9)); hurries = marks & HURRIES > 0
 	if blow.is_empty():
 		var here := p; p = x.lerp(y, f) if x.distance_to(y) < 3.0 else y; if _struck: _struck = false; _nudge += (here - p).limit_length(1.6)      # its blow ended elsewhere there: it slides, it does not jump
 		yaw = lerp_angle(Pack.num(a[5]) * 0.01, Pack.num(b[5]) * 0.01, minf(f, 1.0))
@@ -364,21 +373,23 @@ func shown_hit(n: float, dir: Vector3, bits: int) -> void:       # my own hit, a
 func settled(n: float) -> void: _debt = maxf(0.0, _debt - n)       # the host has answered
 
 const SHOWN := {"pace": "walk", "flee": "walk", "open": "stun", "guard": "idle"}      # what a picture may not know
-const HOW := {"snap": "bite", "charge": "", "eye": "", "hop": "", "dive": "", "snatch": "", "lunge": ""}      # names of moves in the pictures
+const HOW := {"snap": "bite", "charge": "", "eye": "", "hop": "", "dive": "", "snatch": "", "lunge": "", "call": "next"}      # names of moves in the pictures
 func _show(dt: float) -> void:
 	position = p + _nudge + Vector3.UP * up; rotation.y = yaw + PI
 	if "fly" in visual: visual.fly = up; visual.visible = middle().distance_to(play.look.cam.global_position) > minf(k.r, 0.7) + 0.2 and play.me.held.get("by", 0) != id      # not with its belly over the glass
-	if _still > 0.0 or on(Table.ON.ice): return
-	var len_: float = {"wind": blow.get("wind", 1.0), "strike": blow.get("dur", 0.2), "after": k.moves[blow.what].after if blow else 1.0, "rise": RISE, "stun": 0.9, "open": 1.8}.get(state, 0.0)
+	var ice_: bool = on(Table.ON.ice) and visual.get("_hurt") in [null, 0.0]              # frozen it stands still, but the light of the blow goes out first
+	if visual.is_processing() == ice_ and visual.has_method("step"): visual.set_process(not ice_)
+	if visual.has_method("mark"): visual.mark(marks)
+	if _still > 0.0 or ice_: return
+	var len_: float = {"wind": blow.get("wind", 1.0), "strike": blow.get("dur", 0.2), "after": k.moves[blow.what].after if blow else 1.0, "rise": rise_time(), "stun": 0.9, "open": 1.8}.get(state, 0.0)
 	visual.set_state(SHOWN.get(state, state), clampf(t / len_, 0.0, 1.0) if len_ > 0.0 else t)
 	if "guard" in visual: visual.guard = move_toward(visual.guard, 1.0 if guards() else 0.0, dt * 5.0)
-	if state == "flee" and "how" in visual: visual.how = "flee"
+	if "how" in visual and (state == "flee" or visual.how == "flee"): visual.how = "flee" if state == "flee" else ""
 	if state == "open" and visual.has_method("opened"): visual.opened(clampf(t / len_, 0.0, 1.0))
 	if visual.has_method("loot"): visual.loot(1.0 if on(Table.ON.bag) else 0.0)
-	if visual.has_method("mark"): visual.mark(marks)
 	if dt > 0.0: vel = vel.lerp((p - _was) / dt, minf(1.0, dt * 6.0)); _was = p
 	if vel.length() > 14.0: vel = Vector3.ZERO
 var _was := Vector3.ZERO
 
 func fall() -> void:                                            # dead: leave the picture to fall apart by itself
-	hp = 0.0; visual.reparent(get_parent()); visual.die(); queue_free()
+	hp = 0.0; visual.reparent(get_parent()); visual.set_process(true); visual.die(); queue_free()

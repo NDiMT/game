@@ -67,8 +67,8 @@ func _draw() -> void:
 func _shade(y: float, h: float, k := 0.75) -> void:                  # the lower dark, in steps
 	for i in 8: Kit.fill(self, Rect2(0, y + h * i / 8.0, look.art.x, ceilf(look.art.y - y - h * i / 8.0)), Color(0.01, 0.01, 0.015, k / 8.0 * 1.6))
 func _title(s: Rect2) -> void:
-	var a := Vector2(look.art); var m := roundf(a.x * 0.5); var tight := a.y < 250; var bh := maxf(u(48), 34.0); var y := roundf(maxf(s.position.y, a.y * (0.15 if not tight else 0.06))); _shade(a.y * 0.55, a.y * 0.45)
-	Kit.glow(self, Vector2(m, y + 54), 210, Color(0, 0, 0, 0.62)); Kit.glow(self, Vector2(m, y + 76), 150, Color(Kit.EMBER, 0.10 + 0.03 * sin(_t * 3.1) + 0.02 * sin(_t * 7.7))); Kit.pic(self, "title", Vector2(m - Kit.size("title").x * 0.5, y)); if not tight: Kit.text(self, "Four went down. All four are still there", Vector2(m, y + 112), Kit.BONE, "serif", 1)
+	var a := Vector2(look.art); var m := roundf(a.x * 0.5); var bh := maxf(u(48), 34.0); var y := roundf(maxf(s.position.y - 2, a.y * 0.015)); _shade(a.y * 0.68, a.y * 0.32)
+	Kit.glow(self, Vector2(m, y + 30), 190, Color(0, 0, 0, 0.55)); Kit.glow(self, Vector2(m, y + 40), 130, Color(Kit.EMBER, 0.10 + 0.03 * sin(_t * 3.1) + 0.02 * sin(_t * 7.7))); Kit.pic(self, "title", Vector2(m - Kit.size("title").x * 0.5, y))
 	var by := s.end.y - bh - 2; var w := maxf(Kit.wide("With friends", "caps") + 30.0, u(150)); var g := 8.0; var i := maxf(u(44), 34.0); var px := m - w - g * 0.5
 	var slim: bool = px < s.position.x + i + 62; if slim: px = s.position.x + i + 8; w = floorf((s.end.x - i * 2 - 13 - px - g) * 0.5)      # no room for the name: only the face
 	button("play", Rect2(px, by, w, bh), "Play", play.bind("alone"), "", true); button("party", Rect2(px + w + g, by, w, bh), "With friends", turn.bind("party"))
@@ -77,12 +77,13 @@ func _title(s: Rect2) -> void:
 	var cn: String = Names.CLASS[c].name; if r.position.x + i + 8 + Kit.wide(cn) > px: cn = cn.trim_prefix("The ")
 	if Set.v.cls != "": Kit.mid(self, "ring%d" % (roundi(minf(i, 44) / 2) * 2), r.position + Vector2(i, i) * 0.5, Color(1.3, 1.15, 0.95) if hot("class") else Color.WHITE); Kit.mid(self, Kit.icon("c:" + c, 24 if i < 38 else 30), r.position + Vector2(i, i) * 0.5); Kit.text(self, Set.v.name if not slim else "", r.position + Vector2(i + 6, i * 0.5 - 1), Kit.BONE); Kit.text(self, cn if not slim else "", r.position + Vector2(i + 6, i * 0.5 + 13), Kit.DIM); spot("class", r, turn.bind("class"))
 	if note != "": Kit.tag(self, note, Vector2(m, by - 10), Kit.EMBER)
+	else: Kit.text(self, "Four went down. All four are still there", Vector2(m, by - 8), Kit.BONE, "serif", 1)
 func _class(s: Rect2) -> void:
-	var a := Vector2(look.art); var c: String = Backdrop.CLASSES[_who]; var k: Dictionary = Names.CLASS[c]; var bh := maxf(u(46), 34.0); var m := roundf(a.x * 0.5); _shade(a.y * 0.62, a.y * 0.38, 1.1); corner(back); Kit.text(self, "Who goes down?", Vector2(m, s.position.y + 15), Color.WHITE, "caps", 1)
+	var a := Vector2(look.art); var c: String = Backdrop.CLASSES[_who]; var k: Dictionary = Names.CLASS[c]; var bh := maxf(u(46), 34.0); var m := roundf(a.x * 0.5); _shade(a.y * 0.62, a.y * 0.38, 1.1); corner(back); Kit.text(self, "Who goes down?", Vector2(s.position.x + maxf(u(44), 34.0) + 12, s.position.y + roundf(maxf(u(44), 34.0) * 0.5) + 6), Color.WHITE, "caps")
 	for i in 4:
 		var r: Rect2 = room.at(i) if room and is_instance_valid(room) else Rect2(); if r.size.y < 10: r = Rect2(m - 220 + i * 110, a.y * 0.2, 100, a.y * 0.45)
 		r = r.intersection(Rect2(0, 0, a.x, s.end.y - bh - 40)); spot("hero%d" % i, r, _pick.bind(i))
-		Kit.text(self, Names.CLASS[Backdrop.CLASSES[i]].name.trim_prefix("The "), Vector2(r.get_center().x, maxf(r.position.y - 4, s.position.y + 32)), Kit.GOLD if i == _who else Kit.DIM, "serif", 1); if i == _who: Kit.mid(self, "way:8@15", Vector2(r.get_center().x, maxf(r.position.y - 4, s.position.y + 32) + 11 + sin(_t * 4.0) * 1.5))
+		Kit.text(self, Names.CLASS[Backdrop.CLASSES[i]].name.trim_prefix("The "), Vector2(r.get_center().x, maxf(r.position.y - 4, s.position.y + 18)), Kit.GOLD if i == _who else Kit.DIM, "serif", 1); if i == _who: Kit.mid(self, "way:8@15", Vector2(r.get_center().x, maxf(r.position.y - 4, s.position.y + 18) + 11 + sin(_t * 4.0) * 1.5))
 	var y := s.end.y - bh - 2; button("choose", Rect2(s.end.x - 134, y, 134, bh), "Go down" if _go != "" else "This one", choose, "", true)
 	var x := s.position.x + 2; Kit.text(self, k.name, Vector2(x, y - 18), Color.WHITE, "caps"); Kit.text(self, k.line, Vector2(x, y - 3), Kit.BONE)
 	var full: bool = x + Kit.wide(k.does1) + Kit.wide(k.does2) + 98 < s.end.x - 138      # else only the names

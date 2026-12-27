@@ -19,21 +19,27 @@ const MONSTERS := {
 		"spit": {"wind": 0.9, "reach": 0.0, "arc": 32.0, "dmg": 5.5, "dur": 0.3, "after": 0.7, "leap": 0.0, "speed": 10.0},
 		"leap": {"wind": 1.25, "reach": 3.7, "arc": 180.0, "dmg": 24.0, "dur": 0.35, "after": 0.7, "leap": 9.0, "through": true},
 		"swallow": {"wind": 1.1, "reach": 1.2, "arc": 0.0, "dmg": 6.0, "dur": 0.35, "after": 0.9, "leap": 0.0, "far": 10.0}}},
-	"slimelet": {"r": 0.36, "h": 0.6, "hp": 32.0, "speed": 3.6, "sight": 7.0, "look": "slime", "size": 0.55, "purse": 1, "crowd": true, "moves": {"hop": {"wind": 0.55, "reach": 1.5, "arc": 65.0, "dmg": 4.9, "dur": 0.2, "after": 0.6, "leap": 1.2}}},
-	"grave": {"r": 0.7, "h": 2.0, "hp": 220.0, "speed": 0.0, "sight": 0.0, "tough": 1.0, "look": "boulder", "size": 0.8, "purse": 0, "moves": {"feed": {"wind": 1.4, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.5, "leap": 0.0}}},
-	"hollow": {"r": 0.42, "h": 1.8, "hp": 120.0, "speed": 2.5, "sight": 8.0, "look": "imp", "size": 1.35, "purse": 3, "crowd": true, "moves": {"lunge": {"wind": 0.75, "reach": 1.7, "arc": 26.0, "dmg": 11.0, "dur": 0.2, "after": 0.85, "leap": 2.3}, "chop": {"wind": 0.95, "reach": 2.2, "arc": 40.0, "dmg": 16.0, "dur": 0.16, "after": 1.0, "leap": 0.5}}}}
+	"slimelet": {"r": 0.36, "h": 0.6, "hp": 32.0, "speed": 3.6, "sight": 7.0, "purse": 1, "crowd": true, "moves": {"hop": {"wind": 0.55, "reach": 1.5, "arc": 65.0, "dmg": 4.9, "dur": 0.2, "after": 0.6, "leap": 1.2}}},
+	"grave": {"r": 0.7, "h": 2.0, "hp": 220.0, "speed": 0.0, "sight": 0.0, "tough": 1.0, "purse": 0, "moves": {"feed": {"wind": 1.4, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.5, "leap": 0.0}}},
+	"hollow": {"r": 0.42, "h": 1.8, "hp": 120.0, "speed": 2.5, "sight": 8.0, "purse": 3, "crowd": true, "moves": {"lunge": {"wind": 0.75, "reach": 1.7, "arc": 26.0, "dmg": 11.0, "dur": 0.2, "after": 0.85, "leap": 2.3}, "chop": {"wind": 0.95, "reach": 2.2, "arc": 40.0, "dmg": 16.0, "dur": 0.16, "after": 1.0, "leap": 0.5}}}}
 const KINDS := ["slime", "bats", "imp", "hound", "watcher", "boulder", "clerk", "it", "slimelet", "grave", "hollow"]     # their number on the line
 ## Which of them may appear in a run. Add a name when its picture and its behaviour are there.
 const READY := ["slime", "bats", "imp", "hound", "watcher", "boulder", "clerk", "it", "slimelet", "grave", "hollow"]
 ## The one rule of an elite. armoured: from the front little gets through; splitting: falls into two of its kind; thieving: every hit costs gold and heals it; loud: calls for more until it is hushed
 const RULES := ["", "armoured", "splitting", "thieving", "loud"]
 
+## The King Below on each floor (game/monsters/it.gd). {}: as he comes on the first. order: what he does in his three parts, one after the other, what makes no sense from where he stands is left out;
+## "stomp+" throws bones with the shock, "bite2" "leap2" fall twice, the second one short after. quick: how much of a wind-up is left. calls: who comes when a part begins
+const KING := [{},
+	{"quick": 0.95, "order": [["leap", "bite", "stomp+", "spit", "bite2"], ["stomp+", "leap", "bite2", "spit"], ["bite2", "stomp+", "swallow", "leap", "spit"]], "calls": {3: {"hollow": 2}}},
+	{"quick": 0.88, "order": [["leap2", "stomp+", "bite2", "spit", "swallow"], ["leap2", "bite2", "stomp+", "spit"], ["stomp+", "bite2", "leap2", "swallow", "spit"]], "calls": {2: {"bats": 3}, 3: {"hollow": 2, "watcher": 1}}}]
+
 const HERO := {"life": 100.0, "speed": 5.2, "r": 0.34, "eye": 1.56, "skull_eye": 0.2, "dodge": 0.26, "dodge_speed": 12.5, "dodge_wait": 0.95}
 ## Heroes and monsters are solid. touch: closer their middles never stay; near: closer nobody walks
 static func touch(k: Dictionary) -> float: return k.r + HERO.r
 static func near(k: Dictionary) -> float: return k.get("near", k.r + HERO.r + 0.5)
 const CLASSES := ["knight", "ranger", "mage", "cleric"]
-const LIFE := {"knight": 145.0, "ranger": 187.0, "mage": 176.0, "cleric": 80.0}
+const LIFE := {"knight": 145.0, "ranger": 187.0, "mage": 192.0, "cleric": 76.0}
 const SWORD := {"every": 0.44, "at": 0.13, "reach": 2.5, "arc": 42.0, "dmg": 22.0}
 const UNAWARE := 2.5                                            # how much more a blow hurts who has not seen you
 const TOO_LONG := 90.0                                         # s of a fight after which what has not come yet stays away and every blow against them counts for more (play.late): nobody hacks at slimes for five minutes
@@ -62,13 +68,20 @@ const ELEMENTS := {"fire": FIRE, "frost": FROST, "spark": SPARK, "rot": ROT}
 ## What one sees on a monster
 const ON := {"burns": 1, "slow": 2, "ice": 4, "rot": 8, "held": 16, "sees": 32, "bag": 64}
 
-## How much harder it gets: with the friends, along a floor, with the floors
-static func tougher(players: int, at: int, floor_: int) -> float: return 1.54 * (1.0 + 0.85 * (players - 1) + 0.06 * (players - 1) * (players - 2)) * (1.0 + 0.07 * (at - 1)) * (1.0 + 0.8 * floor_)
+## How much harder it gets: with the friends, along a floor, with the floors. Whoever comes down carries what a whole floor gave him, about twice as strong as he began
+const DEEP_LIFE := [1.0, 1.95, 3.0]
+const DEEP_BLOWS := [1.0, 1.6, 3.1]
+const DEEP_PARTY := [1.0, 1.1, 1.15, 1.25]                     # below the first floor friends help each other more than they did above
+const DEEP_HEAL := [1.0, 0.55, 0.35]                              # circles and holy smoke are far from home down there: else nobody who has them ever falls
+static func tougher(players: int, at: int, floor_: int) -> float: return (FIRST_LIFE.get(at, 1.0) if floor_ == 0 else 1.0) * 1.54 * (1.0 + 0.85 * (players - 1) + 0.06 * (players - 1) * (players - 2)) * (1.0 + 0.07 * (at - 1)) * DEEP_LIFE[clampi(floor_, 0, 2)]
 const BLOWS := [1.0, 1.36, 1.71, 1.82]                          # for one to four
 ## Somebody who heals and somebody who stands in front carry a party, those who only shoot have nobody: blows count for that. Alone: 1.
-## Mage and cleric as a pair freeze and stun a whole room in turns: they win 95 of 100 at 1.25
+## Mage and cleric as a pair freeze and stun a whole room in turns: they won 95 of 100 at 1.25
 static func company(who: Array) -> float:
 	var heals := who.has("cleric"); var front := who.has("knight"); var two := who.size() == 2
 	if who.size() < 2: return 1.0
-	return (1.1 if two else 1.15) if heals and front else ((1.55 if who.has("mage") else 1.25) if two else 1.05) if heals else (1.0 if two else 0.92) if front else 0.89
-static func harder(at: int, floor_: int, players := 1) -> float: return BLOWS[clampi(players, 1, 4) - 1] * 0.465 * (1.0 + 0.04 * (at - 1)) * (1.0 + 0.35 * floor_)
+	return (1.1 if two else 1.15) if heals and front else ((1.45 if who.has("mage") else 1.2) if two else 1.05) if heals else (1.0 if two else 0.92) if front else 0.89
+## Somebody who holds the phone for the first time learns to walk, look and strike in the first two rooms: there they hit softly and fall soon
+const FIRST_BLOWS := {1: 0.5, 2: 0.65, 3: 0.85}
+const FIRST_LIFE := {1: 0.75, 2: 0.85}
+static func harder(at: int, floor_: int, players := 1) -> float: return (FIRST_BLOWS.get(at, 1.0) if floor_ == 0 else 1.0) * BLOWS[clampi(players, 1, 4) - 1] * 0.465 * (1.0 + 0.04 * (at - 1)) * DEEP_BLOWS[clampi(floor_, 0, 2)] * (DEEP_PARTY[clampi(players, 1, 4) - 1] if floor_ > 0 else 1.0)

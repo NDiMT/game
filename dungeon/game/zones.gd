@@ -49,7 +49,7 @@ func _for_me(z: Dictionary, dt: float) -> void:
 	var me: Node = play.me
 	match z.kind:
 		"circle", "smoke":
-			if me.alive() and inside(z, me.p): me.heal(z.num * dt * ((0.62 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true)                   # meant for the others, above all for who needs it
+			if me.alive() and inside(z, me.p): me.heal(z.num * dt * T.DEEP_HEAL[clampi(play.spec.floor, 0, 2)] * ((0.62 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true)                   # meant for the others, above all for who needs it
 			elif me.skull and z.flags & 2 and inside(z, me.p):
 				me.rising += dt
 				if me.rising > 2.0: me.rising = 0.0; play.link.tell("grow", [play.link.me, 0.45, me.p])
@@ -57,12 +57,12 @@ func _for_me(z: Dictionary, dt: float) -> void:
 func _tick(z: Dictionary) -> void:                              # only the maker
 	var me: Node = play.me
 	match z.kind:
-		"circle": for m in _all(z): me.strike(m, 5.5, Vector3.ZERO, T.FIRE | (T.FROST if z.flags & 1 else 0), "skill1")
+		"circle": for m in _all(z): me.strike(m, 5.5 * me.arts.learned(), Vector3.ZERO, T.FIRE | (T.FROST if z.flags & 1 else 0), "skill1")
 		"fire": for m in _all(z): me.strike(m, z.num, Vector3.ZERO, T.FIRE, "skill2")
 		"frost": for m in _all(z): me.strike(m, z.num, Vector3.ZERO, T.FROST | (T.FIRE if me.kit.has("allburns") else 0), "skill1")
 		"volley": for m in _all(z): me.strike(m, z.num, Vector3.ZERO, (T.FROST if z.flags & 16 else 0), "skill2")
 		"light":
-			if z.t > 0.8: me.arts.flash_light(z.p + Vector3.UP * 1.2, z.p)
+			if z.t > 0.8: me.arts.flash_light(z.p + Vector3.UP * 1.2, z.p, true)
 		"trap":
 			var l := _all(z)
 			if z.t < 0.25 or l.is_empty(): return
@@ -73,6 +73,6 @@ func _tick(z: Dictionary) -> void:                              # only the maker
 func _over(z: Dictionary) -> void:
 	var me: Node = play.me
 	match z.kind:
-		"circle": if z.flags & 4: me.area(z.p, z.r + 0.6, 42.0, T.HEAVY, "skill1", "nova")
+		"circle": if z.flags & 4: me.area(z.p, z.r + 0.8, 55.0 * me.arts.learned(), T.HEAVY, "skill1", "nova")
 		"snare": if z.flags & 4: me.area(z.p, 3.0, 38.0, T.HEAVY, "skill1", "burst")
 		"decoy": me.area(z.p, 3.2, 40.0, T.HEAVY, "dodge", "burst")
