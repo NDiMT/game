@@ -23,8 +23,9 @@ canvas{display:block;outline:none;touch-action:none}
 #word{padding-bottom:11px;letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 8px #000;font-variant-numeric:tabular-nums}
 #rail{height:12px;padding:2px;background:#0b0908;border:2px solid #8a6a34;border-color:#b48b45 #7a5c2c #57401e #8f6d37;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000;overflow:hidden}
 #ember{height:100%;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(#ffc45e,#e2681e 45%,#8d2a10);transition:transform .25s}
+claude-share{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;z-index:3;--claude-color:#e6dcc4;--claude-background:#0b0908}
 </style></head>
-<body><div id="stage"><canvas id="canvas"></canvas>
+<body><div id="stage"><claude-share></claude-share><canvas id="canvas"></canvas>
 <div id="wait"><div id="room"></div><div id="dark"></div><div id="glow"></div><img id="name" src="title.webp" alt="Dead Party">
 <div id="foot"><div id="word">Waking the dead</div><div id="rail"><div id="ember"></div></div></div></div></div>
 <script>
@@ -47,7 +48,8 @@ window.Lie=(function(){
   function lie(){try{var p=screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape");if(p)p.catch(function(){});}catch(e){}}
   function whole(){var f=root.requestFullscreen||root.webkitRequestFullscreen;if(full()||!f||no>2)return;asked=true;
     try{var p=f.call(root,{navigationUI:"hide"});if(p)p.then(function(){no=0;lie();},function(){no++;});else setTimeout(lie,300);}catch(e){no++;}}
-  addEventListener("touchend",whole,true);addEventListener("mouseup",function(){if(!asked)whole();},true);
+  function first(e){var c=document.querySelector("claude-share");if(!c)return true;if(c.contains(e.target))return false;c.remove();return true;}   // the page's own row is gone (capability ui), its one button stands on the title until the game is touched
+  addEventListener("touchend",function(e){if(first(e))whole();},true);addEventListener("mouseup",function(e){if(first(e)&&!asked)whole();},true);
   document.addEventListener("pointerlockchange",function(){if(document.pointerLockElement)whole();});
   addEventListener("resize",lay);if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener("change",lay);new ResizeObserver(lay).observe(root);
   lay();return L;
@@ -97,7 +99,7 @@ window.Net=(function(){
   function bad(m){var w=$("wait");if(!w){w=document.createElement("div");w.id="wait";w.innerHTML='<div id="foot"><div id="word"></div></div>';$("stage").appendChild(w);}$("word").textContent=m;w.style.opacity=1;
     w.style.pointerEvents="auto";w.addEventListener("click",function(){location.reload();});}
   document.addEventListener("contextmenu",function(e){e.preventDefault();});
-  ["touchstart","touchmove","gesturestart"].forEach(function(t){document.addEventListener(t,function(e){if(e.cancelable&&!window.__bad)e.preventDefault();},{passive:false});});
+  ["touchstart","touchmove","gesturestart"].forEach(function(t){document.addEventListener(t,function(e){if(e.cancelable&&!window.__bad&&!(e.target.closest&&e.target.closest("claude-share")))e.preventDefault();},{passive:false});});
   $("canvas").addEventListener("webglcontextlost",function(){window.__bad=true;bad("The lights went out. Tap to start again");});
   async function game(){                                                    // the project: read piece by piece, so that the bar tells the truth
     var r=await fetch("game.json");if(!r.ok||!r.body)throw Error("game.json "+r.status);var rd=r.body.getReader(),l=[];
