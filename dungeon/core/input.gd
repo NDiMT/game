@@ -37,6 +37,7 @@ var _down := {}
 var _once := {}
 var _fingers := {}                                             # index -> ["stick"] or ["look", last place] or ["button", name, last place]
 
+func _notification(what: int) -> void: if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and bot == null: clear()      # nobody will tell us when those fingers go up
 func _attack() -> bool: return _down.has("attack")
 func held(n: String) -> bool: return _down.has(n)
 func pressed(n: String) -> bool: return _once.erase(n)
@@ -46,7 +47,8 @@ func turn(v: Vector2) -> void: _look += v
 func take_look() -> Vector2:
 	var l := _look; _look = Vector2.ZERO
 	return l
-func clear() -> void: wheel = {}; _down.clear(); _once.clear(); _fingers.clear(); stick = []; move = Vector2.ZERO; _look = Vector2.ZERO
+var cuts := 0                                                  # how often a finger was taken away without letting go: a pause, a lost window, a call
+func clear() -> void: cuts += 1; wheel = {}; _down.clear(); _once.clear(); _fingers.clear(); stick = []; move = Vector2.ZERO; _look = Vector2.ZERO
 
 func _art() -> Vector2: return Kit.art(look) if Look.dark else Vector2(look.art)
 func _at(p: Vector2) -> Vector2: return Kit.to_art(look, p) if Look.dark else look.to_art(p)
@@ -90,7 +92,9 @@ func _input(e: InputEvent) -> void:
 		elif _fingers.has(e.index):
 			var f: Array = _fingers[e.index]; _fingers.erase(e.index)
 			if f[0] == "stick": stick = []; move = Vector2.ZERO
-			elif f[0] == "button": release(f[1])
+			elif f[0] == "button":
+				release(f[1])
+				if e.canceled: cuts += 1; _once.erase(f[1])
 			elif f[0] == "wheel": _called()
 	elif e is InputEventScreenDrag and _fingers.has(e.index):
 		var p: Vector2 = _at(e.position); var f: Array = _fingers[e.index]

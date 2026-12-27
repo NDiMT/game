@@ -106,7 +106,7 @@ const LEGEND := {
 	"bow": {"key": "unfinished", "name": "Unfinished Business", "dry": "It has a list.", "text": "An arrow that kills flies on"},
 	"crossbow": {"key": "argument", "name": "The Argument", "dry": "You think it is over.", "text": "Bolts stay in, then blow up"},
 	"knives": {"key": "cutlery", "name": "Nobody's Cutlery", "dry": "Counted after dinner.", "text": "Every knife comes back through them"},
-	"longbow": {"key": "moonwidow", "name": "Moonwidow", "dry": "She waits for the arrow.", "text": "Great arrows call down a rain"},
+	"longbow": {"key": "moonwidow", "name": "Moonwidow", "dry": "She waits for the arrow.", "text": "A full pull calls down a rain"},
 	"repeater": {"key": "wasp", "name": "Paper Wasp", "dry": "It did not start this.", "text": "Hits keep the burst going"},
 	"chakram": {"key": "moons", "name": "Both Moons", "dry": "One was never enough.", "text": "Throws two, and both come back"},
 	"wand": {"key": "murmur", "name": "Little Murmur", "dry": "Then it says it aloud.", "text": "Every tenth bolt is all ten"},

@@ -42,11 +42,11 @@ def lab(c):
 def back(Y):
     q=np.linalg.inv(np.array([[.2104542553,1.9779984951,.0259040371],[.7936177850,-2.4285922050,.7827717662],[-.0040720468,.4505937099,-.8086757660]]));z=np.linalg.inv(np.array([[.4122214708,.2119034982,.0883024619],[.5363325363,.6806995451,.2817188376],[.0514459929,.1073969566,.6299787005]]))
     o=np.clip((Y@q)**3@z,0,1);return np.where(o<=.0031308,o*12.92,1.055*o**(1/2.4)-.055)
-# hard_<place>: for the picture in pixels. Every colour becomes the nearest of these; the first line (the greys that skies and stone are made of) has two more between any two, so that a sky is not three patches
+# hard_<place>: for the picture in pixels. Every colour becomes the nearest of these and nothing between them: the player chose this picture for its few, hard colours (n = 1; more steps between two make it soft and were refused)
 for name,t in P.items():
     L=[];M=[]
     for k,row in enumerate(t.split('\n')):
-        l=lab(np.array([[int(h[i:i+2],16) for i in(0,2,4)] for h in row.replace('*','').split()])/255.);n=3 if k==0 else 2
+        l=lab(np.array([[int(h[i:i+2],16) for i in(0,2,4)] for h in row.replace('*','').split()])/255.);n=1
         L+=[l[i]*(1-j/n)+l[i+1]*j/n for i in range(len(l)-1) for j in range(n)]+[l[-1]];M+=['*' in row]*(len(L)-len(M))
     L=np.array(L);M=np.array(M);pal=back(L);g=(np.arange(32)/31.)**(1/.62);b,gg,r=np.meshgrid(g,g,g,indexing='ij');X=lab(np.stack([r,gg,b],-1).reshape(-1,3))
     d=((X[:,None]-L[None])**2*np.array([1.,1.7,1.7])).sum(-1);h=np.where(M,2.2,np.where((L[:,1]<-.015)&(L[:,2]>.02),1.9,np.where(L[:,1]>.055,1.35,1.)));d=d*h+(h>1.)*.0002;o=(pal[d.argmin(1)]*255).round().astype('u1').reshape(32,32,32,3)

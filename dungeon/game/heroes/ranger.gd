@@ -1,30 +1,63 @@
 extends "res://game/heroes/base.gd"
-## Kills from afar. The arrow leaves in the frame of the press, always; held, they go on at an even pace. Whoever does not shoot for a breath (the bow's "rest", s) has a GREAT ARROW on the string: it goes through everybody. SNARE holds, VOLLEY rains.
-var rest := 9.0                                                # s since the last arrow
-var gift := 0                                                  # great arrows a kill has given
+## Kills from afar. A bow is PULLED: the string moves in the frame of the press, comes back while one holds, is full after the weapon's "pull" s and stays there; the arrow leaves in the frame in which one lets go, the harder the further it was pulled, a full one through everybody. A tap is a quick arrow. Crossbow, knives, repeater and chakram shoot when pressed and go on while held. SNARE holds, VOLLEY rains.
+var drawn := 0.0                                               # 0..1 how far the string is pulled: the one truth for hands, button, friends, sound and bot
+var gift := 0                                                  # full arrows a kill has given
 var out := false                                               # the one arrow is away
-var breaths := 0                                               # great arrows after a rain, for lessons and tests
+var fulls := 0                                                 # full pulls let go so far, for lessons and tests
+const AT_ONCE := 0.08                                          # s to a full pull for whom it is full at once; a tap waits for it
+const FINDS := 0.12                                            # so far the string gives while the hand still fetches the next arrow
+var _fetch := 0.0                                              # s until the hand has the next arrow
+var _busy := 0.0                                               # s in which the hands throw a snare or a volley
+var _on := false                                               # the thumb is down, or it has let go and the arrow is still owed
+var _owed := 0.0                                               # s in which an arrow let go too early may still leave
+var _cuts := 0
+var _was := false
 var _marks := {}
-func enter() -> void: _marks.clear(); out = false; rest = 9.0
-func _breath() -> float: return kit.weapon.get("rest", INF) / kit.haste()
-func great() -> bool: return gift > 0 or kit.has("onearrow") or kit.has("cheapstring") or rest >= _breath()
-func gauge() -> float: return 0.0 if not kit.weapon.has("rest") or out else 1.0 if great() else clampf(rest / _breath(), 0.0, 0.99)      # 1 = the great arrow lies there: the hands and a friend's bow show it
+func enter() -> void: _marks.clear(); out = false
+func stop() -> void: drawn = 0.0; _on = false; _owed = 0.0      # dead, swallowed: the string is slack and no arrow comes of it
+func bow() -> bool: return kit.weapon.has("pull")
+func eager() -> bool: return gift > 0 or kit.has("cheapstring")      # the string is full at once
+func gauge() -> float: return drawn
+func speed() -> float: return 0.88 if drawn >= 1.0 else 1.0
 
 func attack(dt: float) -> void:
-	var w: Dictionary = kit.weapon; var was := great(); if me.held.is_empty(): rest += dt
-	if great() and not was: play.feel.emit("full", 1.0)
+	_busy = maxf(0.0, _busy - dt); if bow(): _pull(dt); return
+	drawn = 0.0; var w: Dictionary = kit.weapon; var great: bool = eager() or kit.has("onearrow")
+	if great and not _was: play.feel.emit("full", 1.0)
+	_was = great
 	if (w.has("burst") or w.has("out")) and not kit.has("onearrow"): _others(w, kit.has("cheapstring"), dt); return
 	if out or not strikes(): return
-	var bow: bool = w.has("rest"); var big := great(); breaths += int(bow and rest >= _breath() and count > 1); rest = 0.0
-	if kit.has("onearrow"): out = true; swing = 0.25; _loose(3.6 * maxf(1.0, w.every / 0.55), 9, true); return
-	swing = w.every / kit.haste()
-	if kit.has("cheapstring"): swing = w.rest * 0.75 / kit.haste() if bow else swing * 1.5; _loose(w.full * 0.8 if bow else 1.9, int(w.get("pierce", 0)) + (0 if bow else 3)); return
-	if not big: _loose(1.0, 0 if bow else int(w.get("pierce", 0))); return
-	gift = maxi(0, gift - 1); _loose(w.full if bow else 1.9, int(w.get("pierce", 0)) + (0 if bow else 3))
+	if kit.has("onearrow"): out = true; swing = 0.25; _loose(3.6 * maxf(1.0, w.every / 0.55), 9, true, true); return
+	swing = w.every / kit.haste() * (1.5 if kit.has("cheapstring") else 1.0)
+	if not great: _loose(1.0, int(w.get("pierce", 0)), false); return
+	gift = maxi(0, gift - 1); _loose(1.9, int(w.get("pierce", 0)) + 3, true)
 
-func muzzle() -> Vector3: return super() if not kit.weapon.has("rest") else me.eye() - Vector3(cos(me.yaw), 0, -sin(me.yaw)) * 0.12 - Vector3.UP * 0.20      # the bow stands on the left
-func _loose(k: float, pierce: int, back := false) -> void:
-	var w: Dictionary = kit.weapon; var big := k > 1.6; act("pierce" if big else "knife" if w.fam == "knives" else "arrow"); if big: me.shake(0.15)
+func _pull(dt: float) -> void:
+	var w: Dictionary = kit.weapon; var h: float = kit.haste(); var hold: bool = input.attack; var free: bool = calm() and me.held.is_empty() and _busy <= 0.0 and not out
+	_fetch = maxf(0.0, _fetch - dt); var tap := early > 0.0                                    # pressed less than 0.3 s ago
+	if input.cuts != _cuts and not hold: _on = false; early = 0.0; tap = false                   # the finger was taken away, it did not let go
+	elif hold or early == 0.3: _on = true; _owed = 0.3
+	_cuts = input.cuts
+	var goes := _on and not hold
+	if not _on or not free: drawn = maxf(0.0, drawn - dt * 6.0)
+	elif drawn < 1.0 and (hold or eager()):                       # a tap leaves with what it has; only the string that is full at once waits for that
+		if _fetch > 0.0: drawn = maxf(drawn, minf(FINDS, drawn + dt * 0.6))
+		else: drawn += dt / (AT_ONCE if eager() else w.pull / h); if drawn > 0.999: drawn = 1.0; play.feel.emit("full", 1.0)
+	if not goes: return
+	if not free and not tap: _on = false; return                  # let go in a dodge: the string goes back, nothing is lost
+	if not free or swing > 0.002 or eager() and drawn < 1.0:
+		_owed -= dt; if _owed <= 0.0 and swing <= 0.002 or _owed < -0.3: _on = false
+		return
+	var full := drawn >= 1.0; var k: float = pow(drawn, 1.5); _on = false; early = 0.0
+	swing = w.every / h; _fetch = lerpf(w.every, w.pull + 0.2 if kit.has("cheapstring") else w.fetch, k) / h; drawn = 0.0
+	if kit.has("cheapstring"): swing = _fetch
+	if full: fulls += 1; gift = maxi(0, gift - 1)
+	if kit.has("onearrow"): out = true; swing = 0.25; _fetch = 0.0; _loose(lerpf(1.8, 3.9, k) * maxf(1.0, w.every / 0.55), 9, full, true); return
+	_loose(lerpf(1.0, w.full, k), int(w.pierce) if full else 0, full)
+
+func muzzle() -> Vector3: return super() if not bow() else me.eye() + Vector3(cos(me.yaw), 0, -sin(me.yaw)) * 0.07 - Vector3.UP * 0.14      # the arrow lies a little right of the middle and under it (dark/hands/hands.gd BOW)
+func _loose(k: float, pierce: int, big: bool, back := false) -> void:
+	var w: Dictionary = kit.weapon; act("pierce" if big else "knife" if w.fam == "knives" else "arrow"); if big: me.shake(0.15)
 	count += 1
 	var d := {"kind": "pierce" if big else "knife" if w.fam == "knives" else "arrow", "speed": w.speed * (1.25 if big else 1.0), "dmg": dmg() * k, "bits": bits() | (T.HEAVY if big else 0), "pierce": pierce, "bounce": 2 if kit.has("thread") else 0, "hit": _hits.bind(k), "back": back, "both": back}
 	if w.has("range"): d.range = w.range
@@ -61,12 +94,12 @@ func _stung(m: Node, p: Vector3, dir: Vector3, first: bool, wasp: bool) -> void:
 	if first: _hits(m, p, dir, 0.6)
 
 func skill1() -> void:                                          # a snare
-	act("trap"); spend("skill1", 7.5); var to := ground(12.0); var f := (4 if kit.has("spring") else 0) | (8 if kit.has("web") else 0)
+	_busy = 0.25; act("trap"); spend("skill1", 7.5); var to := ground(12.0); var f := (4 if kit.has("spring") else 0) | (8 if kit.has("web") else 0)
 	var l := [to]
 	if kit.has("triplets"): for a in [90.0, -90.0]: var q := to + turned(me.forward(), a) * 2.6; q.y = play.solid.floor_at(q); if absf(q.y - to.y) < 1.5: l.append(q)
 	for q in l: play.cast("trap", q, 1.35 * kit.area(), 25.0, "", 0.0, f)
 func skill2() -> void:
-	act("volley"); spend("skill2", 9.0)
+	_busy = 0.25; act("volley"); spend("skill2", 9.0)
 	if kit.has("allatonce"):
 		var d := toward(34.0, 5.0)
 		for i in 11: shoot({"kind": "arrow", "speed": 34.0, "dir": turned(d, (i - 5) * 4.0), "dmg": 17.0, "bits": bits() | (T.FROST if kit.has("hail") else 0), "src": "skill2", "pierce": 2})

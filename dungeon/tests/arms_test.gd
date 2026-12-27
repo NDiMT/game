@@ -41,4 +41,17 @@ func _run() -> void:
 			h.act(d); e.act(d); for i in 9: h.move(3.0, i * 0.1, Vector2(0.01, 0), 0.0, 0.05); e.pose(3.0, 0.0, 0.0, 0.05)
 			for n: Node3D in [h.weapon, h._hands[0].n, h._hands[1].n, e.weapon]: if not n.transform.is_finite(): no("%s breaks %s" % [d, f]); break
 		h.free(); e.free()
+	for f: String in ["bow", "longbow"]:                             # the string: it moves in the frame of the press, comes to the cheek and stays, goes slack with the arrow, and the next one is there before the string can be pulled again; neither hand ever jumps
+		var h := Hands.new(); root.add_child(h); h.setup("ranger"); h.arm("w:%s:-:2:5" % f); h.settle(); h.feed = 0.0; var near: float = h._hands[0].n.position.z; var was := [h._hands[0].n.position, h._hands[1].n.position]; var far := 0.0; var pull := 0.45 if f == "bow" else 0.7; var back_ := 0
+		for i in 120:
+			h.feed = minf(1.0, (i + 1) / 60.0 / pull) if i < 60 else 0.0
+			if i == 60: h.act("pierce")
+			h.move(0.0, 0.0, Vector2.ZERO, 0.0, 1.0 / 60.0); var now := [h._hands[0].n.position, h._hands[1].n.position]; for k in 2: far = maxf(far, (now[k] as Vector3).distance_to(was[k])); was = now
+			if i == 0 and h._draw < 0.08: no("%s: nothing moves in the frame of the press" % f)
+			if i == 59 and (h._draw < 0.80 or now[0].z < near + 0.10): no("%s: the string is not at the cheek" % f)
+			if i == 60 and (h._draw > 0.01 or h.weapon.loaded): no("%s: the string holds on to the arrow" % f)
+			if i > 60 and h._fetch >= 1.0 and back_ == 0: back_ = i - 60
+		if far > 0.13: no("%s: a hand jumps %.0f cm in a frame" % [f, far * 100.0])
+		if back_ == 0 or back_ > 24: no("%s: the next arrow comes after %d frames" % [f, back_])
+		h.free()
 	print("%d bad" % bad); quit(1 if bad else 0)

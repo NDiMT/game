@@ -27,16 +27,18 @@ func next(dt: float) -> Array:
 	if me.dodging(): _done("dodge")
 	var blocks: bool = play.cls == "knight" and me.arts and not me.kit.has("secondsword"); if blocks: _shield(me)
 	if me.arts and (me.arts.cool.skill1 > 0.0 or me.arts.cool.skill2 > 0.0): _done("skill")
-	if play.cls == "ranger" and me.arts and me.arts.breaths > 0: _done("breath")
+	if play.cls == "ranger" and me.arts and me.arts.fulls > 0: _done("pull"); if me.arts.count > me.arts.fulls + 2: _done("taps")
 	var hand := ["left", "right"] if not input.left else ["right", "left"]
 	if me.alive():
 		if not Set.taught("look"): return _say("look", "Drag on the %s to look around" % hand[1] if thumb else "Click, then look around with the mouse")
 		if not Set.taught("walk"): return _say("walk", "The %s thumb walks" % hand[0] if thumb else "W A S D to walk")
 		if blocks and (play.phase == "fight" and Set.taught("hit") or play.straw and play.straw.p.distance_to(me.p) < 4.0): var l := _lesson(me, thumb); if l: return l
 		if play.phase == "fight":
-			if not Set.taught("hit"): return _say("hit", "Hold the big one to keep hitting" if thumb else "Hold the left button to keep hitting")
+			if play.cls == "ranger" and me.arts and me.arts.bow():
+				if not Set.taught("pull"): return _say("pull", "Hold the big one to pull. Let go" if thumb else "Hold the left button to pull. Let go")
+				if not Set.taught("taps") and me.arts.fulls > 3: return _say("taps", "Quick taps are quick arrows")
+			if not Set.taught("hit") and not (play.cls == "ranger" and me.arts and me.arts.bow()): return _say("hit", "Hold the big one to keep hitting" if thumb else "Hold the left button to keep hitting")
 			if _sore > 0.0 and not Set.taught("dodge"): return _say("dodge", "That hurt. Dodge with the boot" if thumb else "That hurt. Space to dodge")
-			if play.cls == "ranger" and me.kit.weapon.has("rest") and not Set.taught("breath") and me.arts.count > 6: return _say("breath", "Stop for a breath. The next arrow is a great one")
 			if not Set.taught("skill") and play.since > 7.0: return _say("skill", "The small ones are your tricks. Use them" if thumb else "1 and 2 are your tricks. Use them")
 		if play.phase == "clear":
 			if play._near_skull() != "" and not Set.taught("skull"): return _say("skull", "Pick him up. He grows back after the fight")

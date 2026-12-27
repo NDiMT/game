@@ -4,7 +4,7 @@ extends "res://sound/forge.gd"
 var ALL := {
 	"step_stone": 5, "step_water": 4, "step_wood": 4, "scuff": 3, "land": 2, "cloth": 3, "swing": 4, "swing_big": 2, "swing_small": 3,
 	"hit": 5, "hit_big": 3, "clang": 4, "block": 4, "bash": 2, "crack": 3, "wet": 4, "whirl": 1, "catch": 2, "hurt": 3, "fall": 2, "skull": 2, "bite": 3, "grow": 1,
-	"bow": 4, "bow_big": 2, "creak": 2, "stuck": 3, "trap": 1, "rain": 1, "bolt": 4, "fire": 2, "boom": 2, "burn": 1, "frost": 1, "shatter": 2, "spark": 3, "censer": 3, "bell": 1, "circle": 1, "light": 1, "slam": 2,
+	"bow": 4, "bow_big": 2, "creak": 2, "strain": 2, "stuck": 3, "trap": 1, "rain": 1, "bolt": 4, "fire": 2, "boom": 2, "burn": 1, "frost": 1, "shatter": 2, "spark": 3, "censer": 3, "bell": 1, "circle": 1, "light": 1, "slam": 2,
 	"coin": 3, "paper": 3, "urn": 3, "lid": 1, "door": 1, "door_shut": 1, "bars": 1, "spikes": 1, "torch": 1, "drip": 5, "far": 2, "draught": 1, "chain": 4, "toll": 1,
 	"tail_steel": 1, "tail_thud": 1, "tail_boom": 1, "tail_voice": 1}
 
@@ -148,6 +148,10 @@ func _bow_big(_v: int) -> AudioStreamWAV:
 	var h := r(98, 112); thud(0.0, 88, 0.5, 0.12); lay(0.0, raw.string, h * 256.0 / R, 0.7, {"d": 0.24, "bend": [[0.0, 1.07], [0.04, 1.0]]}); lay(0.0, raw.string, h * 2.02 * 256.0 / R, 0.35, {"d": 0.12}); plank(0.0, 190, 1.0, 0.13); bone(0.0, 900, 0.5); air(0.0, "mid", 1500, 0.35, 0.0004, 0.026)
 	air(0.006, "thin", 1700, 0.6, 0.01, 0.27, {"bend": [[0.0, 1.5], [0.28, 0.5]]}); air(0.006, "mid", 2600, 0.2, 0.01, 0.2); return await bake(0.42, {"lp": 8000.0, "drive": 0.6, "hp": 60.0})
 func _creak(_v: int) -> AudioStreamWAV: _groan(0.0, 0.5, r(230, 280), 0.7); air(0.0, "mid", 1300, 0.05, 0.3, 0.2); return await bake(0.55, {"lp": 4500.0, "hp": 180.0})
+func _strain(_v: int) -> AudioStreamWAV:                          # a bow that is pulled: the wood gives, more and more, and its slips come quicker and higher
+	var u := 0.0
+	while u < 0.6: var k := u / 0.6; var hz := lerpf(170.0, 290.0, k) * r(0.97, 1.03); var g := (0.16 + 0.84 * k) * r(0.55, 1.0); strike(u, hz, 0.034, 0.8 * g); strike(u, hz * 2.7 * r(0.95, 1.05), 0.018, 0.55 * g); strike(u, hz * 5.3, 0.008, 0.25 * g * k); u += lerpf(0.040, 0.017, k) * r(0.7, 1.4)
+	lay(0.0, raw.string, 0.9, 0.05, {"a": 0.5, "d": 0.2}); air(0.0, "mid", 1500, 0.07, 0.5, 0.1); return await bake(0.64, {"lp": 5000.0, "hp": 140.0})
 func _stuck(_v: int) -> AudioStreamWAV:                           # an arrow in wood or between stones, shivering
 	plank(0.0, r(260, 330), 1.0, 0.1); bone(0.0, r(900, 1200), 0.5); lay(0.0, raw.stone, 0.8, 0.3); lay(0.002, raw.string, r(85, 110) * 256.0 / R, 0.16, {"d": 0.17}); grains(0.004, 0.1, 7, 1500, 4000, 0.25); return await bake(0.26, {"lp": 8000.0, "hp": 90.0})
 func _trap(_v: int) -> AudioStreamWAV: links(0.0, 0.05, 4, 0.3); plate(0.05, 620, 0.5, 0.35, 0.05); air(0.05, "mid", 1900, 0.8, 0.0003, 0.014); thud(0.05, 125, 0.7, 0.09); _groan(0.08, 0.16, 420, 0.12); return await bake(0.5, {"drive": 0.5})

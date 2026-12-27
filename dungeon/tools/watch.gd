@@ -12,7 +12,7 @@ const DT := 1.0 / 30.0
 var _ms := []; var _pics: Array[Image] = []
 func _ready() -> void:
 	Set.on = false; Set._read = true
-	if not "lessons=1" in OS.get_cmdline_user_args(): Set.v.taught = ["look", "walk", "hit", "dodge", "skill", "skull", "door", "call", "shield", "letgo", "parry"]
+	if not "lessons=1" in OS.get_cmdline_user_args(): Set.v.taught = ["look", "walk", "hit", "dodge", "skill", "skull", "door", "call", "shield", "letgo", "parry", "pull"]
 	super(); args.merge({"shot": "", "at": "1e9", "dpr": "1"}); link = Clock.new(); link.changed.connect(_changed); _run.call_deferred()
 func _process(_dt: float) -> void: pass
 func step_(draw := false) -> void:

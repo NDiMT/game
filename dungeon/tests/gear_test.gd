@@ -23,7 +23,7 @@ func fight(w: Dictionary, foes: Array, o := {}) -> Dictionary:
 	play.monsters.clear(); play.shots.clear(); play.zones.clear(); play._later.clear(); play._claims.clear(); play._kills.clear(); play._dead.clear(); play.waves.clear(); play.cards = {}; play.due.clear(); play.host.set_phase("fight"); play.host.waves = []; play.host._wave_t = -999.0
 	for n in ["attack", "skill1", "skill2", "dodge"]: input.release(n)
 	hero(at); kit.weapon = w; kit.worn = o.get("worn", NONE).duplicate(); kit.ids.clear(); kit.gold = o.get("gold", 0); kit.next = 0.0; kit.quick = [0.0, 0.0]; kit._count(); me.fit(); me.life = me.most * o.get("life", 1.0); me.guard = 0.0; me.unseen = 0.0; me._mercy = 0.0; me._dodges = 1.0; me._dodge = 0.0; me.skull = false
-	if w.fam in ["bow", "longbow"]: pass
+	me.arts.stop(); if w.has("pull"): me.arts._fetch = 0.0; me.arts._busy = 0.0; me.arts.gift = 0
 	me.arts.swing = 0.0; me.arts.count = 0; me.arts._told = 0; me.arts.cool = {"skill1": 0.0, "skill2": 0.0}; me.arts.enter(); var pow: RefCounted = kit.pow; pow.hits = 0; pow.swings = 0; pow.bones = 0; pow.crown = 0; pow.twice = 0.0; pow.wide = 0; pow.still = 0.0; pow.idle = 0.0; pow._streak = 0.0; pow._kills = 0; pow._gap = 0.0; pow._prey = -1; pow._cold = 0.0; pow._used = {}; pow._budget = 5.0; kit.tell("enter")
 	var l := []
 	for f in foes: var m := put(o.get("kind", "slime"), at + Vector3(f[1], 0, -f[0])); m.most = maxf(f[2], 1.0) if f[2] < 1000.0 else 90000.0; m.hp = m.most * o.get("hp", 1.0); m.rest = 99.0; m.bound = 99.0 if o.get("bound", true) else 0.0; m.yaw = PI; l.append(m)
@@ -31,7 +31,8 @@ func fight(w: Dictionary, foes: Array, o := {}) -> Dictionary:
 	var each := func():
 		step[0] += 1
 		if o.has("do"): o["do"].call(step[0], l)
-		if o.get("hold", true) and step[0] == 1: input.press("attack")
+		if o.get("hold", true) and (step[0] == 1 or w.has("pull") and not input.attack): input.press("attack")
+		elif w.has("pull") and me.arts.drawn >= 1.0: input.release("attack")                    # a bow: pulled full, let go, again
 		for i in l.size():
 			var m: Variant = play.monsters.get(ids[i]); if m == null: hp[i] = 0.0; continue
 			hp[i] = m.hp; r.marks |= m.marks; m.rest = 99.0; if o.get("bound", true): m.bound = 99.0
@@ -86,7 +87,7 @@ func _families() -> void:                                       # every weapon h
 		for f in Items.families(c):
 			var far := 1.9 if Gear.WAY[f] == "blade" else 5.0; var when := [0.0]; var r := fight(Gear.forged(f), [[far, 0.0, 9999]], {"secs": 6.0, "do": func(n, l): if when[0] == 0.0 and l[0].hp < l[0].most: when[0] = (n - 1) * DT})
 			var many := fight(Gear.forged(f), [[far, 0.0, 9999], [far + 0.8, 1.9, 9999], [far + 0.8, -1.9, 9999]], {"secs": 6.0})
-			ok("%s %s: %.0f a second against one, %.0f against three, first hit after %.2f s" % [c, f, r.all / 6.0, many.all / 6.0, when[0]], r.all > 0.0 and when[0] <= (0.3 if Gear.WAY[f] == "blade" else 0.45))
+			ok("%s %s: %.0f a second against one, %.0f against three, first hit after %.2f s" % [c, f, r.all / 6.0, many.all / 6.0, when[0]], r.all > 0.0 and when[0] <= (0.3 if Gear.WAY[f] == "blade" else 0.45 + Items.WEAPONS[f].get("pull", 0.0)))
 
 func full(set_: String, n: int, rare := 0) -> Dictionary:
 	var o := NONE.duplicate()

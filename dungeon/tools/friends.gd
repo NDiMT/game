@@ -1,5 +1,5 @@
 extends "res://tools/party.gd"
-## Friends as one sees them over the line, in what they have put on:   STEP=30 TIME=170 tools/shot.sh tools/friends.tscn 844x390 dpr=1 pixels=1 out=/x cls=knight,ranger,mage,cleric wear="oath.3,king.4,star.2" arms="w:chakram:fire:3:7,w:orb:-:4:9,w:mace2:frost:2:4" [path=1,1] [far=3.2] [play=8]
+## Friends as one sees them over the line, in what they have put on:   STEP=30 TIME=170 tools/shot.sh tools/friends.tscn 844x390 dpr=1 pixels=1 out=/x cls=knight,ranger,mage,cleric wear="oath.3,king.4,star.2" arms="w:chakram:fire:3:7,w:orb:-:4:9,w:mace2:frost:2:4" [path=1,1] [far=3.2] [play=8] [pull=1] [path=1: needed when he would stand before a wall]
 ##   /x_0.png they stand before one, /x_1.png they strike, /x_2.png .. (play=s) all fight as bots, a picture every play/4 s
 const Gear := preload("res://game/gear.gd")
 const Set_ := preload("res://dark/ui/set.gd")
@@ -33,6 +33,12 @@ func _go_on() -> void:
 	me.place(l[int(a.get("place", "0")) % l.size()], 0.0); me.pitch = -0.08; var far := float(a.get("far", "3.2"))
 	for i in range(1, men.size()): var p: Vector3 = me.p + Vector3((i - men.size() * 0.5) * 1.35, 0, -far - 0.25 * (i % 2)); men[i].play.me.place(p, PI + (i - men.size() * 0.5) * 0.25)
 	await _wait(1.6); await _snap()
+	if a.has("pull"):                                                # bows from the side: pulled, let go, the next arrow, a picture every 0.1 s
+		for i in range(1, men.size()): men[i].play.me.yaw = PI * 0.62; men[i].input.press("attack")
+		for k in 8: await _snap()
+		for i in range(1, men.size()): men[i].input.release("attack")
+		for k in 6: await _snap()
+		get_tree().quit(); return
 	for i in range(1, men.size()): men[i].play.me.yaw = 0.35 * (i - 2) + 0.6; men[i].input.press("attack")
 	await _wait(0.45); await _snap()
 	for i in range(1, men.size()): men[i].input.release("attack")

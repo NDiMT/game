@@ -20,6 +20,7 @@ const CHAINS := {"flail": [["c1", "c2", "c3", "ball"], Vector3(0, 0.36, 0), 0.08
 const TIP := {"sword": Vector3(0, 0.93, 0), "mace": Vector3(0, 0.55, 0), "spear": Vector3(0, 1.45, 0), "wand": Vector3(0, 0.40, -0.02), "staff": Vector3(0, 0.80, 0), "candlestick": Vector3(0, 0.86, 0), "bell": Vector3(0, 0.30, 0), "bow": Vector3(0, 0.03, -0.35), "longbow": Vector3(0, 0.03, -0.40), "crossbow": Vector3(0, 0.05, -0.50), "tome": Vector3(0, 0.12, -0.10), "skulls": Vector3(0, 0.02, -0.12), "knives": Vector3(0, 0.22, 0), "shield": Vector3(0, 0, -0.12),
 	"axe": Vector3(0, 0.62, -0.10), "greatsword": Vector3(0, 1.38, 0), "mace2": Vector3(0, 0.60, 0), "repeater": Vector3(0, 0.058, -0.37), "chakram": Vector3(0, 0, -0.30), "orb": Vector3(0, 0, -0.07), "icon": Vector3(0, 0.35, -0.05)}
 const WHOSE := {"bow": "ranger", "crossbow": "ranger", "knives": "ranger", "longbow": "ranger", "wand": "mage", "staff": "mage", "tome": "mage", "skulls": "mage", "censer": "cleric", "bell": "cleric", "candlestick": "cleric", "beads": "cleric", "repeater": "ranger", "chakram": "ranger", "orb": "mage", "lantern": "mage", "mace2": "cleric", "icon": "cleric"}
+const LIE := Vector3(0.022, 0.058, 0)                         # the arrow lies on the fist that holds the bow, not in it
 const HALF := {"bow": [0.46, 0.125], "longbow": [0.72, 0.135]}      # the string: from the middle to its end, how far behind the grip it lies at rest
 ## crossbows: [half the string, how high, where it lies at rest, let go, spanned]
 const SPAN := {"crossbow": [0.24, 0.052, -0.300, -0.285, -0.085], "repeater": [0.19, 0.052, -0.250, -0.240, -0.120]}
@@ -53,7 +54,8 @@ var fam := "sword"; var elem := "-"; var grade := 0
 var mat: ShaderMaterial
 var rig: RefCounted
 var draw := 0.0; var loaded := true; var open := 1.0; var clap := 0.0; var cock := 1.0; var flare := 0.0
-var charge := 0.0                                               # 0..1 a great arrow lies on the string: it glows
+var charge := 0.0                                               # 0..1 the string is full: the head of the arrow glints
+var carry := Transform3D()                                      # bows: where the arrow is while a hand brings it (not on the string); else nothing
 var wide := 0.0                                                 # how much further apart the two skulls float
 var calm := false                                               # the chain hangs still (sheets)
 var frame: Node3D                                               # the chain swings in the space of this node; null = the world
@@ -66,6 +68,8 @@ var _glow: Node3D
 var gauge := 0.0                                                # 0..1 the notches in a shield's rim (notches.gd)
 var _notch: MeshInstance3D
 
+## how far the string is back when it is pulled 0..1: at once from the first touch, heavy at the end
+static func back(k: float) -> float: return 0.32 * (1.0 - exp(-k * 25.0)) + 0.68 * (1.0 - pow(1.0 - k, 2.0))
 static func parse(id: String) -> Array:                          # [family, element, grade]
 	var s := id.split(":")
 	if s[0] == "shield": return ["shield", "-", clampi(int(s[1]) if s.size() > 1 else 0, 0, 3)]
@@ -111,12 +115,12 @@ func pose(dt: float) -> void:
 	if CHAINS.has(fam): _chain(dt)
 	match fam:
 		"bow", "longbow":
-			var h: Array = HALF[fam]; var l: float = h[0]; var z0: float = h[1]; var bend := 0.03 + 0.34 * draw; r.turn("limbu", Vector3(bend, 0, 0)); r.turn("limbd", Vector3(-bend, 0, 0)); r.turn("limbu2", Vector3(bend * 0.6, 0, 0)); r.turn("limbd2", Vector3(-bend * 0.6, 0, 0))
-			r.pose(0.0, 0.0); var nock := Vector3(0, 0, z0 + 0.012 + 0.42 * draw)
+			var h: Array = HALF[fam]; var l: float = h[0]; var z0: float = h[1]; var bend := 0.03 + 0.44 * draw; r.turn("limbu", Vector3(bend, 0, 0)); r.turn("limbd", Vector3(-bend, 0, 0)); r.turn("limbu2", Vector3(bend * 0.6, 0, 0)); r.turn("limbd2", Vector3(-bend * 0.6, 0, 0))
+			r.pose(0.0, 0.0); var nock := Vector3(0, LIE.y, z0 + 0.012 + 0.42 * draw)
 			for s: String in ["u", "d"]:                                  # the string goes from the horn, wherever that is now, to the nock
 				var tb: Transform3D = r.at("limb%s2" % s); var y := l if s == "u" else -l; var t: Vector3 = tb * (Vector3(0, y, z0) - (r.joint[r.names["limb%s2" % s]] as Vector3)); var d := nock - t
 				r.shift("s" + s, t - Vector3(0, y, z0)); r.turn_to("s" + s, Quaternion(Vector3(0, -signf(y), 0), d.normalized())); r.size("s" + s, Vector3(1, d.length() / l, 1))
-			r.shift("arrow", Vector3(0, 0, nock.z - z0)); r.size("arrow", Vector3.ONE if loaded else Vector3.ONE * 0.001)
+			var side := Quaternion(Vector3.UP, atan2(LIE.x, nock.z)); r.shift("arrow", nock - side * Vector3(0, 0, z0) if carry == Transform3D() else carry.origin); r.turn_to("arrow", side if carry == Transform3D() else carry.basis.get_rotation_quaternion()); r.size("arrow", Vector3.ONE if loaded else Vector3.ONE * 0.001)
 		"crossbow", "repeater":
 			var x: Array = SPAN[fam]; var b := cock * (0.30 if fam == "crossbow" else 0.22); r.turn("limbr", Vector3(0, -b, 0)); r.turn("limbl", Vector3(0, b, 0)); r.turn("lever", Vector3(-1.05 * pump, 0, 0)); r.pose(0.0, 0.0)
 			for s: String in ["r", "l"]:

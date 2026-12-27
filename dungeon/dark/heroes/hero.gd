@@ -30,7 +30,7 @@ var _r: Node3D; var _l: Node3D                                  # the fists: gri
 var _t := randf() * 9.0
 var _walk := 0.0; var _speed := 0.0; var _hurt := 0.0; var _side := 0.0
 var _acts := []                                                 # [name, seconds, length, keys]
-var _carries := false; var _up := false; var _block := 0.0; var _away := false; var _draw := 0.0; var _pulls := false; var _fresh := 0
+var _carries := false; var _up := false; var _block := 0.0; var _away := false; var _draw := 0.0; var _pull := 0.0; var _fresh := 0
 var _cl := 0.0; var _clv := 0.0; var _sw := 0.0; var _swv := 0.0; var _yaw := 0.0; var _hem := 0.0      # cloth: how far it blows back and aside, on springs
 var _cur := {}                                                  # the goals of this frame, by channel
 
@@ -58,9 +58,9 @@ func _take(id: String) -> void:
 	if cls == "knight": shield = Arm.new(); _l.add_child(shield); shield.setup("shield:%d" % mini(weapon.grade, 3), _seat)
 	mat.set_shader_parameter("spell", Look.SPELL.get(cls, Look.SPELL.knight))
 
-func gauge(k: float) -> void:                                      # 0..1 what he has gathered; 1: a great arrow lies on his string
+func gauge(k: float) -> void:                                      # 0..1 what he has gathered; with a bow: how far he has pulled the string
 	if shield: shield.gauge = k
-	if weapon and weapon.fam in ["bow", "longbow"]: weapon.charge = 1.0 if k >= 1.0 else 0.0
+	_pull = k if weapon and weapon.fam in ["bow", "longbow"] else 0.0
 func act(n: String) -> void:
 	var hard := 1.0
 	if n.begins_with("bash"): hard = 0.75 + n.substr(4).to_int() * 0.16; n = "bash"
@@ -69,11 +69,10 @@ func act(n: String) -> void:
 		"shieldup": _up = true
 		"shielddn": _up = false
 		"hurt": _hurt = 1.0; rig.kick("chest", Vector3(-0.30, 0.2, 0.1)); rig.kick("head", Vector3(-0.40, 0.1, 0.2)); _clv += 3.0
-		"draw": _pulls = true
 		_:
 			var f: String = weapon.fam if weapon else "sword"; var d: Array = Deeds.find(n, f, cls)
 			if d.is_empty(): return
-			if n in ["arrow", "pierce", "volley"]: _pulls = false
+			if n in ["arrow", "pierce", "volley"]: _pull = 0.0; if n != "volley" and f in ["bow", "longbow"]: _draw = maxf(_draw, 0.45)        # even a quick arrow comes from a string one has seen
 			if n == "throw": _away = true
 			if n == "catch": _away = false
 			if n == "censer" and f == "bell": weapon.clap = 1.0
@@ -109,18 +108,18 @@ func pose(speed: float, side: float, look_up: float, dt: float) -> void:
 	_cur.n += Vector3(-look_up * 0.65, 0, 0); _cur.c += Vector3(-look_up * 0.25, 0, 0)
 	_block = move_toward(_block, 1.0 if _up else 0.0, dt * 7.0)
 	if _block > 0.0: _blend(Deeds.BLOCK, smoothstep(0.0, 1.0, _block))
-	_draw = move_toward(_draw, 1.0 if _pulls else 0.0, dt * (1.8 if _pulls else 14.0)); var bow := f in ["bow", "longbow"]
-	if _pulls and bow: _blend(Deeds.drawn(_draw, look_up), smoothstep(0.0, 0.25, _draw))
-	var pull := 0.0; var quick := 26.0; var loaded := not (f == "knives" and false)
+	var bow := f in ["bow", "longbow"]; var shot := bow and _acts.any(func(a): return a[0] in ["arrow", "pierce"] and a[1] < 0.10); var far := Arm.back(_pull) if bow else 0.0; _draw = lerpf(_draw, far, 1.0 - exp(-dt * (16.0 if far > _draw else 60.0 if shot else 9.0)))
+	var quick := 26.0; var loaded := not (f == "knives" and false)
 	for a in _acts:
 		a[1] += dt; var k := clampf(a[1] / a[2], 0.0, 1.0); _keys(k, a[3]); quick = 60.0
 		match a[0]:
-			"arrow", "pierce", "volley": loaded = k > (0.10 if bow and a[0] != "volley" else 0.62) or (a[0] == "volley" and k < 0.3); if bow and a[0] != "volley": pull = 0.75 * smoothstep(0.09, 0.22, k) * (1.0 - smoothstep(0.62, 0.72, k)); if f == "crossbow": weapon.cock = clampf(k * 1.4 - 0.35, 0.0, 1.0)
+			"arrow", "pierce", "volley": loaded = k > (0.52 if bow and a[0] != "volley" else 0.62) or (a[0] == "volley" and k < 0.3); if f == "crossbow": weapon.cock = clampf(k * 1.4 - 0.35, 0.0, 1.0)
 			"knife": loaded = k < 0.32 or k > 0.7
 			"blink": _mesh.scale = Vector3(1.0 - 0.85 * sin(PI * k), 1.0 + 0.35 * sin(PI * k), 1.0 - 0.85 * sin(PI * k))
 			"bite": _cur.j += Vector3(0.6 * sin(PI * k), 0, 0)
 			"grow": _grow(k)
 	_acts = _acts.filter(func(a): return a[1] < a[2])
+	if bow and _draw > 0.01 and not shot: _blend(Deeds.drawn(_draw, look_up), smoothstep(0.0, 0.30, _draw)); quick = maxf(quick, 40.0)
 	if _carries: _cur.l = _grip([Vector3(0.24, 1.13, 0.24), Vector3(-0.75, 0.25, 0.6), Vector3(-0.3, -0.75, 0.3)])
 	# cloth hangs on springs: it is blown back by the run, swings on after a turn, and never quite rests
 	var yaw := global_rotation.y if is_inside_tree() else 0.0; var spin := clampf(angle_difference(_yaw, yaw) / maxf(dt, 0.001), -6.0, 6.0); _yaw = yaw; var h := minf(dt, 0.03)
@@ -138,7 +137,8 @@ func pose(speed: float, side: float, look_up: float, dt: float) -> void:
 		r.reach("arm" + n, "fore" + n, "hand" + n, p - cj - q * (GRIP * Vector3(-sd, 1, 1)), q, out, "chest")
 		var a: Array = _foot(_cur["f" + n], sd); r.reach("leg" + n, "shin" + n, "foot" + n, a[0], a[1], Vector3(sd * 0.22, 0.0, 1.0), "", Vector3(0, 0, 1))
 	r.pose(dt, 24.0 if not _acts.is_empty() else 14.0, quick)
-	weapon.draw = maxf(_draw, pull) if bow else 0.0; weapon.loaded = loaded
+	if bow: weapon.charge = 0.0 if _pull < 1.0 else lerpf(weapon.charge, 0.32, 1.0 - exp(-dt * 5.0)) if weapon.charge > 0.0 else 1.0
+	weapon.draw = _draw if bow else 0.0; weapon.loaded = loaded
 	if f == "skulls": weapon.position = Vector3(0.0, 1.55 + 0.03 * sin(_t * 1.6), 0.30); weapon.rotation.y = PI
 	match f:
 		"orb": weapon.position = weapon.position.lerp(_r.position + Vector3(0.0, 0.26 + 0.015 * sin(_t * 1.9), 0.04), minf(1.0, dt * 12.0)); weapon.rotation.y = PI

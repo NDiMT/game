@@ -115,8 +115,13 @@ func _fight(input: Node, m: Dictionary, dt: float) -> void:
 
 func _attack(input: Node, on: bool, far: float, dt: float) -> void:
 	var k: RefCounted = play.me.kit
-	if k.weapon.has("rest") and far > 4.0 and _great():                                                                     # a breath, then one great arrow
-		input.release("attack"); if on and play.me.arts.great(): _tap(input, "attack")
+	if k.weapon.has("pull"):                                      # pulls for rows, giants, what is far and what comes; quick taps for one who is near or nearly dead
+		var a: RefCounted = play.me.arts; _tap_t -= dt; var weak: bool = _seen.get(_target, {"hp": 99.0}).hp < a.dmg() * 1.2; var pulls: bool = a.eager() or _great() and far > 3.0 or far > 8.0 or not on
+		if input.held("attack"):
+			if on and (a.drawn >= 1.0 or not pulls or weak): input.release("attack"); _tap_t = rng.randf_range(0.05, 0.15)
+		elif _tap_t <= 0.0:
+			if pulls: input.press("attack")
+			else: _tap(input, "attack"); _tap_t = k.weapon.every / k.haste() - 0.02
 		return
 	if not on: input.release("attack")
 	elif not input.held("attack"): input.press("attack")

@@ -191,7 +191,10 @@ func _middle(s: Rect2, a: Vector2, m: Vector2) -> void:
 	if t != "": Kit.tag(self, t, Vector2(m.x, foot), tint); foot -= 22
 	var use: String = play.use_words() if me.alive() else ""
 	if use != "" and not thumbs() and _found == "": var w := Kit.wide(use) + 16.0; Kit.key(self, "E", Vector2(m.x - w * 0.5 - 6, a.y * 0.70)); Kit.tag(self, use, Vector2(m.x + 8, a.y * 0.70 + 5), Kit.GOLD)
-	if learn and not input.loose and not input.wheel and _found == "": var w := Kit.wide(learn[0]) + 34.0; var r := Rect2(roundf(m.x - w * 0.5), a.y * 0.70 - 40 if not thumbs() else a.y * (0.66 if a.x >= 520 else 0.54), w, 32); Kit.nine(self, "plate", r); Kit.text(self, learn[0], r.position + Vector2(w * 0.5, 21), Kit.BONE, "serif", 1)
+	if learn and not input.loose and not input.wheel and _found == "":
+		var w := Kit.wide(learn[0]) + 34.0; var r := Rect2(roundf(m.x - w * 0.5), a.y * 0.70 - 40 if not thumbs() else a.y * (0.66 if a.x >= 520 else 0.54), w, 32)
+		if play.cls == "ranger" and me.arts and me.arts.bow(): r.position.y = roundf(a.y * 0.23)      # below, the hand pulls the string: that must be seen
+		Kit.nine(self, "plate", r); Kit.text(self, learn[0], r.position + Vector2(w * 0.5, 21), Kit.BONE, "serif", 1)
 # ------------------------------------------------------------------ what lies there, and what hangs on the smith's wall
 var _found := ""                                                 # the id whose card stands there
 var _card_at := Vector2.INF
@@ -293,7 +296,8 @@ func _thumbs(s: Rect2) -> void:
 func _medal(n: String, p: Vector2, r: float, down: bool) -> void:
 	var me: Node = play.me; var d := Kit.ring(self, p, r * 2.0, Color(1.35, 1.2, 1.0) if down else Color.WHITE); var most := int(d * 0.80); var dim := Color.WHITE; var id := ""; if down: p.y += 1
 	match n:
-		"attack": id = Kit.arm(me.kit.weapon, most) if me.held.is_empty() else Kit.icon("c:skull", most)
+		"attack":
+			id = Kit.arm(me.kit.weapon, most) if me.held.is_empty() else Kit.icon("c:skull", most); if me.arts and "drawn" in me.arts and me.arts.drawn > 0.0: Kit.mid(self, id, p); _pulled(p, d, me.arts.drawn); return
 		"dodge": id = Kit.icon("s:%s0" % play.cls, most)
 		"use": id = {"grab": Kit.icon("c:skull", most), "drop": Kit.icon("c:skull", most), "class": Kit.icon("c:" + str(play._near_statue().get("cls", "knight")), most), "start": Kit.icon("w:" + me.kit.weapon.fam, most), "trade": Kit.icon("d:gold", most), "pray": Kit.icon("d:life", most), "loot": Kit.of({"id": play.fallen.near().get("id", "")}, most), "buy": Kit.of({"id": play.fallen.at_wall().get("id", "")}, most), "open": "p:lock@26"}.get(play.usable(), "p:help@26" if most >= 26 else "p:help@20"); if play.usable() == "": dim = Color(1, 1, 1, 0.75)
 		_:
@@ -318,14 +322,19 @@ func _guard(p: Vector2, d: float) -> void:                            # five not
 		if on: Kit.glow(self, q, 11 + 8 * _notched, Color(Kit.EMBER, 0.6))
 		Kit.fill(self, Rect2((q - Vector2.ONE * (big + 2) * 0.5).round(), Vector2.ONE * (big + 2)), Color(0.02, 0.015, 0.015, 0.9)); Kit.fill(self, Rect2((q - Vector2.ONE * big * 0.5).round(), Vector2.ONE * big), Color("ffb24a") if on and n < 5 else Color("fff0c8") if on else Color("4a3c36"))
 		if _lost[2] > 0.0 and i >= _lost[0] and i < _lost[1]: var f: Vector2 = (q + Vector2(out.x * 6.0, 26.0 * (1.0 - _lost[2])) * (1.0 - _lost[2])).round(); Kit.glow(self, f, 18 * _lost[2], Color(Kit.BLOOD, _lost[2])); Kit.fill(self, Rect2(f - Vector2(2, 2), Vector2(4, 4)), Color(1.0, 0.35 + 0.5 * _lost[2], 0.25, _lost[2]))      # it has gone out: falls off the ring
-func _word(p: Vector2, d: float) -> bool:                             # what this button is good for now
-	var w: Array = play.me.arts.word()
+func _pulled(p: Vector2, d: float, k: float) -> void:                 # the string: a ring that closes, and then what to do
+	Kit.glow(self, p, d * (0.55 + 0.25 * k), Color(Kit.EMBER, 0.35 * k)); var full := k >= 1.0
+	for i in 40:
+		var t := -PI * 0.5 + TAU * i / 40.0; var q := (p + Vector2(cos(t), sin(t)) * (d * 0.5 + 4.0)).round(); var on := i < k * 40.0
+		Kit.fill(self, Rect2(q - Vector2(2, 2), Vector2(5, 5)), Color(0.02, 0.015, 0.015, 0.85)); if on: Kit.fill(self, Rect2(q - Vector2.ONE, Vector2(3, 3)), Color("fff0c8") if full else Color("ffb24a"))
+	if full: _word(p, d, ["LET GO", 2])
+func _word(p: Vector2, d: float, w: Array = play.me.arts.word()) -> bool:      # what this button is good for now
 	if w.is_empty(): return false
 	var t: String = w[0]; var k: int = w[1]; var beat := 0.5 + 0.5 * sin(_t * 16.0); var c := Kit.BONE if k == 0 else Kit.GOLD if k == 1 else Kit.EMBER.lerp(Color.WHITE, 0.35 + 0.65 * beat)
 	if t.length() == 1: Kit.glow(self, p, d * 0.42, Color(0, 0, 0, 0.75)); Kit.text(self, t, p + Vector2(0, 11), Color.WHITE, "big", 1); return true
 	if k == 2: Kit.glow(self, p, d * (0.85 + 0.15 * beat), Color(Kit.EMBER, 0.45 + 0.3 * beat))
 	var font := "caps" if k == 2 and Kit.wide(t, "caps") < d + 34 else "serif"; var wide := Kit.wide(t, font) + 12.0; var h := 21.0 if font == "caps" else 17.0
-	var at := Vector2(minf(p.x, Kit.art(look).x - wide * 0.5 - 2), p.y); Kit.nine(self, "tag", Rect2(roundf(at.x - wide * 0.5), roundf(at.y - h * 0.5), wide, h), 9); Kit.text(self, t, at + Vector2(0, 6 if font == "caps" else 4), c, font, 1); return true
+	var at := Vector2(clampf(p.x, wide * 0.5 + 2, Kit.art(look).x - wide * 0.5 - 2), p.y); Kit.nine(self, "tag", Rect2(roundf(at.x - wide * 0.5), roundf(at.y - h * 0.5), wide, h), 9); Kit.text(self, t, at + Vector2(0, 6 if font == "caps" else 4), c, font, 1); return true
 var _notches := 0
 var _notched := 0.0
 var _lost := [0, 0, 0.0]                                       # which went out, and how lately

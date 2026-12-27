@@ -2,7 +2,7 @@ extends RefCounted
 ## Every word the screens know about people and monsters that the rules do not.
 const CLASS := {
 	"knight": {"name": "The Knight", "line": "Take the blow, give it back.", "skill0": "Blow", "skill1": "Shield", "skill2": "Leap", "does0": "Every third hits hard", "does1": "Blocks. In time: parry and bash", "does2": "Jump. The landing shocks them"},
-	"ranger": {"name": "The Ranger", "line": "Kills from far away. Leaves early.", "skill0": "Shot", "does0": "Hold: many. Rest: one great one", "skill1": "Snare", "skill2": "Volley", "does1": "Holds whoever steps in it", "does2": "Arrows rain where you look"},
+	"ranger": {"name": "The Ranger", "line": "Kills from far away. Leaves early.", "skill0": "Shot", "does0": "Tap: quick. Hold, let go: great", "skill1": "Snare", "skill2": "Volley", "does1": "Holds whoever steps in it", "does2": "Arrows rain where you look"},
 	"mage": {"name": "The Mage", "line": "Freeze them, then burn them.", "skill0": "Bolt", "does0": "Hold to keep throwing", "skill1": "Frost", "skill2": "Fireball", "does1": "Freezes all around you", "does2": "One big bang, far away"},
 	"cleric": {"name": "The Cleric", "line": "Keeps everybody alive, and says so.", "skill0": "Censer", "does0": "Swings wide, throws embers", "skill1": "Circle", "skill2": "Light", "does1": "Heals whoever stands in it", "does2": "Burns and stuns all around"}}
 const MON := {"slime": "Bloat", "slimelet": "Crawler", "bats": "Wretches", "imp": "Grave Robber", "hound": "Flayed Hound", "watcher": "Lantern Saint", "boulder": "Penitent", "clerk": "Executioner", "hollow": "Hollow", "it": "King Below", "grave": "Root"}

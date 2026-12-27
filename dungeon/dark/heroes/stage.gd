@@ -50,7 +50,7 @@ func _cell(c: PackedStringArray) -> Image:
 		n = load("res://dark/hands/hands.gd").new(); look.cam.add_child(n); n.setup(kind); if worn: n.wear(worn, true)
 		if weapon != "": n.arm(weapon); n.settle()
 		for i in 50: n.move(0.0, 0.0, Vector2.ZERO, 0.0, DT)
-		if deed.ends_with("+"): deed = deed.left(-1); n.act("draw"); for i in 50: n.move(0.0, 0.0, Vector2.ZERO, 0.0, DT)
+		if deed.ends_with("+"): deed = deed.left(-1); for i in 50: n.feed = minf(1.0, i * DT / 0.5); n.move(0.0, 0.0, Vector2.ZERO, 0.0, DT)
 		if deed != "" and deed != "rest" and deed != "run": n.act(deed)
 		for i in roundi(at / DT): n.move(5.0 if deed == "run" else 0.0, i * DT * 9.0, Vector2.ZERO, 0.0, DT)
 	else:
@@ -71,7 +71,7 @@ func _cell(c: PackedStringArray) -> Image:
 			for i in 90: n.pose(0.0, 0.0, 0.0, DT)
 			var sp := 5.0 if deed == "run" else 2.0 if deed == "walk" else 0.0
 			if deed == "block": n.act("shieldup")
-			elif deed == "draw": n.act("draw"); for i in roundi(at / DT): n.pose(0.0, 0.0, 0.0, DT)
+			elif deed == "draw": for i in roundi(at / DT): n.gauge(minf(1.0, i * DT / 0.45)); n.pose(0.0, 0.0, 0.0, DT)
 			if deed != "" and not deed in ["rest", "run", "walk", "block", "draw", "die"]: n.act(deed)
 			if deed != "draw": for i in roundi(at / DT): n.pose(sp, float(args.get("side", "0")), float(args.get("look", "0")), DT)
 			if deed == "die": var rm: Node3D = n.leave(); n._fresh = 0; n.visible = false; rm.set_process(false); for i in roundi(at / DT): rm.step(DT)
@@ -98,7 +98,7 @@ func _nave() -> void:
 		n.position = Vector3(float(c[3]), 0, float(c[4])); n.rotation_degrees.y = float(c[5]); var sp := 5.0 if c[1] == "run" else 2.0 if c[1] == "walk" else 0.0
 		for i in 90: n.pose(0.0, 0.0, 0.0, DT)
 		if c[1] == "block": n.act("shieldup")
-		elif c[1] in ["pierce", "draw"]: n.act("draw")
+		elif c[1] in ["pierce", "draw"]: n.gauge(1.0)
 		elif not c[1] in ["rest", "walk", "run"]: n.act(c[1])
 		for i in roundi(float(c[2]) / DT): n.pose(sp, 0.0, 0.0, DT)
 		bodies.append_array(n.capsules())

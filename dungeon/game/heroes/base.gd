@@ -28,6 +28,7 @@ func speed() -> float: return 1.0                               # what the class
 func dodge_far() -> float: return maxf(0.35, 1.0 + kit.s("dodge"))
 func dodged(_dir: Vector3) -> void: pass
 func dodging(_dt: float) -> void: pass
+func stop() -> void: pass                                       # dead or swallowed: lets go of whatever the hands hold
 func block(_from: Vector3, _who: Node, _shot: Dictionary, _dmg: float) -> bool: return false          # true: nothing gets through
 func gauge() -> float: return 0.0                                # 0..1 the one thing this class gathers: seen in the hands, on the button and by friends
 func word() -> Array: return []                                  # what the first skill's button says now: [word, 0 quiet 1 now 2 at once]

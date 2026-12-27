@@ -308,7 +308,7 @@ func hurt(dmg: float, from: Vector3, deep := false, who: Node = null, shot := {}
 
 func die() -> void:
 	if kit.has("lastword"): area(p, 5.0, 160.0, Table.HEAVY, "item", "burst")
-	life = 0.0; guard = 0.0; skull = true; lying = 0.0; rising = 0.0; held = {}; _fly = {}; _dodge = 0.0; _eye = H.eye; v = forward() * 2.0 + Vector3.UP * 2.0; _spin = 7.0; hands.show_hands(false); hands.visible = false
+	arts.stop(); life = 0.0; guard = 0.0; skull = true; lying = 0.0; rising = 0.0; held = {}; _fly = {}; _dodge = 0.0; _eye = H.eye; v = forward() * 2.0 + Vector3.UP * 2.0; _spin = 7.0; hands.show_hands(false); hands.visible = false
 	cam.position = p + Vector3.UP * H.eye; play.feel.emit("death", 1.0); play.link.tell("fell", [play.last_blow])
 
 func grow(share: float, at: Variant = null) -> void:             # the body comes back
@@ -316,7 +316,7 @@ func grow(share: float, at: Variant = null) -> void:             # the body come
 	if waiting or skull: p = beside(p)
 	skull = false; waiting = false; life = maxf(1.0, most * share); _mercy = 1.0; hands.visible = true; hands.show_hands(true); v = Vector3.ZERO; p.y = maxf(p.y, play.solid.floor_at(p)); pitch = 0.0; play.look.flash = 0.5; do("grow"); play.feel.emit("grow", 1.0)
 
-func swallowed(by: int) -> void: held = {"by": by, "t": 3.0, "tick": 0.0, "bit": 0.0}; _fly = {}; _dodge = 0.0; play.said.emit("Bite it"); play.feel.emit("hurt", 1.0)
+func swallowed(by: int) -> void: arts.stop(); held = {"by": by, "t": 3.0, "tick": 0.0, "bit": 0.0}; _fly = {}; _dodge = 0.0; play.said.emit("Bite it"); play.feel.emit("hurt", 1.0)
 func _in_mouth(dt: float) -> void:                               # in ITs mouth: strike from inside, it spits you out sooner
 	var m: Variant = play.monsters.get(held.by); held.t -= dt; held.tick -= dt; _swing = maxf(0.0, _swing - dt)
 	if m == null or m.hp <= 0.0 or held.t <= 0.0:
@@ -357,7 +357,7 @@ func _head(dt: float, turn: Vector2, speed: float, side: float) -> void:
 	_dip_v += (-_dip * 190.0 - _dip_v * 19.0) * minf(dt, 0.03); _dip += _dip_v * minf(dt, 0.03)
 	_step_y = lerpf(_step_y, 0.0, minf(1.0, dt * 13.0)); _shake = maxf(0.0, _shake - dt * 5.0); _stop = maxf(0.0, _stop - dt)
 	_roll = lerpf(_roll, -side * 0.016 + turn.x * 0.12, minf(1.0, dt * 9.0)); _eye = lerpf(_eye, H.eye, minf(1.0, dt * 6.0))
-	_fov = lerpf(_fov, 7.0 if _dodge > 0.0 or not _fly.is_empty() else 1.5 * speed / H.speed, minf(1.0, dt * 11.0)); play.look.fov = 60.0 + _fov
+	_fov = lerpf(_fov, 7.0 if _dodge > 0.0 or not _fly.is_empty() else 1.5 * speed / H.speed, minf(1.0, dt * 11.0)); play.look.fov = 60.0 + _fov - (hands.narrow if "narrow" in hands else 0.0)      # a drawn bow looks closer
 	var w := clampf(speed / H.speed, 0.0, 1.0)
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	cam.position = p + Vector3.UP * (_eye + _step_y + _dip - absf(sin(_bob)) * 0.045 * w - (0.16 * sin(PI * _dodge / H.dodge) if _dodge > 0.0 else 0.0)) + right * cos(_bob) * 0.02 * w

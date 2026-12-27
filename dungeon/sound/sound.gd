@@ -11,7 +11,7 @@ const Measured := preload("res://sound/measured.gd")
 const MIX := {
 	"step_stone": [-27, "", 0], "step_water": [-27, "", 0], "step_wood": [-26, "", 0], "scuff": [-31, "", 0], "land": [-26, "thud", -8], "cloth": [-28, "", 0], "swing": [-25, "", 0], "swing_big": [-22, "", 0], "swing_small": [-27, "", 0],
 	"hit": [-15, "thud", -15], "hit_big": [-12, "thud", -12], "clang": [-16, "steel", -11], "block": [-15, "steel", -13], "bash": [-14, "thud", -11], "crack": [-19, "thud", -14], "wet": [-19, "", 0], "whirl": [-25, "", 0], "catch": [-23, "", 0], "hurt": [-15, "", 0], "fall": [-17, "thud", -10], "skull": [-24, "", 0], "bite": [-21, "", 0], "grow": [-18, "thud", -10],
-	"bow": [-20, "", 0], "bow_big": [-16, "thud", -16], "creak": [-30, "", 0], "stuck": [-23, "thud", -14], "trap": [-20, "steel", -12], "rain": [-20, "thud", -14], "bolt": [-20, "thud", -14], "fire": [-18, "boom", -14], "boom": [-11, "boom", -8], "burn": [-25, "", 0], "frost": [-16, "steel", -14], "shatter": [-16, "steel", -12], "spark": [-22, "", 0], "censer": [-24, "steel", -16], "bell": [-20, "", 0], "circle": [-22, "", 0], "light": [-16, "steel", -12], "slam": [-12, "boom", -9],
+	"bow": [-20, "", 0], "bow_big": [-16, "thud", -16], "creak": [-30, "", 0], "strain": [-26, "", 0], "stuck": [-23, "thud", -14], "trap": [-20, "steel", -12], "rain": [-20, "thud", -14], "bolt": [-20, "thud", -14], "fire": [-18, "boom", -14], "boom": [-11, "boom", -8], "burn": [-25, "", 0], "frost": [-16, "steel", -14], "shatter": [-16, "steel", -12], "spark": [-22, "", 0], "censer": [-24, "steel", -16], "bell": [-20, "", 0], "circle": [-22, "", 0], "light": [-16, "steel", -12], "slam": [-12, "boom", -9],
 	"coin": [-25, "", 0], "paper": [-27, "", 0], "urn": [-19, "thud", -12], "lid": [-20, "thud", -12], "door": [-17, "boom", -10], "door_shut": [-15, "boom", -8], "bars": [-16, "steel", -9], "spikes": [-20, "steel", -14], "torch": [-34, "", 0], "drip": [-35, "", 0], "far": [-32, "", 0], "draught": [-44, "", 0], "chain": [-33, "steel", -8], "toll": [-20, "", 0],
 	"hound_pant": [-31, "", 0], "hound_growl": [-22, "voice", -14], "hound_snap": [-15, "voice", -12], "hound_yelp": [-20, "voice", -10], "claw": [-29, "", 0],
 	"slime_drag": [-30, "", 0], "slime_heave": [-23, "voice", -14], "slime_lunge": [-19, "", 0], "slime_burst": [-18, "thud", -14],
@@ -44,7 +44,7 @@ const OPENED := {"watcher": "watcher_out", "it": "it_heave", "clerk": "clerk_lif
 const WEIGHT := {"bats": 0.35, "slimelet": 0.35, "clerk": 3.0, "it": 4.0, "hound": 1.4, "boulder": 1.6}       # how much a kind counts for the danger the score follows, else 1
 const FLASHES := {"slam": "slam", "burst": "boom", "block": "block", "shatter": "shatter", "spark": "spark", "nova": "frost"}
 const ALWAYS := ["step_stone", "swing", "hit", "hurt", "crack", "cloth", "tail_thud", "drone", "torch", "clang", "tail_steel", "land", "sting", "bars", "fight_pulse", "fight_drums", "wet", "hit_big", "block", "draught", "last", "paper", "coin", "door", "tail_boom", "door_shut", "tone", "drip", "tail_voice", "urn", "fall", "boom", "far", "chain", "stuck", "lid", "fight_dread", "grow", "skull", "bite", "mourn", "toll", "burn", "scuff"]
-const OF_CLASS := {"knight": ["swing_big", "bash", "catch", "whirl", "slam", "swing_small", "bell"], "ranger": ["bow", "bow_big", "creak", "swing_small", "trap", "rain", "catch"], "mage": ["bolt", "fire", "frost", "shatter", "spark"], "cleric": ["censer", "bolt", "circle", "light", "bell"]}
+const OF_CLASS := {"knight": ["swing_big", "bash", "catch", "whirl", "slam", "swing_small", "bell"], "ranger": ["bow", "bow_big", "strain", "creak", "swing_small", "trap", "rain", "catch"], "mage": ["bolt", "fire", "frost", "shatter", "spark"], "cleric": ["censer", "bolt", "circle", "light", "bell"]}
 const FEET := ["step_stone", "step_water", "step_wood"]          # by floor: crypt, cistern, archive
 const LEAN := -3.5                                               # dB, everything: room for the moment when all of it happens at once
 const PLACED := 7
@@ -93,7 +93,10 @@ var _broken := {}
 var _friends := {}
 var _hit := {}                                                  # the last number: {p, how}
 var _next := {"drip": 3.0, "far": 14.0, "chain": 9.0}
-var _drawn := 0.0
+var _drawn := 0.0                                              # how far my string was a moment ago
+var _drawn_t := 0.0
+var _strain := 0.0
+var _string: AudioStreamPlayer
 var _away := false
 var _was_skull := false
 var _torch := Vector3.INF
@@ -113,6 +116,7 @@ func _init() -> void:
 func _ready() -> void:
 	var ear := AudioListener2D.new(); add_child(ear); ear.make_current()
 	for i in PLACED: _placed.append(_placed_one())
+	_string = _plain_one("Effects")
 	for i in LOOPS: _free_loops.append(_placed_one())
 	for i in PLAIN: _plain.append(_plain_one("Effects"))
 	for i in TAILS: _tail.append(_plain_one("Effects"))
@@ -275,7 +279,7 @@ func _feel(kind: String, k: float) -> void:
 		"hurt": say("hurt", null, clampf(lerpf(-5.0, 1.5, k), -6.0, 2.0)); if k > 0.55: say("crack", null, -5.0)
 		"block": say("block", null, 0.0 if k > 0.8 else -5.0, {"gap": 0.09})
 		"notch": say("clang", null, -13.0 + 5.0 * k, {"rate": 0.9 + 0.55 * k, "gap": 0.05})          # one more is lit: higher every time
-		"full": say("creak", null, 3.0, {"rate": 1.35, "gap": 0.2}); say("catch", null, -9.0, {"rate": 1.6, "gap": 0.2})          # a great arrow lies on the string
+		"full": say("catch", null, -7.0, {"rate": 1.6, "gap": 0.2})          # the string is at the cheek, and holds
 		"unnotch": say("clang", null, -9.0 - 3.0 * k, {"rate": 0.42 + 0.22 * k, "gap": 0.05})      # one goes out: lower every time
 		"hit": _strike(k)
 		"kill": say("crack", _hit.get("p"), -2.0, {"rate": 0.8})
@@ -475,13 +479,20 @@ func _friends_do() -> void:                                      # a friend's de
 		if o.mode != f.mode: f.mode = o.mode; if o.mode < 2: say("fall" if o.mode == 1 else "bell", o.p)
 		if o.mode == 0 and went < 1.0:
 			f.walk += went / 1.65; if f.walk >= 1.0: f.walk = 0.0; say(_feet(), o.p, 1.0, {"gap": 0.05})
+func _strains(k: float, dt: float) -> void:                       # the wood sounds for as long as the string moves back, and is as far in its sound as the string is; held still it is silent
+	var on := k > _drawn and k > 0.12 and k < 1.0 and dt > 0.0
+	if _string.playing:
+		_string.volume_db = move_toward(_string.volume_db, _strain + lerpf(-9.0, 0.0, k) if on else -80.0, dt * (400.0 if on else 700.0))
+		if _string.volume_db < -60.0: _string.stop()
+	elif on and _awake and not _hidden:
+		var w := _wave("strain"); if w == null: return
+		_strain = _room(_loud("strain")); _string.stream = w; _string.volume_db = _strain - 12.0; _string.pitch_scale = clampf(w.get_length() * (k - _drawn) / dt, 0.55, 2.0); _string.play(w.get_length() * k * 0.95)
+		if log_ is Array: log_.append([_t, "strain", _strain])
 func _mine() -> void:
 	var a: Variant = play.me.arts
 	if a == null: return
 	var dr: Variant = a.get("drawn")
-	if dr is float:
-		if dr > 0.06 and _drawn <= 0.06: say("creak")
-		_drawn = dr
+	if dr is float: _strains(dr, minf(_t - _drawn_t, 0.1)); _drawn = dr; _drawn_t = _t
 	var aw: Variant = a.get("_away")
 	if aw is bool:
 		if _away and not aw: say("catch")
