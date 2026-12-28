@@ -2082,6 +2082,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   first chapter), with a picture of its world. Three put to him so, with posters of our own paintings (`design/newgame/WHOLE_GAMES.md`, `1_`-`3_*.jpg`): **A Thousand Faces** (recommended: roam the Greek islands, win living
   statues, three beside you in turn battles, a home that fills; faces lived or carved with his chisel, and halfway the carved ones go over to the Guardian), **The Thousand Days** (a roguelike: Theron carves her each morning; the one who makes
   her is the one who breaks her each night), **The Island of Masks** (action adventure: beat a statue, wear her mask).
+  **Then "do you have other ideas?", and while pictures of them were being made for half an hour: "bro, I wanted ideas"**: when he asks for ideas, answer at once with ideas in a few plain lines each, no pictures first. Five more whole games
+  (`design/newgame/WHOLE_GAMES_2.md`): **The Marble Thieves** (recommended: a heist where the thieves are statues; drag and she runs, lift the thumb and she is marble; found, she is carried in; no plinth may stay empty), **The Eighth Giant** (the sea on the
+  thumb wakes giants and stops them, a stopped arm is the road), **The Statue Fisher** (by day he hauls up broken statues, by night what he joined walks), The Sea Wakes Them (night defence with the tide), Who Was Ione (a detective in marble scenes). 3D pictures of
+  their play from our own models: `design/newgame/play/` (its `src/kit.py`), the thieves' poster `4_the_marble_thieves.jpg`; the other two half done, stopped.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
