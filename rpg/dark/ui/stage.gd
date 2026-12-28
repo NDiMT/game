@@ -21,7 +21,7 @@ func _ready() -> void:
 func _main(alone: bool) -> void:
 	if main and (main.play != null) == alone: return
 	if main: main.queue_free(); await get_tree().process_frame
-	main = load("res://main.gd").new(); main.args = {"look": "dark", "tier": a.get("tier", "high"), "shot": "", "at": "1e9", "dpr": a.get("dpr", "1")}
+	main = load("res://tools/old.gd").new(); main.args = {"look": "dark", "tier": a.get("tier", "high"), "shot": "", "at": "1e9", "dpr": a.get("dpr", "1")}
 	if alone: main.args.merge({"alone": "1", "seed": a.get("seed", "5"), "cls": a.get("cls", "knight"), "name": "Maud"})
 	add_child(main); await _wait(4)
 func _check(w: String, page: Control) -> void:                    # what can be touched is in the picture and not on something else

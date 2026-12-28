@@ -1,0 +1,48 @@
+{"talk":[
+{"id":"nettie_wait", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "act":"point", "say":["Down the big stair, through the choir. They've got a start on you."]}
+]},
+{"id":"odo_wait", "who":"odo", "start":"a", "nodes":[
+  {"id":"a", "mood":"sad", "say":["Mrs Abbot has gone out without her lid. I suppose one of us must follow her.", "I am glad it is you, {name}. I would only take notes."]}
+]},
+{"id":"tobit_wait", "who":"tobit", "start":"a", "nodes":[
+  {"id":"a", "mood":"stern", "if":"flag:tobit_open", "else":"b", "say":["My brother went with the rest. He said thank you for the sit down.", "I'll be at the top of the stair. With the door open."]},
+  {"id":"b", "mood":"sad", "say":["They've gone from the steps. You can hear where they were."]}
+]},
+{"id":"dean_wait", "who":"dean", "start":"a", "nodes":[
+  {"id":"a", "mood":"sad", "say":["Two of them stopped to let me past. On the stair. They held the door.", "Go down, my dear. I have nothing else to tell you that would help."]}
+]},
+{"id":"josse_wait", "who":"josse", "start":"a", "nodes":[
+  {"id":"a", "mood":"sad", "if":"flag:josse_let_in", "else":"b", "say":["He got up in the middle of a cough and walked out. He left his stick.", "Take a red one. No. No money. Don't look at me like that."], "do":["give:red_flask"], "to":"c"},
+  {"id":"b", "mood":"sad", "say":["It's stopped. I keep thinking I'll go and look. In a minute."], "to":"c"},
+  {"id":"c", "who":"none", "say":["Behind him, the soup from Wednesday is still on the bar."]}
+]},
+{"id":"hesper_wait", "who":"hesper", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "say":["There's an old forge under there. My grandfather swore to it.", "Go on ahead. I've got to find my other boot."]}
+]},
+{"id":"hesper_stay", "who":"hesper", "start":"a", "nodes":[
+  {"id":"a", "mood":"tired", "say":["I'd come, if I thought you'd noticed me before tonight.", "Hit where it's thin."]}
+]},
+{"id":"wenna_wait", "who":"wenna", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "act":"nod", "if":"flag:tam_free", "else":"b", "say":["Go on. I'll keep a light at the top so you know which way is out."]},
+  {"id":"b", "mood":"sad", "say":["It stopped knocking. That's worse, isn't it? I never thought it'd be worse."]}
+]},
+{"id":"marrable_wait", "who":"marrable", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "say":["You've a long face, for a newlywed. Go on. It won't do itself."]}
+]},
+{"id":"nettie_busy", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"afraid", "act":"point", "say":["Three doors nobody will open by themselves. Barrow. Dunn. Old Marrable.", "Lift the latch and stand back. They're slow, but they lean."]}
+]},
+{"id":"fountain", "who":"none", "start":"a", "nodes":[
+  {"id":"a", "say":["Black iron, as long as your leg, at the bottom of green water.", "It won't be lifted out. There is a stopcock pipe running to the wall."]}
+]},
+{"id":"the_well", "who":"well", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "say":["I'm sorry to call so late. Is anybody up?"], "choices":[
+    {"say": "I am.", "to": "up", "do": ["flag:answered_up"]},
+    {"say": "Who is it?", "to": "who", "do": ["flag:answered_who"]},
+    {"say": "(Say nothing. Pull up the bucket rope.)", "to": "rope", "do": ["flag:answered_rope"]}]},
+  {"id":"up", "mood":"calm", "say":["Oh, good. I have been knocking for such a long time."]},
+  {"id":"who", "mood":"sad", "say":["I don't know. Nobody was there to say."]},
+  {"id":"rope", "who":"none", "say":["The rope comes up lighter than it went down. Then there is a hand's weight on it."]}
+]}
+]}

@@ -17,7 +17,7 @@ if(web){srv=await serve();br=await browser();const [wh,d="1"]=(o.size||"844x390@
 async function start(i){logs[i]=[];
   if(web){const p=await ctx.newPage();p.on("console",m=>line(i,m.text()));p.on("pageerror",e=>odd.push(i+": PAGE "+e.message));await p.goto(srv.url+"/?"+i+"#"+common(i).join("&"));await p.waitForFunction(()=>window.__up,undefined,{timeout:90000});
     stop[i]=()=>p.close({runBeforeUnload:false});shot[i]=t=>p.screenshot({path:o.shots+i+(t?"-"+t:"")+".png"});logs[i].page=p;return;}
-  const extra=via==="relay"&&(o.lag||o.loss)?["lag="+(o.lag||0),"jitter="+(o.jitter||0),"loss="+(o.loss||0)]:[],g=["--path",root,"main.tscn"],user=["--",...common(i),...extra,...(o.shots?["shot="+o.shots+i+".png","at="+(o.at||20)]:[])];
+  const extra=via==="relay"&&(o.lag||o.loss)?["lag="+(o.lag||0),"jitter="+(o.jitter||0),"loss="+(o.loss||0)]:[],g=["--path",root,"tools/old.tscn"],user=["--",...common(i),...extra,...(o.shots?["shot="+o.shots+i+".png","at="+(o.at||20)]:[])];
   const c=o.shots?spawn("xvfb-run",["-a","-s","-screen 0 2600x1400x24","godot","--rendering-driver","opengl3","--audio-driver","Dummy","--resolution",(o.size||"844x390").split("@")[0],...g,...user],{detached:true}):spawn("godot",["--headless",...g,...user],{detached:true});
   let buf="";const hear=d=>{buf+=d;const l=buf.split("\n");buf=l.pop();l.forEach(x=>line(i,x));};c.stdout.on("data",hear);c.stderr.on("data",hear);
   const end=()=>{try{process.kill(-c.pid);}catch{}};end.pid=c.pid;stop[i]=end;kill.push(end);}

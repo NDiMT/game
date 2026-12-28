@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## Loot in the running game, by its own rules and clock:   STEP=30 TIME=170 tools/shot.sh tools/loot.tscn 1688x780 dpr=2 out=/x_ [only=beams,up,down,same,legend,taken,wall,hero,weapon,chest,armour] [cls=knight] [seed=5] [path=1] [touch=1] [fight=1]      one picture each: /x_<name>.png
 const Set_ := preload("res://dark/ui/set.gd")
 const Gear := preload("res://game/gear.gd")

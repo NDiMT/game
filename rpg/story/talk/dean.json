@@ -1,0 +1,61 @@
+{"talk":[
+{"id":"dean_town", "who":"dean", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "if":"!flag:met_dean", "else":"hub", "say":["My dear {name}. You must be so tired.", "Come and lie down. We could have you comfortable again by morning."], "do":["flag:met_dean"], "to":"hub"},
+  {"id":"hub", "mood":"warm", "choices":[
+    {"say": "When did you last sleep, Dean?", "to": "sleep", "need": "skill:light>=12", "once": true},
+    {"say": "My star fell.", "to": "star", "once": true},
+    {"say": "What is under it?", "to": "under", "once": true},
+    {"say": "In the ground?", "to": "ground", "once": true},
+    {"say": "Why is the cathedral shut?", "to": "shut", "once": true},
+    {"say": "Why such long nails?", "to": "nails", "if": "flag:long_nails", "once": true},
+    {"say": "Good night, Dean.", "to": "bye"}]},
+  {"id":"ground", "mood":"warm", "say":["It's very quiet there. It always was."], "to":"hub"},
+  {"id":"shut", "mood":"calm", "say":["Because I love this town. There are two hundred of you. I know all your feet.", "You wash a person's feet once a year, you'd be surprised what you know."], "to":"hub"},
+  {"id":"star", "mood":"stern", "say":["Did the Rudd girl tell you that? She counts too much, that child."], "to":"hub"},
+  {"id":"under", "mood":"calm", "say":["Old stone. A king who couldn't sleep.", "I shouldn't wake him, my dear. He was a father once. They're the worst."], "do":["flag:king_father"], "to":"hub"},
+  {"id":"sleep", "mood":"tired", "say":["Oh. Nobody has asked. Not since the spring name, my dear. Forty nights."], "do":["like:dean+1", "skill:light+1"], "to":"hub"},
+  {"id":"nails", "mood":"calm", "act":"turn", "say":["So that people don't have to hear their mothers trying."], "to":"hub"},
+  {"id":"bye", "mood":"warm", "say":["Is it? I do hope so."]}
+]},
+{"id":"dean_cloister", "who":"dean", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "act":"give", "say":["You found my stairs. Sit in the dry. There's tea. It's only sage.", "I expect you've read my last line."], "choices":[
+    {"say": "You wrote me down as a tithe.", "to": "tithe"},
+    {"say": "You had the door locked.", "to": "tithe"},
+    {"say": "(Drink the tea.)", "to": "tea"}]},
+  {"id":"tea", "who":"none", "say":["It is only sage. It is the first warm thing since Wednesday."], "to":"tithe"},
+  {"id":"tithe", "mood":"sad", "say":["One a year. That's what he takes, and then the ground keeps quiet.", "Nineteen Deans before me. One name each spring. Do you know how few that is?"], "choices":[
+    {"say": "Who chose the names?", "to": "chose"},
+    {"say": "It isn't one a year now.", "to": "now2"},
+    {"say": "I wasn't one of the old or the ill.", "to": "me"}]},
+  {"id":"chose", "mood":"sad", "say":["I did. I chose people who wouldn't be missed. I was wrong each time."], "to":"now2"},
+  {"id":"me", "mood":"sad", "say":["No. You asked a whole inn who would go down with you. You'd have gone back.", "You'd have asked again. Somebody might have said yes."], "choices":[
+    {"say": "They looked at their soup.", "to": "now2"},
+    {"say": "So you gave him me.", "to": "now2"}]},
+  {"id":"now2", "mood":"afraid", "say":["Forty nights ago I gave him his one. He kept on taking.", "I thought, perhaps if I give him somebody brave."], "choices":[
+    {"say": "Did it help?", "to": "help"},
+    {"say": "Give me the way down to him.", "to": "ring"}]},
+  {"id":"help", "mood":"afraid", "say":["He spat you out. I haven't dared to sleep since."], "to":"ring"},
+  {"id":"ring", "mood":"sad", "act":"give", "say":["His ring. It opens the choir stair. No Dean has ever used it.", "What will you tell them, up there?"], "do":["give:kings_ring"], "choices":[
+    {"say": "All of it. With you standing next to me.", "to": "tell", "do": ["flag:dean_exposed"]},
+    {"say": "Nothing. You'll tell them yourself.", "to": "self", "do": ["flag:dean_owns", "like:dean+1"]},
+    {"say": "Nothing. They need a Dean tonight.", "to": "keep", "do": ["flag:dean_kept"]}]},
+  {"id":"tell", "mood":"sad", "act":"nod", "say":["Yes. I'd like my stick. It's a long way up for bad news."], "to":"hear"},
+  {"id":"self", "mood":"sad", "say":["You're harder than you look, my dear. I'll need a moment."], "to":"hear"},
+  {"id":"keep", "mood":"sad", "say":["Oh. I hoped you would say that. I'm ashamed how much."], "to":"hear"},
+  {"id":"hear", "who":"none", "say":["A knocking starts. It comes from the town, and from every side of it."], "do":["quest:main=6", "flag:dead_walk", "scene:dead_walk"]}
+]},
+{"id":"dean_end", "who":"dean", "start":"a", "nodes":[
+  {"id":"a", "mood":"sad", "if":"flag:dean_exposed", "else":"b", "say":["They've taken my keys. Hesper Dunn did it. She was very polite.", "I read them the names. Three hundred and one. It took until light."], "do":["flag:talked_dean"], "choices":[
+    {"say": "What will they do with you?", "to": "fate"},
+    {"say": "I found him, Dean. He was only a father.", "to": "king"}]},
+  {"id":"b", "mood":"sad", "if":"flag:dean_owns", "else":"c", "say":["I told them. I stood on the well and told them. Nobody threw anything.", "I wish they had."], "do":["flag:talked_dean"], "choices":[
+    {"say": "What will you do now?", "to": "fate"},
+    {"say": "I found him, Dean. He was only a father.", "to": "king"}]},
+  {"id":"c", "mood":"calm", "say":["Everybody's thanking me. Josse Barrow kissed my hand.", "You did that, my dear. You and I. How do you sleep?"], "do":["flag:talked_dean"], "choices":[
+    {"say": "I don't.", "to": "cno"},
+    {"say": "Tell them yourself. There's still time.", "to": "cno"}]},
+  {"id":"cno", "mood":"calm", "say":["No. I thought not."]},
+  {"id":"fate", "mood":"sad", "say":["The graves want filling in again. I have asked for a shovel."]},
+  {"id":"king", "mood":"sad", "say":["Yes. That's what I was afraid you'd find."]}
+]}
+]}

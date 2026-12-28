@@ -1,0 +1,12 @@
+extends RefCounted
+## Who looks how: the eight of the chapter in the words of dark/people (flesh.gd: look; person.gd CLOTHES: clothes, dye [first cloth, second cloth, trim, leather]). story/people.json "look" says what they should be.
+## FIRST CAST, made of what there is: six cuts of clothes for eight people, no caps, no glasses, nothing in their hands. PEOPLE makes the rest (PLAN.md).
+const CAST := {
+	"nettie": {"look": {"body": 1, "face": 0, "mix": [4, 0.35], "hair": "crop", "haircol": 5, "skin": 0, "age": 0.0, "eyes": 5, "tall": 0.96}, "wears": {"is": "elder", "dye": [Vector3(0.115, 0.070, 0.036), Vector3(0.050, 0.044, 0.040), Vector3(0.190, 0.020, 0.016), Vector3(0.050, 0.030, 0.018)]}},
+	"odo": {"look": {"body": 0, "face": 3, "hair": "swept", "haircol": 6, "skin": 0, "age": 0.65, "eyes": 5, "beard": 1, "tall": 1.045}, "wears": {"is": "priest", "dye": [Vector3(0.022, 0.021, 0.024), Vector3(0.130, 0.128, 0.126), Vector3(0.060, 0.034, 0.080), Vector3(0.030, 0.020, 0.014)]}},
+	"dean": {"look": {"body": 1, "face": 5, "hair": "bun", "haircol": 7, "skin": 4, "age": 0.85, "eyes": 1, "tall": 0.95}, "wears": {"is": "priest", "dye": [Vector3(0.150, 0.040, 0.018), Vector3(0.120, 0.118, 0.115), Vector3(0.190, 0.185, 0.170), Vector3(0.040, 0.024, 0.014)]}},
+	"tobit": {"look": {"body": 0, "face": 6, "hair": "", "haircol": 4, "skin": 1, "age": 0.55, "eyes": 4, "beard": 2, "tall": 0.965}, "wears": {"is": "guard", "dye": [Vector3(0.100, 0.066, 0.036), Vector3(0.040, 0.060, 0.092), Vector3(0.050, 0.070, 0.100), Vector3(0.050, 0.030, 0.018)]}},
+	"josse": {"look": {"body": 0, "face": 4, "hair": "curls", "haircol": 0, "skin": 3, "age": 0.25, "eyes": 0, "beard": 3, "tall": 0.945}, "wears": {"is": "smith", "dye": [Vector3(0.020, 0.062, 0.036), Vector3(0.230, 0.160, 0.030), Vector3(0.250, 0.170, 0.030), Vector3(0.050, 0.030, 0.018)]}},
+	"hesper": {"look": {"body": 1, "face": 2, "hair": "", "haircol": 1, "skin": 2, "age": 0.40, "eyes": 5, "scar": 4, "tall": 1.07}, "wears": {"is": "smith"}},
+	"wenna": {"look": {"body": 1, "face": 3, "hair": "crop", "haircol": 1, "skin": 0, "age": 0.30, "eyes": 2, "tall": 0.99}, "wears": {"is": "linen", "dye": [Vector3(0.150, 0.130, 0.100), Vector3(0.290, 0.200, 0.040), Vector3(0.300, 0.210, 0.045), Vector3(0.040, 0.026, 0.018)]}},
+	"marrable": {"look": {"body": 0, "face": 5, "hair": "", "haircol": 7, "skin": 2, "age": 1.0, "eyes": 0, "beard": 1, "tall": 0.90}, "wears": {"is": "elder", "dye": [Vector3(0.105, 0.070, 0.040), Vector3(0.200, 0.175, 0.130), Vector3(0.120, 0.030, 0.020), Vector3(0.050, 0.030, 0.018)]}}}

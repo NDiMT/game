@@ -1,3 +1,64 @@
+# HOW THE RPG IS BUILT
+UNBURIED stands on the machine of Dead Party. This part is about what is new; everything below the line "How it is built" is the machine and still true, except where this part says otherwise. VISION.md says what the game is, STORY.md and `story/` what is told, SYSTEMS.md the hero in numbers, SEAMS.md who promises what to whom, PLAN.md who builds what next.
+
+**A frame.** `main.gd` (title, world, and back) -> `play.tick(dt)`; `play` is now `rpg/world.gd`, which **extends** `game/play.gd`. All monsters, hands, spells, drops and sounds go on reading `play` as before. `rpg/host.gd` extends `game/host.gd` in the same way: packs stand where the story says, there are no waves, no offers, no cards, no steps (`play.step()` is always 1).
+
+| file | does |
+|---|---|
+| `rpg/story.gd` | reads `story/*.json` once: `person talk quest place scene scrap item(id)`, `barks(who, when)`. Nothing else opens these files |
+| `rpg/tale.gd` | what has happened: flags, quests, likes, words, scraps, notes about places. `test("flag:x & quest:main>=2")`, `run(["give:key", ..])`. The two small languages are explained in story/FORMAT.md and live only here |
+| `rpg/talk.gd` `rpg/scene.gd` | a conversation, a led scene: which line, which choices, which hand. No picture |
+| `rpg/place.gd` | reads `places/<name>.gd`. **Its head lists every key**; `faults()` says in words what is wrong |
+| `rpg/world.gd` | the game: places and the way between them, people, things to use, quests on the compass, saving |
+| `rpg/person.gd` | one person standing in a place; how he looks: `people/people.gd CAST`, the body: `dark/people/person.gd` |
+| `rpg/save.gd` `web/keep.js` | one game that saves itself |
+| `rpg/bag.gd` | stand-in for `rules/rules.gd`, only for tests of the tale |
+| `rpg/ui/*.gd` | hud, conversation, pause, journal, title. Plain stand-ins on the drawings of `dark/ui/` |
+| `tools/old.gd` | the beginning of Dead Party. Not part of the game: tools and tests of its fights start it |
+
+## Places
+**What** is in a place stands in `story/places.json` (exits, things, chests, packs, people by their `home`), **where** it stands in `places/<name>.gd`. The two meet by the names of **spots**. Look at `places/test_yard.gd`: a yard with a house, two doors, a man, a hound, a slab, everything in 60 lines.
+- `map` is drawn in letters as in `world/shapes.txt` (a tile is 1.5 m, the inside an even number of tiles, rock only in blocks of 2 x 2), but never mirrored. Doors `I A B C D E F G H J K`: in the border, or on the side of a block of rock in the middle of the map (**a house with a door**; it needs two more blocks of rock behind it, 6 m, for the passage). Every map has a door `I`; if it leads nowhere it is bricked: `"I": ""`.
+- What letters cannot say: `extra` (a thing anywhere, at any angle), `blocks` (solid boxes for what the place's own code sets there), `fires`, `air` and `mood` (the light), `end`.
+- Code of a place, all optional and static: `build(view, room) -> [Callable]` each call one piece of masonry or dressing, **made in the background, so keep each under 4 ms**; `ready(world)` when one comes in; `tick(world, dt)`; `see(world, scene, what, beat) -> seconds` the picture of a beat of a led scene; `hour(world, name)` the sky changes; `word(world, id, from, dir)` a Word is spoken here.
+- **Between places.** `world` makes the place behind the nearest open way out in the background (4 ms a frame), keeps two besides the one he is in, and opens a door only when what is behind it stands and its shaders are ready ("The door is stuck. Push"). Through a door one walks without a cut: the passage of 6 m is the same piece in both places. An exit without a door (a hole, a ladder, a gate one uses) and `go:place.spot` go behind 0.35 s of dark.
+- **A place remembers** (`tale.note(place, kind, id)`; kinds `open used dead won broke drops free shut seen`): chests, things used once, killed packs, broken pots, what lies on the floor, doors that were opened or shut. Monsters of a pack that is not yet beaten come back where they stood, those that fell stay down.
+- An **exit** may have `do`: effects each time one goes through it (so the cathedral door moves the quest however one opens it). A side quest with `late` ends by itself when that holds.
+- A **thing** with `r` instead of `use` happens when one walks that near. A **pack** has `wakes` `sight` `call` (effect `fight:id`), `then` effects when it lies, `again` true if it comes back.
+
+## Talking
+`world.speak(who)` opens the first conversation of the person whose `if` holds. While `world.quiet()` (talk, scene, page, cut) the thumbs are the screen's, monsters do not start anything new, nothing is saved. The screen (`rpg/ui/talk.gd`) reads `world.talk` or `world.scene` and calls `tap()`, `pick(i)`, `press(dt)`, `once()`. At most five choices stand there: the first four that hold, and always the last, the way out.
+Whoever shows something for an effect listens to a signal of `world`: `spoke(who, line)`, `barked(who, line, at)`, `heard(sound)`, `shown(kind, id)` (kind `scrap` `shop` `end`), `arrived(place)`; or of `world.tale`: `flag_set quest_moved got liked`.
+
+## Saving
+Saves itself: 1 to 4 s after anything that counts (a quest, a find, a place, a won fight, a flag), when the page goes into the background, on pause and on leaving; never in a fight, a talk or a scene, and never when dead. `world.snapshot()` -> `{tale, rules, kit, life, at, title}` as JSON, in `user://save.json` with the one before beside it. One is put back where one stood; packs begin anew at their places.
+- On the page `user://` is IndexedDB of the engine, which an artifact may shut. `web/keep.js` therefore keeps the same text in `localStorage` and in the artifact's own store (`claude.use("db")`, document `data/users/<id>/saves/main`), whichever works; on reading the newest of all wins. **The artifact must be published with the capabilities `db` and `user`** for the second one. Where nothing at all holds, the journal offers "Copy my game" and the title a button to paste it.
+- A new field needs a default on reading: old saves must open. If that is impossible raise `Save.V`: old ones are then no longer offered.
+
+## A friend, later
+Nothing goes to other machines now (`net/offline.gd`), but the split stays: only `rpg/host.gd` decides about monsters, only `tale.run` changes what has happened, and both speak in plain data. A second player would need: `tale.run` carried out on the host and sent as the list of effects, a place entered by both, and talks for one while the other waits. Do not read `me` in a rule about the world.
+
+## Trying things
+```
+tools/check.sh                                         every script compiles (0 bad)
+node story/check.mjs                                   the texts are in order
+tools/gd.sh 50 -s tests/places_test.gd                 every place is in order, every spot can be walked to -- name   only this one
+tools/gd.sh 58 -s tests/chapter_test.gd                the whole chapter by the game's own reader and rules, 60 times at random, without places and fights (0 bad)
+tools/gd.sh 58 -s tests/story_test.gd                  talk, doors, chest, pack, scenes, saving, end to end without a window
+tools/shot.sh main.tscn 1688x780 dpr=2 tier=high at=town.well keep=0 wait=9 shot=/x.png        one picture of a place
+STEP=10 TIME=110 tools/shot.sh tools/walk.tscn 844x390 tier=low touch=1 at=test_yard.gate out=/tmp/x- "go=walk hob; use; wait 1; shot line; tap 2; shot pick"      led through the game by words, with pictures (head of tools/walk.gd)
+node tools/web.mjs && node tools/shot.mjs /x.png 844x390@2 8 "at=town.well"          the page
+node tools/page.mjs out=/tmp/x-                        the page by real touches: title, talk, pause, leave, Continue, a new visit; keeping the game with every store shut but one, and with none
+node tools/slowphone.mjs play=30                       how long the page stands still on a slow phone (last: 0.7 s at Begin, nothing over 0.12 s after it)
+```
+Tools of Dead Party that go through its old title on the page (`tools/ear.mjs`, `dark/ui/touch.mjs`, `coop.mjs via=room`) no longer find their way; those that start `tools/old.tscn` do.
+Without a graphics chip a picture takes 0.2 to 0.5 s: use `tier=low`, `STEP=8`, and few seconds.
+Arguments of the game: head of `main.gd` (`at= old=1 cls= name= body= do=effect;effect keep=0`).
+
+**A trap that has cost an hour:** in GDScript everything after `if x:` on the same line belongs to the `if`, and an `else:` on the next line belongs to the **last** `if` of the line before. `if a: b(); if c: d()` followed by `else:` is not what it looks like. Whoever writes long lines looks twice.
+
+---
+
 # How it is built
 DESIGN.md says what the game is. This says where things live, who owns them, and what they promise each other.
 
@@ -141,7 +202,7 @@ Every message is whole, about 20 a second, at most `most` bytes (2900, so that b
 | `tools/android.sh` | the app for Android, `build/android/dead-party.apk`, from nothing but java, node and Godot (see "Packages") |
 | `node tools/web.mjs` then `node tools/shot.mjs /x.png 844x390@2 6 "alone=1&seed=5"` | the web page and its picture |
 | `node tools/coop.mjs via=relay n=3 secs=40 lag=60 jitter=40 loss=0.05` | bots play together, then their beliefs are compared; `via=room` in the web page with a stand-in for the page's room; `late= quit= nap= shots= args=life=20` |
-| `node dark/ui/touch.mjs <page> /x- 844x390@3 [alone]` | real fingers on the built page: menu, code, two thumbs and a finger, two pages in one party (`tools/touch.mjs` is the same for the old look, which the page no longer has) |
+| `node dark/ui/touch.mjs <page> /x- 844x390@3 [alone]` | real fingers on the built page: menu, code, two thumbs and a finger, two pages in one party |
 | `node server/relay.js 7777` | the relay; clients: `relay=ws://host:7777` |
 
 Settings after `--` or in the page's address after `#` are listed in `main.gd`. Pictures here come from software drawing: they say nothing about speed on a phone.

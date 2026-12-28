@@ -1,0 +1,18 @@
+{"scraps":[
+{"id": "own_letter", "name": "A Letter in a Boot", "hand": "your own", "text": ["To whoever has my boots.", "There is knocking under the cathedral. I asked who would come and open. Nobody.", "So I have gone. If I am not back by morning, somebody open the door."]},
+{"id": "notice", "name": "A Notice", "hand": "Tobit Ganney", "text": ["BY ORDER. Persons who have been buried are asked to remain so.", "Lost: one biscuit. Sentimental."]},
+{"id": "menu", "name": "The Second Candle", "hand": "Josse Barrow", "text": ["SOUP. Wednesday's. SOUP, with bread. BREAD, see under soup.", "Funeral parties by arrangement. No refunds if the guest of honour attends."]},
+{"id": "prayer", "name": "A Prayer Card", "hand": "printed, old", "text": ["When you go up, go gladly. Follow the bell.", "We will look for you after supper."]},
+{"id": "nettie_slate", "name": "A Slate on the Wall", "hand": "Nettie Rudd", "text": ["Dug: nine. Heard: nine. Told Mr Pell: nine.", "Next one gets two nails. I don't care."]},
+{"id": "nettie_count", "name": "The Count", "hand": "Nettie Rudd", "text": ["40 nights. 206 dead in the whole land. 206 gaps. One came up over the roofs: {name}.", "It bent at the end, towards one place. I live next door to it."]},
+{"id": "bell_rim", "name": "Words on the Rim", "hand": "cast in bronze", "text": ["I AM AGNES. I RING THEM OUT. DO NOT LET ME STAND SILENT.", "She is wrapped in eleven blankets. Somebody tucked in the corners. She has no tongue."]},
+{"id": "hymn", "name": "A Hymn, Last Verse", "hand": "two hands", "text": ["And if you hear a knocking, child, it is the wind, it is the wind.", "Under it, in pencil: it isn't though"]},
+{"id": "bottle", "name": "A Letter in a Bottle", "hand": "a pilgrim", "text": ["We came down to look at the lights. Bertil says they are fish.", "Bertil has gone in to catch one. He says it is warm. He says come in."]},
+{"id": "catalogue", "name": "The Catalogue", "hand": "the Registrar", "text": ["TITHES. See: the year the King sat down. For that year see: the floor.", "Persons who shout, run or eat apples will be stamped."]},
+{"id": "slab", "name": "A Slab in the Floor", "hand": "cut in stone", "text": ["HERE IN THE YEAR OF THE LATE SWALLOWS AUMER THE KING SAT DOWN TO LOOK UP.", "From the bottom of a shaft one can see the stars by day. He was told so."]},
+{"id": "shelf_marks", "name": "Chained Books", "hand": "gold on red", "text": ["YEAR OF THE GOOD CHEESE. YEAR OF TWO BISHOPS. YEAR OF THE LATE SWALLOWS.", "There are hundreds. You would have to know which."]},
+{"id": "register_page", "name": "The Register of Tithes", "hand": "twenty hands, one after another", "text": ["One each spring, for quiet. A pedlar. A nun. A boy, simple. A pedlar.", "Three hundred and one lines. The last is in a clear round hand, the ink still blue.", "{name}. In good health. God forgive me, {he} asked to go."]},
+{"id": "nursery", "name": "A Child's Room", "hand": "a king's, neat", "text": ["Paper stars on threads. One bed, short. A list, pinned up where she could see it.", "LINNET. Heart quick, eleven nights. Fever gone Tuesday. She asked who was knocking.", "Under the date there is nothing. Then: I cannot find her up there."]},
+{"id": "stones", "name": "Small Stones", "hand": "scratched", "text": ["Twenty stones, one for each Dean. The last has a name on it already. P. ORME.", "Somebody has put fresh rue on that one, and spat on it."]},
+{"id": "mason", "name": "A Mason's Mark", "hand": "chalk, very old", "text": ["We built it upside down as he asked. He says it is for looking up.", "He pays well and he cries at dinner."]}
+]}

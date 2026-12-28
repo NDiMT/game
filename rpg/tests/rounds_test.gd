@@ -11,7 +11,7 @@ func run() -> void:
 	var a := {"rounds": "7", "secs": "6"}
 	for s in OS.get_cmdline_user_args(): var k := s.split("="); a[k[0]] = k[1]
 	load("res://dark/ui/set.gd").on = false; load("res://game/book.gd").on = false
-	var main: Node = load("res://main.gd").new(); main.args = {"tier": "low", "bot": "walk", "cls": "knight"}; root.add_child(main); await wait(3.0)
+	var main: Node = load("res://tools/old.gd").new(); main.args = {"tier": "low", "bot": "walk", "cls": "knight"}; root.add_child(main); await wait(3.0)
 	var first := []; var last := []; var names := ["nodes", "objects", "orphans", "resources", "bytes"]
 	while main.sound._busy or not main.sound._todo.is_empty(): await wait(0.2)                             # its samples stay, on purpose
 	for i in int(a.rounds) + 1:

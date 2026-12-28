@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## The game itself, and a picture every so often:   tools/shot.sh tools/film.tscn 844x390 alone=1 bot=walk cls=mage seed=5 film=/tmp/x from=10 every=0.5 n=12     then one sheet /tmp/x.png, 3 wide
 ##   path=1,1,1,1,1,1,1,1,1 begins in that room (nine of them: IT)   kit=blink+w:staff:fire:2+...
 var _next := -1.0

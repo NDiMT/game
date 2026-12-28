@@ -89,7 +89,7 @@ window.__glsl=(function(){
   var count=new WeakSet(),loose=[];
   function first(q){asked.push(q.h);if(q.e.strange){T.unknown.push([Math.round(performance.now()),q.h]);var t=q.full();learn(q.h,t[0],t[1],q.tf);}else later();q.full=null;q.s=[];}      // drawn with for the first time: that is what is worth knowing next time
   /* ---- what the machine remembers: programs it was asked for and did not know (a driver with other limits gets other texts), and the order of the asking */
-  function store(way,f){return new Promise(function(ok){try{var r=indexedDB.open("dead-party-glsl",1);r.onupgradeneeded=function(){r.result.createObjectStore("s");};r.onerror=function(){ok(null);};r.onsuccess=function(){try{var d=r.result,t=d.transaction("s",way),q=f(t.objectStore("s"));t.oncomplete=function(){ok(q&&q.result);d.close();};t.onerror=t.onabort=function(){ok(null);d.close();};}catch(e){ok(null);}};}catch(e){ok(null);}});}
+  function store(way,f){return new Promise(function(ok){try{var r=indexedDB.open("unburied-glsl",1);r.onupgradeneeded=function(){r.result.createObjectStore("s");};r.onerror=function(){ok(null);};r.onsuccess=function(){try{var d=r.result,t=d.transaction("s",way),q=f(t.objectStore("s"));t.oncomplete=function(){ok(q&&q.result);d.close();};t.onerror=t.onabort=function(){ok(null);d.close();};}catch(e){ok(null);}};}catch(e){ok(null);}});}
   var due=0;
   function learn(h,a,b,tf){if(learnt.length<80&&!learnt.some(function(x){return x.h===h;}))learnt.push({h:h,v:a,f:b,tf:tf});later();}
   function later(){clearTimeout(due);due=setTimeout(function(){store("readwrite",function(s){return s.put({build:build,learnt:learnt,order:asked.filter(function(h,i){return asked.indexOf(h)===i;}).slice(0,400)},"k");});},4000);}

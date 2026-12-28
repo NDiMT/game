@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## The real game with a bot, heard:   sound/tools/live.sh /x.wav 60 cls=knight seed=5 path=1,1     path= begins in that room, kit= things, mute=Effects|Music   log=/x.txt every voice that starts. The last line tells what the ear cost.
 var _us := 0
 var _worst := 0

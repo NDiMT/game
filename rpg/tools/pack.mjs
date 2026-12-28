@@ -4,14 +4,15 @@
 import fs from "node:fs";import os from "node:os";import path from "node:path";import crypto from "node:crypto";import {fileURLToPath} from "node:url";import {execFileSync} from "node:child_process";
 import {fold,compare} from "./mesh.mjs";
 export const root=path.join(path.dirname(fileURLToPath(import.meta.url)),"..");
-const TOP=["main.gd","main.tscn","project.godot"],DIRS=["core","net","game","world","ui","art","dark","sound"],KIND=/\.(gd|tscn|tres|gdshader|gdshaderinc|json|txt|bin)$/;
+const TOP=["main.gd","main.tscn","project.godot"],DIRS=["core","net","game","world","ui","art","dark","sound","rpg","rules","people","places","story"],KIND=/\.(gd|tscn|tres|gdshader|gdshaderinc|json|txt|bin)$/;
 const OUT=[/(^|\/)(tools|bake|sdf)\//,/_test\.(gd|tscn)$/,                                                      // sources and tools
   /^dark\/(.*\/)?\w*(stage|scene|try|proof|portraits|survey)\.(gd|tscn)$/,/^dark\/nave\/(nave|build|sky|air)\.(gd|tscn)$/,/^dark\/rooms\/bake\.gd$/,/^dark\/pack\.(bin|raw)$/,   // stages of the dark look
   /^art\/(old|mesh|monsters|fonts)\//,/^art\/signs\.png\.bin$/,/^art\/\w+\.gdshader(inc)?$/,/^core\/screen\.gdshader$/,/^dark\/nave\/mesh\//,/^dark\/things\/stage_view\.gd$/];      // the old look
+if(fs.existsSync(path.join(root,"places/graveyard.gd")))OUT.push(/^places\/test_/);      // until the first place of the story stands, the page begins in the test yard
 const godot=(...a)=>execFileSync(process.env.GODOT||"godot",["--headless","--path",root,...a],{stdio:"pipe",timeout:300000,maxBuffer:1<<26}).toString();
 export function pack(){
-  const files=[],walk=d=>{for(const f of fs.readdirSync(path.join(root,d),{withFileTypes:true})){const p=path.posix.join(d,f.name);if(f.isDirectory())walk(p);else if(KIND.test(p)&&!OUT.some(r=>r.test(p)))files.push({path:p,data:fs.readFileSync(path.join(root,p)),text:!p.endsWith(".bin")});}};
-  const raw=path.join(os.tmpdir(),`dead-party-${process.pid}.raw`);let said=godot("-s","dark/tools/pack.gd","--","out="+raw);
+  const files=[],walk=d=>{if(fs.existsSync(path.join(root,d)))for(const f of fs.readdirSync(path.join(root,d),{withFileTypes:true})){const p=path.posix.join(d,f.name);if(f.isDirectory())walk(p);else if(KIND.test(p)&&!OUT.some(r=>r.test(p)))files.push({path:p,data:fs.readFileSync(path.join(root,p)),text:!p.endsWith(".bin")});}};
+  const raw=path.join(os.tmpdir(),`unburied-${process.pid}.raw`);let said=godot("-s","dark/tools/pack.gd","--","out="+raw);
   if(/KIT old/.test(said)){console.log("dark/rooms/kit.bin is old: baking it");godot("-s","dark/rooms/bake.gd");said=godot("-s","dark/tools/pack.gd","--","out="+raw);if(/KIT old/.test(said))throw Error("dark/rooms/kit.bin does not come out right");}
   if(!fs.existsSync(raw))throw Error("dark/tools/pack.gd wrote nothing:\n"+said.slice(-2000));
   const b=fs.readFileSync(raw);fs.unlinkSync(raw);

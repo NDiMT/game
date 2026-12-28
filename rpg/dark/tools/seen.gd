@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## Every thing, spell and warning in the running game (a tool): the game itself with its rooms, lamps, hands and screens, no bot; monsters are gone at once.
 ##   tools/shot.sh dark/tools/seen.tscn 1264x584 look=dark tier=high alone=1 cls=mage seed=5 life=9999 film=/tmp/seen.png cols=4 show="thing:keg::0.5,thing:keg:smash:0.12,zone:trap:0.62:0.6,shot:arrow:0.2,flash:nova:2.4:0.15,door:1:0.9,bars::0.2"
 ##   thing:<kind>:<act or smash>:<t>[:metres away]   looks for a room that has one and stands before it      zone:<kind>:<r>:<t>[:life]   shot:<kind>:<t>   monster:<kind>:<t>   arc::<t>   flash:<kind>:<size>:<t>      room:<kind>[:turn]      bars, open (a door), sign: in a room that is won

@@ -1,6 +1,7 @@
 extends RefCounted
 ## One room as plain data, the same on every machine for the same description. No nodes, no pictures.
-## Format of the result: ARCHITECTURE.md, "A room". Shapes come from world/shapes.txt.
+## Format of the result: ARCHITECTURE.md, "A room". Shapes come from world/shapes.txt, hand-made places from places/*.gd (rpg/place.gd puts them among the shapes with "hand": true: never mirrored, up to
+## eleven doors, doors in blocks of rock in the middle too, lights and things where the file says).
 
 const Files := preload("res://core/files.gd")
 const TILE := 1.5
@@ -12,7 +13,7 @@ const ROCK := 99.0
 const PIT := -99.0
 const DOOR_HALF := 0.86
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
-const LETTERS := "IABC"
+const LETTERS := "IABCDEFGHJK"
 
 ## What a thing is to whoever walks and shoots: r radius it blocks (0: nothing), h height, "long" half length along its own x, hp when it can break.
 const THINGS := {
@@ -78,13 +79,13 @@ func _pick(a: Array): return a[rng.randi_range(0, a.size() - 1)]
 func _make(spec: Dictionary) -> Dictionary:
 	rng.seed = hash([spec.seed, spec.shape])
 	var s: Dictionary = shapes()[spec.shape]
-	var flip := rng.randf() < 0.5
+	var hand: bool = s.get("hand", false); var flip := rng.randf() < 0.5 and not hand
 	var iw: int = s.map[0].length() - 2; var ih: int = s.map.size() - 2
 	var W := iw + MARGIN * 2; var H := ih + MARGIN * 2
 	var hgt := PackedFloat32Array(); hgt.resize(W * H); hgt.fill(ROCK)
 	var ramp := PackedByteArray(); ramp.resize(W * H)              # 0 or 1 + direction uphill
 	var pas := PackedByteArray(); pas.resize(W * H)                # 0 the room, 1 + door id a passage
-	R = {"spec": spec, "w": W, "h": H, "hgt": hgt, "ramp": ramp, "pas": pas, "storeys": 1 + int(s.high), "doors": [], "walls": [], "piers": [], "torches": [], "things": [], "liked": [], "packs": [], "goals": [], "sky": s.sky, "big": s.big, "look": s.look, "grass": [], "grid": {},
+	R = {"spec": spec, "w": W, "h": H, "hgt": hgt, "ramp": ramp, "pas": pas, "storeys": 1 + int(s.high), "doors": [], "walls": [], "piers": [], "torches": [], "things": [], "liked": [], "packs": [], "goals": [], "sky": s.sky, "big": s.big, "look": s.look, "hand": hand, "fires": s.get("fires", []), "front": s.get("front", true), "hard": [], "grass": [], "grid": {},
 		"inner": Rect2(MARGIN * TILE, MARGIN * TILE, iw * TILE, ih * TILE)}
 	var at := func(rows: Array, x: int, y: int) -> String:          # one character, mirrored when the seed says so
 		var c: String = rows[y + 1][iw - x if flip else x + 1]
@@ -102,8 +103,9 @@ func _make(spec: Dictionary) -> Dictionary:
 		hgt[i] = hgt[(b.y + MARGIN) * W + b.x + MARGIN] + up; ramp[i] = d + 1
 	# doors and passages
 	for id in LETTERS.length():
-		if id > int(spec.get("exits", 3)): continue
-		for q in _door_cells(s.map, LETTERS[id], iw, ih, flip):
+		if id > int(spec.get("exits", 3)) and not hand: continue
+		var cells := _door_cells(s.map, LETTERS[id], iw, ih, flip); if cells.is_empty() and hand: cells = _inner_door(s.map, LETTERS[id], iw, ih)
+		for q in cells:
 			var d: int = q[1]; var c: Vector2i = q[0]                    # c: the cell inside, in blocks of 2 x 2 tiles; d: the way out
 			var v := DIRS[d]; var y0: float = hgt[(c.y * 2 + MARGIN) * W + c.x * 2 + MARGIN]
 			var mid := Vector2(MARGIN + c.x * 2 + 1 + v.x, MARGIN + c.y * 2 + 1 + v.y) * TILE
@@ -133,8 +135,24 @@ func _make(spec: Dictionary) -> Dictionary:
 				var c := q[i].split(","); var x := (iw - 1 - int(c[0]) if flip else int(c[0])); var m := Vector2(MARGIN + x + 0.5, MARGIN + int(c[1]) + 0.5) * TILE; v.append([m.x, height(R, m.x, m.y), m.y])
 		if q[0] == "goal": R.goals.append({"kind": q[1], "at": v[0]})
 		else: R.packs.append({"at": v[0], "habit": q[0], "to": v[1] if v.size() > 1 else null, "size": int(q[-1])}); if R.liked.size() < 16: R.liked.append(v[0])
-	_dress()
+	for t: Array in s.get("extra", []):                                # [kind, x, y (inner tiles, fractions too), yaw]
+		var m := Vector2(MARGIN + t[1] + 0.5, MARGIN + t[2] + 0.5) * TILE; _put(t[0], m, height(R, m.x, m.y), t[3], "hand")
+	for q: Array in s.get("blocks", []):                               # [x, y, wide, deep, high]: what the place's own build() sets there is solid
+		var m := Vector2(MARGIN + q[0], MARGIN + q[1]) * TILE; var g := height(R, m.x + 0.1, m.y + 0.1); R.hard.append([Rect2(m, Vector2(q[2], q[3]) * TILE), (g if absf(g) < 50.0 else 0.0) + q[4]])
+	if not hand or s.get("litter", false): _dress()
 	return R
+
+## A door into a block of rock inside a hand-made map: "AA" along the edge of the block that is to be entered, floor before it, two more blocks of rock behind it for the passage
+func _inner_door(map: Array, letter: String, iw: int, ih: int) -> Array:
+	for y in ih:
+		for x in iw:
+			if map[y + 1][x + 1] != letter: continue
+			var level: bool = x + 1 < iw and map[y + 1][x + 2] == letter
+			for d in ([1, 3] if level else [0, 2]):
+				var o := Vector2i(x, y) - DIRS[d]
+				if o.x < 0 or o.y < 0 or o.x >= iw or o.y >= ih or not map[o.y + 1][o.x + 1] in ".,123_": continue
+				return [[Vector2i(o.x / 2, o.y / 2), d]]
+	return []
 
 func _door_cells(map: Array, letter: String, iw: int, ih: int, flip: bool) -> Array:
 	for x in range(0, iw, 2):
@@ -167,7 +185,7 @@ func _grid(s: Dictionary, flip: bool) -> void:
 
 func _put(kind: String, p: Vector2, h: float, yaw: float, _c := "") -> void:
 	if kind == "wheel": h = 3.0 if R.storeys == 1 else 4.4
-	var a := yaw + (rng.randf_range(-0.12, 0.12) if kind in ["cover", "coffin"] else 0.0)
+	var a := yaw + (rng.randf_range(-0.12, 0.12) if kind in ["cover", "coffin"] and _c != "hand" else 0.0)
 	R.things.append({"id": R.things.size(), "kind": kind, "x": snappedf(p.x, 0.01), "y": snappedf(h, 0.01), "z": snappedf(p.y, 0.01), "yaw": snappedf(a, 0.001)})
 
 func _cell(x: int, y: int) -> int:                             # 0 rock, 1 the room, 2 + door a passage
@@ -202,7 +220,7 @@ func _walls() -> void:
 	var taken: Array[Vector2] = []
 	for d in R.doors: taken.append(Vector2(d.x, d.z))
 	var i := rng.randi_range(0, edges.size() - 1)
-	for n in (22 if R.big else 8):
+	for n in (22 if R.big else 8) if R.fires.is_empty() else 0:
 		if n > 0:
 			var best := 5.0; i = -1
 			for j in edges.size():
@@ -213,6 +231,10 @@ func _walls() -> void:
 			if i < 0: break
 		var e: Dictionary = edges[i]; e.kind = "torch"
 		taken.append(Vector2(e.x, e.z))
+	for q: Array in R.fires:                                         # the piece of wall nearest to that tile
+		var at := Vector2(MARGIN + q[0] + 0.5, MARGIN + q[1] + 0.5) * TILE; var near: Dictionary = {}; var bd := 9.0
+		for e: Dictionary in edges: var d := at.distance_to(Vector2(e.x, e.z)); if e.kind == "plain" and d < bd: bd = d; near = e
+		if near: near.kind = "torch"
 	for e in R.walls:
 		if e.in > 0 and e.kind == "plain" and not R.torches.any(func(t): return t.in == e.in): e.kind = "torch"   # one in every passage
 		if e.kind == "torch":
@@ -272,7 +294,7 @@ static func from_door(d: Dictionary, q: Vector3) -> Vector3:
 static func yaw_out(d: Dictionary) -> float:
 	var v := DIRS[d.dir]; return atan2(-v.x, -v.y)
 
-## Leaving a through door k is entering b through its door 0: the passage is the same one. Returns [place, change of yaw].
-static func carry(a: Dictionary, k: int, b: Dictionary, p: Vector3) -> Array:
-	var da := door(a, k); var db := door(b, 0); var q := to_door(da, p)
+## Leaving a through door k is entering b through its door j (0 in rolled rooms): the passage is the same one. Returns [place, change of yaw].
+static func carry(a: Dictionary, k: int, b: Dictionary, p: Vector3, j := 0) -> Array:
+	var da := door(a, k); var db := door(b, j); var q := to_door(da, p)
 	return [from_door(db, Vector3(-q.x, q.y, PASSAGE - q.z)), wrapf(yaw_out(db) + PI - yaw_out(da), -PI, PI)]

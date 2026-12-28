@@ -1,0 +1,58 @@
+{"talk":[
+{"id":"odo_shop", "who":"odo", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "act":"point", "if":"!flag:met_odo", "else":"hub", "say":["Do sit. No, not there. That one is Mrs Abbot's.", "I have you down in ink, {name}. You see my difficulty."], "do":["flag:met_odo"], "to":"hub"},
+  {"id":"hub", "mood":"tired", "act":"write", "choices":[
+    {"say": "About my estate.", "to": "estate", "if": "quest:estate & !done:estate"},
+    {"say": "Tam Crake knocked, didn't he.", "to": "tam", "if": "quest:nails=1", "once": true},
+    {"say": "I found wool in Tam's bell.", "to": "wool", "if": "quest:nails=2", "once": true},
+    {"say": "Who got my things?", "to": "things", "if": "!quest:estate", "once": true},
+    {"say": "I'm not dead, Mr Pell.", "to": "notdead", "once": true},
+    {"say": "What would change the book?", "to": "change", "once": true},
+    {"say": "How many have knocked?", "to": "many", "once": true},
+    {"say": "Good evening, Mr Pell.", "to": "bye"}]},
+  {"id":"notdead", "mood":"calm", "say":["So said Gaffer Lunt, in his fashion.", "There is one line to a person. Yours is full."], "to":"hub"},
+  {"id":"change", "mood":"calm", "act":"write", "say":["A reason. In writing, by preference.", "The Deans keep registers under the cathedral. I have asked to see them.", "Eleven times."], "do":["flag:odo_told"], "to":"hub"},
+  {"id":"many", "mood":"sad", "act":"count", "if":"!flag:tam_confessed", "else":"many2", "say":["All of them. I tell people it is the wood settling."], "choices":[
+    {"say": "Do they believe you?", "to": "believe"},
+    {"say": "Do you believe you?", "to": "believe2"}]},
+  {"id":"many2", "mood":"sad", "say":["All of them. I no longer say it is the wood."], "to":"hub"},
+  {"id":"believe", "mood":"wry", "say":["They have started ordering thicker lids."], "to":"hub"},
+  {"id":"believe2", "mood":"sad", "act":"wipe", "say":["I have been in timber for forty one years."], "to":"hub"},
+  {"id":"things", "mood":"calm", "act":"write", "say":["It is customary to divide the effects. It is not customary to be asked.", "Boots, Josse Barrow. Coat, the watch. One spoon, old Marrable."], "choices":[
+    {"say": "I want them back.", "to": "want"},
+    {"say": "Who has my house?", "to": "house"}]},
+  {"id":"house", "mood":"calm", "say":["I do. There is a padlock. It was that or Josse Barrow."], "to":"want"},
+  {"id":"want", "mood":"calm", "act":"write", "say":["Then the estate is contested. By the deceased.", "I shall need a new page. See them, then see me."], "do":["quest:estate=1"], "to":"hub"},
+  {"id":"estate", "mood":"calm", "act":"write", "if":"quest:estate>=2", "else":"estate_wait", "say":["Let me see. Boots, claimed. Coat, settled. Spoon, settled.", "And this was in the boot? In your hand? Please read it to me."], "choices":[
+    {"say": "If I am not back by morning, somebody open the door.", "to": "letter"},
+    {"say": "Read it yourself.", "to": "letter"}]},
+  {"id":"letter", "mood":"sad", "say":["You wrote this on the Wednesday.", "I was at the Second Candle too, that night. I also had the soup.", "Here is your house. I have oiled the padlock."], "do":["give:house_key", "open:own_house", "done:estate"], "to":"hub"},
+  {"id":"estate_wait", "mood":"calm", "say":["Three people, three items. I can wait. It is what I do."], "to":"hub"},
+  {"id":"tam", "mood":"afraid", "act":"turn", "say":["Who says so?"], "choices":[
+    {"say": "His mother wants to know if the lid was shut right.", "to": "shut"},
+    {"say": "Everybody says so.", "to": "shut"}]},
+  {"id":"shut", "mood":"stern", "say":["It was shut correctly. You may look at the string yourself.", "Every grave has a string and a bell. He would have rung."], "to":"hub"},
+  {"id":"wool", "mood":"sad", "if":"!flag:tam_confessed", "else":"hub", "say":["Ah."], "choices":[
+    {"say": "You stopped the bell.", "to": "stopped"},
+    {"say": "Take your time.", "to": "stopped", "do": ["like:odo+1"]}]},
+  {"id":"stopped", "mood":"sad", "act":"wipe", "say":["He was dead. I would swear to it. I washed his hands myself.", "Then the next night the bell rang, and went on ringing.", "I put wool in it. I sat in here and planed a board until morning."], "choices":[
+    {"say": "Wenna should hear that from you.", "to": "self"},
+    {"say": "I'll tell her for you.", "to": "you"},
+    {"say": "She doesn't need to hear it.", "to": "nobody"}]},
+  {"id":"self", "mood":"sad", "act":"nod", "say":["Yes. I have written it out so many times. I never got to the end.", "I shall walk up to the lamps."], "do":["flag:tam_confessed", "flag:odo_goes", "quest:nails=3"], "to":"hub"},
+  {"id":"you", "mood":"sad", "say":["That is kind. I do not think it is meant to be kind. But it is."], "do":["flag:tam_confessed", "quest:nails=3"], "to":"hub"},
+  {"id":"nobody", "mood":"tired", "say":["No. No, perhaps not."], "do":["flag:tam_confessed", "flag:odo_hides", "quest:nails=3"], "to":"hub"},
+  {"id":"bye", "mood":"calm", "say":["Mind the step. I should hate to do you twice."]}
+]},
+{"id":"odo_end", "who":"odo", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "act":"write", "if":"flag:tam_confessed & !flag:odo_hides", "else":"a2", "say":["{name}. I have slept for two hours. I had forgotten how it goes."], "to":"b"},
+  {"id":"a2", "mood":"calm", "act":"write", "say":["{name}. Come in. I have the book open. I have had it open all night."], "to":"b"},
+  {"id":"b", "mood":"calm", "act":"write", "say":["I cannot scratch you out. It is ink. But I may add a word.", "What shall I put after your name?"], "choices":[
+    {"say": "Late.", "to": "late", "do": ["flag:book_late"]},
+    {"say": "Living.", "to": "living", "do": ["flag:book_living"]},
+    {"say": "See next page.", "to": "next", "do": ["flag:book_next"]}]},
+  {"id":"late", "mood":"wry", "act":"write", "say":["Late. Yes. That covers a great deal."], "do":["flag:book_done"]},
+  {"id":"living", "mood":"warm", "act":"write", "say":["Living. I have never written that one. Two Ls?"], "do":["flag:book_done"]},
+  {"id":"next", "mood":"warm", "act":"write", "say":["See next page. I shall leave it blank. Do be careful with it."], "do":["flag:book_done"]}
+]}
+]}

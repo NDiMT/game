@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## The knight's shield, eight moments of the running game, by the game's own rules and clock:   STEP=30 TIME=170 tools/shot.sh tools/shield.tscn 844x390 out=/x.png [only=rest,up,blow,parry,break,empty,full,bash,heavy,throw,straw,lesson] [hud=1] [path=1] [touch=1] [seed=5]      one sheet, 2 wide
 class Clock extends "res://net/link.gd":
 	var ms := 1000.0

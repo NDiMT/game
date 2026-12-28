@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Dead Party</title>
-<meta name="claude:search" content="Dead Party, a first-person dungeon crawler and roguelite in dark, detailed pixel 3D, to play on a phone, always in landscape and on the whole screen, or with mouse and keyboard. Choose one of four dead heroes, pick the next door by its sign, fight through rooms and collect weapons and relics down to the King Below. Alone, or with up to three friends who join with four letters.">
+<html lang="en"><head><meta charset="utf-8"><title>UNBURIED</title>
+<meta name="claude:search" content="UNBURIED, a first-person role-playing game in dark, detailed pixel 3D, to play on a phone, always in landscape and on the whole screen, or with mouse and keyboard. You wake at your own funeral, in a town whose sky is coming down. Talk, choose, grow by what you do, take a star out of the sky for every level, and find out who is knocking under the cathedral. For one player.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 /* The first picture stands before anything is loaded: the title of the game over the room it opens on (web/bake.py). The room lights up as far as the loading has come. */
@@ -17,7 +17,7 @@ canvas{display:block;outline:none;touch-action:none}
 #dark{inset:0;background:radial-gradient(ellipse 60% 62% at 50% 34%,rgba(0,0,0,.55),rgba(0,0,0,0) 72%),linear-gradient(rgba(3,3,5,.2) 50%,rgba(3,3,5,.92))}
 #glow{left:50%;top:30%;width:70cqw;height:46cqw;margin:-23cqw 0 0 -35cqw;background:radial-gradient(closest-side,rgba(226,104,30,.30),rgba(226,104,30,0));animation:flame 2.3s ease-in-out infinite}
 @keyframes flame{0%,100%{opacity:.55;transform:scale(1)}21%{opacity:.8}37%{opacity:.62;transform:scale(1.02)}58%{opacity:1;transform:scale(1.05)}76%{opacity:.7}}
-#name{left:50%;top:9%;width:min(60cqw,150cqh);transform:translateX(-50%);image-rendering:pixelated}
+#name{left:50%;top:6.6%;width:min(48cqw,104cqh);transform:translateX(-50%);image-rendering:pixelated}
 #foot{left:50%;bottom:max(13%,env(safe-area-inset-bottom));width:min(74cqw,430px);transform:translateX(-50%)}
 #foot div{position:static}
 #word{padding-bottom:11px;letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 8px #000;font-variant-numeric:tabular-nums}
@@ -26,7 +26,7 @@ canvas{display:block;outline:none;touch-action:none}
 claude-share{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;z-index:3;--claude-color:#e6dcc4;--claude-background:#0b0908}
 </style></head>
 <body><div id="stage"><claude-share></claude-share><canvas id="canvas"></canvas>
-<div id="wait"><div id="room"></div><div id="dark"></div><div id="glow"></div><img id="name" src="title.webp" alt="Dead Party">
+<div id="wait"><div id="room"></div><div id="dark"></div><div id="glow"></div><img id="name" src="title.webp" alt="UNBURIED">
 <div id="foot"><div id="word">Waking the dead</div><div id="rail"><div id="ember"></div></div></div></div></div>
 <script>
 "use strict";
@@ -61,8 +61,7 @@ window.Lie=(function(){
    Each page keeps one string in its presence; the newest one counts, some never arrive. */
 window.Net=(function(){
   var api=null,room=null,offs=[],gen=0,N={ready:false,args:decodeURIComponent(location.hash.slice(1))};
-  var ask=window.claude&&typeof claude.use==="function"?Promise.resolve(claude.use("room")).catch(function(){return null;}):Promise.resolve(null);
-  ask.then(function(r){api=r;N.ready=!!(r&&r.join);});
+  var asked=null;function ask(){return asked||(asked=(window.claude&&typeof claude.use==="function"?Promise.resolve(claude.use("room")).catch(function(){return null;}):Promise.resolve(null)).then(function(r){api=r;N.ready=!!(r&&r.join);return r;}));}      // only when somebody wants company: UNBURIED is played alone for now
   function drop(){gen++;offs.forEach(function(f){try{f();}catch(e){}});offs=[];if(room)room.leave().catch(function(){});room=null;}
   function text(p){return p.presence&&typeof p.presence.d==="string"&&p.presence.d.length<4096?p.presence.d:"";}
   N.step=function(k,t){window.__show(.55+.45*k,t);};                       // main.gd: how far the first pictures are, while the page still lies over them
@@ -70,7 +69,7 @@ window.Net=(function(){
   N.open=function(code,create,cb){
     drop();var g=gen,up=false,began=Date.now();
     var fail=function(w){if(g!==gen)return;drop();cb("fail",w);};
-    ask.then(function(){if(!api||!api.join)throw {code:"none"};return api.join("dungeon-"+String(code).toLowerCase());}).then(function(r){
+    ask().then(function(){if(!api||!api.join)throw {code:"none"};return api.join("dungeon-"+String(code).toLowerCase());}).then(function(r){
       if(g!==gen){r.leave();return;}
       room=r;
       var others=function(){return r.peers().filter(function(p){return !p.sameTab&&p.kind!=="agent";});};
@@ -89,6 +88,7 @@ window.Net=(function(){
   return N;
 })();
 </script>
+<script src="keep.js"></script>
 <script src="mesh.js"></script>
 <script src="shaders.js"></script>
 <script src="index.js"></script>

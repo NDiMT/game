@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## a real run with a bot, for --write-movie; path= room, kit= things, secs= length
 func _process(dt: float) -> void:
 	super(dt)

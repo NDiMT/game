@@ -119,7 +119,7 @@ func front_top(x: float, z: float) -> float:
 var lit: MeshInstance3D
 func plan_end() -> void:                                         # the front of the cathedral stands in the middle of the far wall
 	if out != "": _blocks()
-	if out != "moon": return
+	if out != "moon" or not r.get("front", true): return                 # "front": false in a place file: no cathedral over the far wall
 	var l := []; for w in r.walls: if w.in == 0 and w.dir == 3 and b.outer(w) and w.kind != "door": l.append(w.x)
 	l.sort(); var best := []; var run := []
 	for x: float in l:

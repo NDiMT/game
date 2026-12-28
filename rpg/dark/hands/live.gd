@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## Weapons in the running game, by its own rules and clock, at rest and in a blow:   STEP=30 TIME=110 tools/shot.sh dark/hands/live.tscn 844x390 out=/x.png cls=knight ids=w:axe:-:2:4,w:greatsword:fire:3:4 [when=0.17,0.27 seconds after the button] [hold=1 the button stays down] [path=1] [seed=5]      a row for each: rest, blow   (lie=1: as loot on the floor)
 class Clock extends "res://net/link.gd":
 	var ms := 1000.0

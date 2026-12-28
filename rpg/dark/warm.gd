@@ -12,7 +12,7 @@ const Play := preload("res://core/look.gd")
 const DRAWN := {"air": [1, 0], "sky": [1, 0], "world": [3, 0], "plain": [1, 0], "prop": [2, 0], "cloth": [1, 0], "glass": [1, 0], "mote": [2, 0], "rooms/blob": [2, 0], "things/thing": [3, 0], "things/fire": [2, 0], "things/relief": [1, 0], "things/sign": [1, 0],
 	"hands/gear": [1, 0], "hands/glow": [1, 0], "hands/notch": [1, 0], "arms/body": [1, 0], "arms/arc": [1, 0], "king/king": [1, 0], "magic/bit": [2, 0], "magic/line": [2, 0], "magic/puff": [2, 0], "magic/flash": [2, 0], "magic/stain": [2, 0],
 	"beasts/horde": [1, 1], "beasts/giant": [1, 1], "beasts/beast": [1, 1], "beasts/notice": [1, 1], "beasts/breath": [1, 1], "magic/core": [1, 1], "magic/arc": [1, 1], "magic/bolt": [1, 1], "magic/floor": [1, 1], "magic/rise": [1, 1], "magic/blast": [2, 1], "magic/shine": [1, 1], "magic/ice": [1, 1], "things/beam": [1, 1], "things/glass": [1, 1],
-	"heaven": [1, 1], "lit": [1, 1], "mist": [1, 1], "rain": [2, 1], "events/water": [1, 1], "beasts/saint_eye": [1, 2], "beasts/saint_fire": [1, 2], "beasts/saint_beam": [1, 2]}
+	"people/person": [1, 1], "heaven": [1, 1], "lit": [1, 1], "mist": [1, 1], "rain": [2, 1], "events/water": [1, 1], "beasts/saint_eye": [1, 2], "beasts/saint_fire": [1, 2], "beasts/saint_beam": [1, 2]}
 const NEVER := ["shadow", "spark", "puff", "beasts/ground"]      # light.gd draws the first by itself; the others belong to stages and old rooms
 const BUDGET := 3000                                            # microseconds a frame; one job at least
 const COVERED := 24000                                          # the same under the loading screen, where only the bar has to move
@@ -71,7 +71,7 @@ func list() -> void:
 	for c: String in ["knight", "ranger", "mage", "cleric"]: _add(["armour " + c, func() -> void: load("res://dark/heroes/armour.gd")._class("heroes/" + c)])      # the hero page dresses him in one frame
 	_add(["hand low", func() -> void: load("res://dark/arms/mesh.gd").coarse("arms/hand")])
 	_add(["sign", func() -> void: load("res://dark/things/signs.gd").make({"kind": "fight"}, 1).free()])
-	for dir: String in ["dark/beasts", "dark/king", "dark/hollow", "dark/things", "dark/magic", "dark/heroes", "dark/hands", "dark/events", "dark/ui", "game", "game/heroes", "game/events", "game/monsters"]:
+	for dir: String in ["dark/beasts", "dark/king", "dark/hollow", "dark/things", "dark/magic", "dark/heroes", "dark/hands", "dark/events", "dark/ui", "game", "game/heroes", "game/events", "game/monsters", "rpg", "rpg/ui", "rules", "people", "places"]:
 		for f in ResourceLoader.list_directory("res://" + dir): if f.ends_with(".gd") and not f.contains("stage") and f not in ["scene.gd", "live.gd", "sheet.gd", "try.gd"]: _add(["script " + dir + "/" + f, func() -> void: Look.held.append(load("res://%s/%s" % [dir, f]))])
 	for i in _jobs.size(): _jobs[i].append(_rank(_jobs[i]) * 1000 + i)
 	_jobs.sort_custom(func(a: Array, b: Array) -> bool: return a[4] < b[4])
@@ -83,7 +83,7 @@ func _mesh(dir: String, n: String) -> void:                      # by its own re
 	if arms._mesh.has(dir + "/" + n): return
 	if dir == "king": load("res://dark/king/base.gd").read(n); return
 	if dir == "beasts": load("res://dark/beasts/mesh.gd").model(n); return
-	if dir in ["hands", "heroes"]: for k in (1 if n.left(2) in ["a_", "g_", "c_"] else 2): load("res://dark/hands/mesh.gd").mesh(dir + "/" + n, k)
+	if dir in ["hands", "heroes", "people"]: for k in (1 if n.left(2) in ["a_", "g_", "c_"] else 2): load("res://dark/hands/mesh.gd").mesh(dir + "/" + n, k)
 	elif FileAccess.file_exists(path): arms.mesh(dir + "/" + n)
 var _tri: ArrayMesh
 func _draw(f: String, how: int) -> void:

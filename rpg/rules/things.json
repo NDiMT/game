@@ -1,0 +1,23 @@
+{"about": "Everything in the bag that is not gear (gear ids: game/gear.gd). Name and words of the first five, and all that is only a thing of the story, stand in story/items.json. oil: dips without any star. now: at once. for: lasts so many s. thrown: with the star craft_arm. dip: with craft_dip, on twelve blows.",
+ "things": {
+  "red_flask":   {"kind": "flask", "price": 12, "most": 6, "now": {"life": 0.34}, "over": 2.0, "make": {"moss": 1, "milk": 1}, "craft": 5, "thrown": {"cast": "circle", "r": 2.0, "s": 3.0}, "dip": {"steal": 0.06}},
+  "green_flask": {"kind": "flask", "price": 9, "most": 6, "now": {"stamina": 1.0}, "for": {"tireless": 12.0}, "make": {"moss": 1, "feather": 1}, "craft": 5, "thrown": {"bits": "STUN", "r": 2.2, "dmg": 6}, "dip": {"haste": 0.25}},
+  "blue_flask":  {"kind": "flask", "price": 12, "most": 6, "now": {"magic": 1.0}, "make": {"wax": 1, "salt": 1}, "craft": 5, "thrown": {"bits": "SPARK", "r": 2.6, "dmg": 26}, "dip": {"bits": "SPARK"}},
+  "soup":        {"kind": "flask", "price": 3, "most": 4, "now": {"life": 0.2}, "over": 14.0, "thrown": {"bits": "HOLD", "r": 1.6, "dmg": 1}, "dip": {"bits": "ROT"}},
+  "lamp_oil":    {"kind": "flask", "price": 20, "most": 3, "oil": true, "thrown": {"bits": "FIRE", "r": 2.2, "dmg": 10}, "dip": {"bits": "FIRE"}},
+  "still": {"kind": "flask", "name": "Quiet Milk", "words": "For ten seconds the dead take you for one of theirs.", "price": 28, "most": 3, "for": {"unseen": 10.0}, "make": {"milk": 1, "tooth": 1, "wax": 1}, "craft": 10, "thrown": {"hook": "forget", "r": 3.0}, "dip": {"bits": "HOLD"}},
+  "again": {"kind": "flask", "name": "Second Thoughts", "words": "In six seconds you stand here again, as you are now.", "price": 28, "most": 3, "for": {"again": 6.0}, "make": {"feather": 1, "salt": 1, "tooth": 1}, "craft": 14, "thrown": {"bits": "FROST", "r": 2.6, "dmg": 8}, "dip": {"bits": "FROST"}},
+  "knock": {"kind": "flask", "name": "Bottled Knock", "words": "Throw it. Where it breaks something knocks, and they go to look.", "price": 22, "most": 4, "throws": true, "thrown": {"lure": 14.0, "r": 1.0, "s": 8.0}, "make": {"iron": 1, "salt": 1, "feather": 1}, "craft": 8, "dip": {"bits": "HEAVY"}},
+  "moss":    {"kind": "stuff", "name": "Grave Moss", "words": "Grows on the north side of people.", "price": 4, "most": 99},
+  "milk":    {"kind": "stuff", "name": "Cold Milk", "words": "Left out for somebody who did not come.", "price": 4, "most": 99},
+  "feather": {"kind": "stuff", "name": "Crow Feather", "words": "The crow was finished with it.", "price": 4, "most": 99},
+  "wax":     {"kind": "stuff", "name": "Candle End", "words": "Burnt for someone. Nearly long enough.", "price": 4, "most": 99},
+  "salt":    {"kind": "stuff", "name": "Grey Salt", "words": "Keeps meat. Keeps other things out.", "price": 4, "most": 99},
+  "tooth":   {"kind": "stuff", "name": "Long Tooth", "words": "Not from a dog, the dog says.", "price": 6, "most": 99},
+  "iron":    {"kind": "stuff", "name": "Coffin Iron", "words": "Nails, hinges, handles. Honest metal, second hand.", "price": 5, "most": 99}},
+ "worn": {
+  "my_boots":      {"id": "a:feet:moss:2:1007",  "does": {"has": ["softshoes"]}},
+  "good_coat":     {"id": "a:chest:oath:2:1011", "does": {"hook": ["warmcoat"]}, "code": "game/player.gd: slow lasts half as long, frost takes half"},
+  "agnes_mace":    {"id": "w:mace2:-:4:3021",    "does": {"pow": ["curfew"]}},
+  "marrable_ring": {"slot": "ring", "price": 6,  "does": {"add": {"luck": 0.3}}},
+  "odd_ring":      {"slot": "ring", "price": 18, "does": {"add": {"gold": 0.25}}}}}

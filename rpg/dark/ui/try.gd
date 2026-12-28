@@ -10,7 +10,7 @@ var n := 0
 func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): var k := s.split("=", true, 1); a[k[0]] = k[1] if k.size() > 1 else "1"
 	Set.on = false; Set._read = true; Set.v.name = "Maud"; Set.v.cls = ""; preload("res://game/book.gd").on = false
-	main = load("res://main.gd").new(); main.args = {"look": "dark", "tier": a.get("tier", "low"), "relay": "ws://127.0.0.1:1", "shot": "", "at": "1e9", "dpr": a.get("dpr", "1.5"), "seed": "5"}; add_child(main); main.args.erase("name"); await wait(0.3)
+	main = load("res://tools/old.gd").new(); main.args = {"look": "dark", "tier": a.get("tier", "low"), "relay": "ws://127.0.0.1:1", "shot": "", "at": "1e9", "dpr": a.get("dpr", "1.5"), "seed": "5"}; add_child(main); main.args.erase("name"); await wait(0.3)
 	var f: Control = main.menu._d; ok("the title is there", f.page == "title"); await tap(f, "play"); ok("first time: who goes down", f.page == "class"); await wait(3.0); await shot("class")
 	await tap(f, "hero2"); ok("the mage is chosen", f._who == 2); await tap(f, "choose"); await wait(1.5); ok("one tap more and he is down there", main.play != null); if main.play == null: done(); return
 	var play: Node = main.play; var hud: Control = main.hud._d; var input: Node = main.input; ok("as the mage", play.cls == "mage")

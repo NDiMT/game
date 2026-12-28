@@ -36,4 +36,5 @@ static func of(spec: Dictionary) -> Dictionary:
 	if s.get("look", "") == "drains": p.wet = 0.55
 	if p.sky == "moon": p.dir = Vector3(-0.29, -0.42, 0.86).normalized(); p.moon = Color(0.42, 0.63, 1.0) * 2.4; p.ambient = Color(0.030, 0.050, 0.090); p.fog = Color(0.009, 0.017, 0.032); p.thick = 0.012; p.mossy = 0.16; p.wet = -0.04; p.stone = Vector3(0.165, 0.172, 0.185)
 	elif p.sky == "rain": p.dir = Vector3(0.30, -0.72, 0.62).normalized(); p.moon = Color(0.42, 0.60, 0.84) * 1.7; p.ambient = Color(0.036, 0.054, 0.077); p.fog = Color(0.011, 0.017, 0.024); p.thick = 0.020; p.mossy = 0.20; p.wet = 0.20; p.stone = Vector3(0.150, 0.160, 0.165)
+	p.merge(s.get("air", {}), true)                                       # a hand-made place may set any of these itself (places/*.gd "air")
 	return p

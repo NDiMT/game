@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## Armour in the running game: STEP=30 TIME=170 tools/shot.sh dark/heroes/stage_game.tscn 844x390 out=/x.png [cls=knight] [lie=<id>,<id>,..] [hands=<id>,..] [page=<id>,..]      first what lies on the floor before him, then the gloves on his own hands, one picture each
 class Clock extends "res://net/link.gd":
 	var ms := 1000.0

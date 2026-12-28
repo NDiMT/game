@@ -1,0 +1,69 @@
+{"talk":[
+{"id":"nettie_roof", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"wry", "act":"count", "if":"!flag:met_roof", "else":"hub", "say":["Two hundred and six short. I've got it all on slates.", "Mind the third tile. It's how we get customers."], "do":["flag:met_roof"], "to":"hub"},
+  {"id":"hub", "mood":"calm", "if":"quest:main<4", "else":"hub_word", "choices":[
+    {"say": "What are you counting?", "to": "count", "once": true},
+    {"say": "Tell me again about my star.", "to": "again", "once": true},
+    {"say": "Why only two nails?", "to": "nails", "once": true},
+    {"say": "What does the town say about me?", "to": "town", "once": true},
+    {"say": "I'll leave you to it.", "to": "bye"}]},
+  {"id":"count", "mood":"calm", "act":"point", "say":["Every star that should have gone up. Not just ours. Everyone's.", "Somebody dies in the hill farms, there's a gap. Somebody drowns, a gap.", "Eleven are from here. I dug for nine of them."], "to":"hub"},
+  {"id":"again", "mood":"calm", "act":"point", "say":["Straight up, like a cork. Then it hung there, over the spire.", "Then something had it by the foot."], "to":"hub"},
+  {"id":"nails", "mood":"sad", "say":["Because Tam Crake knocked, and nobody would say so.", "I thought, the next one who knocks can get out by {him}self."], "choices":[
+    {"say": "You did well.", "to": "well", "do": ["like:nettie+1"]},
+    {"say": "Anything could have climbed out.", "to": "thing"}]},
+  {"id":"well", "mood":"warm", "act":"shrug", "say":["I did half of it. The lid was yours."], "to":"hub"},
+  {"id":"thing", "mood":"calm", "say":["I had the shovel."], "to":"hub"},
+  {"id":"town", "mood":"wry", "say":["Mr Barrow says miracle. Mr Ganney says paperwork.", "The Dean says you're very tired. She said it four times."], "to":"hub"},
+  {"id":"bye", "mood":"warm", "say":["Don't fall in anything."]},
+  {"id":"hub_word", "mood":"calm", "choices":[
+    {"say": "I found them, Nettie. They're under us.", "to": "found", "once": true},
+    {"say": "A star went up. Did you see?", "to": "saw", "if": "flag:tam_free", "once": true},
+    {"say": "Nothing went up yet.", "to": "none", "if": "flag:tam_kept", "once": true},
+    {"say": "Do you know who Linnet was?", "to": "linnet", "if": "flag:name_linnet", "once": true},
+    {"say": "I have to get on.", "to": "bye"}]},
+  {"id":"found", "mood":"sad", "say":["All of them? Then they're not lost. They're only put away.", "What's the matter with your voice? It rattled the slates."], "choices":[
+    {"say": "I learnt a word. It goes up.", "to": "word"},
+    {"say": "I shouted. It's nothing.", "to": "shout"}]},
+  {"id":"shout", "mood":"wry", "say":["It's not nothing. Mr Barrow's under a table."], "to":"hub_word"},
+  {"id":"word", "mood":"warm", "act":"laugh", "say":["Do it at Mr Ganney's hat."], "to":"hub_word"},
+  {"id":"saw", "mood":"warm", "act":"wipe", "say":["I fell off the roof. I'm fine. I landed on a customer.", "One. In forty nights. I wrote it so hard the slate broke."], "to":"hub_word"},
+  {"id":"none", "mood":"sad", "say":["I thought I saw the water light up. Then nothing.", "You'd tell me, wouldn't you? If there'd been one."], "choices":[
+    {"say": "I would.", "to": "lied", "do": ["flag:lied_nettie"]},
+    {"say": "I have it here. I kept it.", "to": "kept", "do": ["like:nettie-2", "flag:nettie_knows"]}]},
+  {"id":"lied", "mood":"calm", "act":"nod", "say":["Good. Because everybody else says it's the wood."], "to":"hub_word"},
+  {"id":"kept", "mood":"angry", "act":"turn", "say":["That's what the thing down there does."], "to":"hub_word"},
+  {"id":"linnet", "mood":"calm", "act":"listen", "say":["It's a small brown bird. Quick little heart, you can hold it in a hand.", "Oh. Come here a moment. No, nothing. I thought of something."], "do":["flag:heart_linnet"], "to":"hub_word"}
+]},
+{"id":"nettie_doors", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"afraid", "act":"point", "say":["They've all got out. They're not biting. They're looking for their houses.", "Everyone's asking what to do. They're asking you. Isn't that odd?"], "choices":[
+    {"say": "What do you think they want?", "to": "want"},
+    {"say": "Open the doors. Let them come home.", "to": "open"},
+    {"say": "Bar the doors. Nobody opens.", "to": "bar"}]},
+  {"id":"want", "mood":"sad", "say":["Same as you did, I should think. Somebody to get up."], "choices":[
+    {"say": "Open the doors. Let them come home.", "to": "open"},
+    {"say": "Bar the doors. Nobody opens.", "to": "bar"}]},
+  {"id":"open", "mood":"afraid", "act":"nod", "say":["Open. Right. I'll shout it. You'd better stand by, some of them are heavy."], "do":["flag:doors_open", "scene:doors_open"]},
+  {"id":"bar", "mood":"sad", "act":"nod", "say":["Bar them. Right. I'll shout it.", "Then it's us in the square. Stand by the well, it's narrow there."], "do":["flag:doors_barred", "scene:doors_barred"]}
+]},
+{"id":"nettie_after_doors", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "if":"flag:doors_open", "else":"b", "say":["They sat down. Did you see? They just sat down at the table.", "Then all of them looked up at once, and got up, and went."], "to":"c"},
+  {"id":"b", "mood":"sad", "say":["Mrs Abbot had her good shawl on. I dug for her.", "The ones still walking turned round. All at once. Like birds do."], "to":"c"},
+  {"id":"c", "mood":"calm", "act":"point", "say":["Down the cathedral stair. Something called them in for supper."], "choices":[
+    {"say": "Then I'm going to supper.", "to": "go"},
+    {"say": "Stay here. Whatever knocks, look first.", "to": "stay", "do": ["like:nettie+1"]}]},
+  {"id":"go", "mood":"wry", "say":["Take the lamp by the big door. And wipe your feet, it's a church."], "do":["quest:main=7"]},
+  {"id":"stay", "mood":"warm", "say":["I always look first. It's the rest of them."], "do":["quest:main=7"]}
+]},
+{"id":"nettie_end", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "if":"flag:king_listened", "else":"b", "say":["Every gap I had. Every one but yours. I ran out of slates.", "They went up like someone shaking out a tablecloth."], "to":"c"},
+  {"id":"b", "mood":"sad", "say":["Eighty seven. I counted three times. The rest went down past him.", "Eighty seven's a lot, though. It's a lot of people's gran."], "to":"c"},
+  {"id":"c", "mood":"calm", "act":"point", "say":["There's still one dark place. That's yours. I've left you a gap on the slate."], "choices":[
+    {"say": "Leave it empty a while.", "to": "leave"},
+    {"say": "It isn't my heart, Nettie. It's Linnet's.", "to": "heart", "if": "flag:king_listened"},
+    {"say": "What will you do now?", "to": "now"}]},
+  {"id":"leave", "mood":"warm", "say":["I'll write it in pencil."], "do":["flag:talked_nettie"]},
+  {"id":"heart", "mood":"sad", "act":"listen", "say":["Then she's been looking for him too. The whole time.", "Don't die for a bit. It would be rude, now."], "do":["flag:talked_nettie"]},
+  {"id":"now", "mood":"wry", "say":["Dig. People don't stop. But I'm putting a bell on every string."], "do":["flag:talked_nettie"]}
+]}
+]}

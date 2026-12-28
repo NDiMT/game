@@ -1,0 +1,62 @@
+{"talk":[
+{"id":"tobit_watch", "who":"tobit", "start":"a", "nodes":[
+  {"id":"a", "mood":"stern", "if":"!flag:met_tobit", "else":"hub", "say":["Halt. State your name and your, um. Your condition."], "choices":[
+    {"say": "{name}. Late of this town.", "to": "late"},
+    {"say": "You know my name, Tobit.", "to": "know"}]},
+  {"id":"late", "mood":"stern", "say":["There's a rule about leaving a grave without leave.", "I'd have to look up which."], "do":["flag:met_tobit"], "to":"hub"},
+  {"id":"know", "mood":"sad", "say":["I do. I carried a corner of you."], "do":["flag:met_tobit"], "to":"hub"},
+  {"id":"hub", "mood":"tired", "choices":[
+    {"say": "I need the cathedral key.", "to": "key", "if": "!has:cathedral_key & !flag:key_talk"},
+    {"say": "About that key.", "to": "ask", "if": "!has:cathedral_key & flag:key_talk"},
+    {"say": "There are marks inside that door.", "to": "marks", "if": "flag:saw_scratches & !flag:tobit_told", "once": true},
+    {"say": "That's my coat.", "to": "coat", "if": "quest:estate & !flag:coat_done", "once": true},
+    {"say": "What happened to me?", "to": "what", "once": true},
+    {"say": "What are you guarding out here?", "to": "guard", "once": true},
+    {"say": "Carry on, Sergeant.", "to": "bye"}]},
+  {"id":"what", "mood":"stern", "say":["Found Thursday, first light, inside the cathedral door.", "Not a mark on you. The report ends there."], "to":"hub"},
+  {"id":"guard", "mood":"sad", "say":["That door. And I keep this lantern lit. That's two jobs.", "I've never cared for the dark. It's a poor trait in a night watch."], "do":["flag:tobit_fears"], "to":"hub"},
+  {"id":"coat", "mood":"afraid", "say":["It was a cold night. You weren't using it."], "choices":[
+    {"say": "Keep it. You're shaking.", "to": "keep", "do": ["flag:coat_done", "flag:coat_left", "like:tobit+1"]},
+    {"say": "Off.", "to": "off", "do": ["flag:coat_done", "give:good_coat"]}]},
+  {"id":"keep", "mood":"sad", "say":["I'll look after it. I will."], "to":"settle"},
+  {"id":"off", "mood":"tired", "act":"give", "say":["There's a biscuit in the pocket. That was always there."], "to":"settle"},
+  {"id":"settle", "who":"none", "if":"flag:got_boots & flag:got_spoon", "else":"hub", "do":["quest:estate=2"], "to":"hub"},
+  {"id":"key", "mood":"stern", "act":"shake", "say":["Nobody goes in. The Dean said so. She said it twice."], "do":["flag:key_talk"], "to":"ask"},
+  {"id":"ask", "mood":"tired", "choices":[
+    {"say": "Who had the key the night I died?", "to": "who"},
+    {"say": "(Blow out his lantern.)", "to": "dark", "need": "flag:tobit_fears", "hint": "Learn what he fears"},
+    {"say": "Thirty in gold says you never saw me.", "to": "pay", "need": "gold>=30"},
+    {"say": "(Lift it off his belt.)", "to": "steal", "need": "skill:shadow>=12"},
+    {"say": "Never mind.", "to": "hub"}]},
+  {"id":"who", "mood":"sad", "say":["The watch had it. That's me. I'm the watch."], "choices":[
+    {"say": "You locked the door.", "to": "told"},
+    {"say": "Say the rest of it.", "to": "told"}]},
+  {"id":"told", "mood":"sad", "say":["You went in. She said, lock it after {him}. So I locked it.", "Then you knocked.", "I walked up and down. I've got loud boots."], "do":["flag:tobit_told"], "to":"judge"},
+  {"id":"judge", "mood":"sad", "choices":[
+    {"say": "How long did I knock?", "to": "long", "once": true},
+    {"say": "Next time, open it.", "to": "forgive", "do": ["flag:tobit_open", "like:tobit+2"]},
+    {"say": "I hope you hear it every night.", "to": "curse", "do": ["flag:tobit_haunted", "like:tobit-2"]}]},
+  {"id":"long", "mood":"sad", "say":["Till about two. Then you didn't."], "to":"judge"},
+  {"id":"forgive", "mood":"sad", "act":"nod", "say":["Next time. Yes."], "to":"handover"},
+  {"id":"curse", "mood":"sad", "say":["I do."], "to":"handover"},
+  {"id":"handover", "who":"none", "if":"!has:cathedral_key", "else":"hub", "say":["He holds the key out by the wrong end, and waits until you have it."], "do":["give:cathedral_key"], "to":"hub"},
+  {"id":"dark", "who":"none", "say":["The lantern goes out. The square is very quiet."], "do":["flag:tobit_dark", "like:tobit-2"], "to":"dark2"},
+  {"id":"dark2", "mood":"afraid", "act":"give", "say":["Light it. Light it, please. Take the key. Take it."], "do":["give:cathedral_key"], "to":"hub"},
+  {"id":"pay", "mood":"tired", "say":["I'd like it noted that I didn't ask what for."], "do":["flag:tobit_paid", "gold:-30", "give:cathedral_key"], "to":"hub"},
+  {"id":"steal", "who":"none", "say":["It was on his belt. Now it isn't. He is telling you about the rule."], "do":["flag:key_stolen", "give:cathedral_key", "skill:shadow+1"], "to":"hub"},
+  {"id":"marks", "mood":"sad", "say":["I know. I put polish on them. It didn't help."], "choices":[
+    {"say": "You locked it.", "to": "told"},
+    {"say": "Tell me, Tobit.", "to": "told"}]},
+  {"id":"bye", "mood":"stern", "say":["Move along. If that's what you do."]}
+]},
+{"id":"tobit_end", "who":"tobit", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "if":"flag:tobit_open", "else":"b", "say":["My brother came. I opened. He just wanted to sit down a minute.", "Forty years a watchman. That's the first door I ever opened."], "do":["flag:talked_tobit"], "choices":[
+    {"say": "You did well, Sergeant.", "to": "warm"},
+    {"say": "Keep the coat.", "to": "warm", "if": "flag:coat_left"}]},
+  {"id":"warm", "mood":"warm", "say":["It's in the report. Door opened. Nobody hurt. I keep reading it."]},
+  {"id":"b", "mood":"sad", "say":["Somebody knocked till two. Then they didn't."], "do":["flag:talked_tobit"], "choices":[
+    {"say": "There will be a next time.", "to": "bnext"},
+    {"say": "(Walk on.)", "to": "end"}]},
+  {"id":"bnext", "mood":"sad", "act":"nod", "say":["That's what I'm afraid of."]}
+]}
+]}

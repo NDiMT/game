@@ -1,0 +1,57 @@
+{"talk":[
+{"id":"odo_late", "who":"odo", "start":"a", "nodes":[
+  {"id":"a", "mood":"afraid", "say":["I have locked up. I have eleven lids in here and no one in them."], "choices":[
+    {"say": "Is one of them outside?", "to": "outside"},
+    {"say": "Stay in, Mr Pell.", "to": "bye"}]},
+  {"id":"outside", "mood":"sad", "act":"nod", "say":["Mrs Abbot. She was always early."], "choices":[
+    {"say": "Then let her in, Mr Pell.", "to": "letin"},
+    {"say": "Good evening, Mr Pell.", "to": "bye"}]},
+  {"id":"letin", "mood":"sad", "say":["She is a customer. I could not. Could I?"]},
+  {"id":"bye", "mood":"calm", "say":["Mind the step. I should hate to do you twice."]}
+]},
+{"id":"tobit_night", "who":"tobit", "start":"night", "nodes":[
+  {"id":"night", "mood":"afraid", "if":"flag:tobit_open", "else":"night2", "say":["There's somebody at the bottom of the steps. It's got my brother's hat on.", "I said next time. This is it, isn't it. This is next time."], "choices":[
+    {"say": "Yes.", "to": "yes"},
+    {"say": "I'll stand with you.", "to": "yes", "do": ["like:tobit+1"]}]},
+  {"id":"yes", "mood":"afraid", "act":"nod", "say":["Right. Right. I'll get the door."]},
+  {"id":"night2", "mood":"afraid", "say":["I'm staying in here with the bolt across. That's an order. I gave it."], "choices":[
+    {"say": "Tobit. Open the door.", "to": "no"},
+    {"say": "Stay there, then.", "to": "no"}]},
+  {"id":"no", "mood":"afraid", "say":["I can't hear you. I've got loud boots."]}
+]},
+{"id":"josse_late", "who":"josse", "start":"late", "nodes":[
+  {"id":"late", "mood":"afraid", "say":["We're shut. We're all under the tables."], "choices":[
+    {"say": "Who is at your door, Josse?", "to": "father"},
+    {"say": "Stay there.", "to": "bye2"}]},
+  {"id":"father", "mood":"afraid", "say":["My father. I'd know that cough. It's no good telling me he's dead, he coughs."], "choices":[
+    {"say": "Then open the door.", "to": "bye2"},
+    {"say": "Good luck.", "to": "bye2"}]},
+  {"id":"bye2", "mood":"afraid", "say":["Shut the, thank you. Thank you."]}
+]},
+{"id":"hesper_late", "who":"hesper", "start":"late", "nodes":[
+  {"id":"late", "mood":"calm", "act":"turn", "say":["He's outside. Col. He's not knocking. He's just stood where he stood."], "choices":[
+    {"say": "What will you do?", "to": "do"},
+    {"say": "Keep your fire in, Hesper.", "to": "bye"}]},
+  {"id":"do", "mood":"tired", "say":["Hammer. Till somebody tells me something better."]},
+  {"id":"bye", "mood":"calm", "say":["It doesn't go out. That's the whole trade."]}
+]},
+{"id":"wenna_late", "who":"wenna", "start":"late", "nodes":[
+  {"id":"late", "mood":"afraid", "if":"flag:tam_free", "else":"late2", "say":["There's nobody at mine. I went up and looked. He's asleep. Properly."], "choices":[
+    {"say": "Then help the others.", "to": "lhelp"},
+    {"say": "Good night, Wenna.", "to": "bye"}]},
+  {"id":"lhelp", "mood":"calm", "act":"nod", "say":["I've thirty one lamps. I'll put one at every door that's got somebody."]},
+  {"id":"late2", "mood":"afraid", "say":["Something's knocking at mine. Low down. He never could reach the knocker."], "choices":[
+    {"say": "Wenna. I have his star.", "to": "give", "need": "has:tam_star", "do": ["flag:tam_free", "flag:tam_given", "take:tam_star"]},
+    {"say": "Don't open it.", "to": "low"}]},
+  {"id":"low", "mood":"sad", "say":["I'm only going to sit by the door."]},
+  {"id":"give", "who":"none", "say":["It is warm. It looks at her for a moment. Then it goes up like a lark."], "do":["scene:tam_rises"]},
+  {"id":"bye", "mood":"tired", "say":["Mind the third lamp. It drips."]}
+]},
+{"id":"marrable_late", "who":"marrable", "start":"late", "nodes":[
+  {"id":"late", "mood":"calm", "say":["Everyone's running about. Is it the war again?"], "choices":[
+    {"say": "It's the dead, Mr Marrable. They've come home.", "to": "dead"},
+    {"say": "Something like that.", "to": "bye"}]},
+  {"id":"dead", "mood":"wry", "say":["The bread? About time. I've had none since Tuesday."]},
+  {"id":"bye", "mood":"calm", "say":["Shut the gate. It bangs. So I'm told."]}
+]}
+]}

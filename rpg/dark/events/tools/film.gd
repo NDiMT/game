@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## Encounters in the running game (a tool): three moments of each, or those asked for.
 ##   tools/shot.sh dark/events/tools/film.tscn 844x390 alone=1 cls=knight seed=5 film=/x.png cols=3 show="chains:0,chains:1,giant:0" [shape=nave] [sd=3] (sd: seed of the room) [liar=1]
 const Run := preload("res://game/run.gd")

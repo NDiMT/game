@@ -10,7 +10,7 @@ files.push({path:".godot/global_script_class_cache.cfg",data:Buffer.from("list=[
 const names={"godot.wasm":"index.wasm","godot.js":"index.js","godot.audio.worklet.js":"index.audio.worklet.js","godot.audio.position.worklet.js":"index.audio.position.worklet.js"};
 for(const [a,b] of Object.entries(names))if(!fs.existsSync(path.join(out,b))||fs.statSync(path.join(out,b)).mtimeMs<fs.statSync(tpl).mtimeMs)fs.writeFileSync(path.join(out,b),execFileSync("unzip",["-p",tpl,a],{maxBuffer:1<<27}));
 const game=JSON.stringify({files:files.map(f=>f.text?{path:f.path,text:f.data.toString()}:{path:f.path,b64:f.data.toString("base64")}),meshes:zlib.deflateSync(folded,{level:9}).toString("base64")});
-fs.writeFileSync(path.join(out,"game.json"),game);for(const f of ["mesh.js","shaders.js"])fs.copyFileSync(path.join(root,"web",f),path.join(out,f));
+fs.writeFileSync(path.join(out,"game.json"),game);for(const f of ["mesh.js","shaders.js","keep.js"])fs.copyFileSync(path.join(root,"web",f),path.join(out,f));
 const put=(s,a,b)=>{if(!s.includes(a))throw Error("web/index.html has no "+a);return s.replace(a,()=>b);},uri=(f,t)=>`data:${t};base64,`+fs.readFileSync(path.join(root,"web",f)).toString("base64");
 let html=fs.readFileSync(path.join(root,"web/index.html"),"utf8");html=put(html,"SIZE={wasm:0,game:0};/*SIZES*/",`SIZE={wasm:${fs.statSync(path.join(out,"index.wasm")).size},game:${Buffer.byteLength(game)}};`);
 html=put(html,"url(room.webp)",`url(${uri("room.webp","image/webp")})`);html=put(html,"url(letters.woff2)",`url(${uri("letters.woff2","font/woff2")})`);html=put(html,'src="title.webp"',`src="${uri("title.webp","image/webp")}"`);

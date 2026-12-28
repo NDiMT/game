@@ -1,4 +1,4 @@
-extends "res://main.gd"
+extends "res://tools/old.gd"
 ## The running game in any room, drawn only when a picture is due (so minutes of play take seconds):
 ##   STEP=30 TIME=170 tools/shot.sh tools/watch.tscn 1688x780 dpr=2 tier=high cls=knight out=/x shape=graveyard kind=fight task=roots seed=5 from=2 every=4 n=9 [life=9999] [kit=id+id] [cols=3] [bot=0] [sheet=844: how wide a picture is on the sheet] [when=fight: only while somebody is awake; loot: only when a thing lies before his eyes] [event=well] [floor=0] [skill=1] [stand=x:z:degrees] [mon=boulder:2.6:0+slime:4:-1 (kind : ahead : right : state)] [drops=6] [lamps=1: which lamps shine] [cost=16: time so many pictures]
 ##   /x.jpg is the sheet, /x_0.png ... the pictures; every picture prints the moment, who is awake, triangles, draws, script ms (middle, 99 of 100, worst)

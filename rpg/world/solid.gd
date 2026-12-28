@@ -19,6 +19,7 @@ func _init(room: Dictionary) -> void:
 	r = room
 	if r.get("spec", {}).get("kind", "") == "boss" and r.has("boss"):
 		var b := Vector3(r.boss[0], r.boss[1], r.boss[2]); _tall = [[Rect2(b.x - 1.65, b.z - 2.9, 3.3, 2.1), b.y + 1.3], [Rect2(b.x - 1.3, b.z - 2.75, 2.6, 0.6), b.y + 4.4]]
+	for q in r.get("hard", []): _tall.append(q)
 	for p in r.piers: _box(Rect2(p[0] - 0.42, p[1] - 0.42, 0.84, 0.84))
 	for d in r.doors:
 		shut[d.id] = true; far[d.id] = true
@@ -58,6 +59,10 @@ func _box(b: Rect2) -> void:
 		if not _boxes.has(i): _boxes[i] = []
 		_boxes[i].append(b)
 
+func add(id: int, p: Vector3, q: float, high: float) -> void:   # somebody who stands about: a round of radius q
+	for i in _tiles(Rect2(p.x, p.z, 0, 0).grow(q + 0.7)):
+		if not _rounds.has(i): _rounds[i] = []
+		_rounds[i].append([p.x, p.z, q, p.y, p.y + high, id])
 func remove(id: int) -> void:                                   # something broke
 	for i in _rounds: _rounds[i] = _rounds[i].filter(func(o): return o[5] != id)
 
