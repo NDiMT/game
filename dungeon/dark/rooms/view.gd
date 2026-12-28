@@ -26,7 +26,7 @@ var _look: Node
 
 func setup(room: Dictionary) -> void:
 	r = room; visible = false; place = Place.of(r.spec); _look = Look.now
-	light = Light.new(true); light.name = "Light"; light.gather = true; light.moon = place.moon; light.ambient = place.ambient; light.own = place.own; light.own_reach = 11.0; add_child(light)
+	light = Light.new(true); light.name = "Light"; light.gather = true; light.moon = place.moon; light.ambient = place.ambient; light.own = place.own; light.own_reach = 8.5; add_child(light)
 	for d in r.doors: var p := Node3D.new(); p.name = "Passage%d" % d.id; p.visible = d.id == 0; add_child(p); light.shine(d.id, d.id == 0); passages[d.id] = p
 	cull = Cull.new(r); process_priority = 50; build = Build.new(self); _jobs = build.jobs()
 	for t in r.things:
@@ -112,7 +112,7 @@ func _leaf(h: Node3D, open: bool) -> void:
 	if not h.has_meta("yaw"): h.set_meta("yaw", h.rotation.y)
 	_go(h, "swing", 1.72 if open else 0.0, 3.6 if open else 5.0)
 func bars(down: bool) -> void:
-	for id in ways: light.power(ways[id], 3.2 if down else 7.5)
+	for id in ways: light.power(ways[id], 3.6 if down else 9.0)
 	for id in _bars:
 		var b: Node3D = _bars[id]
 		if down: b.visible = true

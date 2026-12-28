@@ -26,7 +26,6 @@ uniform int elem=0;             // 0 none 1 fire 2 frost 3 spark 4 rot
 uniform vec3 own_at=vec3(0.,-99.,0.);uniform vec3 own=vec3(0.);   // a small light of one's own (the wand, the coals), in the world
 uniform float hurt=0.;          // a blow, 1 fades
 uniform float die=0.;           // 0..1 falls to ash
-uniform float rim=1.;           // how strong the edge of light round a figure is
 uniform float worn=1.;          // how bright the edges are
 uniform int who=0;              // whose clothes: 1 knight 2 ranger 3 mage 4 cleric. Gold thread is drawn here, texel by texel, not in the mesh
 uniform int show=0;             // tools: 1 occlusion 2 edges 3 paint 4 plain clay 5 black
@@ -84,7 +83,7 @@ void fragment(){
 	if(id==13.&&v4==0.){a=glo;float p=.75+.25*sin(d_time*3.+lp.y*9.);g=mix(.65,1.9,cell*.6+big*.4)*lit*p;}
 	if(id==13.&&v4==1.){float p=.6+.4*sin(d_time*1.7+big*9.);a=mix(a,vec3(lum(a))*glo*3.,.85);g*=.8*p*lit;}
 	hard=id==2.||id==4.;if(hard){b=normalize(mix(l,b,calm));a=mix(mean(id),a,.55);}                                       // plates are planes: the light runs over them whole
-	if(id==9.||id==5.){vec3 av=mean(id);a=mix(av,a,id==9.?.62:.34);float y=dot(a,vec3(.3,.6,.1));a=mix(vec3(y),a,.95)*(id==9.?.92:1.1);b=normalize(mix(l,b,.4));if(id==9.&&v4==1.)a*=vec3(.38,.36,.42);if(id==5.&&(v4==1.||worn_))a=(worn_?armour[W+3]*(v4==1.?1.:.62):dye[3])*clamp(y/.05,.4,1.8);}
+	if(id==9.||id==5.){vec3 av=mean(id);a=mix(av,a,id==9.?.62:.34);float y=dot(a,vec3(.3,.6,.1));a=mix(vec3(y),a,near>.5?.70:.95)*(near>.5?(id==9.?.34:.32):id==9.?.70:.85);b=normalize(mix(l,b,.4));if(id==9.&&v4==1.)a*=vec3(.38,.36,.42);if(id==5.&&(v4==1.||worn_))a=(worn_?armour[W+3]*(v4==1.?1.:.62):dye[3])*clamp(y/.05,.4,1.8);}
 	if(id==4.&&v4==1.){float p=.8+.2*sin(d_time*2.3+lp.x*40.);a=glo;g=(.35+1.5*pow(max(dot(l,normalize(vec3(.3,.7,.5))),0.),2.)+.5*cell)*lit*p;m=0.;r=.2;}
 	if(rare>=0){                                                                                     // which metal, which cord, which wood
 		if(plain4||gilt){float y=lum(a);if(rare==0){float k=smoothstep(.40,.66,big*.6+cell*.25+c.y*.1+.15*e.y);a=mix(y*trim*vec3(.52,.50,.52),(metal==1?vec3(.055,.060,.066):metal==2?vec3(.030,.030,.036):vec3(.050,.085,.066))*(.6+.8*cell),k);m=mix(.7,.1,k);r=mix(.5,.9,k);}else a=y*trim*(rare==1?.80:1.);}
@@ -136,14 +135,13 @@ void fragment(){
 	vec3 n=dark_turn(l,b,normalize(NORMAL)),wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
 	if(hurt>0.){a=mix(a,vec3(.50,.13,.06),hurt*.32);g+=hurt*.08;}
 	vec3 v=normalize(CAMERA_POSITION_WORLD-wp),o=dark_shade(wp,wn,v,id==14.?vec3(0.):a,r,m,g,ao);if(id==14.)o=a*g;
-	{float f=1.-max(dot(wn,v),0.),k=pow(f,2.4)*(.25+.75*max(dot(wn,rdir),0.))*(.4+.6*ao);if(near<.5)o+=(room*.55+vec3(.055,.095,.165))*d_step(k,3.)*(.09+a*1.2)*rim;          // an edge of light: nobody is lost against the dark
-	o+=a*(1.-m*.6)*(room*.10+vec3(.028,.044,.072))*(.55+.45*wn.y)*ao*rim*(near<.5?1.5:1.);}
+	o+=a*(1.-m*.6)*(room*.05+vec3(.012,.020,.034))*(.55+.45*wn.y)*ao;
 	if(own.r+own.g+own.b>0.){vec3 d=own_at-wp;float q=dot(d,d);d*=inversesqrt(q);float f=1./(near>.5?.012+q:.05+q),t=max(dot(wn,d)*.85+.15,0.);f*=t*mix(ao,1.,.3);vec3 k=own*d_step(min(f*(near>.5?.010:.05),4.),5.);
 		o+=a*(1.-m*.5)*k+k*mix(vec3(.05),a*2.,m)*pow(max(dot(wn,normalize(d+v)),0.),24.)*2.;}
 	if(near>.5){                                                                                   // what the room throws over the shoulder of the one who looks: his own hands are never lost in the dark
-		vec3 k=normalize(vec3(-.18,.68,.71)),f=mix(vec3(dot(room,vec3(.4,.4,.2))),room,.38)*1.15+vec3(.034,.056,.098);f*=1.45;f/=1.+1.1*max(f.r,max(f.g,f.b));     // near a fire it does not burn out
+		vec3 k=normalize(vec3(-.18,.68,.71)),f=mix(vec3(dot(room,vec3(.4,.4,.2))),room,.62)*.85+vec3(.034,.058,.104);f/=1.+1.6*max(f.r,max(f.g,f.b));     // near a fire it does not burn out
 		float t=max(dot(n,k),0.),gl=exp2(8.*(1.-r)+1.5);
-		float s=pow(max(dot(n,normalize(k+normalize(-VERTEX))),0.),gl)*(gl+2.)*.05;o+=(a*(1.-m*.66)*d_step(t*t*.85+.05,5.)+d_step(s,5.)*mix(vec3(.05),a*3.0,m))*f*ao;}
+		float s=pow(max(dot(n,normalize(k+normalize(-VERTEX))),0.),gl)*(gl+2.)*.05;o+=(a*(1.-m*.66)*d_step(t*t*t*.80+.03,5.)+d_step(s,5.)*mix(vec3(.05),a*3.4,m))*f*ao;}
 	if(rare>0){float f=1.-max(dot(wn,v),0.);o+=(rare==4?vec3(1.,.25,.02):aura)*pow(f,3.)*(rare==4?.34:.08+.09*float(rare))*(near>.5?1.:1.6)*(.6+.4*ao);}      // the colour of its rarity on its rim
 	ALBEDO=d_put(o);
-	if(show>0)ALBEDO=show==1?vec3(ao):show==2?vec3(e.x):show==3?vec3(e.y):show==5?vec3(0.):vec3(.05+.7*max(dot(wn,normalize(vec3(-.5,.7,.6))),0.)+.1*max(dot(wn,normalize(vec3(.8,.1,.3))),0.))*ao;}
+	if(show>0)ALBEDO=show==1?vec3(ao):show==2?vec3(e.x):show==3?vec3(e.y):show>4?vec3(float(show-5)):vec3(.05+.7*max(dot(wn,normalize(vec3(-.5,.7,.6))),0.)+.1*max(dot(wn,normalize(vec3(.8,.1,.3))),0.))*ao;}

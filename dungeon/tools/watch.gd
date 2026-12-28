@@ -1,6 +1,6 @@
 extends "res://main.gd"
 ## The running game in any room, drawn only when a picture is due (so minutes of play take seconds):
-##   STEP=30 TIME=170 tools/shot.sh tools/watch.tscn 1688x780 dpr=2 tier=high cls=knight out=/x shape=graveyard kind=fight task=roots seed=5 from=2 every=4 n=9 [life=9999] [kit=id+id] [cols=3] [bot=0] [sheet=844: how wide a picture is on the sheet] [when=fight: only while somebody is awake; loot: only when a thing lies before his eyes] [event=well] [floor=0] [skill=1] [stand=x:z:degrees] [mon=boulder:2.6:0+slime:4:-1 (kind : ahead : right : state)] [drops=6]
+##   STEP=30 TIME=170 tools/shot.sh tools/watch.tscn 1688x780 dpr=2 tier=high cls=knight out=/x shape=graveyard kind=fight task=roots seed=5 from=2 every=4 n=9 [life=9999] [kit=id+id] [cols=3] [bot=0] [sheet=844: how wide a picture is on the sheet] [when=fight: only while somebody is awake; loot: only when a thing lies before his eyes] [event=well] [floor=0] [skill=1] [stand=x:z:degrees] [mon=boulder:2.6:0+slime:4:-1 (kind : ahead : right : state)] [drops=6] [lamps=1: which lamps shine] [cost=16: time so many pictures]
 ##   /x.jpg is the sheet, /x_0.png ... the pictures; every picture prints the moment, who is awake, triangles, draws, script ms (middle, 99 of 100, worst)
 class Clock extends "res://net/link.gd":
 	var ms := 1000.0
@@ -26,6 +26,7 @@ func snap(note := "") -> void:
 	var up: int = play.monsters.values().filter(func(m): return m.hp > 0.0 and not m.state in ["sleep", "hang"]).size() if play else 0
 	if play: print("PIC %d  %.1f s  %s  %s  life %d  alive %d up %d  task %s  marks %s  p %s  tri %d draws %d  ms %.1f %.1f %.1f %s" % [_pics.size() - 1, play.stay, play.phase, play.spec.shape, play.me.life, play.monsters.size(), up, play.task, play.marks.map(func(m): return [m.kind, roundi(m.far)]), play.me.p.snapped(Vector3.ONE * 0.1), tri, dr, _ms[n / 2], _ms[n * 99 / 100], _ms[-1], note])
 	if args.has("what"): await _what(tri)
+	if args.has("lamps") and play: for id: int in play.view.light._on_: var l: Dictionary = play.view.light.lamps[id]; var q: Vector3 = l.p - play.me.p; print("  LAMP ", id, " ahead %.1f right %.1f up %.1f  power %.1f reach %.1f haze %s shadow %s " % [q.dot(play.me.forward()), play.side_of(l.p), q.y, l.s, l.r, l.h, l.sh], l.c)
 	_ms.clear()
 func _what(all: int) -> void:                                    # what=1: what is dear in this picture. Everything that draws is left out once, by the first script or name above it
 	var by := {}; var out := {}; look.set_process(false); await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw      # the coarse meshes stay where they are while one counts
@@ -48,6 +49,7 @@ func _what(all: int) -> void:                                    # what=1: what 
 func enter_(shape: String) -> void:
 	var past: Array = Run.chain(int(args.get("seed", "5")), []).duplicate(); var s: Dictionary = past[0].duplicate(); var kind: String = args.get("kind", "fight"); var large: bool = play.Room.large(shape) and kind == "fight"
 	s.merge({"shape": shape, "seed": int(args.get("seed", "5")), "kind": kind, "step": 1, "floor": int(args.get("floor", "0")), "at": int(args.get("no", "3")), "exits": 3, "pay": "item", "lead": "hollow", "luck": 1, "large": large, "waves": [] if large else [{"hollow": 2, "slime": 1}, {"bats": 4}]}, true)
+	for k in ["place", "mood"]: if args.has(k): s[k] = args[k]                   # place=nave|cistern|archive mood=moon|fire|hole|candle
 	if large: s.task = args.get("task", "packs")
 	if kind == "encounter": s.event = args.event; s.mood = List.MOOD[s.event]; s.pay = List.PAY[s.event]
 	if kind == "boss": s.at = Run.ROOMS; s.lead = "it"; s.waves = [{"it": 1}]
@@ -70,6 +72,9 @@ func _run() -> void:
 	if args.has("drops"):                                           # drops=6: so many things lie before one, of all rarities
 		for i in int(args.drops): var way: Vector3 = play.me.forward().rotated(Vector3.UP, (i - (int(args.drops) - 1) * 0.5) * 0.17); var id: String = play.Drops.Gear.roll(_dice(), play.cls, "" if i % 2 else ["helm", "chest", "hands", "feet"][i / 2 % 4], 0.0, 1); var s := id.split(":"); s[3] = str((i + 1) % 5); var at: Vector3 = play.me.p + way * (3.0 + i % 3); at.y = play.solid.floor_at(at + Vector3.UP * 0.5); play.fallen.put(":".join(s), at, at + Vector3.UP)
 	await go_(float(args.get("from", "2")))
+	if args.has("cost"):                                            # cost=16: so many pictures are drawn and timed, middle and best (software drawing: only to compare two states of the project, run alone)
+		var l := []; for i in int(args.cost) + 4: var t := Time.get_ticks_usec(); await step_(true); await RenderingServer.frame_post_draw; if i > 3: l.append((Time.get_ticks_usec() - t) / 1000.0)
+		l.sort(); print("COST ms a picture: middle %.0f best %.0f" % [l[l.size() / 2], l[0]])
 	for k in int(args.get("n", "9")):
 		var most := 1200
 		while args.has("when") and (play.drops.all(func(d): return d.p.distance_to(play.me.p) > 7.0 or absf(play.side_of(d.p)) > 0.6) if args.when == "loot" else play.phase != args["when"]) and most > 0: most -= 1; await step_()

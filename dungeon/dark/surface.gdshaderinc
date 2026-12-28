@@ -96,14 +96,23 @@ vec3 d_pane_soft(vec3 p){vec4 w=texelFetch(d_lamps,ivec2(6,2),0);if(w.y<.5)retur
 // Light runs smoothly, but it keeps a painter's toe: what is nearly nothing is nothing. n: how early (few = more of the dark stays dark)
 float d_step(float v,float n){return v*v/(v+.05/(n*n));}
 
+#ifdef DARK_BODY
+uniform float rim=1.;            // how strong the edge of light round a figure is
+uniform float raised=0.;         // a blow is being raised, 0..1: the edge begins to glow like iron, at the very end it flashes
+#endif
 vec3 dark_shade(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float glow,float ao){
 #ifdef DARK_BODY
+	vec3 way=vec3(0.);                                                                              // where most of the warm light comes from
 	albedo=max(mix(vec3(dot(albedo,vec3(.33))),albedo,1.4),0.);                                     // fog and ramp take colour away from figures: they start with more
 #endif
 	vec3 e=vec3(0.),h=vec3(0.),bounce=vec3(0.);float gl=exp2(8.5*(1.-rough)+1.);
 	for(int i=0,n_=D_LAMPS;i<n_;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)break;vec4 c=texelFetch(d_lamps,ivec2(i,1),0);
 		vec3 d=l.xyz-p;float q=dot(d,d),f=1.-q/(l.w*l.w);if(f<=0.)continue;d*=inversesqrt(q);
-		f*=f*f/((l.w>0.&&c.w<-1.5?1.5:.35)+q);bounce+=c.rgb*f;float w=max(dot(n,d)*.94+.06,0.);if(w*f*c.r<.0015&&w*f*c.b<.0015)continue;
+		f*=f*f/((l.w>0.&&c.w<-1.5?1.5:.35)+q);bounce+=c.rgb*f;
+#ifdef DARK_BODY
+		way+=d*(f*c.r);
+#endif
+		float w=max(dot(n,d)*.94+.06,0.);if(w*f*c.r<.0015&&w*f*c.b<.0015)continue;
 		if(c.w>=0.){float sl=floor(c.w);f*=mix(1.,d_lit(sl,l.xyz,l.w,p+n*.05+d*.03),min((c.w-sl)/.88,1.));}
 		e+=c.rgb*f*w;h+=c.rgb*f*w*pow(max(dot(n,normalize(d+v)),0.),gl)*(gl+2.)*.055;}
 	vec4 md=texelFetch(d_lamps,ivec2(0,2),0),mc=texelFetch(d_lamps,ivec2(1,2),0),am=texelFetch(d_lamps,ivec2(2,2),0);
@@ -113,24 +122,28 @@ vec3 dark_shade(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float g
 #endif
 	if(mw>0.){vec3 ml=vec3(d_moonlit(p+n*.06));if(ml.x>0.){ml*=d_pane(p);
 #ifndef DARK_BODY
-		if(n.y<.5)ml=mix(vec3(dot(ml,vec3(.30,.45,.25))),ml,.42)*.62;                                  // on a wall the panes are drawn out as wide as a man: less of their colour there
+		vec2 pk=n.y<.5?vec2(.42,.62):vec2(1.3,1.);ml=max(mix(vec3(dot(ml,vec3(.30,.45,.25))),ml,pk.x)*pk.y,0.);      // on a wall the panes are drawn out as wide as a man: less of their colour there; on the floor they lie in full
 #else
 		ml=mix(vec3(dot(ml,vec3(.30,.45,.25))),ml,.35)*.62;                                           // on a body too: it is told by its own colours
 #endif
 		}e+=mc.rgb*mw*ml;h+=mc.rgb*ml*pow(max(dot(n,normalize(v-md.xyz)),0.),gl)*(gl+2.)*.05;}
 	float r2=pow(1.-max(dot(n,v),0.),3.);
 #ifdef DARK_BODY
-	float back=max(dot(md.xyz,v)*.6+.4,0.);e+=(mc.rgb*.18+am.rgb*3.)*r2*(back*.8+.2)*(.55+.45*n.y);float sees=r2>.25?d_moonray(p+n*.45-md.xyz*.7):0.;h+=(mc.rgb*.8*mix(.22,1.,sees)+am.rgb*2.)*smoothstep(.30,.75,r2)*back*(.35+.65*max(n.y*.6+.4,0.))*mix(1.6,.55,metal);
+	float back=max(dot(md.xyz,v)*.6+.4,0.);e+=(mc.rgb*.18+am.rgb*3.)*r2*(back*.8+.2)*(.55+.45*n.y);h+=(mc.rgb*.36+am.rgb*2.)*smoothstep(.30,.75,r2)*back*(.35+.65*max(n.y*.6+.4,0.))*mix(1.6,.55,metal);
 #endif
 	vec4 ho=texelFetch(d_lamps,ivec2(5,3),0);
 #ifdef DARK_BODY
-	ho.rgb=vec3(1.12,1.,.84)*dot(ho.rgb,vec3(.33))*1.9;ho.w*=1.25;e=mix(e,vec3(1.08,1.,.88)*dot(e,vec3(.36,.44,.20)),.55);                                  // figures keep their colours in every place: what the hero carries is neutral on them, and light from elsewhere tints them only half
+	ho.rgb=vec3(.94,1.,1.10)*dot(ho.rgb,vec3(.33))*1.2;e=mix(e,vec3(1.04,1.,.94)*dot(e,vec3(.36,.44,.20)),.25);                                  // what the hero carries is neutral on figures; fire paints them warm and the moon cold, as in the film, a quarter of their own colour stays
 #endif
 	if(ho.w>0.){vec3 d=texelFetch(d_lamps,ivec2(4,3),0).xyz-p;float q=dot(d,d),f=1.-q/(ho.w*ho.w);if(f>0.)e+=ho.rgb*(f*f*(max(dot(n,d)*inversesqrt(q)*.8+.2,0.))/((2.+q*.10)*(1.+1.6*max(e.r,max(e.g,e.b)))));}      // what the hero carries: weak, wide, and only where nothing else shines
-	float s=max(e.r,max(e.g,e.b));if(s>0.)e*=d_step(min(s,7.),6.)/s;                                                  // light with a dark toe
-	
+	float s=max(e.r,max(e.g,e.b));
+#ifndef DARK_BODY
+	if(s>0.){e=mix(vec3(.62,.86,1.30)*dot(e,vec3(.30,.45,.25)),e,clamp(s*2.7+.29,.35,1.));e*=d_step(min(s,7.),3.4)/s;}                  // stone: warm only near the fire; where its light runs out it turns cold and falls into black. Whoever stands before it does not
+#else
+	if(s>0.)e*=d_step(min(s,7.),6.)/s;                                                  // light with a dark toe
+#endif
 #ifdef DARK_BODY
-	am.rgb=mix(am.rgb,vec3(1.06,1.,.90)*dot(am.rgb,vec3(.33)),.6);
+	am.rgb=mix(am.rgb,vec3(1.,1.,1.)*dot(am.rgb,vec3(.33)),.35);
 #endif
 	s=max(h.r,max(h.g,h.b));if(s>0.)h*=d_step(min(s,16.),4.)/s;
 	e+=(am.rgb*(.65+.35*n.y)+dot(bounce,vec3(.3))*am.rgb*1.2+bounce*.018)*ao;                                           // what the walls throw back stays cold
@@ -138,5 +151,12 @@ vec3 dark_shade(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float g
 #ifdef DARK_BODY
 	sheen*=mix(vec3(1.),albedo*1.25/max(max(albedo.r,max(albedo.g,albedo.b)),.02),.65);       // the light on its edges has the colour of the cloth, too
 #endif
-	return albedo*(1.-metal*.6)*e*mix(ao,1.,.25)+h*mix(sheen,albedo*2.4,metal)*ao+albedo*glow;}
+	vec3 o=albedo*(1.-metal*.6)*e*mix(ao,1.,.25)+h*mix(sheen,albedo*2.4,metal)*ao+albedo*glow;
+#ifdef DARK_BODY
+	// THE EDGE OF LIGHT by which one finds a figure in the dark: cold all round, warm on the side where a fire is. It does not ask how bright the place is; far off it is broader, because a limb is three pixels wide there. The body between is darker there. In one's own hands it is thin and faint
+	float dist=distance(texelFetch(d_lamps,ivec2(4,3),0).xyz,p),off_=smoothstep(2.5,11.,dist),hand=smoothstep(1.3,.8,dist),wl=length(way),side=max(dot(n,way/max(wl,1e-4)),0.)*clamp(wl*5.,0.,1.);
+	float k=d_step(pow(1.-max(dot(n,v),0.),mix(3.2,1.45,off_)),3.)*(.35+.65*ao)*rim*mix(1.15+1.5*off_,.35,hand);o*=1.-.40*off_;
+	o+=k*(mix(vec3(.15,.27,.46)*(.55+.45*n.y)*(1.-.75*side)+vec3(.62,.30,.10)*side,vec3(.86,.075,.010)*(1.+1.3*smoothstep(.80,1.,raised))*(1.-.45*off_),min(raised*1.6,1.)*(1.-hand)))+albedo*(vec3(.10,.12,.16)*off_*ao+glow*(3.*off_+1.5*raised*(1.-hand)));        // eyes: two pixels far off, so they burn brighter there, and when it strikes
+#endif
+	return o;}
 vec3 dark_light(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float glow,float ao){return d_put(dark_shade(p,n,v,albedo,rough,metal,glow,ao));}

@@ -122,8 +122,8 @@ func landed(m: Node, n: int) -> void:
 	if s > 0.0: mend(minf(n * s, me.most * 0.02))
 	if shot: _sent[m.id] = _clock
 	if has.has("headache") and m.hp - n < m.most * 0.24:
-		if m.k.get("tough", 0.0) < 0.8: if m.hp - n > 0.0: me.strike(m, m.most * 0.5, Vector3.ZERO, T.HEAVY, "item", true)
-		else: me.strike(m, _dmg(), Vector3.ZERO, 0, "item", true)
+		if m.k.get("tough", 0.0) >= 0.8: me.strike(m, _dmg(), Vector3.ZERO, 0, "item", true)          # the King is not cured so easily: he only feels each blow twice
+		elif m.hp - n > 0.0: me.strike(m, m.most * 0.5, Vector3.ZERO, T.HEAVY, "item", true)
 	if _gap > 0.0: return
 	_gap = GAP; hits += 1; _streak = minf(8.0, _streak + 1.0); _streak_t = 1.6
 	_again = _again + 1 if m.id == _prey else 0; _prey = m.id

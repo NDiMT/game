@@ -10,7 +10,6 @@ uniform int engrave=0;          // 1: the sword's line of gold
 uniform vec3 dye:source_color=vec3(1.);   // colour of the cloth
 uniform float hurt=0.;          // a blow, 1 fades
 uniform float die=0.;           // 0..1 falls to ash
-uniform float rim=1.;            // how strong the edge of light round a figure is
 uniform float worn=1.;          // how bright the edges are
 uniform int show=0;             // tools: 1 occlusion 2 edges 3 paint 4 plain clay
 uniform int bones=0;
@@ -38,12 +37,12 @@ void fragment(){
 	if(id==8.&&near<.5){a=vec3(dot(a,vec3(.35,.5,.15)))*vec3(.62,.58,.56)+vec3(.004,.005,.007);r=.8;}                    // skin dried to leather
 	if(id==14.){g=.55;a=vec3(.95,.26,.05);}                                                       // two dim points, not lamps
 	hard=id==2.||id==4.;if(hard){b=normalize(mix(l,b,calm));a=mix(d_paint(textureLod(d_skin,vec3(.5,.5,id),7.).rgb),a,.55);}                                       // plates are planes: the light runs over them whole
-	if(id==9.||id==5.){vec3 av=d_paint(textureLod(d_skin,vec3(.5,.5,id),7.).rgb);a=mix(av,a,id==9.?.62:.34);float y=dot(a,vec3(.3,.6,.1));a=mix(vec3(y),a,.95)*(id==9.?.92:1.1);b=normalize(mix(l,b,.4));
+	if(id==9.||id==5.){vec3 av=d_paint(textureLod(d_skin,vec3(.5,.5,id),7.).rgb);a=mix(av,a,id==9.?.62:.34);float y=dot(a,vec3(.3,.6,.1));a=mix(vec3(y),a,near>.5?.70:.95)*(near>.5?(id==9.?.34:.32):id==9.?.70:.85);b=normalize(mix(l,b,.4));
 		if(id==9.&&near>.5){vec3 q=tp;float bd=floor(q.x/.088+.5),h=d_h21(vec2(bd,4.)),gr=d_vn(vec2(q.x*190.,q.y*(7.+5.*h)+h*9.+bd*5.))*.6+d_vn(vec2(q.x*430.+7.,q.y*23.+bd*3.))*.4,seam_=abs(q.x/.088+.5-floor(q.x/.088+.5)-.0);seam_=min(seam_,1.-seam_)*.088;      // each board its own oak: long dark grain, black sweat round the bar, pale splinters at the rim
 			a*=mix(.42,.86,h)*mix(mix(.40,1.,smoothstep(.12,.55,gr)),1.32,smoothstep(.62,.86,gr))*mix(.35,1.,smoothstep(.0006,.0022,seam_))*mix(.50,1.,smoothstep(.06,.20,length(q.xy)));a=mix(a,a*vec3(.80,.92,1.10),step(.5,h));}}      // old oak and old leather: greyer, calmer
 	float ao=c.y,wear=(e.x-.5)*2.;
 	if(mail){vec2 rg=d_mail(tp*(near>.5?.5:1.),l);a*=rg.x;b=normalize(b+vec3(0.,rg.y*.55,0.));r=.52;m=.85;}
-	if(near<.5){if(id==2.)a*=vec3(.27,.38,.56);else if(id==3.)a*=.62;else if(id==7.)a*=.95;}               // his iron is old and black; only its edges remember
+	if(near<.5){if(id==2.)a*=vec3(.17,.23,.33);else if(id==3.)a*=.62;else if(id==7.)a*=.95;}               // his iron is old and black; only its edges remember
 	// edges rubbed bright, grooves filled with dirt; hard borders, a little torn by the texel's own number
 	float w=wear+(cell-.5)*.34;
 	if(id==2.||id==4.||id==3.){float h_=d_on(.52,w);a*=1.+.45*d_on(.30,w)*(1.-h_);a=mix(a,id==4.?vec3(.95,.62,.24):(near>.5?vec3(.62,.64,.68):vec3(.30,.37,.46)),.70*worn*h_);r=mix(r,min(r,.34),h_);m=mix(m,max(m,.8),h_);}
@@ -56,11 +55,10 @@ void fragment(){
 	vec3 n=dark_turn(l,b,normalize(NORMAL)),wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
 	if(hurt>0.){a=mix(a,a*1.7+vec3(.085,.055,.048),hurt*.7);g+=hurt*.025;}      // struck: paler for a moment, never one flat colour
 	vec3 v=normalize(CAMERA_POSITION_WORLD-wp),o=dark_shade(wp,wn,v,a,r,m,g,ao);
-	{float f=1.-max(dot(wn,v),0.),k=pow(f,2.4)*(.25+.75*max(dot(wn,rdir),0.))*(.4+.6*ao);if(near<.5)o+=(room*.55+vec3(.055,.095,.165))*d_step(k,3.)*(.09+a*1.2)*rim*(1.+1.6*smoothstep(4.,11.,length(VERTEX)));          // an edge of light: nobody is lost against the dark
-	o+=a*(1.-m*.6)*(room*.10+vec3(.028,.044,.072))*(.55+.45*wn.y)*ao*rim;}
+	o+=a*(1.-m*.6)*(room*.05+vec3(.012,.020,.034))*(.55+.45*wn.y)*ao;
 	if(near>.5){                                                                                   // what the room throws over the shoulder of the one who looks: his own hands are never lost in the dark
-		vec3 k=normalize(vec3(-.18,.68,.71)),f=mix(vec3(dot(room,vec3(.4,.4,.2))),room,.38)*1.15+vec3(.034,.056,.098);f*=1.45;f/=1.+1.1*max(f.r,max(f.g,f.b));     // near a fire it does not burn out
+		vec3 k=normalize(vec3(-.18,.68,.71)),f=mix(vec3(dot(room,vec3(.4,.4,.2))),room,.62)*.85+vec3(.034,.058,.104);f/=1.+1.6*max(f.r,max(f.g,f.b));     // near a fire it does not burn out
 		float t=max(dot(n,k),0.),gl=exp2(8.*(1.-r)+1.5);
-		float s=pow(max(dot(n,normalize(k+v_view(VERTEX))),0.),gl)*(gl+2.)*.05;o+=(a*(1.-m*.66)*d_step(t*t*.85+.05,5.)+d_step(s,5.)*mix(vec3(.05),a*3.0,m))*f*ao;}
+		float s=pow(max(dot(n,normalize(k+v_view(VERTEX))),0.),gl)*(gl+2.)*.05;o+=(a*(1.-m*.66)*d_step(t*t*t*.80+.03,5.)+d_step(s,5.)*mix(vec3(.05),a*3.4,m))*f*ao;}
 	ALBEDO=d_put(o);
-	if(show>0)ALBEDO=show==1?vec3(ao):show==2?vec3(e.x):show==3?vec3(e.y):show==5?vec3(0.):vec3(.05+.7*max(dot(wn,normalize(vec3(-.5,.7,.6))),0.)+.1*max(dot(wn,normalize(vec3(.8,.1,.3))),0.))*ao;}
+	if(show>0)ALBEDO=show==1?vec3(ao):show==2?vec3(e.x):show==3?vec3(e.y):show>4?vec3(float(show-5)):vec3(.05+.7*max(dot(wn,normalize(vec3(-.5,.7,.6))),0.)+.1*max(dot(wn,normalize(vec3(.8,.1,.3))),0.))*ao;}

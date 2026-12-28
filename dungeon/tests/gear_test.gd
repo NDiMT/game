@@ -81,6 +81,7 @@ func _legends() -> void:
 		"wand": [[[6.0, 0.0, 9999]], {}, "all", 1.25], "staff": [[[6.0, 0.0, 9999], [6.0, 4.2, 9999]], {"bound": false}, "all", 1.25], "tome": [[[4.0, 0.0, 9999], [6.0, 3.0, 9999]], {}, "hit1"], "skulls": [[[6.0, 0.0, 9999]], {}, "all", 1.3], "orb": [[[5.0, 0.0, 9999]], {"secs": 7.0}, "all", 1.15], "lantern": [[[3.5, 0.0, 5], [3.5, 3.0, 9999]], {}, "mark4"],
 		"censer": [ONE, {}, "zone:fire"], "bell": [[[1.9, 0.0, 9999], [6.0, 2.0, 9999]], {}, "hit1"], "candlestick": [ONE, {"life": 0.3, "secs": 10.0}, "life"], "beads": [[[6.0, 0.0, 9999], [7.0, 3.5, 9999]], {"secs": 5.0}, "hit1"], "mace2": [[[1.9, 0.0, 5], [6.0, 0.0, 9999]], {"secs": 2.0}, "hit1", 1.2], "icon": [[[6.0, 0.0, 9999]], {}, "stun"]}
 	for f in Gear.LEGEND: var t: Array = L[f]; both("%s (%s): %s" % [Gear.LEGEND[f].name, f, Gear.LEGEND[f].text], f, [], t[0], t[1], t[2], t[3] if t.size() > 3 else 1.05, true)
+	both("Old Headache against the King, nearly dead: every blow twice", "axe", [], ONE, {"kind": "it", "hp": 0.2}, "all", 1.5, true)      # he is tough: no cure, but it is felt
 
 func _families() -> void:                                       # every weapon hits at once, and none is a third stronger than its sisters
 	for c in Table.CLASSES:

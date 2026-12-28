@@ -9,7 +9,7 @@ const LIGHT := [Color(0.50, 0.48, 0.40), Color(0.12, 0.80, 0.16), Color(0.04, 0.
 const HIGH := [1.0, 1.7, 2.5, 3.4, 6.0]
 const WIDE := [0.42, 0.50, 0.58, 0.68, 1.05]
 const BEAM := [0.6, 0.85, 1.1, 1.7, 2.0]
-const LAMP := [1.0, 1.7, 2.4, 3.2, 6.0]
+const LAMP := [1.6, 2.6, 3.8, 4.8, 8.0]
 const HOVER := 0.50
 static var _quad: ArrayMesh
 var rare := 0

@@ -18,7 +18,6 @@ uniform float veins=1.;
 uniform float hurt=0.;
 uniform float die=0.;
 uniform float angry=0.;
-uniform float rim=1.1;
 uniform float shape=0.;
 uniform vec2 tear=vec2(0.,0.);        // how far it has torn open along x = tear.y (metres at rest)
 uniform int marks=0;                // 1 burns 2 slow 4 frozen 8 rot 16 held
@@ -33,7 +32,7 @@ void vertex(){lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.x*255./4.+.5)*.25;ao=CUSTOM0.
 	VERTEX=vec3(dot(x,q),dot(y,q),dot(z,q));NORMAL=normalize(vec3(dot(x.xyz,NORMAL),dot(y.xyz,NORMAL),dot(z.xyz,NORMAL))+1e-6);}
 vec3 five(float v){v=clamp(v,0.,.999)*5.;return skin[int(v)];}
 void fragment(){
-	if(shape>.5){ALBEDO=vec3(0.);}else{
+	if(shape>.5){ALBEDO=vec3(shape-1.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.01);float kind=id-float(k);float lev=d_level(lp),soft=exp2(-lev*.7);
 	float cell=dark_density*exp2(-lev);vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
 	bool dead=k==8&&kind>.2&&kind<.3,wing=k==8&&kind>.4&&kind<.6,hollow=k==8&&kind>.6,tooth=k==7&&kind>.4,linen=k==7&&kind>.2&&kind<.3,sacky=k==6&&kind>.2&&kind<.3,other=k==6&&kind>.4;
@@ -46,7 +45,7 @@ void fragment(){
 	if(dead){                                                                          // painted by hand: value first, then bruises, then veins
 		float n1=vn(tp*3.3+5.),n2=vn(tp*8.5),v=.80+(ao-.80)*1.15+(n1-.5)*.62+(n2-.5)*.40+s*.16*soft+(paint.z-.5)*.9-paint.y*.35;
 		if(face.w>0.)v+=.60*near_;
-		a=five(v);
+		a=five(v)*mix(.33,1.,near_);                                                   // the face is what one looks for: the rest of the pale flesh stays in the dark and lives from its edge
 		float bruise=smoothstep(.56,.70,vn(tp*2.1+vec3(9.,2.,4.))+s*.10);a=mix(a,a*vec3(.80,.40,.62),bruise*.9);                           // livid
 		vec3 vq=tp*vec3(4.6,3.4,4.6)+(vn(tp*7.)-.5)*.9;float ve=abs(vn(vq)-.5),ve2=abs(vn(tp*11.+3.)-.5);float where_=smoothstep(.30,.50,vn(tp*1.9+1.));
 		if(veins>0.&&lev<1.5)a=mix(a,vec3(.022,.022,.060),(step(ve,.030+.016*soft)*where_+step(ve2,.040)*.60*where_*step(.45,n1))*.62*veins);
@@ -80,14 +79,13 @@ void fragment(){
 	{float hv=dot(a,vec3(.4,.4,.2));a=mix(a,vec3(.52,.10,.07)*(.25+hv*2.6),hurt*(.30+.35*step(.5,vn(tp*6.))));g+=hurt*.04;}      // struck: the blood shoots into it, in patches
 	vec3 n=dark_turn(l,b,normalize(NORMAL));if(k==14){g*=1.+angry*1.6;}
 	vec3 wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz,vw=normalize(CAMERA_POSITION_WORLD-wp);float f=1.-max(dot(wn,vw),0.);
-	float edge_=1.;if(wing){wn=normalize(wn+vw*.55);edge_=.25;}
+	if(wing)wn=normalize(wn+vw*.55);
 	vec3 c=vec3(0.),bk=vec3(0.),P_=wp,N_=wn,V_=vw,A_=a;vec4 q_=vec4(r,m,g,ao_*ao_*.55+ao_*.45);          // a wing is lit twice, the other time from behind: once in the text
 	for(int i=wing?0:1;i<2;i++){if(i==0){P_=wp-vw*.02;N_=-normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);V_=-vw;A_=vec3(.5);q_=vec4(1.,0.,0.,1.);}else{P_=wp;N_=wn;V_=vw;A_=a;q_=vec4(r,m,g,ao_*ao_*.55+ao_*.45);}
 		bk=c;c=dark_shade(P_,N_,V_,A_,q_.x,q_.y,q_.z,q_.w);}
 	if(wing){float y=dot(bk,vec3(.4,.4,.2));c+=thin_*y*(.55+.85*step(.45,vn(tp*3.7)))*dot(a,vec3(10.));}                          // the light behind it comes through as blood
+	if(wing)c+=a*vec3(9.,4.,5.)*smoothstep(2.,8.,length(VERTEX));                                      // a flat skin has no edge that turns away: far off it is found by its red, veins dark in it
 	if(core.w>0.&&(hollow||tooth||k==8&&!dead)){vec3 o=core.xyz-lp;float x=length(o);float ph=pow(max(1.-x/core.w,0.),1.6)*max(dot(l,o/max(x,.001))*.7+.3,0.);c+=(a+.030*float(hollow))*core_light*d_step(ph*power*26.,3.);}
-	float off_=smoothstep(4.,11.,length(VERTEX));          // far off the edge of light is broader: nobody is lost against the dark
-	c+=vec3(.15,.27,.46)*d_step(pow(f,mix(4.,2.9,off_))*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim*edge_*(1.+.3*off_)+a*vec3(.34,.31,.35)*off_*(.35+.65*ao);
 	c+=chief*d_step(pow(f,2.5),3.)*(.4+.6*ao);
 	ALBEDO=d_put(c);}
 }

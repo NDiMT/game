@@ -5,7 +5,7 @@ const Shot := preload("res://dark/magic/shot.gd")
 const Glow := preload("res://dark/things/glow.gd")
 const Prop := preload("res://dark/things/prop.gd")
 #              lamp: colour, strength, reach, height
-const LAMP := {"trap": [Color(1.0, 0.72, 0.32), 1.5, 3.4, 0.55], "snare": [Color(1.0, 0.72, 0.32), 3.0, 4.0, 0.7], "circle": [Color(1.0, 0.82, 0.42), 2.4, 5.5, 0.9], "fire": [Color(1.0, 0.42, 0.11), 7.0, 7.0, 0.8], "light": [Color(1.0, 0.80, 0.45), 8.0, 9.0, 1.5], "frost": [Color(0.35, 0.65, 1.0), 2.2, 5.0, 0.7], "warn": [Color(1.0, 0.26, 0.05), 0.0, 4.0, 0.35], "cone": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "line": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "ring": [Color(1.0, 0.30, 0.07), 3.0, 8.0, 2.0]}
+const LAMP := {"trap": [Color(1.0, 0.72, 0.32), 1.5, 3.4, 0.55], "snare": [Color(1.0, 0.72, 0.32), 3.0, 4.0, 0.7], "circle": [Color(1.0, 0.82, 0.42), 2.4, 5.5, 0.9], "fire": [Color(1.0, 0.42, 0.11), 7.0, 7.0, 0.8], "light": [Color(1.0, 0.80, 0.45), 8.0, 9.0, 1.5], "frost": [Color(0.35, 0.65, 1.0), 2.2, 5.0, 0.7], "warn": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "cone": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "line": [Color(1.0, 0.26, 0.05), 0.0, 5.0, 0.35], "ring": [Color(1.0, 0.30, 0.07), 3.0, 8.0, 2.0]}
 var _kind := ""
 var _r := 1.0
 var _k := 0.0
@@ -64,7 +64,7 @@ func step(dt: float) -> void:
 	if _mark: _mark.material_override.set_shader_parameter("k", _k); _mark.material_override.set_shader_parameter("a", there)
 	if _rise: _rise.material_override.set_shader_parameter("a", there * (1.0 - smoothstep(0.75, 1.0, _k) if _kind == "ring" else 1.0))
 	if _lamp:
-		var l: Array = LAMP[_kind]; Glow.move(_light, _lamp, _at()); Glow.power(_light, _lamp, there * (1.0 + 2.6 * _k * _k + (1.2 if _k > 0.9 else 0.0)) if _danger else there * l[1] * (1.0 - _k * 0.7 if _kind == "ring" else 1.0))
+		var l: Array = LAMP[_kind]; Glow.move(_light, _lamp, _at()); Glow.power(_light, _lamp, there * (2.0 + 4.6 * _k * _k + (2.4 if _k > 0.9 else 0.0)) if _danger else there * l[1] * (1.0 - _k * 0.7 if _kind == "ring" else 1.0))
 	match _kind:
 		"warn", "cone", "line": _rise.material_override.set_shader_parameter("high", 0.16 + 0.22 * _k + (0.30 if _k > 0.9 else 0.0)); _rise.material_override.set_shader_parameter("heat", 0.80 + 0.35 * _k)
 		"frost": var m := smoothstep(0.0, 0.16, _t); _parts[0].scale.y = maxf(0.01, m * (1.0 + 0.18 * sin(PI * clampf(_t / 0.3, 0.0, 1.0)))); _parts[0].material_override.set_shader_parameter("a", 1.0 - smoothstep(0.8, 1.0, _k) * 0.6 if _out < 0.0 else there * 0.5)

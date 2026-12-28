@@ -14,7 +14,6 @@ uniform float hurt=0.;
 uniform float die=0.;
 uniform float angry=0.;
 uniform float grey=0.;             // how much of its own colour everything but blood has lost
-uniform float rim=.7;              // the cold light along its back edge
 uniform float shape=0.;            // 1: only the black shape, for the test against the light
 varying vec3 lp;varying vec3 ln;varying float id;varying float ao;varying vec3 paint;
 float vn(vec3 p){return d_vn3(p);}
@@ -30,7 +29,7 @@ void vertex(){lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.x*255./16.+.5);ao=CUSTOM0.y;p
 	vec4 x=mix(bone[b],bone[a],w),y=mix(bone[b+1],bone[a+1],w),z=mix(bone[b+2],bone[a+2],w);
 	VERTEX=vec3(dot(x,q),dot(y,q),dot(z,q));NORMAL=normalize(vec3(dot(x.xyz,NORMAL),dot(y.xyz,NORMAL),dot(z.xyz,NORMAL)));}
 void fragment(){
-	if(shape>.5){ALBEDO=vec3(0.);}else{
+	if(shape>.5){ALBEDO=vec3(shape-1.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
 	float lev=d_level(lp),cell=dark_density*exp2(-lev);vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
 	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-lev*.7),0.,1.);float raw=0.;
@@ -64,7 +63,6 @@ void fragment(){
 	if(marks>0||chief>0)body_marks(tp,l,s,k,a,b,r,m,g);
 	vec3 n=dark_turn(l,b,normalize(NORMAL));if(k==14){g*=1.+angry*1.5;}
 	vec3 wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
-	vec3 vw=normalize(CAMERA_POSITION_WORLD-wp);float f=1.-max(dot(wn,vw),0.);
-	float off_=smoothstep(4.,11.,length(VERTEX));          // far off the edge of light is broader: nobody is lost against the dark
-	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao_*ao_*.55+ao_*.45)+vec3(.15,.27,.46)*d_step(pow(f,mix(4.,2.9,off_))*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim*(1.+.3*off_)+a*vec3(.34,.31,.35)*off_*(.35+.65*ao));}
+	vec3 vw=normalize(CAMERA_POSITION_WORLD-wp);
+	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao_*ao_*.55+ao_*.45));}
 }

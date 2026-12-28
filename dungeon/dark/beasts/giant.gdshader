@@ -11,7 +11,6 @@ uniform float hurt=0.;
 uniform float die=0.;
 uniform float angry=0.;
 uniform float grey=0.;             // how much of its own colour everything but blood has lost
-uniform float rim=.7;              // the cold light along its back edge
 uniform float silk=0.;             // 1: material 5 is not leather but a second cloth (its dye is tint[5])
 uniform int marks=0;               // 1 burns 2 slow 4 frozen 8 rot
 uniform int chief=0;               // 1 armoured 2 splitting 3 thieving 4 loud, as in game/table.gd RULES
@@ -49,7 +48,7 @@ void vertex(){who=floor(CUSTOM0.z*255.+.5);lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.
 	vec4 x=mix(bone[b],bone[a],w),y=mix(bone[b+1],bone[a+1],w),z=mix(bone[b+2],bone[a+2],w);
 	VERTEX=vec3(dot(x,q),dot(y,q),dot(z,q));NORMAL=normalize(vec3(dot(x.xyz,NORMAL),dot(y.xyz,NORMAL),dot(z.xyz,NORMAL)));}
 void fragment(){
-	if(shape>.5){ALBEDO=vec3(0.);}else{
+	if(shape>.5){ALBEDO=vec3(shape-1.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
 	float lev=d_level(lp),cell=dark_density*exp2(-lev);vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
 	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-lev*.7),0.,1.);float raw=0.;
@@ -95,7 +94,6 @@ void fragment(){
 	else if(chief==4){float w_=fract(length(lp-vec3(0.,1.5,.2))*1.6-d_time*1.4),t=abs(w_-.5);if(t<.030&&s>-.22){a=vec3(.62,.36,.10);g+=.35;}else if(t<.075)a*=.5;}                                   // the sound runs through it in rings
 	vec3 n=dark_turn(l,b,normalize(NORMAL));if(k==14){g*=angry*2.2+.35;}
 	vec3 wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz;
-	vec3 vw=normalize(CAMERA_POSITION_WORLD-wp);float f=1.-max(dot(wn,vw),0.);
-	float off_=smoothstep(4.,11.,length(VERTEX));          // far off the edge of light is broader: nobody is lost against the dark
-	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao*ao*.55+ao*.45)+vec3(.15,.27,.46)*d_step(pow(f,mix(4.,2.9,off_))*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim*(1.+.3*off_)+a*vec3(.34,.31,.35)*off_*(.35+.65*ao));}
+	vec3 vw=normalize(CAMERA_POSITION_WORLD-wp);
+	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,ao*ao*.55+ao*.45));}
 }

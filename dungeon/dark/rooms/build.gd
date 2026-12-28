@@ -65,6 +65,7 @@ func _all() -> Array:
 func air(a: ShaderMaterial) -> void:                            # what hangs in the air here
 	a.set_shader_parameter("fog_colour", Vector3(place.fog.r, place.fog.g, place.fog.b)); a.set_shader_parameter("fog_thick", place.thick); a.set_shader_parameter("lift", _low()); a.set_shader_parameter("abyss", Vector4(place.abyss.r, place.abyss.g, place.abyss.b, 1.0))
 	a.set_shader_parameter("hole", Vector4(holes[0].x, holes[0].z, holes[0].w, 0.5) if holes and holes[0].w > 1.6 else Vector4(0, 0, 1, 0)); a.set_shader_parameter("bank_k", 0.0); var h2: Vector4 = holes[1] if holes.size() > 1 else holes[0] if holes and holes[0].w <= 1.6 else Vector4.ZERO; a.set_shader_parameter("hole2", Vector4(h2.x, h2.z, h2.w, 1.0 if h2.w > 0.0 else 0.0)); a.set_shader_parameter("hole_y", Vector2.ONE * (spring + rise + 0.2))
+	a.set_shader_parameter("shafts", (1.0 if place.kind == "boss" else 1.5 if place.kind == "forge" else 2.1 if spring < 6.0 else 1.5 if place.end == "apse" else 1.0) * (0.75 if place.name == "cistern" else 1.0))      # what falls through a hole has no coloured glass that doubles it
 	if grand: grand.hole(a)
 	a.set_shader_parameter("wall_z", box.position.y); a.set_shader_parameter("box_lo", Vector3(box.position.x, -99, -99)); a.set_shader_parameter("box_hi", Vector3(box.end.x, spring + rise, 99))
 
@@ -88,6 +89,9 @@ func _cuts() -> void:                                            # bays of two w
 	var c := box.get_center(); var y := spring + rise * 0.8
 	if place.mood == "hole": holes = [Vector4(c.x + rng.randf_range(-0.12, 0.12) * box.size.x, y, c.y - box.size.y * 0.22, clampf(box.size.x * 0.145, 1.8, 3.0))]
 	if r.has("boss") and r.spec.get("kind", "") == "boss": holes = [Vector4(r.boss[0], y, r.boss[2] - 1.0, 3.7)]; place.dir = Vector3(0.03, -0.97, 0.2).normalized(); place.moon *= 1.4
+	elif place.kind == "forge": holes = [Vector4(c.x + (0.30 if rng.randf() < 0.5 else -0.30) * box.size.x, y, c.y - box.size.y * 0.05, 0.95)]      # a smoke hole beside the furnace: one thin cold ray in the red
+	elif place.end == "apse": holes = [Vector4(c.x + (0.16 if rng.randf() < 0.5 else -0.16) * box.size.x, y, c.y - box.size.y * 0.16, clampf(box.size.x * 0.11, 1.3, 2.1))]      # no great window: the cold light of the place falls through the vault
+	elif spring < 6.0 and place.kind != "forge": holes = [Vector4(c.x + (0.20 if place.dir.x < 0.0 else -0.20) * box.size.x, y, c.y - box.size.y * 0.30, clampf(box.size.x * 0.09, 1.1, 1.6))]      # a low room has a small window: more falls in through the vault, towards who comes in
 	if holes: var e := Room.from_door(Room.door(r, 0), Vector3(0, 1.6, -2.0)); var q := Vector3(holes[0].x, y, holes[0].z) - e; sky = Vector3(rad_to_deg(atan2(q.x, -q.z)), rad_to_deg(atan(q.y / Vector2(q.x, q.z).length())), 1.5)       # the moon is seen in it from the door
 
 	if spring > 6.0 and rng.randf() < 0.6: holes.append(Vector4(c.x + (0.30 if rng.randf() < 0.5 else -0.30) * box.size.x, spring + rise * 0.6, c.y + rng.randf_range(-0.35, 0.3) * box.size.y, rng.randf_range(0.9, 1.5)))
@@ -203,6 +207,7 @@ func _wall(w: Dictionary) -> void:
 	elif w.kind in ["arch", "shelves", "plain"]: piece = _pick(w.kind); if piece == "window" and not outer(w): piece = "blind"
 	put(piece, f); if has_.has(piece): has_[piece].append(f)
 	if grand and piece in preload("res://dark/rooms/cull.gd").WALLS: put("veil", f)
+	if piece == "bones": put("veil_bones", f)                       # is left out from nearer by (cull.gd), but the wall must not have a hole there
 	if w.kind != "door": tops.append(f)
 	if piece in ["plain", "crack", "blind"] and not w.kind in ["torch", "blank"]: bare.append(f)
 	if _s == null: _s = Shape.new()
@@ -300,15 +305,15 @@ func _show(part := 0, of := 1) -> void:                         # all pieces of 
 	var m := []; for k: String in set_: m.append(k)
 	for i in range(part, m.size(), of):
 		var k: String = m[i]
-		v.cull.add(v, k, _bays[k] if _bays.has(k) else Kit.mesh(k), Kit.mesh(k + "'") if k in Kit.FAR else _bays.get(k + "'"), stone, set_[k])
+		v.cull.add(v, k, _bays[k] if _bays.has(k) else Kit.mesh("veil" if k == "veil_bones" else k), Kit.mesh(k + "'") if k in Kit.FAR else _bays.get(k + "'"), stone, set_[k])
 
 # ------------------------------------------------------------------ light
 func _lights() -> void:
-	var burn := []; var share: float = {"moon": 0.45, "hole": 0.45, "fire": 0.6, "candle": 0.45}[place.mood] + (0.25 if grand else 0.0); var all: Array = r.torches.filter(func(t): return t.in == 0); all.sort_custom(func(p, q): return p.z < q.z)      # the others went out long ago: dark corners
+	var burn := []; var share: float = {"moon": 0.25, "hole": 0.25, "fire": 0.40, "candle": 0.25}[place.mood] + (0.0 if not grand else 0.60 if grand.r.look == "nave" and grand.out == "" else 0.35); var all: Array = r.torches.filter(func(t): return t.in == 0); all.sort_custom(func(p, q): return p.z < q.z)      # the others went out long ago: dark corners
 	for i in all.size(): if fposmod(i * share + rng.randf() * 0.01, 1.0) < share: burn.append(all[i])
 	for t in r.torches:
 		if t.in == 0 and not burn.has(t): continue
-		var id: int = v.light.lamp(Vector3(t.x, t.y + 0.25, t.z), place.fire, 8.0 if t.in == 0 else 3.6, 8.5 if t.in == 0 else 7.0, true)
+		var id: int = v.light.lamp(Vector3(t.x, t.y + 0.25, t.z), place.fire, 6.5 if t.in == 0 else 3.6, 7.8 if t.in == 0 else 6.5, true)
 		if t.in > 0: v.light.lamps[id].door = t.in - 1
 		v.flames.append([Vector3(t.x, t.y - 0.03, t.z), 0.36, 0.58, rng.randf(), 22.0, 0.0, t.in - 1])
 func _depths() -> void:                                        # what glows far down in the chasms
@@ -360,6 +365,8 @@ func _roof() -> void:                                          # the vault as sl
 	if grand: return
 	var n := 9; var c := box.get_center(); var y := spring + rise + 0.2
 	if holes.is_empty(): moon.append(Transform3D(Basis.from_scale(Vector3(box.size.x + 2.0, 0.3, box.size.y + 2.0)), Vector3(c.x, y, c.y))); return
+	for q: Vector4 in holes:                                         # what is left of the rafters: the shaft falls in streaks and not as one slab
+		for i in 3: moon.append(Transform3D(Basis(Vector3.UP, 0.5 + i * 0.35 + q.x).scaled_local(Vector3(q.w * (0.16 + 0.07 * i), 0.3, q.w * 2.6)), Vector3(q.x + (i - 1) * q.w * 0.62, y, q.z)))
 	n = 22; var s := box.size / n
 	for j in n:
 		var from := -1

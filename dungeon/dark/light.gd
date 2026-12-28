@@ -9,6 +9,7 @@ extends Node
 ##   add(place, strength, seconds, colour, reach) -> number   a flash or a glowing shot (seconds 0 stays); move, remove      shine(door, on) the lamps of a passage (lamps[id].door = its number)
 ## The 12 that matter most are taken by nearness and strength (_choose). Whoever comes or goes does so in a third of a second, its shadow too, so nothing jumps.
 const MAX := 12
+const FAINT := 11.0                                             # a lamp worth less than this (see _worth: a candle 8 m off, or 3 m behind the back) is left out even when there is room: every lamp costs every pixel
 const CAST := 4                                                 # lamps with shadows at the same time: the nearest ones that ask for it
 static var _on := false
 var lamps := {}
@@ -150,7 +151,7 @@ var _shade := [0.0, 0.0, 0.0, 0.0]                              # how dark its s
 func _worth(l: Dictionary, id: int, eye: Vector3, way: Vector3) -> float:      # smaller is more important; one behind the back counts less
 	var d: Vector3 = l.p - eye; if not gather: return d.length_squared() - l.s
 	var r := d.length(); var w := r / (sqrt(float(l.s)) * float(l.r)) * 10.0         # what it gives to the picture: strong and wide counts, far does not
-	if way != Vector3.ZERO and r > l.r and d.dot(way) < -float(l.r) * 0.5: w *= 2.2
+	if way != Vector3.ZERO and d.dot(way) < -float(l.r) * 0.25: w *= 2.4      # a torch one looks at goes before a great fire behind the back, else its flame stands on a black wall
 	if l.has("flash"): w *= 0.35
 	if l.has("way"): w *= 0.22                                     # what shows the way out is never left out
 	return w * (0.85 if _u.has(id) else 1.0)
@@ -158,7 +159,10 @@ func _choose(dt: float, eye: Vector3) -> void:
 	var way := Vector3.ZERO; var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if gather and cam: way = -cam.global_basis.z
 	var list := []
-	for id: int in lamps: if lamps[id].s > 0.0 and not hidden.has(lamps[id].get("door", -1)): list.append([_worth(lamps[id], id, eye, way), id])
+	for id: int in lamps:
+		if lamps[id].s <= 0.0 or hidden.has(lamps[id].get("door", -1)): continue
+		var w := _worth(lamps[id], id, eye, way); if gather and w > FAINT and not lamps[id].has("flash"): continue
+		list.append([w, id])
 	list.sort_custom(func(a, b): return a[0] < b[0]); var want := {}; var step := dt * 3.5; var first := _frame <= 1 or not gather
 	for i in mini(MAX, list.size()): want[list[i][1]] = list[i][0]
 	for id: int in _on_.duplicate():

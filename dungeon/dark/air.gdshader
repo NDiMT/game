@@ -16,7 +16,7 @@ uniform vec4 abyss=vec4(0.);                                    // what glows in
 uniform float lift=0.;                                          // the lowest floor: the fog on the ground lies over it
 // where the way of a glance crosses the light that falls through something: x from, y to (metres). A window (rect in x y at depth z) or a round hole (x z radius at a height)
 vec2 through_window(vec3 o,vec3 d,vec3 m){vec4 w=texelFetch(d_lamps,ivec2(6,2),0);if(w.y<.5)return vec2(1e4,-1e4);vec4 r=texelFetch(d_lamps,ivec2(5,2),0);vec2 a=o.xy-m.xy*((o.z-w.x)/m.z),b=d.xy-m.xy*(d.z/m.z),lo=r.xy-.3,hi=r.xy+1./r.zw+.3;b+=vec2(1e-5);vec2 p=(lo-a)/b,q=(hi-a)/b,n=min(p,q),f=max(p,q);return vec2(max(n.x,n.y),min(f.x,f.y));}
-vec2 through_hole(vec3 o,vec3 d,vec3 m,vec4 h,float y){if(h.w<=0.||h.z<=0.)return vec2(1e4,-1e4);vec2 a=o.xz-m.xz*((o.y-y)/m.y)-h.xy,b=d.xz-m.xz*(d.y/m.y);float R=h.z*1.3+.3,A=dot(b,b)+1e-6,B=dot(a,b),D=B*B-A*(dot(a,a)-R*R);if(D<=0.)return vec2(1e4,-1e4);D=sqrt(D);return vec2(-B-D,-B+D)/A;}
+vec2 through_hole(vec3 o,vec3 d,vec3 m,vec4 h,float y){if(h.w<=0.||h.z<=0.)return vec2(1e4,-1e4);vec2 a=o.xz-m.xz*((o.y-y)/m.y)-h.xy,b=d.xz-m.xz*(d.y/m.y);float R=h.z*1.08+.15,A=dot(b,b)+1e-6,B=dot(a,b),D=B*B-A*(dot(a,a)-R*R);if(D<=0.)return vec2(1e4,-1e4);D=sqrt(D);return vec2(-B-D,-B+D)/A;}
 // Pixels are made in blocks of 2 x 2. The mean of two neighbours, from what each of them has found: half the work, no pattern (four would need finer differences than some machines give)
 vec3 pair(vec3 v,ivec2 p){float b=float(p.x&1);return max(v+.5*(1.-2.*b)*sign(dFdx(b))*dFdx(v),0.);}
 void vertex(){POSITION=vec4(VERTEX.xy,1.,1.);}
@@ -69,8 +69,8 @@ void fragment(){
 		T=vec2(max(T.x,0.),min(T.y,min(far,26.)));if(rd.y>0.)T.y=min(T.y,(box_hi.y-eye.y)/rd.y);
 		if(T.y>T.x){st=(T.y-T.x)/float(steps);float jit=(float(px.x&1)+fract(52.9829189*fract(dot(vec2(float(px.x/2),float(px.y)),vec2(.06711056,.00583715)))))*.5;
 		for(int i=0;i<steps;i++){float t=T.x+st*(float(i)+jit);vec3 w=eye+rd*t;if(w.z<wall_z||w.x<box_lo.x||w.x>box_hi.x)continue;
-			vec2 mq=d_moonframe(w).xy;float sn=d_vn(mq*vec2(17.,9.)+vec2(d_time*.03,3.))*.62+d_vn(mq*vec2(43.,17.)+7.)*.38;float ray=d_moonray(w);if(ray>0.)a+=d_pane_soft(w)*min(t*.16,1.)*(.10+2.5*smoothstep(.38,.74,sn));}}
-		a=pair(a,px);a*=st*.0145*mix(1.,.30,smoothstep(.90,1.,dot(rd,normalize(vec3(-md.x,.22,-md.z)))))*shafts;a/=1.+22.*max(a.x,max(a.y,a.z));air+=mc*a;                 // however long the way through the light: what stands behind it is still seen
+			if(d_moonray(w)>0.){vec2 mq=d_moonframe(w).xy;float sn=d_vn(mq*vec2(17.,9.)+vec2(d_time*.03,3.))*.62+d_vn(mq*vec2(43.,17.)+7.)*.38;vec3 gc=d_pane_soft(w);a+=mix(vec3(dot(gc,vec3(.33))),gc,.55)*min(t*.16,1.)*(.10+2.5*smoothstep(.38,.74,sn));}}}
+		a=pair(a,px);a*=st*.0120*mix(1.,.30,smoothstep(.90,1.,dot(rd,normalize(vec3(-md.x,.22,-md.z)))))*shafts;a/=1.+36.*max(a.x,max(a.y,a.z));air+=mc*a;                 // however long the way through the light: what stands behind it is still seen
 		vec2 oc=eye.xz-hole.xy;float aa=dot(rd.xz,rd.xz),bb=dot(oc,rd.xz),cc=dot(oc,oc)-hole.z*hole.z,D=bb*bb-aa*cc;if(D>0.&&hole.w>0.){float sd=sqrt(D),t0=max((-bb-sd)/aa,0.),t1=min((-bb+sd)/aa,far);if(t1>t0)air+=mc*hole.w*(t1-t0)*.0016*(.6+.8*d_vn(vec2(atan(oc.y+rd.z*t0,oc.x+rd.x*t0)*7.,d_time*.05)));}}
 	float th=1.-exp(-max(far-1.5,0.)*fog_thick*mix(1.5,.45,clamp(wp.y*.12,0.,1.)));
 	c=c*(1.-th)+fog_colour*th+air;

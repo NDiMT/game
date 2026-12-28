@@ -38,7 +38,11 @@ func model(name_: String, box: AABB) -> RefCounted:
 	return rig
 func hang(name_: String, bone: String, place: Vector3) -> Node3D:
 	var x := Node3D.new(); add_child(x); rig.hang(bone, x, place); anchors[name_] = x; return x
-func set_state(name_: String, k: float) -> void: _state = name_; _k = k
+func set_state(name_: String, k: float) -> void:
+	_state = name_; _k = k; var r := rise(name_, k)
+	if r != _raised: _raised = r; mat.set_shader_parameter("raised", r)
+var _raised := 0.0
+static func rise(name_: String, k: float) -> float: return k if name_ == "wind" else maxf(0.0, 1.0 - k * 1.6) if name_ == "strike" else 0.0      # how far a blow is raised: the edge of light round the figure glows with it (surface.gdshaderinc)
 func hurt(_dir := Vector3.ZERO) -> void: _hurt = 1.0
 func edge(who: Object, hilt: Node3D, point: Node3D, col := Color(1.6, 1.7, 1.8)) -> void: if is_inside_tree(): get_tree().call_group("fx", "arc", who, hilt.global_position, point.global_position, col)      # the light the blow leaves in the air, each frame of it
 func die() -> void: _die = 0.0

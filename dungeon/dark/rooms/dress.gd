@@ -90,12 +90,14 @@ func _end() -> void:
 	if not b.end or b.end.name != "apse": return
 	var k: float = b.end.k; var p := Vector3(b.end.x, b.end.y + 0.78 * k, b.box.position.y - 0.75); one("mother", Transform3D(Basis.from_scale(Vector3.ONE * 2.05 * k), p), Color(1.0, 0.4 if place.name == "cistern" else 0.1, 0.5))
 	for x: float in [-2.3, -1.9, -1.5, 1.45, 1.8, 2.35]: wax(Transform3D(Basis(Vector3.UP, x * 3.0), Vector3(b.end.x + x * k, b.end.y + 0.03, b.box.position.y - 0.35 - 0.2 * absf(sin(x * 9.0)))), 1.3 * k)
-	v.light.lamp(Vector3(b.end.x - 1.5 * k, b.end.y + 0.8 * k, b.box.position.y + 0.35), place.candle, 16.0 * k, 9.0 * k, false, 0.4); v.light.lamp(Vector3(b.end.x + 1.9 * k, b.end.y + 3.4 * k, b.box.position.y - 1.3), place.accent if place.name != "archive" else place.fire, 4.0 * k, 5.0 * k, false, 0.1)
+	v.light.lamp(Vector3(b.end.x - 1.5 * k, b.end.y + 0.8 * k, b.box.position.y + 0.35), place.candle, (8.0 if r.spec.get("kind", "") == "boss" else 16.0) * k, 9.0 * k, false, 0.4); v.light.lamp(Vector3(b.end.x + 1.9 * k, b.end.y + 3.4 * k, b.box.position.y - 1.3), place.accent if place.name != "archive" else place.fire, 4.0 * k, 5.0 * k, false, 0.1)
 func _hang() -> void:
 	var c: Vector2 = b.box.get_center(); var hz: float = b.box.size.y * 0.5; var hx: float = b.box.size.x * 0.5; var tall: bool = b.spring > 6.0
-	if not b.grand and place.mood in ["fire", "hole"] and r.spec.get("kind", "fight") in ["fight", "elite", "boss"]:      # bowls of fire on chains, behind where monsters wait
-		for sx: float in [-1.0, 1.0]:
-			var p := Vector3(c.x + sx * hx * 0.52, 3.3 if tall else 3.0, c.y - hz * (0.42 if sx < 0 else 0.60)); b.put("bowl", Transform3D(Basis(Vector3.UP, rng.randf()), p)); _chain(p + Vector3.UP * 1.25); fire(p + Vector3.UP * 0.26, 14.0 if tall else 10.0, 11.0, 0.74); b.block(p + Vector3.UP * 0.1, Vector3(0.6, 0.16, 0.6), 0.4)
+	var kind: String = r.spec.get("kind", "fight"); var few: bool = not kind in ["fight", "elite", "boss"]
+	if not b.grand:                              # bowls of fire on chains: the warm side against the cold shaft, one behind where monsters wait and one over the middle of the fight
+		var turn := -1.0 if place.dir.x > 0.0 else 1.0                       # the near one hangs where the shaft does not go
+		for sx: float in ([turn] if few or not tall and place.mood != "fire" else [turn, -turn]):
+			var p := Vector3(c.x + sx * hx * (0.50 if sx == turn else 0.56), (2.75 if sx == turn else 2.6) if tall else 2.5, c.y + hz * (0.42 if kind == "forge" else 0.06 if sx == turn else -0.58)); b.put("bowl", Transform3D(Basis(Vector3.UP, rng.randf()), p)); _chain(p + Vector3.UP * 1.25); fire(p + Vector3.UP * 0.26, (10.0 if kind == "boss" else 24.0 if tall else 9.0) if sx == turn else 8.0 if kind == "boss" else 14.0 if tall else 7.0, 15.0 if tall and sx == turn else 11.0 if tall else 9.5, 0.80); b.block(p + Vector3.UP * 0.1, Vector3(0.6, 0.16, 0.6), 0.4)
 	for i in (0 if r.get("sky", "") != "" else 5 if tall else 2):                                       # chains that hold nothing any more
 		var x := c.x + rng.randf_range(-0.8, 0.8) * hx; var z := c.y + rng.randf_range(-0.9, 0.7) * hz; var y := rng.randf_range(3.6, 6.5) if tall else rng.randf_range(3.2, 4.2); _chain(Vector3(x, y, z)); if i % 2: b.put("hook", Transform3D(Basis(Vector3.UP, rng.randf() * 3.0), Vector3(x, y, z)))
 func _banners() -> void:
@@ -126,25 +128,26 @@ func _roots() -> void:
 	for f: Transform3D in b.bare: n += 1; if n % 3 != 0 and b.spring > 6.0 and f.basis.z.z < 0.5: lay_thing("drowned" if n % 9 == 2 else "roots", at(f, Vector3(0, 3.3, 0), 0.0, 2.0))
 func _sky() -> void:                                            # the light of the sky under a hole
 	for q: Vector4 in b.holes: if q.w > 1.5: v.light.lamp(Vector3(q.x, b.spring + 0.5, q.z), Color(place.moon.r, place.moon.g, place.moon.b), 7.0, 11.0, false, 0.0, false)
+	if b.end and b.end.name.begins_with("win") and (b.grand == null or b.grand.out == ""): var k: float = b.end.k; v.light.lamp(Vector3(b.end.x + 1.2 * k, b.end.y + 5.2 * k, b.box.position.y + 2.2 + 1.6 * k), Color(place.moon.r, place.moon.g, place.moon.b), 6.0 * sqrt(k), 6.0 + 5.0 * k, false, 0.0, false)      # what the great window gives to the stones round it, as the hole does in the film
 func _seat() -> void:                                           # the seat of the King, under the hole in his roof
 	if r.spec.get("kind", "") != "boss" or not r.has("boss") or not FileAccess.file_exists("res://dark/king/throne.gd"): return
 	var t: Node3D = load("res://dark/king/throne.gd").new(); t.position = Vector3(r.boss[0], r.boss[1], r.boss[2]); v.add_child(t); t.setup(0); t.add_to_group("dark_things"); v.cull.watch(t, t.position, 7.0)
 	for x: Transform3D in t.shadows(): b.solid.append(x)
-	for g: Array in t.glows(): v.light.lamp(g[0], g[1], g[2], g[3], false, 0.4)
-	v.light.ambient = place.ambient * 1.3; v.light.lamp(Vector3(r.boss[0], 7.0, r.boss[2] + 7.0), Color(place.moon.r, place.moon.g, place.moon.b) * 0.5, 16.0, 17.0, false, 0.0, false)      # one has to see where one steps
+	for g: Array in t.glows(): v.light.lamp(g[0], g[1], g[2] * 0.6, g[3], false, 0.4)
+	v.light.ambient = place.ambient * 1.15; v.light.lamp(Vector3(r.boss[0], 7.0, r.boss[2] + 7.0), Color(place.moon.r, place.moon.g, place.moon.b) * 0.5, 16.0, 17.0, false, 0.0, false)      # one has to see where one steps
 	for sx: float in [-1.0, 1.0]:                                    # two fires behind him: he is seen before them
-		var p := Vector3(r.boss[0] + sx * 4.6, 2.5, r.boss[2] - 3.4); b.put("bowl", Transform3D(Basis(), p)); _chain(p + Vector3.UP * 1.25); fire(p + Vector3.UP * 0.26, 15.0, 11.0, 0.8, sx > 0.0)
+		var p := Vector3(r.boss[0] + sx * 4.6, 2.5, r.boss[2] - 3.4); b.put("bowl", Transform3D(Basis(), p)); _chain(p + Vector3.UP * 1.25); fire(p + Vector3.UP * 0.26, 10.0, 10.0, 0.8, sx > 0.0)
 func _ways() -> void:                                           # candles at the feet of each door that leads on and a lamp before it, which grows when the bars go up (view.gd): one finds the way from anywhere
 	for d in r.doors:
 		if int(d.id) == 0: continue
 		for x: float in [-1.22, 1.22]: var p := Room.from_door(d, Vector3(x, 0, -0.24)); wax(Transform3D(Basis(Vector3.UP, x * 2.0 + float(d.id)), p), 1.15 if x < 0.0 else 0.9)
-		var id: int = v.light.lamp(Room.from_door(d, Vector3(0, 2.3, -1.5)), place.candle, 3.2, 7.5, false, 0.3); v.light.lamps[id].way = true; v.ways[d.id] = id
+		var id: int = v.light.lamp(Room.from_door(d, Vector3(0, 2.3, -1.5)), place.candle, 3.6, 7.5, false, 0.3, false); v.light.lamps[id].way = true; v.ways[d.id] = id
 func _dim() -> void:                                            # where nothing burns for a long way somebody has put candles at the foot of the wall; first where one comes in
-	var e: Vector3 = Room.from_door(Room.door(r, 0), Vector3(0, 0, -4.0)); var l: Array = b.tops.duplicate(); l.sort_custom(func(p, q): return p.origin.distance_squared_to(e) < q.origin.distance_squared_to(e)); var n := 0; var most := 5 if place.mood == "candle" else 2
+	var e: Vector3 = Room.from_door(Room.door(r, 0), Vector3(0, 0, -4.0)); var l: Array = b.tops.duplicate(); l.sort_custom(func(p, q): return p.origin.distance_squared_to(e) < q.origin.distance_squared_to(e)); var n := 0; var most := 4 if place.mood == "candle" or b.grand and b.grand.out == "" else 1
 	for f: Transform3D in l:
 		var p := f * Vector3(0.9, 0, 0.16); p.y = Room.height(r, p.x, p.z); var q := p + Vector3.UP * 1.0; if n >= most or absf(p.y) > 3.0: continue
 		if v.light.lamps.values().any(func(k): return k.p.distance_to(q) < (4.6 if place.mood == "candle" else 6.5) and k.r > 3.0): continue
-		n += 1; wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p), 1.25); wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p + f.basis.x * 0.42), 0.8); v.light.lamp(p + f.basis.z * 0.35 + Vector3.UP * 0.75, place.candle, 5.0, 7.0, false, 0.4)
+		n += 1; wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p), 1.25); wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p + f.basis.x * 0.42), 0.8); v.light.lamp(p + f.basis.z * 0.35 + Vector3.UP * 0.75, place.candle, 3.6, 5.6, false, 0.4)
 func _show() -> void:
 	for k: String in small: v.cull.add(v, k + "_small", part(k + "'"), null, b.prop, small[k])
 	for k: String in carved:

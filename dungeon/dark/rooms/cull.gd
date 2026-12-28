@@ -88,6 +88,7 @@ func tick(cam: Camera3D) -> void:
 		var least := -999.0
 		if big and q[7] in WALLS: most = BARE * (0.6 if near < 3.0 else 1.0)
 		elif q[7] == "veil": least = BARE * (0.6 if near < 3.0 else 1.0) - 4.0
+		elif q[7] == "veil_bones": least = (SMALL.bones if near < 3.0 else BIG.bones if big else 999.0) - 2.0
 		for i in 2:
 			var m: MultiMeshInstance3D = q[i]; if m == null: continue
 			var key := ""; var box := AABB(); var n := 0; var close := false

@@ -4,6 +4,7 @@ const Mesh_ := preload("res://dark/arms/mesh.gd")
 const Frame := preload("res://dark/look.gd")
 const Rig := preload("res://dark/arms/rig.gd")
 const Light := preload("res://dark/light.gd")
+const Beast := preload("res://dark/beasts/base.gd")
 var mat: ShaderMaterial
 var anchors := {}
 var tall := 1.7
@@ -33,7 +34,10 @@ func set_state(name_: String, k: float) -> void:
 	var now := Time.get_ticks_usec(); var dt := clampf((now - _t) * 1e-6, 0.0, 0.05) if _t > 0 and not Engine.is_editor_hint() else 0.016
 	if step_ > 0.0: dt = step_
 	_t = now; _state = name_; clock += dt; _act(name_, k, dt)
+	var r := Beast.rise(name_, k)
+	if r != _raised: _raised = r; mat.set_shader_parameter("raised", r)
 	if _hurt > 0.0: body.position = _push * _hurt * _hurt * 0.14; body.rotation = Vector3(_push.z, 0, -_push.x) * _hurt * _hurt * 0.16; mat.set_shader_parameter("hurt", _hurt * _hurt); _hurt = maxf(0.0, _hurt - dt * 5.0); if _hurt <= 0.0: mat.set_shader_parameter("hurt", 0.0)
+var _raised := 0.0
 var step_ := 0.0                                                # tools: a fixed step instead of the clock
 func hurt(dir := Vector3.ZERO) -> void:                                 # dir: where the blow went, in the world
 	_hurt = 1.0; var d := global_basis.inverse() * dir; _push = Vector3(d.x, 0, d.z).normalized() if d.length() > 0.01 else Vector3(0, 0, -1)

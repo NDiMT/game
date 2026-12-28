@@ -101,7 +101,7 @@ const LEGEND := {
 	"mace": {"key": "landlord", "name": "The Landlord", "dry": "He comes up in person.", "text": "Third blow: the shock walks on"},
 	"spear": {"key": "goodbye", "name": "The Long Goodbye", "dry": "Still leaving.", "text": "Every second thrust goes 12 metres"},
 	"flail": {"key": "reunion", "name": "Family Reunion", "dry": "Everybody has to come.", "text": "Third swing pulls everyone in"},
-	"axe": {"key": "headache", "name": "Old Headache", "dry": "One cure.", "text": "Kills whoever is nearly dead"},
+	"axe": {"key": "headache", "name": "Old Headache", "dry": "One cure.", "text": "Kills the nearly dead. Hits the King twice."},
 	"greatsword": {"key": "funeral", "name": "Funeral Weather", "dry": "Bring a coat.", "text": "Great swings shake the whole room"},
 	"bow": {"key": "unfinished", "name": "Unfinished Business", "dry": "It has a list.", "text": "An arrow that kills flies on"},
 	"crossbow": {"key": "argument", "name": "The Argument", "dry": "You think it is over.", "text": "Bolts stay in, then blow up"},

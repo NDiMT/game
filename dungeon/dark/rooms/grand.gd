@@ -183,7 +183,7 @@ func _bowls() -> void:                                           # bowls of fire
 	for q: Array in l:
 		var x: float = q[0]; var z: float = zs[0] + q[1]; var g := Room.height(r, x, z); g = 0.0 if absf(g) > 50.0 else g; var y := g + (4.4 if r.look == "nave" else 3.5); var top := over(x, z)
 		if top < y + 1.4: y = top - 1.4
-		var p := Vector3(x, y, z); b.put("bowl", Transform3D(Basis(Vector3.UP, x), p)); b.dress._chain(p + Vector3.UP * 1.25); b.dress.fire(p + Vector3.UP * 0.26, 20.0 if r.look == "nave" else 14.0, 13.5, 0.78); b.block(p + Vector3.UP * 0.1, Vector3(0.6, 0.16, 0.6), 0.4)
+		var p := Vector3(x, y, z); b.put("bowl", Transform3D(Basis(Vector3.UP, x), p)); b.dress._chain(p + Vector3.UP * 1.25); b.dress.fire(p + Vector3.UP * 0.26, 27.0 if r.look == "nave" else 20.0, 16.0 if r.look == "nave" else 14.5, 0.78); b.block(p + Vector3.UP * 0.1, Vector3(0.6, 0.16, 0.6), 0.4)
 var torn := {}                                                  # block of rock under the sky -> how many courses it still stands over the wall
 var _houses: Array = []                                         # [middle, size in blocks]
 func _blocks() -> void:                                          # small blocks that stand alone are houses of the dead and have a roof; the others are ruins, torn at the top
@@ -224,7 +224,9 @@ func thing(t: Dictionary) -> bool:
 	var p := Vector3(t.x, t.y, t.z); var n := int(t.id); var k := fposmod(sin(n * 12.9) * 43.7, 1.0); var f := Transform3D(Basis(Vector3.UP, t.yaw), p)
 	match t.kind:
 		"pillar": pillar(t)
-		"grave": b.put(["grave", "grave_b", "grave_c", "grave", "grave_b"][n % 5], Transform3D(Basis(Vector3.UP, t.yaw + (k - 0.5) * 0.3) * Basis(Vector3.RIGHT, (k - 0.6) * 0.22) * Basis(Vector3.BACK, sin(n * 3.3) * 0.08), p).scaled_local(Vector3.ONE * (0.92 + k * 0.25))); b.block(p + Vector3.UP * 0.5, Vector3(0.72, 1.0, 0.2), t.yaw)
+		"grave":
+			if n % 7 == 2: _light(f)
+			b.put(["grave", "grave_b", "grave_c", "grave", "grave_b"][n % 5], Transform3D(Basis(Vector3.UP, t.yaw + (k - 0.5) * 0.3) * Basis(Vector3.RIGHT, (k - 0.6) * 0.22) * Basis(Vector3.BACK, sin(n * 3.3) * 0.08), p).scaled_local(Vector3.ONE * (0.92 + k * 0.25))); b.block(p + Vector3.UP * 0.5, Vector3(0.72, 1.0, 0.2), t.yaw)
 		"cross": b.put("cross", f); b.block(p + Vector3.UP * 0.8, Vector3(0.18, 1.6, 0.16), t.yaw); b.block(p + Vector3.UP * 1.42, Vector3(0.74, 0.17, 0.14), t.yaw)
 		"fence": b.put("fence", f)
 		"tree":
@@ -235,6 +237,10 @@ func thing(t: Dictionary) -> bool:
 		"fount": b.put("fount", f); b.block(p + Vector3.UP * 0.45, Vector3(2.4, 0.9, 2.4), PI / 8)
 		_: return false
 	return true
+var _n := 0
+func _light(f: Transform3D) -> void:                             # somebody still puts candles on some of the graves: the warm side of a place under the moon
+	_n += 1; if _n > 7: return
+	b.dress.wax(f * Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.18, 0.0, 0.34)), 1.3); b.dress.wax(f * Transform3D(Basis(Vector3.UP, 2.1), Vector3(-0.22, 0.0, 0.40)), 0.9); b.dress.candle(f * Vector3(0.0, 0.85, 0.62), 5.0, 6.0)
 var trees: Array = []                                          # their shadow is their own coarse shape
 # ------------------------------------------------------------------ light
 func hole(a: ShaderMaterial) -> void:                             # where the sky falls in, for the shafts in the air
@@ -242,8 +248,22 @@ func hole(a: ShaderMaterial) -> void:                             # where the sk
 	var lo := Vector2(1e9, 1e9); var up := -lo
 	for j in zs.size() - 1: for i in xs.size() - 1: if of(i, j).is_empty(): lo = lo.min(Vector2(xs[i], zs[j])); up = up.max(Vector2(xs[i + 1], zs[j + 1]))
 	if up.x < lo.x: return
-	var c := (lo + up) * 0.5; a.set_shader_parameter("hole", Vector4(c.x, c.y, (up - lo).length() * 0.36, 0.05)); a.set_shader_parameter("hole_y", Vector2.ONE * (hi.l[0] + hi.l[1] + RIM)); b.v.light.lamp(Vector3(c.x, 5.0, c.y), Color(b.place.moon.r, b.place.moon.g, b.place.moon.b), 9.0, 15.0, false, 0.0, false)
+	var c := (lo + up) * 0.5; a.set_shader_parameter("hole", Vector4(c.x, c.y, (up - lo).length() * 0.36, 0.05)); a.set_shader_parameter("hole_y", Vector2.ONE * (hi.l[0] + hi.l[1] + RIM)); a.set_shader_parameter("shafts", 0.42); b.v.light.lamp(Vector3(c.x, 5.0, c.y), Color(b.place.moon.r, b.place.moon.g, b.place.moon.b), 9.0, 15.0, false, 0.0, false)
+func _torn() -> void:                                            # what breaks the light from above into pieces, for the moon's shadow picture only: clouds over an open place, what is left of the roof over a court
+	var c := RandomNumberGenerator.new(); c.seed = b.place.seed + 3; var x0: float = xs[0]; var x1: float = xs[-1]; var z0: float = zs[0]; var z1: float = zs[-1]
+	if out != "":
+		var up := 9.5; var push: Vector3 = b.place.dir * (up / b.place.dir.y)                 # so high; its shadow falls this much further on
+		var n := roundi((x1 - x0) * (z1 - z0) / 150.0)
+		for i in n:
+			var m := Vector3(lerpf(x0, x1, (i + 0.5 + c.randf_range(-0.3, 0.3)) / n), up, lerpf(z0, z1, fposmod(i * 0.618 + 0.2 + c.randf() * 0.1, 1.0))) + Vector3(push.x, 0, push.z)
+			for k in 4: b.moon.append(Transform3D(Basis(Vector3.UP, c.randf() * PI).scaled_local(Vector3(c.randf_range(4.0, 7.5), 0.2, c.randf_range(1.6, 3.6))), m + Vector3(c.randf_range(-2.4, 2.4), 0, c.randf_range(-1.8, 1.8))))
+		return
+	for j in zs.size() - 1: for i in xs.size() - 1:
+		if not of(i, j).is_empty(): continue
+		var y: float = hi.l[0] + hi.l[1] + 0.6; var w: float = xs[i + 1] - xs[i]; var d: float = zs[j + 1] - zs[j]
+		for k in 3: b.moon.append(Transform3D(Basis(Vector3.UP, c.randf_range(-0.35, 0.35)).scaled_local(Vector3(w * 0.13 + c.randf() * w * 0.16, 0.3, d * 1.1)), Vector3(xs[i] + w * (k + 0.5 + c.randf_range(-0.2, 0.2)) / 3.0, y, zs[j] + d * 0.5)))
 func roof() -> void:                                             # slabs that keep the moon out, one a bay
+	_torn()
 	for j in zs.size() - 1:
 		for i in xs.size() - 1:
 			var h := of(i, j); if h.is_empty(): continue
@@ -261,7 +281,7 @@ func roof() -> void:                                             # slabs that ke
 func weather(v: Node3D) -> void:
 	if out == "": return
 	var bx: Rect2 = b.box; var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = bx.size; m.mesh = pm; m.position = Vector3(bx.get_center().x, 0.85, bx.get_center().y); m.material_override = Look.shader("mist"); m.material_override.render_priority = -40; m.name = "Mist"
-	m.material_override.set_shader_parameter("top", 0.85); m.material_override.set_shader_parameter("low", b._low()); m.material_override.set_shader_parameter("colour", Vector3(0.10, 0.155, 0.24) if out == "moon" else Vector3(0.085, 0.11, 0.135)); m.material_override.set_shader_parameter("thick", 0.34 if out == "moon" else 0.16); v.add_child(m)
+	m.material_override.set_shader_parameter("top", 0.85); m.material_override.set_shader_parameter("low", b._low()); m.material_override.set_shader_parameter("colour", Vector3(0.045, 0.078, 0.135) if out == "moon" else Vector3(0.040, 0.056, 0.074)); m.material_override.set_shader_parameter("thick", 0.34 if out == "moon" else 0.16); v.add_child(m)
 	if out != "rain": return
 	var w: int = r.w; var h: int = r.h; var i := Image.create_empty(w, h, false, Image.FORMAT_RGF)                # where it rains, and on what
 	for y in h: for x in w: var g: float = r.hgt[y * w + x]; var o := g < 50.0 and g > -50.0 and at((x + 0.5) * Room.TILE, (y + 0.5) * Room.TILE).is_empty(); i.set_pixel(x, y, Color(1.0 if o else 0.0, (clampf(g, -2.0, 5.0) + 2.0) / 8.0, 0))

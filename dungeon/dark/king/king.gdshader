@@ -11,7 +11,6 @@ uniform float die=0.;
 uniform float maw=.2;              // how much light comes up his throat
 uniform float wick=1.;             // the candles on his head: 0 when the crown is gone
 uniform vec3 candle=vec3(0.,3.98,.40);  // the middle of the candles, at rest
-uniform float rim=1.2;
 uniform float seat=0.;             // 1: his roots and his throne: 9 is wood, 10 moss, 6 old cloth, 1 wet stone, as everywhere
 uniform float pulse=-1.;           // the height at which something red goes down through the roots; below 0: nothing
 uniform vec4 heart=vec4(0.,1.98,.02,1.);    // where the light of the mouth is, at rest; w = its reach
@@ -29,7 +28,7 @@ void vertex(){lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.x*255./16.+.5);ao=CUSTOM0.y;p
 vec2 mask(vec2 u,float h){vec2 e=vec2(abs(u.x)-.36,u.y-.22-.10*(h-.5)*sign(u.x));float o=length(e/vec2(.23,.15)),m=length((u-vec2(.06*(h-.5),-.52))/vec2(.19,.20+.22*h)),n=length((vec2(abs(u.x)-.07,u.y+.10))/vec2(.055,.05));float d=min(o,min(m,n));
 	float in_=smoothstep(1.15,.95,length(u/vec2(.85,1.1)));return vec2(step(d,1.)*in_,(step(1.,d)*step(d,1.55)*step(0.,max(e.y,-(u.y+.60)))+step(abs(u.x),.07)*step(-.05,u.y)*step(u.y,.30)*.8)*in_);}
 void fragment(){
-	if(shape>.5){ALBEDO=vec3(0.);}else{
+	if(shape>.5){ALBEDO=vec3(shape-1.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
 	float cell=dark_density*exp2(-d_level(lp)),lv=d_level(lp);vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;
 	float w=clamp(paint.x*(k==7?.75:1.)+s*.50*d_on(.02,paint.x)*exp2(-lv*.7),0.,1.);
@@ -77,12 +76,12 @@ void fragment(){
 	if(die>0.){float f=vn(tp*7.)*.62+s2*.30+s1*.08;if(f<die*1.1-.05)discard;if(f<die*1.1-.012){a=vec3(.55,.11,.02);g=1.1;}}
 	if(k!=14)a=mix(a,vec3(.62,.30,.20)*(.25+dot(a,vec3(.4,.4,.2))*3.),hurt*.26);
 	if(k!=14){a=mix(a,vec3(.30,.44,.58)*(.35+lum*3.),mark.z*.75);a=mix(a,a*vec3(.62,.86,1.25),mark.y*.6);a=mix(a,a*vec3(.75,1.10,.45)+vec3(.004,.012,.0),mark.w*.7*step(.45,vn(tp*5.)));if(mark.x>0.&&vn(tp*6.+vec3(0.,-floor(d_time*10.)*.35,0.))>.66){a=vec3(1.,.36,.06);g=1.3*mark.x;}}
-	vec3 n=dark_turn(l,b,normalize(NORMAL)),wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz,vw=normalize(CAMERA_POSITION_WORLD-wp);float f=1.-max(dot(wn,vw),0.);
+	vec3 n=dark_turn(l,b,normalize(NORMAL)),wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz,vw=normalize(CAMERA_POSITION_WORLD-wp);
 	vec3 more=vec3(0.);
 	if(maw+wick>0.&&k!=14){float beat=.85+.15*sin(floor(d_time*12.)*.9);
 		vec3 h=heart.xyz-tp;float z=dot(h,h),i=maw*beat*max(dot(b,h*inversesqrt(z))*.85+.15,0.)*max(1.-z/(heart.w*heart.w),0.)/(k==15?.09+z*4.6:.10+z*2.2);if(k==15)i+=maw*.16*smoothstep(.40,-.20,tp.z);more+=vec3(1.,.20,.055)*d_step(min(i*.42,4.),5.)*(k==15||k==7||k==8||k==9&&!body?1.:.0);
 		h=candle-tp;z=dot(h,h);i=wick*max(dot(b,h*inversesqrt(z)),0.)*max(1.-z/3.4,0.)/(.45+z*1.4);more+=vec3(1.,.50,.17)*d_step(min(i*.50,4.),5.);}
 	if(pulse>-.5&&(k==9||k==7||k==15)){float u=(tp.y-pulse)*3.6+.35*sin(atan(tp.x,tp.z)*5.+tp.y*5.);more+=vec3(1.,.16,.04)*d_step(4.5*exp(-u*u),4.);}
 	if(k==13){g=.5+maw*2.2;}
-	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,(ao*ao*.55+ao*.45)*(body&&k==10?mix(.75,.15,clamp(lv*.8,0.,1.)):1.))+a*more*(.4+.6*ao)+vec3(.15,.27,.46)*d_step(pow(f,4.)*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim*hush*hush*step(float(k),13.5));}
+	ALBEDO=d_put(dark_shade(wp,wn,vw,a,r,m,g,(ao*ao*.55+ao*.45)*(body&&k==10?mix(.75,.15,clamp(lv*.8,0.,1.)):1.))+a*more*(.4+.6*ao));}
 }
