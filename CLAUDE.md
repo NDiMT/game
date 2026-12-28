@@ -2059,6 +2059,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   turn (then she touches it), never by dice. Three materials (bronze breaks marble, marble clay, clay holds bronze); a statue given back all its own pieces
   wakes in its true form (the evolution). Lost, she stays there as a statue the next run finds. Nearest found: Montabi and Decktamer (creatures and decks),
   Medabots (pieces broken one by one), Deadhand Theater, Draft and Graft (limbs); the whole of it not found. Offered next: one battle playable, before the roaming.
+  **Then "I'd want the battle to be more like cards than like Pokemon", and "not a deck, just that I can play many statues"**: the pieces and the deck are out.
+  Each statue he has gathered is one card, all of them in his hand, nothing drawn. Put to him in words: a marble field, two rows of four places a side; breath
+  grows each turn, he sets down as many statues as it pays for; each statue's pose is what it does, often for those beside it (open arms shield its
+  neighbours, the archer shoots from the back row, the kneeling one bears the one behind); all strike together at what stands before them, through an empty
+  way at the enemy's leader; a statue broken is gone for that journey; the battle won when the leader falls, and one of the enemy's statues still standing comes with
+  him (break them and be safe, or spare them and win them). Nearest: Hearthstone, Inscryption (strike what is opposite), Decktamer (enemy cards won over).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
