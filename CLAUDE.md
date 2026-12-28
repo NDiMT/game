@@ -2074,6 +2074,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   size and outline, the side shown only by the slab's rim (`battle_screen.jpg`, `cards_sheet.jpg`, from our own models); "**I would like it to remind a little of Magic**": a second version with a cost, light and
   stone, back turned after shining (`cards/turn/`); then "**I would like more sophisticated mechanics though, not simply points and energy**": a third with no number at all, the light says what it passes
   through, each statue a word of a sentence (`cards/word/`, README). It was cut short, half painted, by "bro, basically can you think of a few proposals for a completely new interesting game that fits the script?" (28/12).
+- **Proposals for a completely new game from the script (28/12)**, in words, waiting for his word (`eidolon-demo/design/newgame/README.md`: ten ideas, judged): recommended **the house my lies built** (Ione alive slips out at night and
+  comes back with a trace; each excuse she gives, Theron builds, where he found the trace: "it rained on me" roofs the yard; the next night she must get out through the palace her lies made); **more like her** (a glass giant
+  goes each night to whoever looks most like his picture of her: dress the statues, stand still, be the second likest; caught, she wakes looking more like it); **the house of wishes** (each statue he carves mends one trouble and never
+  stops; she is the next trouble); **the red veil** (statues charge at the veil, and what they run into falls). The same day the cards were set aside for this.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
