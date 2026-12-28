@@ -2065,6 +2065,12 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   neighbours, the archer shoots from the back row, the kneeling one bears the one behind); all strike together at what stands before them, through an empty
   way at the enemy's leader; a statue broken is gone for that journey; the battle won when the leader falls, and one of the enemy's statues still standing comes with
   him (break them and be safe, or spare them and win them). Nearest: Hearthstone, Inscryption (strike what is opposite), Decktamer (enemy cards won over).
+  **Then "but think of a very clever concept", "clever mechanics, statues from simple to very impressive, and very simple things like a lamp that does something" (about one
+  card in four), "much detail in the statues, but rules and mechanics first"**: three rival rules simulated by helpers, two judges, then one system of my own from the best:
+  **the light takes the statues** (`eidolon-demo/design/cards/`, README: the rule, the numbers, the engine `light.js`, `battle.js`): each statue lights the four places beside her;
+  an empty place takes the stronger light's colour; a statue touching the other side's light goes over into his hand, and the place she leaves is judged at once (chains). Each side a
+  Great One with three flames. Every card bends the light in one way (lamp, mirror, column, amphora; colossus, dancer, gorgon, siren, Atlas...). Bots: random 2%, greedy 52%, one turn
+  ahead 85%, about six turns. Not built, not played by a person: waiting for his word.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
