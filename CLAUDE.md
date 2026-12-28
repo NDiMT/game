@@ -2070,7 +2070,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   **the light takes the statues** (`eidolon-demo/design/cards/`, README: the rule, the numbers, the engine `light.js`, `battle.js`): each statue lights the four places beside her;
   an empty place takes the stronger light's colour; a statue touching the other side's light goes over into his hand, and the place she leaves is judged at once (chains). Each side a
   Great One with three flames. Every card bends the light in one way (lamp, mirror, column, amphora; colossus, dancer, gorgon, siren, Atlas...). Bots: random 2%, greedy 52%, one turn
-  ahead 85%, about six turns. Not built, not played by a person: waiting for his word.
+  ahead 85%, about six turns. Not played by a person (now in `cards/light/`). **Of its picture: "bro, like this the statues do not seem to stand out much"**: every statue needs its own stone,
+  size and outline, the side shown only by the slab's rim (`battle_screen.jpg`, `cards_sheet.jpg`, from our own models); "**I would like it to remind a little of Magic**": a second version with a cost, light and
+  stone, back turned after shining (`cards/turn/`); then "**I would like more sophisticated mechanics though, not simply points and energy**": a third with no number at all, the light says what it passes
+  through, each statue a word of a sentence (`cards/word/`, README). It was cut short, half painted, by "bro, basically can you think of a few proposals for a completely new interesting game that fits the script?" (28/12).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
