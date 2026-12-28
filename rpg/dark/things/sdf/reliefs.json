@@ -1,0 +1,2 @@
+{"door":{"src":["kit.glsl","doors.glsl"],"fn":"door","box":[-0.86,0,0.86,2.72],"top":0.25,"deep":-0.1,"grain":56},
+"door_back":{"src":["kit.glsl","doors.glsl"],"fn":"door_back","box":[-0.86,0,0.86,2.72],"top":0.25,"deep":-0.1,"grain":56}}

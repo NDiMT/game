@@ -1,0 +1,39 @@
+{
+ "src": [
+  "forms.glsl",
+  "haft.glsl",
+  "plates.glsl",
+  "odds.glsl"
+ ],
+ "all": {
+  "cell": 0.0014,
+  "aoh": 0.004,
+  "edge": 0.0036,
+  "crease": 0.9,
+  "soft": 0,
+  "share": [
+   0.3,
+   0.1
+  ],
+  "away": [
+   2.5,
+   9
+  ],
+  "dust": 20,
+  "ao": "eye_"
+ },
+ "parts": {
+  "eye": {
+   "fn": "eye_",
+   "box": [
+    -0.045,
+    -0.032,
+    -0.036,
+    0.045,
+    0.032,
+    0.036
+   ],
+   "tris": 900
+  }
+ }
+}

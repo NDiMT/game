@@ -1,0 +1,1 @@
+{"src":["kit.glsl","stuff.glsl"],"all":{"aoh":0.03,"edge":0.010,"crease":0.8},"parts":{"a":{"fn":"chest_lid","box":[-0.50,-0.07,-0.05,0.50,0.26,0.66],"cell":0.0078,"tris":1300,"share":0.3,"away":15}}}

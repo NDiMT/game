@@ -1,0 +1,14 @@
+// The Cleric's prayer beads: small skulls, bone beads and gold ones on a cord; the end hangs from the fist: a little sun with a stone. +y is down.
+#define BR vec3(.0,-.046,-.036)
+vec3 bead(vec3 r,vec3 c,float R,float m){float a=atan(c.x,c.z);r=A(r,sdEll(c,vec3(R,R*.92,R))-.0006*sin(a*8.),m,.15);return A(r,length(vec2(length(c.xz)-.0030,c.y))-.0030,GOLD,.1);}
+vec3 lilskull(vec3 r,vec3 c,float s){vec3 q=vec3(c.x,-c.y,c.z)/s;vec3 e=mirrorx(q);float d=sdEll(q-vec3(0.,.12,-.1),vec3(.78,.80,.95));d=smin(d,sdEll(q-vec3(0.,-.55,.25),vec3(.44,.50,.42)),.3);d=smax(d,-sdEll(e-vec3(.31,-.08,.80),vec3(.23,.22,.30)),.08);d=smax(d,-sdEll(q-vec3(0.,-.42,.72),vec3(.10,.17,.20)),.04);d=max(d,-(max(abs(fract(q.x*4.)-.5)*.5-.42+.38,max(q.y+.72,-1.4-q.y))+.02)*1.);r=A(r,d*s*.8,BONE,.1);return A(r,(length(e-vec3(.31,-.08,.55))-.20)*s,VOID,0.);}
+vec3 coil(vec3 p){vec3 r=N3();for(int j=0;j<3;j++){float y=-.034+.032*float(j);for(int i=0;i<9;i++){float b=float(i)*.698+float(j)*.35;vec3 c=p-vec3(sin(b)*.0295,y+.0036*(float(i)-4.),cos(b)*.0295);if(i==4&&j==1)r=bead(r,c,.0125,GOLD);else r=bead(r,c,.0095,i%4==0?EBONY:BONE);}}return r;}
+vec3 seg(vec3 p,float y,int k){vec3 r=N3();vec3 q=p-BR-vec3(0.,y,0.);r=A(r,max(length(q.xz)-.0016,abs(q.y-.0425)-.0425),LEATHER,.3);if(k==0){r=bead(r,q-vec3(0.,.012,0.),.0095,BONE);r=bead(r,q-vec3(0.,.031,0.),.0095,EBONY);r=bead(r,q-vec3(0.,.050,0.),.0095,BONE);r=bead(r,q-vec3(0.,.071,0.),.0110,GOLD);}
+  else{r=bead(r,q-vec3(0.,.008,0.),.0080,GOLD);r=lilskull(r,q-vec3(0.,.036,0.),.0200);r=bead(r,q-vec3(0.,.064,0.),.0088,BONE);r=bead(r,q-vec3(0.,.080,0.),.0080,EBONY);}return r;}
+vec3 s1_(vec3 p){return seg(p,0.,0);} vec3 s2_(vec3 p){return seg(p,.085,1);} vec3 s3_(vec3 p){return seg(p,.170,1);}
+vec3 s4_(vec3 p){vec3 r=N3();vec3 q=p-BR-vec3(0.,.255,0.);r=A(r,link_(q-vec3(0.,.004,0.),.003,.0070,.0026),GOLD,.1);vec3 s=q-vec3(0.,.056,0.);float R=length(s.xy),a=atan(s.x,s.y);r=A(r,max(abs(R-.0270)-.0045,abs(s.z)-.0045)*.85,GOLD,.15);float st=.5236,i=floor(a/st+.5),da=(a-i*st)*R,L=mod(i,2.)<.5?.054:.043;r=A(r,max(max(abs(da)-.0050*(1.-(R-.028)/(L-.024)),abs(s.z)-.0032),max(.026-R,R-L))*.75,GOLD,.1);
+  r=A(r,max(min(abs(s.x),abs(s.y))-.0024,max(abs(s.z)-.0025,R-.027)),GOLD,.2);r=A(r,sdEll(s,vec3(.0125,.0125,.0090)),GEM,0.);return r;}
+vec3 o1(vec3 p){vec3 r=N3();vec3 q=p-BR-vec3(0.,.030,0.);r=ringy(r,q,0.,.0105,.003,GOLD);return r;}
+vec3 e2(vec3 p){vec3 r=N3();vec3 s=p-BR-vec3(0.,.311,0.);float a=atan(s.x,s.y),R=length(s.xy);for(int i=0;i<6;i++){float b=float(i)*1.0472;r=A(r,sdEll(s-vec3(sin(b)*.027,cos(b)*.027,0.),vec3(.0048,.0048,.0062)),GEM,0.);}return r;}
+vec3 e3(vec3 p){vec3 r=N3();vec3 s=p-BR-vec3(0.,.311,0.);for(int i=0;i<4;i++){float b=float(i)*1.5708+.7854;vec3 k=vec3(sin(b),cos(b),0.);r=A(r,sdCone(s,k*.030,k*.064,.0058,.0008),i%2==0?GLOW:BLACK,0.);}r=A(r,max(abs(length(s.xy)-.0360)-.0014,abs(s.z)-.0016),GLOW,0.);return r;}
+vec3 all_(vec3 p){vec3 r=N3();return AU(r,AU(s1_(p),AU(s2_(p),AU(s3_(p),s4_(p)))));}

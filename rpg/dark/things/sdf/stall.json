@@ -1,0 +1,1 @@
+{"src": ["kit.glsl", "rooms.glsl"], "all": {"aoh": 0.04, "edge": 0.012, "crease": 0.8}, "parts": {"a": {"fn": "stall", "box": [-1.08, -0.01, -0.46, 1.08, 1.4, 0.5], "cell": 0.0098, "tris": 4200, "share": 0.28, "away": 15}}}

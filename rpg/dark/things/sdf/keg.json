@@ -1,0 +1,1 @@
+{"src":["kit.glsl","stuff.glsl"],"all":{"aoh":0.03,"edge":0.012,"crease":0.8},"parts":{"a":{"fn":"keg","box":[-0.40,-0.01,-0.40,0.40,1.0,0.40],"cell":0.0078,"tris":2200,"share":0.28,"away":15}}}

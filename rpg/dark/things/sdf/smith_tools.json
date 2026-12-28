@@ -1,0 +1,1 @@
+{"src": ["kit.glsl", "smith.glsl"], "all": {"aoh": 0.05, "edge": 0.014, "crease": 0.8}, "parts": {"a": {"fn": "s_tools", "box": [-1.32, -0.01, -0.02, 1.32, 2.32, 1.0], "cell": 0.012, "tris": 2600, "share": 0.25, "away": 10}}}

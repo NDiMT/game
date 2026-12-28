@@ -1,0 +1,1 @@
+{"src": ["kit.glsl", "stuff.glsl"], "all": {"aoh": 0.03, "edge": 0.012, "crease": 0.8}, "parts": {"a": {"fn": "urn", "box": [-0.32, -0.01, -0.32, 0.32, 0.88, 0.32], "cell": 0.0075, "tris": 1500, "share": 0.25, "away": 15}}}

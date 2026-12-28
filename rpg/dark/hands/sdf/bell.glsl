@@ -1,0 +1,11 @@
+// The Cleric's hand bell: old bronze, cracked, signs round its waist. Its mouth looks along +y.
+float bw(float y){float t=(y-.105)/.195;return .024+.032*smoothstep(-.02,.28,t)+.012*smoothstep(.2,.8,t)+.026*smoothstep(.70,1.05,t);}
+vec3 hnd(vec3 p){vec3 r=N3();float y=p.y;r=A(r,max(length(p.xz)-.0135-.0030*cos(y*46.),max(-.095-y,y-.085))*.85,EBONY,.2);r=ringy(r,p,.0,.0180,.004,GOLD);r=ringy(r,p,-.062,.0165,.003,GOLD);r=ringy(r,p,.064,.0165,.003,GOLD);r=A(r,length(p-vec3(0.,-.106,0.))-.0180,GOLD,.2);r=A(r,max(length(p.xz)-.0215,abs(y-.090)-.0070)*.9,GOLD,.15);return r;}
+vec3 bel(vec3 p){vec3 r=N3();float y=p.y,l=length(p.xz),a=atan(p.x,p.z);float R=bw(y);float sh=max(max(l-R,-max(l-R+.0062,.118-y)),max(.098-y,y-.300));float cr=max(abs(p.x-.010*sin(y*60.)-.004*sin(y*170.))-.0014,max(.215-y,-p.z));sh=max(sh,-cr);r=A(r,sh*.75,GOLD,.30);
+  for(int i=0;i<4;i++){float h=i==0?.128:i==1?.214:i==2?.224:.288;r=A(r,length(max(abs(vec2(l-bw(h)-.0010,y-h))-vec2(.0008,i==3?.0045:.0008),0.))-.0024,GOLD,.1);}
+  float ch=floor(a*3.5);if(abs(y-.168)<.024&&abs(l-R)<.006){vec2 g=vec2(fract(a*3.5)-.5,(y-.168)/.024);float s=min(abs(g.x)-.10,max(abs(g.y-(h11(ch)-.5))-.13,abs(g.x)-.34));if(s<0.)r=A(r,l-R-.0028,GOLD,.0);}return r;}
+vec3 clp(vec3 p){vec3 r=N3();r=A(r,sdCaps(p,vec3(0.,.118,0.),vec3(0.,.262,0.),.0048),IRON,.3);r=A(r,sdEll(p-vec3(0.,.272,0.),vec3(.0160,.0200,.0160)),IRON,.3);r=A(r,sdCaps(p,vec3(0.,.29,0.),vec3(0.,.312,0.),.0055),IRON,.2);return r;}
+vec3 o1(vec3 p){vec3 r=N3();r=studs(r,p,.288,bw(.288)+.003,18.,.0042,GOLD);r=ringy(r,p,.104,.0275,.004,GOLD);return r;}
+vec3 o2(vec3 p){vec3 r=N3();vec2 k=polar(p,6.);r=A(r,sdEll(vec3(k.x,p.y-.250,k.y-bw(.250)),vec3(.0075,.0110,.0055)),GEM,0.);r=A(r,max(abs(length(vec2(k.x*1.25,p.y-.250))-.0125)-.0026,abs(k.y-bw(.250))-.0045),GOLD,.1);vec2 j=polar(p,8.);r=A(r,sdCone(vec3(j.x,p.y,j.y),vec3(0.,.100,.022),vec3(0.,.120,.044),.0060,.0010),GOLD,.1);return r;}
+vec3 o3(vec3 p){vec3 r=N3();vec2 k=polar(p,10.);vec3 e=vec3(k.x,p.y,k.y);r=A(r,sdCone(e,vec3(0.,.292,.084),vec3(0.,.314,.108),.0062,.0008),BLACK,0.);r=A(r,max(length(vec2(length(p.xz)-bw(.200)-.0010,p.y-.200))-.0032,-9.),GLOW,0.);r=A(r,length(p-vec3(0.,-.122,0.))-.0115,GEM,0.);return r;}
+vec3 all_(vec3 p){return AU(hnd(p),bel(p));}
