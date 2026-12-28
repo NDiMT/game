@@ -2050,6 +2050,15 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
     with true light; flat colour maps without light painted by the image model; the arm bent by its own bones, the lock along
     its line; the same body in marble above the sea and alive under it. It is far better than any image-to-3D model we tried:
     every fold and the face are the painting's own. The first picture goes to the owner before the game is built on it.
+- **A pause on the sea; a card roguelike with statues to collect, in words only (28/12)** (the owner: "take a break here; what if we made the game a
+  roguelike with cards? something combining cards and Pokemon, but you collect statues on the way, with free roaming in a mysterious marble place; first
+  tell me how the battle is played, make some thoughts first"). `eidolon-sea/` stays as it is, live. Put to him, one design, not a menu: **the statues' bodies are
+  the deck**. Three of yours against one to three; each statue is a head, two arms and a body, and each piece gives its cards (the arm with the spear the
+  spear's); a turn: the enemy's blows are shown first, five cards, three breaths, a card is dragged onto a piece; a broken arm does not strike, falls, and
+  can be fitted to a statue of yours; yours lose pieces and cards the same way. A statue is won whole only if its body is cracked and it cannot strike in that
+  turn (then she touches it), never by dice. Three materials (bronze breaks marble, marble clay, clay holds bronze); a statue given back all its own pieces
+  wakes in its true form (the evolution). Lost, she stays there as a statue the next run finds. Nearest found: Montabi and Decktamer (creatures and decks),
+  Medabots (pieces broken one by one), Deadhand Theater, Draft and Graft (limbs); the whole of it not found. Offered next: one battle playable, before the roaming.
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
