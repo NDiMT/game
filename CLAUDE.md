@@ -2090,6 +2090,9 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   on the sea only while it gallops, as Erichthonius' horses in the Iliad; slow down and it sinks; islands of ruins on foot between the rides; at the end the sea without a wave, where it can stand still; nearest Sword of the Sea, Shadow of the
   Colossus' rides; no horse on the sea found), **The Island that Breathes** (an island one walks for hours is a sleeping woman; halfway she stands up and carries you over the sea; nearest Cecelia, Minute of Islands, Keeper), **The Red Veil** (you
   are Ione's veil in the wind, flying through a marble world, what you wrap wakes; nearest Flower, Scarf). Dropped: a child led by the hand who grows (Neva).
+  **He: "no" to all three.** Every idea so far was the same world (white marble, sea, a Greek island), so three with a world of their own, in words: **The Small One** (recommended: she is a clay figurine a finger tall in the sculptor's real house; the house
+  is the world (a table a plateau, a basin a lake, the cat a beast); each time she comes back to life he is years older; the end in his hand; nearest Tinykin, Unravel), **Don't Turn Round** (the sculptor goes down to the underworld for her and brings her up
+  behind him; the eye can turn back at any time and must not: she is known by steps, shadow, reflection; nearest a Way aWay, Don't Look Back), **The Night Sky** (she walks among the stars, what she joins comes alive and is ridden; nearest A Night Sky).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
