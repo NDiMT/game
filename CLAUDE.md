@@ -2078,6 +2078,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   comes back with a trace; each excuse she gives, Theron builds, where he found the trace: "it rained on me" roofs the yard; the next night she must get out through the palace her lies made); **more like her** (a glass giant
   goes each night to whoever looks most like his picture of her: dress the statues, stand still, be the second likest; caught, she wakes looking more like it); **the house of wishes** (each statue he carves mends one trouble and never
   stops; she is the next trouble); **the red veil** (statues charge at the veil, and what they run into falls). The same day the cards were set aside for this.
+  **Of them: "bro, I want complete games, what is all this?"**: never again a mechanic with a story on it; a proposal is a whole game (genre one knows at once, world, hero who grows, things to own, foes and bosses, story with a turn, hours,
+  first chapter), with a picture of its world. Three put to him so, with posters of our own paintings (`design/newgame/WHOLE_GAMES.md`, `1_`-`3_*.jpg`): **A Thousand Faces** (recommended: roam the Greek islands, win living
+  statues, three beside you in turn battles, a home that fills; faces lived or carved with his chisel, and halfway the carved ones go over to the Guardian), **The Thousand Days** (a roguelike: Theron carves her each morning; the one who makes
+  her is the one who breaks her each night), **The Island of Masks** (action adventure: beat a statue, wear her mask).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
