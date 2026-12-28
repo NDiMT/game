@@ -2086,6 +2086,10 @@ project skill `.claude/skills/go-level/SKILL.md`: load it for any work on the ga
   (`design/newgame/WHOLE_GAMES_2.md`): **The Marble Thieves** (recommended: a heist where the thieves are statues; drag and she runs, lift the thumb and she is marble; found, she is carried in; no plinth may stay empty), **The Eighth Giant** (the sea on the
   thumb wakes giants and stops them, a stopped arm is the road), **The Statue Fisher** (by day he hauls up broken statues, by night what he joined walks), The Sea Wakes Them (night defence with the tide), Who Was Ione (a detective in marble scenes). 3D pictures of
   their play from our own models: `design/newgame/play/` (its `src/kit.py`), the thieves' poster `4_the_marble_thieves.jpg`; the other two half done, stopped.
+  **Of the five: "bro, I want something like Journey, or generally another aesthetic adventure"**: not a heist, a defence or a detective. Three put to him in words, each searched first: **The Horse of the Sea** (recommended: a white marble horse that runs
+  on the sea only while it gallops, as Erichthonius' horses in the Iliad; slow down and it sinks; islands of ruins on foot between the rides; at the end the sea without a wave, where it can stand still; nearest Sword of the Sea, Shadow of the
+  Colossus' rides; no horse on the sea found), **The Island that Breathes** (an island one walks for hours is a sleeping woman; halfway she stands up and carries you over the sea; nearest Cecelia, Minute of Islands, Keeper), **The Red Veil** (you
+  are Ione's veil in the wind, flying through a marble world, what you wrap wakes; nearest Flower, Scarf). Dropped: a child led by the hand who grows (Neva).
 - Open: puzzles "The Mirror" and "The Thousand Gazes"; the quarry restyle; faster recordings (below).
 
 ## Tools and where they are
