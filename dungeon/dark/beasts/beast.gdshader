@@ -32,8 +32,8 @@ void vertex(){lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.x*255./16.+.5);ao=CUSTOM0.y;p
 void fragment(){
 	if(shape>.5){ALBEDO=vec3(0.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
-	float cell=dark_density*exp2(-d_level(lp));vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
-	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-d_level(lp)*.7),0.,1.);float raw=0.;
+	float lev=d_level(lp),cell=dark_density*exp2(-lev);vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
+	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-lev*.7),0.,1.);float raw=0.;
 	if(k==5&&pale>0.&&w>.50){k=8;raw=1.;}                                       // the hide is gone here
 	if(k==3&&vn(tp*4.6+3.)+s*.16>.50)k=2;                                       // rust eats the iron in patches
 	bool mail=k==15;if(mail)k=2;
@@ -42,13 +42,13 @@ void fragment(){
 	if(k==2||k==3){float v=dot(a,vec3(.35,.5,.15));a=mix(mix(vec3(.105,.112,.128),vec3(.112,.064,.038),float(k==3)),a,.42);b=normalize(mix(l,b,.55));r=max(r,.47);}   // quieter than on a wall: the forms speak
 	if(k==5){float v=dot(a,vec3(.35,.5,.15));a=mix(a,v*vec3(1.42,1.30,1.32)+.010,pale);}
 	if(k==8&&dead>.5&&w<=.50){float v=dot(a,vec3(.45,.45,.10));a=mix(vec3(v),a,.16)*vec3(1.05,1.02,.98)+vec3(.030,.030,.032);r=max(r,.62);b=normalize(mix(l,b,.6));}
-	if(k==0&&l.z>.6&&abs(lp.z-seal.z)<.05){vec2 o=tp.xy-seal.xy;o=vec2(-o.x,-o.y);float z=1./64.,c=ink(o),ix=ink(o+vec2(z,0.)),iy=ink(o+vec2(0.,z)),jx=ink(o-vec2(z,0.)),jy=ink(o-vec2(0.,z));
+	if(k==0&&l.z>.6&&abs(lp.z-seal.z)<.05){vec2 o=tp.xy-seal.xy;o=vec2(-o.x,-o.y);float z=1./64.,v5[5];int n5=textureSize(d_lamps,0).y+1;for(int i=0;i<n5;i++)v5[i]=ink(o+(i==1?vec2(z,0.):i==2?vec2(0.,z):i==3?vec2(-z,0.):i==4?vec2(0.,-z):vec2(0.)));float c=v5[0],ix=v5[1],iy=v5[2],jx=v5[3],jy=v5[4];          // a loop: written out five times it was a third of the shader
 		b=normalize(b+vec3((ix-jx),(iy-jy),0.)*.75);float v=dot(a,vec3(.35,.5,.15));a=mix(a,v*vec3(1.05,1.04,1.0),.6);bool in_=length(o-vec2(0.,.10))<.20;a*=c>.5?1.9:c<-.5?.14:in_?.34:.80;if(c<.5&&max(max(ix,jx),max(iy,jy))>.5)a*=.45;if(c<-.5)w=0.;}
-	{float y=dot(a,vec3(.35,.5,.15)),far=clamp(d_level(lp)*.38,0.,.72);a=mix(a,mix(vec3(y),a,.9)*(k==0?1.:clamp(.085/max(y,.01),.35,2.2)),k==14||k==13||raw>.5?0.:far*.8);a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),k==4||k==14||k==13||raw>.5?0.:grey);}      // far off: quieter, the big forms speak
+	{float y=dot(a,vec3(.35,.5,.15)),far=clamp(lev*.38,0.,.72);a=mix(a,mix(vec3(y),a,.9)*(k==0?1.:clamp(.085/max(y,.01),.35,2.2)),k==14||k==13||raw>.5?0.:far*.8);a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),k==4||k==14||k==13||raw>.5?0.:grey);}      // far off: quieter, the big forms speak
 	a*=tint[k];float near_=face.w>0.?smoothstep(1.,.45,length(lp-face.xyz)/face.w):0.,ao_=mix(ao,1.,near_*.45);if(k!=14&&k!=13)a*=1.+.9*near_;
 	float lum=dot(a,vec3(.3,.6,.1));
 	// dirt: cold, dull, lies in the hollows
-	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-d_level(lp)*.7),0.,1.);a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
+	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-lev*.7),0.,1.);a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
 	// worn edges and dark seams
 	float e=paint.z-.5+s*.10;
 	if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44),d_on(.13,e)*.55*(1.-d));r=mix(r,.42,d_on(.13,e));}

@@ -39,6 +39,11 @@ float carve(vec3 p,float nr){              // height of the carving on a plate, 
 float furrow(vec3 p){                      // a millstone: eight fields of furrows, and a crack
 	vec2 q=p.yz-vec2(.85,0.);float r=length(q),t=atan(q.y,q.x);if(r<.13||r>.40)return 0.;float f=t-(floor(t/.7854)+.5)*.7854;vec2 w=r*vec2(cos(f),sin(f));if(abs(t-1.1-.10*sin(r*24.)-.03*sin(r*60.))*r<.008)return -2.2;
 	return abs(.3927-abs(f))*r<.012?-1.7:abs(mod(w.y+w.x*.10,.054)-.027)<.009?-1.2:0.;}
+// how high it is here, and how it slopes along tx and tz. One loop that asks five times: written out, this was two thirds of the whole shader
+void relief(vec3 p,vec3 l,float lev,float nr,float cut,out float c,out float dx,out float dz,out vec3 tx,out vec3 tz){
+	if(cut<1.5){tx=normalize(vec3(1.,0.,0.)-l*l.x);tz=normalize(cross(tx,l));}else{tx=vec3(0.,1.,0.);tz=vec3(0.,0.,1.);}
+	float z=1./dark_density*exp2(lev),v[5];int n=textureSize(d_lamps,0).y+1;for(int i=0;i<n;i++){vec3 q=p+(i==1?tx*z:i==2?-tx*z:i==3?tz*z:i==4?-tz*z:vec3(0.));v[i]=cut<1.5?carve(q,nr):furrow(q);}
+	c=v[0];dx=v[1]-v[2];dz=v[3]-v[4];}
 void vertex(){who=floor(CUSTOM0.z*255.+.5);lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.x*255./16.+.5);ao=CUSTOM0.y;paint=CUSTOM1.xyz;
 	int a=int(CUSTOM0.z*255.+.5)*3,b=int(CUSTOM0.w*255.+.5)*3;float w=CUSTOM1.w;vec4 q=vec4(VERTEX,1.);
 	vec4 x=mix(bone[b],bone[a],w),y=mix(bone[b+1],bone[a+1],w),z=mix(bone[b+2],bone[a+2],w);
@@ -46,30 +51,27 @@ void vertex(){who=floor(CUSTOM0.z*255.+.5);lp=VERTEX;ln=NORMAL;id=floor(CUSTOM0.
 void fragment(){
 	if(shape>.5){ALBEDO=vec3(0.);}else{
 	vec3 l=normalize(ln),tp=dark_texel(lp,l),a,b;float r,m,g;int k=int(id+.5);
-	float cell=dark_density*exp2(-d_level(lp));vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
-	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-d_level(lp)*.7),0.,1.);float raw=0.;
+	float lev=d_level(lp),cell=dark_density*exp2(-lev);vec4 dice=d_dice(tp,l);float s1=dice.x,s2=dice.y,s=s1*.35+s2*.65-.5;       // one die per texel, one per four
+	float head_=k==7?.45:1.,w=clamp(paint.x*head_+s*.50*d_on(.02,paint.x)*exp2(-lev*.7),0.,1.);float raw=0.;
 	if(k==5&&pale>0.&&w>.50){k=8;raw=1.;}                                       // the hide is gone here
 	if(k==3&&vn(tp*4.6+3.)+s*.16>.50)k=2;                                       // rust eats the iron in patches
-	float cut=0.;vec3 l0=l;                                                      // stones laid on him: smooth where they are smooth, whatever the mesh says
-	if(slabs>=0&&k==0){vec3 cq=tp-vec3(0.,.85,0.);if(who>=float(slabs)-.1){vec3 n0=normalize(cq);if(dot(l,n0)>.74){l=n0;cut=1.;}float c0=cut>.5?carve(tp,who-float(slabs)):0.;if(c0>2.5)k=c0==4.?2:3;else if(vn(tp*3.7+who*3.)+s*.05+l0.y*.05>.80)k=10;}else if(who>float(slabs)-1.1&&abs(l.x)>.70&&length(cq.yz)>.10){l=vec3(sign(l.x),0.,0.);cut=2.;}}
+	float cut=0.,cv=0.,cx=0.,cz=0.;vec3 l0=l,tx=vec3(0.),tz=vec3(0.);                                                      // stones laid on him: smooth where they are smooth, whatever the mesh says
+	if(slabs>=0&&k==0){vec3 cq=tp-vec3(0.,.85,0.);if(who>=float(slabs)-.1){vec3 n0=normalize(cq);if(dot(l,n0)>.74){l=n0;cut=1.;}if(cut>.5)relief(tp,l,lev,who-float(slabs),1.,cv,cx,cz,tx,tz);if(cv>2.5)k=cv==4.?2:3;else if(vn(tp*3.7+who*3.)+s*.05+l0.y*.05>.80)k=10;}else if(who>float(slabs)-1.1&&abs(l.x)>.70&&length(cq.yz)>.10){l=vec3(sign(l.x),0.,0.);cut=2.;relief(tp,l,lev,0.,2.,cv,cx,cz,tx,tz);}}
 	int dye=k;if(silk>.5&&k==5)k=6;
 	bool mail=k==15;if(mail)k=2;
 	dark_material(float(k),tp,l,a,b,r,m,g);
 	if(slabs>=0&&k==0){float v=dot(a,vec3(.35,.5,.15));a=(mix(vec3(v),a,.30)*.45+.044)*mix(.52,1.,smoothstep(3.,10.,length(VERTEX)));b=normalize(mix(l,b,.20));}
-	if(cut>0.){float i_=who-float(slabs),z=1./dark_density*exp2(d_level(lp)),c;vec3 tx,tz;float dx,dz;
-		if(cut<1.5){tx=normalize(vec3(1.,0.,0.)-l*l.x);tz=normalize(cross(tx,l));c=carve(tp,i_);dx=carve(tp+tx*z,i_)-carve(tp-tx*z,i_);dz=carve(tp+tz*z,i_)-carve(tp-tz*z,i_);}
-		else{tx=vec3(0.,1.,0.);tz=vec3(0.,0.,1.);c=furrow(tp);dx=furrow(tp+tx*z)-furrow(tp-tx*z);dz=furrow(tp+tz*z)-furrow(tp-tz*z);}
-		b=normalize(b-(tx*clamp(dx,-1.8,1.8)+tz*clamp(dz,-1.8,1.8))*(c>2.5?.16:.27));a*=c>2.5?1.:c<-1.5?.24:c<-.5?.50:c>.6?1.35:1.;}
+	if(cut>0.){b=normalize(b-(tx*clamp(cx,-1.8,1.8)+tz*clamp(cz,-1.8,1.8))*(cv>2.5?.16:.27));a*=cv>2.5?1.:cv<-1.5?.24:cv<-.5?.50:cv>.6?1.35:1.;}
 	if(mail){vec2 rg=d_mail(tp,l);float v=dot(a,vec3(.3,.5,.2));a=(mix(vec3(v),a,.35)*.8+.02)*rg.x;b=normalize(b+vec3(0.,rg.y*.5,0.));r=.42;m=.75;}
 	if(k==2||k==3){float v=dot(a,vec3(.35,.5,.15));a=mix(mix(vec3(.105,.112,.128),vec3(.112,.064,.038),float(k==3)),a,.42);b=normalize(mix(l,b,.55));r=max(r,.47);}   // quieter than on a wall: the forms speak
 	if(k==6){b=normalize(mix(l,b,.22));float v=dot(a,vec3(.35,.5,.15));a*=mix(1.,.115/max(v,.02),.45);if(silk>.5)a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),.85);}                                  // the weave is not to shine in stripes
 	if(k==5){float v=dot(a,vec3(.35,.5,.15));a=mix(a,v*vec3(1.42,1.30,1.32)+.010,pale);}
 	if(k==8&&dead>.5&&w<=(flayed>.5?.36:.50)){float v=dot(a,vec3(.45,.45,.10));a=mix(vec3(v),a,.16)*vec3(1.05,1.02,.98)+vec3(.030,.030,.032);r=max(r,.62);b=normalize(mix(l,b,.6));}
-	{float y=dot(a,vec3(.35,.5,.15)),far=clamp(d_level(lp)*.38,0.,.72);a=mix(a,mix(vec3(y),a,.9)*(k==0?1.:clamp(.085/max(y,.01),.35,2.2)),k==14||k==13||raw>.5?0.:far*.8);a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),k==4||k==14||k==13||raw>.5?0.:grey);}      // far off: quieter, the big forms speak
+	{float y=dot(a,vec3(.35,.5,.15)),far=clamp(lev*.38,0.,.72);a=mix(a,mix(vec3(y),a,.9)*(k==0?1.:clamp(.085/max(y,.01),.35,2.2)),k==14||k==13||raw>.5?0.:far*.8);a=mix(a,vec3(dot(a,vec3(.35,.5,.15))),k==4||k==14||k==13||raw>.5?0.:grey);}      // far off: quieter, the big forms speak
 	a*=tint[mail?2:dye];
 	float lum=dot(a,vec3(.3,.6,.1));
 	// dirt: cold, dull, lies in the hollows
-	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-d_level(lp)*.7),0.,1.);a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
+	float d=clamp(paint.y*.8*head_+(1.-ao)*.35+s*.22*exp2(-lev*.7),0.,1.);a=mix(a,mix(vec3(lum),vec3(.034,.034,.040),.55)*vec3(.62,.60,.58),d*.72);r=mix(r,1.,d*.5);
 	// worn edges and dark seams
 	float e=paint.z-.5+s*.10;
 	if(k==2||k==3||k==4){a=mix(a,vec3(.42,.42,.44),d_on(.13,e)*.55*(1.-d));r=mix(r,.42,d_on(.13,e));}

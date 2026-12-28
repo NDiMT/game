@@ -4,7 +4,7 @@ shader_type spatial;render_mode unshaded,blend_premul_alpha,depth_draw_never,cul
 #include "res://dark/floor.gdshaderinc"
 varying flat vec4 ic;varying vec3 wp;varying flat vec3 lit;varying vec2 q;varying flat float R;
 void vertex(){ic=INSTANCE_CUSTOM;wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;q=VERTEX.xz*2.;R=length(MODEL_MATRIX[0].xyz)*.5;vec3 p=MODEL_MATRIX[3].xyz+vec3(0.,.1,0.);vec3 e=texelFetch(d_lamps,ivec2(2,2),0).rgb*2.;
-	for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-p;float k=dot(d,d),f=1.-k/(l.w*l.w);if(f>0.)e+=texelFetch(d_lamps,ivec2(i,1),0).rgb*f*f*max(d.y,0.)/sqrt(k+.01)/(.5+k);}
+	for(int i=0,n_=D_LAMPS;i<n_;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-p;float k=dot(d,d),f=1.-k/(l.w*l.w);if(f>0.)e+=texelFetch(d_lamps,ivec2(i,1),0).rgb*f*f*max(d.y,0.)/sqrt(k+.01)/(.5+k);}
 	lit=min(e+texelFetch(d_lamps,ivec2(1,2),0).rgb*d_moonray(p)*.7,vec3(2.));}
 void fragment(){float s=.0179*exp2(clamp(floor(log2(max(distance(wp,CAMERA_POSITION_WORLD)/274./.0179,1.))+.4),0.,3.));vec2 w=wp.xz,g=q+(w-wp.xz)/R;float l=length(g),sd=ic.x*50.,h=.5;
 	float n=d_vn(g*2.6+sd)*.62+d_vn(g*6.+sd*2.)*.38,f=.86-l+(n-.5)*1.15;int k=int(ic.z+.5);

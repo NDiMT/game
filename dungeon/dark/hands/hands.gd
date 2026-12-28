@@ -123,14 +123,14 @@ func setup(cls_: String) -> void:
 	_hands.clear(); _acts.clear(); weapon = null; off = null; shield = null
 	for i in 2:
 		var n := Node3D.new(); add_child(n); var mat: ShaderMaterial; var r: RefCounted
-		if cls == "knight": mat = ShaderMaterial.new(); mat.shader = load("res://dark/arms/body.gdshader"); mat.set_shader_parameter("near", 1.0); mat.set_shader_parameter("dark_density", 288.0); r = RigK.new("arms/hand", mat)
+		if cls == "knight": mat = ShaderMaterial.new(); mat.shader = load("res://dark/look.gd").reads("arms/body"); mat.set_shader_parameter("near", 1.0); mat.set_shader_parameter("dark_density", 288.0); r = RigK.new("arms/hand", mat)
 		else: mat = Look.material(cls, true); mat.set_shader_parameter("grade", 2); if cls == "ranger": mat.set_shader_parameter("dye", [Vector3(0.040, 0.080, 0.016), Vector3(0.026, 0.040, 0.014), Vector3(0.17, 0.17, 0.115), Vector3(0.036, 0.050, 0.018)])
 		if cls != "knight": r = Rig.new("hands/%s_hand" % cls, mat)
 		var m := MeshInstance3D.new(); m.mesh = r.mesh; m.material_override = mat; m.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); n.add_child(m)
 		_hands.append({"n": n, "rig": r, "mat": mat, "p": Vector3(0.45, -1.0, -0.55), "q": Quaternion.IDENTITY, "side": 1.0 if i == 0 else -1.0, "grip": 0.0, "open": 0.0, "lag": Vector3.ZERO, "was": Vector3.ZERO})
 	if cls == "knight": shield = Arm.new(); _hands[1].n.add_child(shield); shield.setup("shield:0", 1, true)
-	_trail = MeshInstance3D.new(); _trail.mesh = ImmediateMesh.new(); var tm := ShaderMaterial.new(); tm.shader = load("res://dark/arms/arc.gdshader"); _trail.material_override = tm; _trail.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); add_child(_trail)
-	_fire = MeshInstance3D.new(); _fire.mesh = ImmediateMesh.new(); _fmat = ShaderMaterial.new(); _fmat.shader = load("res://dark/hands/glow.gdshader"); _fmat.set_shader_parameter("near", 1.0); _fire.material_override = _fmat; _fire.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); add_child(_fire); _fire.visible = false
+	_trail = MeshInstance3D.new(); _trail.mesh = ImmediateMesh.new(); var tm := ShaderMaterial.new(); tm.shader = load("res://dark/look.gd").reads("arms/arc"); _trail.material_override = tm; _trail.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); add_child(_trail)
+	_fire = MeshInstance3D.new(); _fire.mesh = ImmediateMesh.new(); _fmat = ShaderMaterial.new(); _fmat.shader = load("res://dark/look.gd").reads("hands/glow"); _fmat.set_shader_parameter("near", 1.0); _fire.material_override = _fmat; _fire.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); add_child(_fire); _fire.visible = false
 	_dress = str(worn.get("hands", "")) != ""; _take(FIRST[cls]); if Frame.now and not Frame.now.tiered.is_connected(_tier): Frame.now.tiered.connect(_tier)
 func wear(w: Dictionary, now := false) -> void:
 	worn = w.duplicate(); _dress = true; if now: while _dress: _dress = not Gloves.put(self, worn)

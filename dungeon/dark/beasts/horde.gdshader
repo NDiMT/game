@@ -81,8 +81,10 @@ void fragment(){
 	vec3 n=dark_turn(l,b,normalize(NORMAL));if(k==14){g*=1.+angry*1.6;}
 	vec3 wp=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,wn=(INV_VIEW_MATRIX*vec4(n,0.)).xyz,vw=normalize(CAMERA_POSITION_WORLD-wp);float f=1.-max(dot(wn,vw),0.);
 	float edge_=1.;if(wing){wn=normalize(wn+vw*.55);edge_=.25;}
-	vec3 c=dark_shade(wp,wn,vw,a,r,m,g,ao_*ao_*.55+ao_*.45);
-	if(wing){float y=dot(dark_shade(wp-vw*.02,-normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz),-vw,vec3(.5),1.,0.,0.,1.),vec3(.4,.4,.2));c+=thin_*y*(.55+.85*step(.45,vn(tp*3.7)))*dot(a,vec3(10.));}                          // the light behind it comes through as blood
+	vec3 c=vec3(0.),bk=vec3(0.),P_=wp,N_=wn,V_=vw,A_=a;vec4 q_=vec4(r,m,g,ao_*ao_*.55+ao_*.45);          // a wing is lit twice, the other time from behind: once in the text
+	for(int i=wing?0:1;i<2;i++){if(i==0){P_=wp-vw*.02;N_=-normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);V_=-vw;A_=vec3(.5);q_=vec4(1.,0.,0.,1.);}else{P_=wp;N_=wn;V_=vw;A_=a;q_=vec4(r,m,g,ao_*ao_*.55+ao_*.45);}
+		bk=c;c=dark_shade(P_,N_,V_,A_,q_.x,q_.y,q_.z,q_.w);}
+	if(wing){float y=dot(bk,vec3(.4,.4,.2));c+=thin_*y*(.55+.85*step(.45,vn(tp*3.7)))*dot(a,vec3(10.));}                          // the light behind it comes through as blood
 	if(core.w>0.&&(hollow||tooth||k==8&&!dead)){vec3 o=core.xyz-lp;float x=length(o);float ph=pow(max(1.-x/core.w,0.),1.6)*max(dot(l,o/max(x,.001))*.7+.3,0.);c+=(a+.030*float(hollow))*core_light*d_step(ph*power*26.,3.);}
 	float off_=smoothstep(4.,11.,length(VERTEX));          // far off the edge of light is broader: nobody is lost against the dark
 	c+=vec3(.15,.27,.46)*d_step(pow(f,mix(4.,2.9,off_))*(.25+.75*max(wn.y,0.)),3.)*(.35+.65*ao)*rim*edge_*(1.+.3*off_)+a*vec3(.34,.31,.35)*off_*(.35+.65*ao);

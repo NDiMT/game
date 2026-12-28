@@ -39,14 +39,39 @@ func _ready() -> void:
 	if Look.dark: look.settle(args); load("res://dark/pack.gd").fill(); load("res://dark/rooms/kit.gd").baked("")      # reads all figures and stones once
 	add_child(look); input = Input_.new(); input.look = look; add_child(input)
 	link = Link.new(); link.changed.connect(_changed)
+	if Look.dark and args.get("cover", "1" if OS.has_feature("web") or OS.has_feature("mobile") else "0") == "1": await _covered(false)
 	if args.has("open"): _go("open", args.open)
 	elif args.has("join"): _go("join", args.join)
 	elif args.has("alone"): _go("alone", "")
 	else: _menu("")
+	if _cover or _page: await _covered(true)
 	if OS.has_feature("web"):                                       # the loading page goes when there is something to see instead of it
 		for i in 2: await RenderingServer.frame_post_draw
 		var page := JavaScriptBridge.get_interface("Net")
 		if page: page.up()
+
+## Before the title can be seen: first (built = false) every program it needs is translated (dark/warm.gd open), then the menu or the run is made and its place built. The page's bar goes on meanwhile, in the app dark/ui/cover.gd stands for it.
+var _page: JavaScriptObject
+var _cover: Control
+func _covered(built: bool) -> void:
+	var w: Node = load("res://dark/warm.gd").now; var t := Time.get_ticks_msec(); var n := 0
+	if not built:
+		if OS.has_feature("web"): _page = JavaScriptBridge.get_interface("Net")
+		else: _cover = load("res://dark/ui/cover.gd").new(); _cover.look = look; look.hud.add_child(_cover)
+		if w == null: return
+		w.covered = true; look.under = true
+	while Time.get_ticks_msec() - t < (300000 if not built else 30000):      # whatever goes wrong, one gets in
+		if is_instance_valid(w) and not built and w.open or not is_instance_valid(w) and not built: break
+		if built:
+			var b: Node = load("res://dark/ui/backdrop.gd").one if play == null else null; var there: bool = play.view != null if play else b.up if b else not args.has("alone")
+			n = n + 1 if there else 0; if there: look.under = false
+			if n > 2: break
+		var k: float = 0.94 + 0.05 * minf(1.0, (Time.get_ticks_msec() - t) / 2500.0) if built else 0.94 * w.share(); var s: String = w.words() if is_instance_valid(w) else "Waking the dead"
+		if _page: _page.step(k, s)
+		elif _cover: _cover.step(k, s); _cover.move_to_front()
+		await get_tree().process_frame
+	if built: look.under = false
+	if built and _cover: _cover.queue_free(); _cover = null
 
 func _arg(s: String) -> void:
 	var k := s.split("=", true, 1); args[k[0]] = k[1] if k.size() > 1 else "1"

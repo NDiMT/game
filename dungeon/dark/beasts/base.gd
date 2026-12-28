@@ -25,7 +25,7 @@ var _angry := 0.0
 
 func setup(id: int, size := 1.0) -> void:
 	Light.begin(); seed_ = fmod(id * 0.6180339, 1.0); clock = seed_ * 7.0; scale = Vector3.ONE * size
-	mat = ShaderMaterial.new(); mat.shader = load("res://dark/beasts/beast.gdshader"); mat.set_shader_parameter("dark_density", 64.0); tints({}); _build(id); tall *= size
+	mat = ShaderMaterial.new(); mat.shader = load("res://dark/look.gd").reads("beasts/beast"); mat.set_shader_parameter("dark_density", 64.0); tints({}); _build(id); tall *= size
 func tints(t: Dictionary) -> void:
 	var a := PackedVector3Array(); a.resize(15); a.fill(Vector3.ONE)
 	for k in t: a[k] = t[k]

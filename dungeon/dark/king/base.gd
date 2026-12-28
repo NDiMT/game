@@ -11,7 +11,7 @@ static func read(name_: String) -> Dictionary:                   # {bones, near,
 	_read[name_] = {"bones": f.bones, "near": Model._mesh(f.near), "far": Model._mesh(f.far)}
 	return _read[name_]
 static func paint(tints_: Dictionary, density := 64.0) -> ShaderMaterial:
-	Light.begin(); var m := ShaderMaterial.new(); m.shader = load("res://dark/king/king.gdshader"); m.set_shader_parameter("dark_density", density); var a := PackedVector3Array(); a.resize(16); a.fill(Vector3.ONE)
+	Light.begin(); var m := ShaderMaterial.new(); m.shader = load("res://dark/look.gd").reads("king/king"); m.set_shader_parameter("dark_density", density); var a := PackedVector3Array(); a.resize(16); a.fill(Vector3.ONE)
 	for k: int in tints_: a[k] = tints_[k]
 	m.set_shader_parameter("tint", a); return m
 func setup(id: int, size := 1.0) -> void:

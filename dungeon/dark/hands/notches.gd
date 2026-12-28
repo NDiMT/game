@@ -12,7 +12,7 @@ var _full := 0.0
 var _t := 0.0
 var _was := []
 func setup(near: bool) -> void:
-	mesh = ImmediateMesh.new(); var m := ShaderMaterial.new(); m.shader = load("res://dark/hands/notch.gdshader"); m.set_shader_parameter("near", 1.0 if near else 0.0); material_override = m; custom_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 2, 2)); show_(0, 1.0)
+	mesh = ImmediateMesh.new(); var m := ShaderMaterial.new(); m.shader = load("res://dark/look.gd").reads("hands/notch"); m.set_shader_parameter("near", 1.0 if near else 0.0); material_override = m; custom_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 2, 2)); show_(0, 1.0)
 func burning() -> float: return _lit.reduce(func(a, b): return a + b, 0.0) / N
 func show_(n: int, dt: float) -> void:
 	for i in N:

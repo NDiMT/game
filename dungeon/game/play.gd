@@ -138,6 +138,11 @@ func prepare(k: int) -> void:                                   # the room behin
 	if _next: _next.view.queue_free()
 	_next = _make(p)
 func ready_for(k: int) -> bool: prepare(k); return _next.done
+func unstuck() -> bool:                                         # the way out opens only when nothing new stops the picture behind it (dark/warm.gd). host.gd asks before a door opens
+	var w: Node = load("res://dark/warm.gd").now if bare == null and load("res://core/look.gd").dark else null; if w == null or not w.stuck(step()): return true
+	if stay - _creak > 6.0 or stay < _creak: _creak = stay; said.emit("The door is stuck. Push")
+	return false
+var _creak := -9.0
 
 func _build(budget: int) -> void:
 	if _next.is_empty() or _next.done: return

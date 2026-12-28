@@ -323,6 +323,7 @@ func _doors(dt: float, up: Array) -> void:                       # the party cho
 	elif at[best] * 2 >= up.size(): count = count if count > 0.0 else 6.0
 	else: count = 0.0; return
 	count -= dt
+	if count <= 0.0 and not play.unstuck(): count = 0.05; return
 	if count <= 0.0: count = 0.0; _hold = 0.0; set_phase("go")
 
 func _spikes() -> void:

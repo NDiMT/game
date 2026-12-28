@@ -65,6 +65,7 @@ window.Net=(function(){
   ask.then(function(r){api=r;N.ready=!!(r&&r.join);});
   function drop(){gen++;offs.forEach(function(f){try{f();}catch(e){}});offs=[];if(room)room.leave().catch(function(){});room=null;}
   function text(p){return p.presence&&typeof p.presence.d==="string"&&p.presence.d.length<4096?p.presence.d:"";}
+  N.step=function(k,t){window.__show(.55+.45*k,t);};                       // main.gd: how far the first pictures are, while the page still lies over them
   N.up=function(){var w=document.getElementById("wait");w.style.opacity=0;w.style.pointerEvents="none";setTimeout(function(){w.remove();},480);document.getElementById("canvas").focus();window.__up=true;};
   N.open=function(code,create,cb){
     drop();var g=gen,up=false,began=Date.now();
@@ -89,13 +90,15 @@ window.Net=(function(){
 })();
 </script>
 <script src="mesh.js"></script>
+<script src="shaders.js"></script>
 <script src="index.js"></script>
 <script>
 (function(){
   var SIZE={wasm:0,game:0};/*SIZES*/                                       // tools/web.mjs writes the sizes in: servers often do not tell them
   var $=function(i){return document.getElementById(i);},got={wasm:0,game:0},last=-1;
-  function show(k){k=Math.max(last,Math.min(1,k));if(k===last||!$("word"))return;last=k;$("ember").style.transform="scaleX("+k.toFixed(3)+")";$("room").style.opacity=(.16+.6*k).toFixed(2);$("word").textContent="Waking the dead  "+Math.floor(k*100)+"%";}
-  function moved(){show((got.wasm+got.game)/(SIZE.wasm+SIZE.game)*.92);}
+  var said="Waking the dead";
+  window.__show=show;function show(k,t){k=Math.max(last,Math.min(1,k));if((k===last&&(!t||t===said))||!$("word"))return;last=k;said=t||said;$("ember").style.transform="scaleX("+k.toFixed(3)+")";$("room").style.opacity=(.16+.6*k).toFixed(2);$("word").textContent=said+"  "+Math.floor(k*100)+"%";}
+  function moved(){show((got.wasm+got.game)/(SIZE.wasm+SIZE.game)*.5);}
   function bad(m){var w=$("wait");if(!w){w=document.createElement("div");w.id="wait";w.innerHTML='<div id="foot"><div id="word"></div></div>';$("stage").appendChild(w);}$("word").textContent=m;w.style.opacity=1;
     w.style.pointerEvents="auto";w.addEventListener("click",function(){location.reload();});}
   document.addEventListener("contextmenu",function(e){e.preventDefault();});
@@ -106,13 +109,14 @@ window.Net=(function(){
     for(;;){var x=await rd.read();if(x.done)break;l.push(x.value);got.game+=x.value.length;moved();}
     var g=JSON.parse(await new Blob(l).text()),enc=new TextEncoder(),small=new Uint8Array(await new Response(new Blob([bytes(g.meshes)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
     l=g.files.map(function(f){return [f.path,f.b64?bytes(f.b64):enc.encode(f.text)];});await new Promise(function(k){setTimeout(k,0);});l.push(["dark/pack.bin",unfoldMeshes(small)]);return l;}      // while the engine is still on its way
-  function bytes(t){var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+  function bytes(t){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t);var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
   (async function(){
     if(!Engine.isWebGLAvailable(2)){bad("This browser cannot draw the dungeon (WebGL 2 is missing)");return;}
-    show(0);var T=window.__times={from:performance.now()},e=new Engine({executable:"index",canvas:$("canvas"),canvasResizePolicy:2,focusCanvas:true,args:[],fileSizes:{"index.wasm":SIZE.wasm},onProgress:function(a){got.wasm=Math.min(a,SIZE.wasm);moved();}});
-    var both=await Promise.all([game(),e.init("index")]);T.loaded=performance.now();show(.94);
+    show(0);if(window.__glsl)__glsl.start($("canvas"),"glsl.json");                // the driver gets its work now, the engine its canvas later (web/shaders.js)
+    var T=window.__times={from:performance.now()},e=new Engine({executable:"index",canvas:$("canvas"),canvasResizePolicy:2,focusCanvas:true,args:[],fileSizes:{"index.wasm":SIZE.wasm},onProgress:function(a){got.wasm=Math.min(a,SIZE.wasm);moved();}});
+    var both=await Promise.all([game(),e.init("index")]);T.loaded=performance.now();show(.51);
     both[0].forEach(function(f){e.copyToFS("/"+f[0],f[1]);});both=null;
-    show(.98);await new Promise(function(k){requestAnimationFrame(function(){setTimeout(k,0);});});T.start=performance.now();await e.start({args:[]});T.running=performance.now();
+    show(.53);await new Promise(function(k){requestAnimationFrame(function(){setTimeout(k,0);});});T.start=performance.now();await e.start({args:[]});T.running=performance.now();
   })().catch(function(x){console.error("start",x);window.__bad=true;bad("The door is stuck. Tap to try again");});
 })();
 </script></body></html>

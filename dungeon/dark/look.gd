@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Same calls as core/look.gd: world, cam, hud, art, px, pain, fade, flash, gain, fov, resized, heard, to_art, picture(), theme(floor), pal.
 ##   settle(args)    tier= and info= from main.gd      tier   0 high, 1 middle, 2 low; tiered(tier) tells who draws      ramp(place) the colours, look.air the air of a place
 ## The tier follows the frame time: it falls when pictures take longer than 28 ms for one and a half seconds and climbs only after a long easy time; a climb that fails makes the next wait longer, a second one was the last (_weigh).
+const Warm := preload("res://dark/warm.gd")
 const WIDES := [[1266.0, 844.0, 600.0], [844.0, 844.0, 600.0], [600.0, 600.0, 480.0]]      # art pixels across, about: by style (0 fine, 1 pixels, 2 big pixels) and tier. On a glass of 2532: 2 3 4, 3 3 4, 4 4 5 of its pixels
 static var WIDE: Array = WIDES[1]
 static var style := 1                                           # the player's choice (dark/ui/set.gd), or pixels=0..2 from the page's address
@@ -42,8 +43,10 @@ var _vh: SubViewport
 var _over: TextureRect
 
 static func shader(path: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = reads(path); return m
+static func reads(path: String) -> Shader:                       # the shader itself. Never load() one: when the last monster that wears it goes, the engine throws its programs away and makes them again for the next (a freeze in every room)
 	if not _shaders.has(path): _shaders[path] = load("res://dark/%s.gdshader" % path)
-	var m := ShaderMaterial.new(); m.shader = _shaders[path]; return m
+	return _shaders[path]
 static var held: Array[GDScript] = []                            # likewise scripts: one that nobody uses is thrown away and costs up to 10 ms again (dark/warm.gd)
 static var _shaders := {}                                        # held on to: reading one takes 5 ms
 
@@ -69,7 +72,7 @@ func _flat() -> SubViewport:
 func _ready() -> void:
 	for i in 3: var m: ShaderMaterial = _g[i].get_child(0).material; m.set_shader_parameter("src", _v3.get_texture() if i == 0 else _g[i - 1].get_texture()); m.set_shader_parameter("dir", Vector2(1, 0) if i == 1 else Vector2(0, 1)); m.set_shader_parameter("first", 1.0 if i == 0 else 0.0)
 	out.set_shader_parameter("src", _v3.get_texture()); out.set_shader_parameter("glow", _g[2].get_texture()); ramp("nave"); _out.texture = _v2.get_texture(); _over.texture = _vh.get_texture(); restyle(style)
-	get_window().size_changed.connect(_fit); _fit(); if not cold: add_child(load("res://dark/warm.gd").new())
+	get_window().size_changed.connect(_fit); _fit(); if not cold: add_child(Warm.new())
 
 func ramp(place: String) -> void:                                # the colours of a place: dark/tex/ramp_<place>.png.bin, made by dark/tools/ramp.py
 	_place = place; var n := ("ramp_" if style == 0 else "hard_") + place
@@ -89,11 +92,14 @@ func _fit() -> void:
 	for t in tier + 1: px = maxi(1, roundi(big / WIDE[t])); px = maxi(px, was if t == 0 or WIDE[t] == WIDE[t - 1] or big / (was + 1) < 480.0 + 60.0 * float(style < 2) else was + 1); was = px      # a tier that shall be coarser than the one above is, but none under 540 across
 	art = Vector2i(maxi(64, ceili(float(w.x) / px)), maxi(64, ceili(float(w.y) / px)))
 	art += art % 2                                                  # blocks of 2 x 2 share their work (air.gdshader)
-	_v3.size = art; _v2.size = art; _rect.size = art
+	_v3.size = art if not under else Vector2i(32, 16); _v2.size = art; _rect.size = art
 	uipx = maxi(1, roundi(big / 640.0)); ui = Vector2i(ceili(float(w.x) / uipx), ceili(float(w.y) / uipx)); _vh.size = ui; hud.size = ui; _over.size = ui * uipx; _over.position = Vector2.ZERO
 	for v in _g: v.size = Vector2i(ceili(art.x / 4.0), ceili(art.y / 4.0)); v.get_child(0).size = v.size; v.get_child(0).material.set_shader_parameter("far", v.size.x * 0.066)
+	for v: SubViewport in _g + [_v2]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if not under else SubViewport.UPDATE_DISABLED
 	_out.size = art * px; _out.position = Vector2.ZERO; resized.emit()
 
+var under := false: set = _under                                # behind the loading screen (main.gd _covered): the world is drawn as small as can be, only so that its shaders are translated
+func _under(on: bool) -> void: under = on; if is_inside_tree(): _fit()
 func to_art(p: Vector2) -> Vector2: return p / px
 func theme(_floor: int) -> void: RenderingServer.global_shader_parameter_set("g_theme", 9.0)   # the colours come with the room (ramp); old pictures turn grey
 
@@ -124,19 +130,24 @@ const SLOW := 0.028                                             # slower than th
 const EASY := 1.0 / 56.0                                        # so long quicker than this: up
 var _t := 0.0; var _n := 0; var _easy := 0.0; var _wait := 20.0; var _since := 0.0; var _before := 0.0; var _said := 0.0; var _climbed := false; var _falls := 0; var _bad := 0; var _odd := 0; var _clock := 0
 func _weigh(dt: float) -> void:
+	if Warm.busy != _busy: _busy = Warm.busy; _afresh()
+	if _busy and dt > 0.1: return                                  # a picture that waited for a program (dark/warm.gd) says nothing about this machine
 	_since += dt; _odd = _odd + 1 if dt > 0.25 else 0; if dt > 0.25 and (_odd < 4 or dt > 3.0): return      # a hitch or a sleep says nothing, one after the other do
 	_t += dt; _n += 1
 	if _t < 0.5: return
 	var ft := _t / _n; var took := _t; _t = 0.0; _n = 0
 	if info and _since - _said > 4.0: _said = _since; tell(ft)
 	if not own or _since < 1.0: return
-	_bad = _bad + 1 if ft > SLOW else 0
+	_bad = _bad + 1 if ft > (SLOW if not _busy else SLOW * 1.8) else 0      # while programs are made beside it only the really slow ones count
 	if _bad >= 3 and tier < 2:
 		if _climbed and _since < 15.0: _falls += 1; _wait *= 2.5                  # it had just climbed: not again so soon, and after the second time never
 		_climbed = false; _before = ft; _since = 0.0; _said = 0.0; _bad = 0; set_tier(tier + 1); return
 	if _bad >= 3 and tier == 2 and _before > 0.0 and ft > _before * 0.93 and _since > 4.0: _before = 0.0; own = false; set_tier(1); return   # less work changed nothing: something else is slow
 	_easy = _easy + took if ft < EASY else 0.0
 	if _easy > _wait and tier > 0 and _falls < 2: _climbed = true; _since = 0.0; _said = 0.0; _bad = 0; set_tier(tier - 1)
+var _busy := false
+func _afresh() -> void:                                         # everything is translated, or begins to be: what was weighed before does not count. Who fell meanwhile may come back soon
+	_t = 0.0; _n = 0; _bad = 0; _odd = 0; _easy = 0.0; _since = 0.0; _before = 0.0; _falls = 0; _climbed = false; _wait = 20.0 if _busy or tier < 2 else 5.0
 func tell(ft: float) -> void:
 	var v := _v3.get_viewport_rid(); var a := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
 	print("LOOK tier %s  frame %.1f ms  art %s  draws %d  triangles %d" % [TIERS[tier], ft * 1000.0, art, RenderingServer.viewport_get_render_info(v, a, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(v, a, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])

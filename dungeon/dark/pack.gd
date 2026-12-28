@@ -20,7 +20,7 @@ static func fill() -> void:
 	if not FileAccess.file_exists(FILE): return
 	var b := FileAccess.get_file_as_bytes(FILE); var h := b.decode_u32(0); var list: Array = JSON.parse_string(b.slice(4, 4 + h).get_string_from_utf8()); var z := 4 + h; var form := {}
 	for two: bool in [false, true]:                                  # what the engine calls this layout today
-		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP]); a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]); var c := PackedByteArray(); c.resize(12); a[Mesh.ARRAY_CUSTOM0] = c
+		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP]); a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]); var c := PackedByteArray(); c.resize(12); a[Mesh.ARRAY_CUSTOM0] = c; a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])      # without it the layout says "no triangles list" and surface_get_arrays() gives none back: armour lay and hung there invisible on the page
 		if two: a[Mesh.ARRAY_CUSTOM1] = c
 		form[two] = surface(a, {}, two).format
 	var take := func(at: Array, i := 0) -> PackedByteArray: return b.slice(z + int(at[i]), z + int(at[i]) + int(at[i + 1]))

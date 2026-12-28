@@ -41,9 +41,9 @@ func _build(_id: int) -> void:
 	for q: String in ["armr1", "armr2", "arml1", "arml2"]: var n: int = rig.names[q]; solid.append([q, rig.joint[n], rig.tip[n], 0.09])
 	for i in 6: var a := i * TAU / 6.0 + 0.5; solid.append(["cage", Vector3(sin(a) * 0.19, 1.95, 0.03 + cos(a) * 0.19), Vector3(sin(a) * 0.13, 2.3, 0.03 + cos(a) * 0.13), 0.014])
 	hang("head", "cage", Vector3(0, 0.26, 0)); hang("hand", "hands", Vector3(0, 0.3, 0.02)); _socket = hang("eye", "cage", Vector3(0, 0.255, 0.012)); anchors["mouth"] = _socket
-	_ball = MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.098; s.height = 0.196; s.radial_segments = 14; s.rings = 7; _ball.mesh = s; _em = ShaderMaterial.new(); _em.shader = load("res://dark/beasts/saint_eye.gdshader"); _ball.material_override = _em; _socket.add_child(_ball)
-	var f := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.72, 0.72); f.mesh = q; _fm = ShaderMaterial.new(); _fm.shader = load("res://dark/beasts/saint_fire.gdshader"); f.material_override = _fm; _socket.add_child(f)
-	_blade = MeshInstance3D.new(); _blade.mesh = _ribbon(); _blade.custom_aabb = AABB(Vector3(-1, -1, 0), Vector3(2, 2, 12)); _bm = ShaderMaterial.new(); _bm.shader = load("res://dark/beasts/saint_beam.gdshader"); _blade.material_override = _bm; _blade.visible = false; add_child(_blade)
+	_ball = MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.098; s.height = 0.196; s.radial_segments = 14; s.rings = 7; _ball.mesh = s; _em = ShaderMaterial.new(); _em.shader = load("res://dark/look.gd").reads("beasts/saint_eye"); _ball.material_override = _em; _socket.add_child(_ball)
+	var f := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.72, 0.72); f.mesh = q; _fm = ShaderMaterial.new(); _fm.shader = load("res://dark/look.gd").reads("beasts/saint_fire"); f.material_override = _fm; _socket.add_child(f)
+	_blade = MeshInstance3D.new(); _blade.mesh = _ribbon(); _blade.custom_aabb = AABB(Vector3(-1, -1, 0), Vector3(2, 2, 12)); _bm = ShaderMaterial.new(); _bm.shader = load("res://dark/look.gd").reads("beasts/saint_beam"); _blade.material_override = _bm; _blade.visible = false; add_child(_blade)
 	for b in [["skf", 0.10], ["skb", 0.06], ["skl", 0.12], ["skr", 0.12], ["slvr", 0.05], ["slvl", 0.05], ["vf", 0.16], ["vb", 0.12], ["str", 0.02], ["stl", 0.02], ["belr", 0.10], ["bell", 0.10]]: rig.loose(b[0], b[1], 0.03, 0.03)
 	for b in ["tr1", "tr2"]: rig.loose(b, 0.0, 0.22, 0.03)
 	_light(0.0)

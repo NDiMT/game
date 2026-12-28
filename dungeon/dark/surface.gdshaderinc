@@ -28,7 +28,7 @@ global uniform sampler2D d_noise : filter_linear_mipmap, repeat_enable;  // 128 
 global uniform float d_time;
 uniform float dark_density=40.;    // how large the pictures lie on it: 128 of these are one tile. Painted are twice as many texels (80 a metre on buildings, 128 on figures, 576 on hands), and from close by the same skin once more, four times as fine
 
-const int D_LAMPS=12;
+#define D_LAMPS (textureSize(d_lamps,0).x-4)      // twelve; asked of the picture and not written as a number, so that no phone writes the loop out twelve times when it translates
 const float D_SIZE=128.;           // one tile, in units of dark_density
 
 float d_h21(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
@@ -75,8 +75,8 @@ void dark_material(float id,vec3 p,vec3 n,out vec3 albedo,out vec3 bump,out floa
 
 // --- shadows: d_shadow is 1024 x 1024: 512 x 512 for the moon at the right above, 32 squares of 128 below (six for each lamp that throws shadows)
 float d_far(vec2 uv){vec2 t=textureLod(d_shadow,uv,0.).rg;return (floor(t.r*31.+.5)+clamp((t.g-.05)/.9,0.,1.))/31.;}
-float d_soft(vec2 px,vec2 lo,vec2 hi,float far){px-=.5;vec2 f=fract(px),i=floor(px);vec4 s=vec4(0.);          // four texels, mixed: the border wanders in steps
-	for(int k=0;k<4;k++){vec2 q=clamp(i+vec2(float(k&1),float(k>>1)),lo,hi);s[k]=step(far,d_far((q+.5)/1024.));}
+float d_soft(vec2 px,vec2 lo,vec2 hi,float far){px-=.5;vec2 f=fract(px),i=floor(px);ivec2 a=ivec2(clamp(i,lo,hi)),b=ivec2(clamp(i+1.,lo,hi));          // four texels, mixed: the border wanders in steps
+	vec2 p=texelFetch(d_shadow,a,0).rg,q=texelFetch(d_shadow,ivec2(b.x,a.y),0).rg,r=texelFetch(d_shadow,ivec2(a.x,b.y),0).rg,t=texelFetch(d_shadow,b,0).rg;vec4 s=step(vec4(far),(floor(vec4(p.x,q.x,r.x,t.x)*31.+.5)+clamp((vec4(p.y,q.y,r.y,t.y)-.05)/.9,0.,1.))/31.);
 	return mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y);}
 float d_lit(float slot,vec3 l,float reach,vec3 p){vec3 d=p-l,a=abs(d);float m=max(a.x,max(a.y,a.z)),f;vec2 q;     // 1 = the lamp sees p
 	if(m==a.x){f=d.x>0.?0.:1.;q=vec2(d.z,d.y);}else if(m==a.y){f=d.y>0.?2.:3.;q=vec2(d.x,d.z);}else{f=d.z>0.?4.:5.;q=vec2(d.x,d.y);}
@@ -101,7 +101,7 @@ vec3 dark_shade(vec3 p,vec3 n,vec3 v,vec3 albedo,float rough,float metal,float g
 	albedo=max(mix(vec3(dot(albedo,vec3(.33))),albedo,1.4),0.);                                     // fog and ramp take colour away from figures: they start with more
 #endif
 	vec3 e=vec3(0.),h=vec3(0.),bounce=vec3(0.);float gl=exp2(8.5*(1.-rough)+1.);
-	for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)break;vec4 c=texelFetch(d_lamps,ivec2(i,1),0);
+	for(int i=0,n_=D_LAMPS;i<n_;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)break;vec4 c=texelFetch(d_lamps,ivec2(i,1),0);
 		vec3 d=l.xyz-p;float q=dot(d,d),f=1.-q/(l.w*l.w);if(f<=0.)continue;d*=inversesqrt(q);
 		f*=f*f/((l.w>0.&&c.w<-1.5?1.5:.35)+q);bounce+=c.rgb*f;float w=max(dot(n,d)*.94+.06,0.);if(w*f*c.r<.0015&&w*f*c.b<.0015)continue;
 		if(c.w>=0.){float sl=floor(c.w);f*=mix(1.,d_lit(sl,l.xyz,l.w,p+n*.05+d*.03),min((c.w-sl)/.88,1.));}

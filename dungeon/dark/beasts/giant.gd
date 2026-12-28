@@ -14,8 +14,8 @@ func lamp_at() -> Vector3: return (anchors.get("eye", anchors.head) as Node3D).g
 
 func setup(id: int, size := 1.0) -> void:
 	super(id, size)
-	_notice = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.42, 0.42); _notice.mesh = q; _nm = ShaderMaterial.new(); _nm.shader = load("res://dark/beasts/notice.gdshader"); _notice.material_override = _nm; _notice.visible = false; add_child(_notice)
-func skin() -> void: mat.shader = load("res://dark/beasts/giant.gdshader")
+	_notice = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.42, 0.42); _notice.mesh = q; _nm = ShaderMaterial.new(); _nm.shader = load("res://dark/look.gd").reads("beasts/notice"); _notice.material_override = _nm; _notice.visible = false; add_child(_notice)
+func skin() -> void: mat.shader = load("res://dark/look.gd").reads("beasts/giant")
 func model(name_: String, box: AABB) -> RefCounted:
 	var m := Model.model(name_); var mats: Array[ShaderMaterial] = [mat]; rig = Rig2.new(m.bones, mats)
 	_near = MeshInstance3D.new(); _near.mesh = m.near; _far = MeshInstance3D.new(); _far.mesh = m.far; _far.visible = false

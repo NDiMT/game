@@ -13,4 +13,4 @@ void fragment(){float g=44.;vec2 p=UV*size,u=UV;float ld=d_lod(vec3(p,0.));float
 	bool gold=abs(r-.25)<.026||(r<.10&&r>.05)||(abs(q.y+.36+abs(fract(q.x*7.5)-.5)*.16)<.028&&abs(q.x)<.20)||(abs(q.y-.42-floor(clamp((q.y-.36)/.13,0.,2.))*.13-.022*sin(q.x*24.))<.016&&abs(q.x)<.32)||abs(e-.075)<.014;
 	if(gold&&vn(p*13.+seed)>.30){al=vec3(.50,.34,.12)*k;me=.3;}al*=mix(1.,.45,smoothstep(.5,1.,u.y))*mix(.65,1.1,vn(vec2(p.x*4.+seed,p.y*.8)));
 	vec3 n=normalize(wn)*(FRONT_FACING?1.:-1.),v=normalize(CAMERA_POSITION_WORLD-wp);n=normalize(n+vec3(b.x-.5,b.y-.5,0.)*.7);
-	vec3 thru=dark_shade(wp,-n,v,al*vec3(.55,.3,.3),1.,0.,0.,1.);ALBEDO=d_put(dark_shade(wp,n,v,al,.8,me,0.,1.)+thru);}
+	vec3 o=vec3(0.);for(int i=textureSize(d_lamps,0).y-2;i>=0;i-=2)o+=dark_shade(wp,i==0?-n:n,v,i==0?al*vec3(.55,.3,.3):al,i==0?1.:.8,i==0?0.:me,0.,1.);ALBEDO=d_put(o);}      // the light on it and the light through it: once in the text

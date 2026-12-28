@@ -17,7 +17,7 @@ func _build(_id: int) -> void:
 	for q: String in ["armr1", "armr2", "arml1", "arml2"]: var n: int = rig.names[q]; solid.append([q, rig.joint[n], rig.tip[n], 0.09])
 	hang("head", "head", Vector3(0, 0.25, 0.05)); hang("mouth", "jaw", Vector3(0, -0.02, 0.18)); hang("hand", "seal", Vector3(0, 1.6, 0)); hang("edge0", "seal", Vector3(0, 1.25, 0)); hang("edge1", "seal", Vector3(0, 2.15, 0))
 	for b in [["skf", 0.10], ["skb", 0.05], ["skl", 0.12], ["skr", 0.12], ["cape1", 0.05], ["cape2", 0.012], ["keys", 0.0], ["strips", 0.006]]: rig.loose(b[0], b[1], 0.03 if b[0] != "keys" else 0.010, 0.05)
-	_breath = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.80, 0.80); _breath.mesh = q; _bm = ShaderMaterial.new(); _bm.shader = load("res://dark/beasts/breath.gdshader"); _breath.material_override = _bm; add_child(_breath); rig.hang("jaw", _breath, Vector3(0, 0.0, 0.34))
+	_breath = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.80, 0.80); _breath.mesh = q; _bm = ShaderMaterial.new(); _bm.shader = load("res://dark/look.gd").reads("beasts/breath"); _breath.material_override = _bm; add_child(_breath); rig.hang("jaw", _breath, Vector3(0, 0.0, 0.34))
 
 static func swung(theta: float, yaw := 0.0, roll := 0.0) -> Basis: return Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, deg_to_rad(90.0 - theta))    # theta: 0 ahead, 90 up, 180 behind, 200 dragging; the carved face leads
 func _seal(place: Vector3, b: Basis, right := 0.0, left := INF, sgn := 1.0) -> void:    # place of the grip; right, left: metres along the haft where the hands are (INF: this hand is free)

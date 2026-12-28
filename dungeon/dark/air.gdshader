@@ -42,7 +42,7 @@ void fragment(){
 		vec3 o=vec3(wp.x,wet.y,wp.z);float dp=smoothstep(.38,.58,wa),fade_=smoothstep(.02,.12,wa),grain=clamp(.16/(dist*.0036*30.*600./float(s.x)),0.,1.);vec2 rip=vec2(d_vn(sx*vec2(3.,9.)+d_time*.4)-.5,d_vn(sx*vec2(4.,11.)-d_time*.33+5.)-.5)*mix(.16,.045,dp)+(vec2(d_vn(sx*23.),d_vn(sx*23.+31.))-.5)*mix(.07,.012,dp)*grain;
 		rip+=d_rings(sx,d_time)*.13*dp;vec3 n=normalize(vec3(rip.x,1.,rip.y)),r=reflect(rd,n);r.y=max(r.y,.02);
 		float fr=mix(.10,1.,pow(1.-clamp(-rd.y,0.,1.),3.))*mix(.25,1.,dp);vec3 m=vec3(0.);bool hit=false;float t=.12,ls=0.;
-		for(int i=0;i<22;i++){if(i>=mirror)break;vec3 w=o+r*t;vec4 cp=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(w,1.));vec2 u=cp.xy/cp.w*.5+.5;if(cp.w<.05||u.x<0.||u.x>1.||u.y>1.||u.y<0.)break;
+		for(int i=0;i<mirror;i++){vec3 w=o+r*t;vec4 cp=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(w,1.));vec2 u=cp.xy/cp.w*.5+.5;if(cp.w<.05||u.x<0.||u.x>1.||u.y>1.||u.y<0.)break;
 			float dz=raw(ivec2(u*vec2(s)),s);float zz=1./(A*(dz*2.-1.)+Bz),me=cp.w;
 			if(zz<me&&me-zz<.5+t*.22){hit=true;m=light_of(u);break;}ls=t;t*=mirror>16?1.27:1.55;}
 		if(!hit&&r.z<0.){float tw=(wall_z+.45-o.z)/r.z;vec3 w=o+r*tw;vec4 wr=texelFetch(d_lamps,ivec2(5,2),0);if(w.x>wr.x-1.4&&w.x<wr.x+1./wr.z+1.4&&w.y<box_hi.y)m=texelFetch(d_lamps,ivec2(1,2),0).rgb*d_moonray(w)*d_pane(w)*.55;}
@@ -50,17 +50,17 @@ void fragment(){
 	if(mirror>0){mi=pair(mi,px);c=mix(c,mi,mk);}
 	// --- what hangs in the air
 	float far=min(dist,60.);vec3 air=vec3(0.);
-	for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)break;vec4 lc4=texelFetch(d_lamps,ivec2(i,1),0);if(lc4.w<-1.5)continue;vec3 lc=lc4.rgb,o=l.xyz-eye;float b=dot(o,rd),h=sqrt(max(dot(o,o)-b*b,.012));if(h>4.5)continue;
+	for(int i=0,n_=D_LAMPS;i<n_;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)break;vec4 lc4=texelFetch(d_lamps,ivec2(i,1),0);if(lc4.w<-1.5)continue;vec3 lc=lc4.rgb,o=l.xyz-eye;float b=dot(o,rd),h=sqrt(max(dot(o,o)-b*b,.012));if(h>4.5)continue;
 		air+=lc*(atan((far-b)/h)-atan(-b/h))/h*.0013*(exp(-h*1.15)-.0057)*clamp(dot(o,o)*.07,.18,1.);}
-	// ground fog: three sheets that drift, each lit by what is near
-	if(rd.y!=0.)for(int i=0;i<3;i++){float y=lift+.12+.26*float(i),t=(y-eye.y)/rd.y;if(t<.3||t>far)continue;vec3 w=eye+rd*t;vec2 sx=w.xz;
-		float f=d_vn(sx*.55+vec2(d_time*.05,float(i)*7.))*.65+d_vn(sx*1.7+vec2(-d_time*.09,float(i)*3.))*.35;f=smoothstep(.46,.80,f)*(1.-float(i)*.25)*clamp(t*.25,0.,1.);if(f<=0.)continue;
-		vec3 lt=fog_colour*2.2;for(int j=0;j<D_LAMPS;j++){vec4 l=texelFetch(d_lamps,ivec2(j,0),0);if(l.w<=0.)break;vec3 dl=l.xyz-w;float qq=dot(dl,dl),a=1.-qq/(l.w*l.w+.001);if(a>0.)lt+=texelFetch(d_lamps,ivec2(j,1),0).rgb*a*a/(1.2+qq)*.10;}
-		lt+=texelFetch(d_lamps,ivec2(1,2),0).rgb*d_moonray(w)*.10;f*=min(.34,.10+t*.02);c=mix(c,lt,f);}
-	if(bank_k>0.){vec3 oc=(eye-bank.xyz)*vec3(1.,1.9,1.),dr=rd*vec3(1.,1.9,1.);float a=dot(dr,dr),b=dot(oc,dr),D=b*b-a*(dot(oc,oc)-bank.w*bank.w);if(D>0.){float sd=sqrt(D),t0=max((-b-sd)/a,0.),t1=min((-b+sd)/a,far);if(t1>t0){
-		vec3 w=eye+rd*mix(t0,t1,.5);float an=atan(rd.x,-rd.z);vec2 sx=vec2(an*9.,rd.y*9.);float n=d_vn(sx*.9+vec2(d_time*.16,-d_time*.05))*.6+d_vn(sx*2.3+vec2(-d_time*.22,d_time*.10))*.4;
-		float e=(t1-t0)/(2.*bank.w)*min(1.,sqrt(a)),f=(1.-exp(-3.*bank_k))*smoothstep(.22,.98,e*.95+(n-.5)*1.25)*clamp(1.25-w.y*.45,0.,1.);vec3 lt=fog_colour*3.;for(int j=0;j<D_LAMPS;j++){vec4 l=texelFetch(d_lamps,ivec2(j,0),0);if(l.w<=0.)break;vec3 dl=l.xyz-w;float qq=dot(dl,dl),k=1.-qq/(l.w*l.w+.001);if(k>0.)lt+=texelFetch(d_lamps,ivec2(j,1),0).rgb*k*k/(1.6+qq)*.085;}
-		lt+=texelFetch(d_lamps,ivec2(1,2),0).rgb*(.02+.08*d_moonray(w));c=mix(c,lt,f);}}}
+	// ground fog: three sheets that drift, and the fourth time round the bank that something may come out of; each lit by what is near. One loop: the lamps are written down once
+	for(int i=0;i<4;i++){vec3 w,lt;float f,t=0.;
+		if(i<3){if(rd.y==0.)continue;float y=lift+.12+.26*float(i);t=(y-eye.y)/rd.y;if(t<.3||t>far)continue;w=eye+rd*t;vec2 sx=w.xz;lt=fog_colour*2.2;
+			f=d_vn(sx*.55+vec2(d_time*.05,float(i)*7.))*.65+d_vn(sx*1.7+vec2(-d_time*.09,float(i)*3.))*.35;f=smoothstep(.46,.80,f)*(1.-float(i)*.25)*clamp(t*.25,0.,1.);if(f<=0.)continue;f*=min(.34,.10+t*.02);}
+		else{if(bank_k<=0.)break;vec3 oc=(eye-bank.xyz)*vec3(1.,1.9,1.),dr=rd*vec3(1.,1.9,1.);float a=dot(dr,dr),b=dot(oc,dr),D=b*b-a*(dot(oc,oc)-bank.w*bank.w);if(D<=0.)break;float sd=sqrt(D),t0=max((-b-sd)/a,0.),t1=min((-b+sd)/a,far);if(t1<=t0)break;
+			w=eye+rd*mix(t0,t1,.5);lt=fog_colour*3.;float an=atan(rd.x,-rd.z);vec2 sx=vec2(an*9.,rd.y*9.);float n=d_vn(sx*.9+vec2(d_time*.16,-d_time*.05))*.6+d_vn(sx*2.3+vec2(-d_time*.22,d_time*.10))*.4,e=(t1-t0)/(2.*bank.w)*min(1.,sqrt(a));f=(1.-exp(-3.*bank_k))*smoothstep(.22,.98,e*.95+(n-.5)*1.25)*clamp(1.25-w.y*.45,0.,1.);}
+		vec4 q=i<3?vec4(1.2,.10,0.,.10):vec4(1.6,.085,.02,.08);
+		for(int j=0,m_=D_LAMPS;j<m_;j++){vec4 l=texelFetch(d_lamps,ivec2(j,0),0);if(l.w<=0.)break;vec3 dl=l.xyz-w;float qq=dot(dl,dl),k=1.-qq/(l.w*l.w+.001);if(k>0.)lt+=texelFetch(d_lamps,ivec2(j,1),0).rgb*k*k/(q.x+qq)*q.y;}
+		lt+=texelFetch(d_lamps,ivec2(1,2),0).rgb*(q.z+q.w*d_moonray(w));c=mix(c,lt,f);}
 	if(abyss.w>0.&&wp.y<-1.4&&rd.y<0.){float t=(-1.4-eye.y)/rd.y;vec3 w=eye+rd*max(t,0.);float n=d_vn(w.xz*.5+vec2(d_time*.05,d_time*.03))*.6+d_vn(w.xz*1.7-vec2(d_time*.08,0.))*.4,f=clamp((-1.4-wp.y)*.16,0.,1.);c=mix(c,abyss.rgb*(.35+1.3*n)*(.5+f),f);}
 	// shafts
 	vec3 md=texelFetch(d_lamps,ivec2(0,2),0).xyz,mc=texelFetch(d_lamps,ivec2(1,2),0).rgb;
@@ -68,7 +68,7 @@ void fragment(){
 		vec2 A1=through_window(eye,rd,md),A2=through_hole(eye,rd,md,hole,hole_y.x),A3=through_hole(eye,rd,md,hole2,hole_y.y);if(A1.y>A1.x)T=vec2(min(T.x,A1.x),max(T.y,A1.y));if(A2.y>A2.x)T=vec2(min(T.x,A2.x),max(T.y,A2.y));if(A3.y>A3.x)T=vec2(min(T.x,A3.x),max(T.y,A3.y));
 		T=vec2(max(T.x,0.),min(T.y,min(far,26.)));if(rd.y>0.)T.y=min(T.y,(box_hi.y-eye.y)/rd.y);
 		if(T.y>T.x){st=(T.y-T.x)/float(steps);float jit=(float(px.x&1)+fract(52.9829189*fract(dot(vec2(float(px.x/2),float(px.y)),vec2(.06711056,.00583715)))))*.5;
-		for(int i=0;i<12;i++){if(i>=steps)break;float t=T.x+st*(float(i)+jit);vec3 w=eye+rd*t;if(w.z<wall_z||w.x<box_lo.x||w.x>box_hi.x)continue;
+		for(int i=0;i<steps;i++){float t=T.x+st*(float(i)+jit);vec3 w=eye+rd*t;if(w.z<wall_z||w.x<box_lo.x||w.x>box_hi.x)continue;
 			vec2 mq=d_moonframe(w).xy;float sn=d_vn(mq*vec2(17.,9.)+vec2(d_time*.03,3.))*.62+d_vn(mq*vec2(43.,17.)+7.)*.38;float ray=d_moonray(w);if(ray>0.)a+=d_pane_soft(w)*min(t*.16,1.)*(.10+2.5*smoothstep(.38,.74,sn));}}
 		a=pair(a,px);a*=st*.0145*mix(1.,.30,smoothstep(.90,1.,dot(rd,normalize(vec3(-md.x,.22,-md.z)))))*shafts;a/=1.+22.*max(a.x,max(a.y,a.z));air+=mc*a;                 // however long the way through the light: what stands behind it is still seen
 		vec2 oc=eye.xz-hole.xy;float aa=dot(rd.xz,rd.xz),bb=dot(oc,rd.xz),cc=dot(oc,oc)-hole.z*hole.z,D=bb*bb-aa*cc;if(D>0.&&hole.w>0.){float sd=sqrt(D),t0=max((-bb-sd)/aa,0.),t1=min((-bb+sd)/aa,far);if(t1>t0)air+=mc*hole.w*(t1-t0)*.0016*(.6+.8*d_vn(vec2(atan(oc.y+rd.z*t0,oc.x+rd.x*t0)*7.,d_time*.05)));}}

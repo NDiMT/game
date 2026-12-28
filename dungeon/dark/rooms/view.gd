@@ -69,7 +69,7 @@ func _flames() -> void:
 		var k: int = f[6] if f.size() > 6 else -1
 		if not by.has(k): by[k] = []
 		by[k].append([Transform3D(Basis.from_scale(Vector3(f[1], f[2], 1)), f[0]), Color(f[3], f[4], f[5], 0)])
-	for k in by: many(q, Look.shader("flame"), by[k], true, passages[k] if k >= 0 else self)
+	for k in by: many(q, Look.shader("things/fire"), by[k], true, passages[k] if k >= 0 else self)
 func _heaven() -> void:
 	if r.get("sky", "") != "" or r.get("big", false): _open(); return
 	var sky := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 60; sm.height = 120; sm.radial_segments = 24; sm.rings = 12; sky.mesh = sm; sky.material_override = Look.shader("sky"); sky.material_override.set_shader_parameter("moon", build.sky); sky.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000); add_child(sky)

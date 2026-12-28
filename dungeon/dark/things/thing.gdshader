@@ -11,14 +11,14 @@ uniform float moss=.5;           // on stone
 uniform float bright=1.;
 varying vec3 lp;varying vec3 ln;varying vec3 wp;varying vec3 wn;varying flat float id_;varying float ao;varying vec2 e;varying flat vec3 off;varying flat vec3 room;varying flat vec3 rdir;
 void vertex(){float sc=length(MODEL_MATRIX[0].xyz);lp=VERTEX*sc;ln=NORMAL;id_=floor(CUSTOM0.x*255./16.+.02);ao=CUSTOM0.y;e=CUSTOM1.xy;wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=mat3(MODEL_MATRIX)*NORMAL;off=floor(fract(MODEL_MATRIX[3].xyz*7.31)*4.)*32./dark_density;
-	room=vec3(0.);rdir=vec3(0.,.2,0.);vec3 at=MODEL_MATRIX[3].xyz+vec3(0.,.6,0.);for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-at,k=texelFetch(d_lamps,ivec2(i,1),0).rgb;float q=dot(d,d);k*=1./(4.+q);room+=k;rdir+=normalize(d)*(k.r+k.b);}rdir=normalize(rdir);}
+	room=vec3(0.);rdir=vec3(0.,.2,0.);vec3 at=MODEL_MATRIX[3].xyz+vec3(0.,.6,0.);for(int i=0,n_=D_LAMPS;i<n_;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-at,k=texelFetch(d_lamps,ivec2(i,1),0).rgb;float q=dot(d,d);k*=1./(4.+q);room+=k;rdir+=normalize(d)*(k.r+k.b);}rdir=normalize(rdir);}
 void fragment(){vec3 l=normalize(ln),a,b;float r,m,g;int id=int(id_);vec3 tp=dark_texel(lp,l);vec4 dice=d_dice(lp,normalize(ln));float cell=dice.x,big=dice.z;
 	if(die>0.&&big*.6+cell*.4<die*1.1)discard;
 	if(id==2&&e.y*1.25>.45+big*.5+cell*.5)id=3;                                                      // rust where paint says so
-	dark_material(float(id),tp+off,l,a,b,r,m,g);
-	float wear=(e.x-.5)*2.+(cell-.5)*.34;vec3 n0=normalize(wn);
-	if(id==0){a=mix(vec3(.17,.175,.185),a,.55);float ms=d_vn(tp.xz*3.+tp.y*2.+off.xy)*.5+d_vn(tp.xy*9.+off.yz)*.25+max(n0.y,0.)*.38+moss*.25-wear*.25+(ao<.6?.10:0.);
-		if(ms>.98){vec3 b2;dark_material(10.,tp+off,l,a,b2,r,m,g);b=b2;a*=.85;wear=0.;}else{float run=d_vn(vec2(tp.x*9.+tp.z*7.,tp.y*.9)+off.xy);if(run>.60){a*=vec3(.52,.57,.62);r=min(r,.45);}}}
+	float wear=(e.x-.5)*2.+(cell-.5)*.34;vec3 n0=normalize(wn);bool green=false;      // moss lies over the stone: which of the two it is, is known before a picture is read
+	if(id==0)green=d_vn(tp.xz*3.+tp.y*2.+off.xy)*.5+d_vn(tp.xy*9.+off.yz)*.25+max(n0.y,0.)*.38+moss*.25-wear*.25+(ao<.6?.10:0.)>.98;
+	dark_material(green?10.:float(id),tp+off,l,a,b,r,m,g);
+	if(id==0){if(green){a*=.85;wear=0.;}else{a=mix(vec3(.17,.175,.185),a,.55);float run=d_vn(vec2(tp.x*9.+tp.z*7.,tp.y*.9)+off.xy);if(run>.60){a*=vec3(.52,.57,.62);r=min(r,.45);}}}
 	if(id==2||id==4){b=normalize(mix(l,b,.4));a=mix(d_paint(textureLod(d_skin,vec3(.5,.5,float(id)),7.).rgb),a,.6);if(id==2)a*=vec3(.42,.52,.68);}
 	if(id==9){vec3 av=d_paint(textureLod(d_skin,vec3(.5,.5,9.),7.).rgb);a=mix(av,a,.75)*vec3(.80,.74,.70);b=normalize(mix(l,b,.6));}
 	if(id==6){float y=dot(a,vec3(.33));a=dye*y*3.2;r=.55;}

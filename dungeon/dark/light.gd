@@ -62,7 +62,7 @@ func _init(asleep := false) -> void:
 	if not asleep: RenderingServer.global_shader_parameter_set("d_lamps", _tex)
 	_view = SubViewport.new(); _view.size = Vector2i(1024, 1024); _view.own_world_3d = true; _view.positional_shadow_atlas_size = 0; _view.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(_view)
 	var c := Camera3D.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.WHITE; c.environment = e; _view.add_child(c)
-	_mat = ShaderMaterial.new(); _mat.shader = load("res://dark/shadow.gdshader"); _mat.set_shader_parameter("squares", CAST * 6)
+	_mat = ShaderMaterial.new(); _mat.shader = load("res://dark/look.gd").reads("shadow"); _mat.set_shader_parameter("squares", CAST * 6)
 	_still = _many(); _moving = _many()
 
 func _ready() -> void: if not _asleep: RenderingServer.global_shader_parameter_set("d_shadow", _view.get_texture())

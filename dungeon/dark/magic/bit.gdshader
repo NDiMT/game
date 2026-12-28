@@ -3,7 +3,7 @@ shader_type spatial;render_mode unshaded,cull_disabled,shadows_disabled,depth_dr
 #include "res://dark/surface.gdshaderinc"
 varying flat vec3 lit;varying flat float sd;varying flat float lg;
 void vertex(){vec3 p=MODEL_MATRIX[3].xyz,q=p-MODEL_MATRIX[0].xyz;float s=length(MODEL_MATRIX[1].xyz);sd=fract(float(INSTANCE_ID)*.618);
-	vec3 e=texelFetch(d_lamps,ivec2(2,2),0).rgb*2.;for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-p;float k=dot(d,d),f=1.-k/(l.w*l.w);if(f>0.)e+=texelFetch(d_lamps,ivec2(i,1),0).rgb*f*f*.6/(.35+k);}
+	vec3 e=texelFetch(d_lamps,ivec2(2,2),0).rgb*2.;for(int i=0,n_=D_LAMPS;i<n_;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-p;float k=dot(d,d),f=1.-k/(l.w*l.w);if(f>0.)e+=texelFetch(d_lamps,ivec2(i,1),0).rgb*f*f*.6/(.35+k);}
 	e+=texelFetch(d_lamps,ivec2(1,2),0).rgb*d_moonray(p)*.7;lit=INSTANCE_CUSTOM.rgb*(e*.55+INSTANCE_CUSTOM.a);
 	vec4 a=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(p,1.)),b=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(q,1.));
 	if(a.w<.12||b.w<.12)POSITION=vec4(2.,2.,2.,1.);else{vec2 art=VIEWPORT_SIZE,u=a.xy/a.w*art*.5,v=b.xy/b.w*art*.5,d=v-u;float l=length(d),w=max(s*abs(PROJECTION_MATRIX[1][1])*art.y*.5/a.w,.62);lg=l>1.5?1.:0.;d=l>.5?d/l:vec2(1.,0.);

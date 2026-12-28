@@ -78,7 +78,7 @@ func build(l: Light, boxes: Array, st: ShaderMaterial) -> void:
 		else: many(m2, prop, places[k])
 	var fq := QuadMesh.new(); var fl := []
 	for f: Array in flames: fl.append([Transform3D(Basis.from_scale(Vector3(f[1], f[2], 1)), f[0]), Color(f[3], f[4], f[5], 0)])
-	many(fq, Look.shader("flame"), fl, true)
+	many(fq, Look.shader("things/fire"), fl, true)
 	var sky := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 60; sm.height = 120; sm.radial_segments = 24; sm.rings = 12; sky.mesh = sm; sky.material_override = Look.shader("sky"); sky.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000); add_child(sky)
 	var dust := []
 	for i in 420: dust.append([Transform3D.IDENTITY, Color(rng.randf(), rng.randf(), rng.randf(), 0.0 if i < 340 else 1.0 + i % maxi(fires.size(), 1))])

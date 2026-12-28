@@ -20,7 +20,7 @@ var _state := "idle"
 var _t := 0
 func setup(id: int, size: float) -> void:
 	Light.begin(); seed_ = fmod(id * 0.6180339, 1.0); clock = seed_ * 7.0
-	mat = ShaderMaterial.new(); mat.shader = load("res://dark/arms/body.gdshader"); mat.set_shader_parameter("dark_density", 64.0); mat.set_shader_parameter("calm", 0.5)
+	mat = ShaderMaterial.new(); mat.shader = load("res://dark/look.gd").reads("arms/body"); mat.set_shader_parameter("dark_density", 64.0); mat.set_shader_parameter("calm", 0.5)
 	body = Node3D.new(); body.scale = Vector3.ONE * size; add_child(body); _build(id); tall *= size
 func _build(_id: int) -> void: pass
 func _act(_n: String, _k: float, _dt: float) -> void: pass

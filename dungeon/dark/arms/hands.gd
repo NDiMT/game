@@ -51,8 +51,8 @@ func setup(cls_: String) -> void:
 		_hands.append({"n": n, "rig": r, "p": Vector3(0.45, -1.0, -0.55), "q": Quaternion.IDENTITY, "side": 1.0 if i == 0 else -1.0, "grip": 0.0})
 	weapon = Node3D.new(); _hands[0].n.add_child(weapon); var ms := _mat(); ms.set_shader_parameter("engrave", 1); ms.set_shader_parameter("calm", 0.2); _shape(Mesh_.mesh("arms/sword"), ms, weapon)
 	shield = Node3D.new(); _hands[1].n.add_child(shield); var mh := _mat(); mh.set_shader_parameter("dark_density", 288.0); _shape(Mesh_.mesh("arms/shield"), mh, shield)
-	_trail = MeshInstance3D.new(); _trail.mesh = ImmediateMesh.new(); var tm := ShaderMaterial.new(); tm.shader = load("res://dark/arms/arc.gdshader"); _trail.material_override = tm; _trail.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); add_child(_trail)
-func _mat() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://dark/arms/body.gdshader"); m.set_shader_parameter("near", 1.0); m.set_shader_parameter("dark_density", DENSE); return m
+	_trail = MeshInstance3D.new(); _trail.mesh = ImmediateMesh.new(); var tm := ShaderMaterial.new(); tm.shader = load("res://dark/look.gd").reads("arms/arc"); _trail.material_override = tm; _trail.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); add_child(_trail)
+func _mat() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://dark/look.gd").reads("arms/body"); m.set_shader_parameter("near", 1.0); m.set_shader_parameter("dark_density", DENSE); return m
 func _shape(mesh: Mesh, mat: Material, to: Node3D) -> void: var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = mat; m.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); to.add_child(m)
 func arm(id: String) -> void: if id != arm_id: arm_id = id; act("switch")
 func tip() -> Vector3: return weapon.global_transform * Vector3(0, 0.93, 0) if weapon else global_position

@@ -62,7 +62,7 @@ func _turn(k: float) -> void:                                    # 0 the title, 
 func _process(dt: float) -> void:
 	if not up:
 		look.fade = 1.0
-		if view.step(9000) and _cast():
+		if view.step(30000 if look.get("under") else 9000) and _cast():
 			up = true; view.activate(); if "close" in look: look.close = true
 			for q: String in _air: var x: Variant = look.air.get_shader_parameter(q); _air[q] = float(x) if x != null else _air[q]
 			_lamps_()

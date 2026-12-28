@@ -16,7 +16,7 @@ var _near := false
 var _t := 0.0
 var _seed := randf() * 7.0
 func setup(arm: Node3D, near: bool) -> void:
-	_arm = arm; _near = near; _mesh = ImmediateMesh.new(); var m := MeshInstance3D.new(); m.mesh = _mesh; _mat = ShaderMaterial.new(); _mat.shader = load("res://dark/hands/glow.gdshader"); m.material_override = _mat; m.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); add_child(m)
+	_arm = arm; _near = near; _mesh = ImmediateMesh.new(); var m := MeshInstance3D.new(); m.mesh = _mesh; _mat = ShaderMaterial.new(); _mat.shader = load("res://dark/look.gd").reads("hands/glow"); m.material_override = _mat; m.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); add_child(m)
 	_mat.set_shader_parameter("near", 1.0 if near else 0.0); _mat.set_shader_parameter("tone", arm.shine()); _mat.set_shader_parameter("elem", HOT.get(arm.elem, 0))
 func pose(dt: float) -> void:
 	_t += dt; _mesh.clear_surfaces(); var fires: Array = FIRE.get(_arm.fam + str(_arm.look.get("cut", 0)), FIRE.get(_arm.fam, [])); var n := 0; var g: int = _arm.grade; var motes := 0

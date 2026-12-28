@@ -37,7 +37,7 @@ uniform int bones=0;
 uniform vec4 bone[72];
 varying vec3 lp;varying vec3 ln;varying vec2 c;varying vec2 e;varying flat int slot;varying flat vec3 room;varying flat vec3 rdir;   // all lamps as one, seen from the body: colour and way
 void vertex(){room=vec3(0.);rdir=vec3(0.,.2,0.);vec3 at=near>.5?CAMERA_POSITION_WORLD:MODEL_MATRIX[3].xyz+vec3(0.,1.2,0.);
-	for(int i=0;i<D_LAMPS;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-at,k=texelFetch(d_lamps,ivec2(i,1),0).rgb;float q=dot(d,d);k*=1./(4.+q);room+=k;rdir+=normalize(d)*(k.r+k.b);}
+	for(int i=0,n_=D_LAMPS;i<n_;i++){vec4 l=texelFetch(d_lamps,ivec2(i,0),0);if(l.w<=0.)continue;vec3 d=l.xyz-at,k=texelFetch(d_lamps,ivec2(i,1),0).rgb;float q=dot(d,d);k*=1./(4.+q);room+=k;rdir+=normalize(d)*(k.r+k.b);}
 	rdir=normalize(rdir);
 	lp=VERTEX;ln=NORMAL;c=CUSTOM0.xy;e=CUSTOM1.xy;slot=slot_all>0?slot_all:int(CUSTOM1.w*255.+.5);
 	if(bones>0){int a=int(CUSTOM0.z*255.+.5)*3,b=int(CUSTOM0.w*255.+.5)*3;float w=CUSTOM1.z;vec4 q=vec4(VERTEX,1.);
