@@ -1,0 +1,50 @@
+{
+ "src": [
+  "../../hands/sdf/forms.glsl",
+  "../../heroes/sdf/bones.glsl",
+  "../../heroes/sdf/cloth.glsl",
+  "people.glsl",
+  "things.glsl"
+ ],
+ "all": {
+  "cell": 0.0036,
+  "ao": "pole",
+  "aoh": 0.02,
+  "edge": 0.006,
+  "crease": 0.86,
+  "soft": 0,
+  "share": [
+   0.45,
+   0.16
+  ],
+  "away": [
+   5,
+   12
+  ]
+ },
+ "bones": {
+  "all": [
+   "",
+   0,
+   0,
+   0
+  ]
+ },
+ "parts": {
+  "pole": {
+   "fn": "pole",
+   "bones": [
+    "all"
+   ],
+   "box": [
+    -0.08,
+    -1.16,
+    -0.04,
+    0.08,
+    1.27,
+    0.04
+   ],
+   "tris": 520
+  }
+ }
+}

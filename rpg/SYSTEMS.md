@@ -122,11 +122,11 @@ New code asks `me.rules.hook("name")`; hooks and names are in `does`.
 | star | skill | after | name | what one reads | state | where |
 |---|---|---|---|---|---|---|
 | on | 5 | - | The Cut Goes On | Teaches LEAP. Your third blow flies on across the room. · only with it in hand | there | game/heroes/knight.gd _cut _sweep |
-| through | 12 | on | Straight Through | You dodge through them. They mind. | move | game/heroes/knight.gd dodging -> game/heroes/base.gd; player.gd _bodies |
+| through | 12 | on | Straight Through | You dodge through them. They mind. | there | game/heroes/knight.gd dodging -> game/heroes/base.gd; player.gd _bodies |
 | short | 15 | on | Short Goodbye | Who is nearly dead dies at your next blow. · only with it in hand | there | game/powers.gd landed |
-| skittles | 15 | on | Skittles | Heavy blows throw them into each other. Both fall. | new | game/monster.gd struck _apart |
+| skittles | 15 | on | Skittles | Heavy blows throw them into each other. Both fall. | there | game/monster.gd struck _apart |
 | round | 18 | through | All the Way Round | Every third blow goes all the way round you. · only with it in hand | there | game/heroes/knight.gd _cut _sweep |
-| here | 22 | round | While I Am Here | After a kill every blow lands twice, for three seconds. · only with it in hand | small | game/powers.gd told "kill": twice = 3.0 |
+| here | 22 | round | While I Am Here | After a kill every blow lands twice, for three seconds. · only with it in hand | there | game/powers.gd told "kill": twice = 3.0 |
 | down x2 | 18 | through | Coming Down | LEAP pulls them in first. Then a second shock follows. | there | game/heroes/knight.gd _land |
 | thing | 24 | down | And Another Thing | Every blow falls again, a little late. · only with it in hand | there | game/heroes/knight.gd attack _sweeps |
 | hand | 30 | here, thing | The Other Hand | A second sword for your shield: SHIELD becomes a storm of cuts. · only with it in hand · may sleep | there | game/heroes/knight.gd skill1 _flurry |
@@ -137,26 +137,26 @@ New code asks `me.rules.hook("name")`; hooks and names are in `does`.
 |---|---|---|---|---|---|---|
 | edge | 5 | - | Mind the Edge | A blow you stop cuts the one who struck it. · only with it in hand | there | game/heroes/knight.gd block |
 | back | 12 | edge | Return to Sender | Shots you stop fly back, harder with every notch. · only with it in hand | there | game/heroes/knight.gd block _back |
-| way | 15 | back | Make Way | Shield up, hold DODGE: you run them over. · only with it in hand | new | game/heroes/knight.gd _hold; player.gd _walk _bodies |
-| yours | 20 | way | Not Yours | A parry throws his weapon away. No weapon: he falls. · only with it in hand | new | game/heroes/knight.gd _parry; game/monster.gd harm |
+| way | 15 | back | Make Way | Shield up, hold DODGE: you run them over. · only with it in hand | there | game/heroes/knight.gd _hold; player.gd _walk _bodies |
+| yours | 20 | way | Not Yours | A parry throws his weapon away. No weapon: he falls. · only with it in hand | there | game/heroes/knight.gd _parry; game/monster.gd harm |
 | memory | 15 | edge | Long Memory | A bash leaves two notches lit. · only with it in hand | there | game/heroes/knight.gd _hold |
-| stand | 18 | memory | Here I Stand | Heavy blows cost one notch. They no longer break your guard. · only with it in hand | small | game/heroes/knight.gd block: the T.hard branch |
+| stand | 18 | memory | Here I Stand | Heavy blows cost one notch. They no longer break your guard. · only with it in hand | there | game/heroes/knight.gd block: the T.hard branch |
 | rude | 20 | way | Rude Shield | A bash throws the shield. One of them for each notch. · only with it in hand · may sleep | there | game/heroes/knight.gd _hold _throw |
 | loud | 24 | stand | Loud Door | A parry stuns everyone near you. · only with it in hand | there | game/heroes/knight.gd _parry |
-| no | 30 | yours, loud | Not Today | Once a fight you refuse to die. Everyone near falls over. | small | game/player.gd hurt: _refused = the number of the fight, not of the room; with notoday also bits STUN|HEAVY within 5 m and five notches |
+| no | 30 | yours, loud | Not Today | Once a fight you refuse to die. Everyone near falls over. | there | game/player.gd hurt: _refused = the number of the fight, not of the room; with notoday also bits STUN|HEAVY within 5 m and five notches |
 
 **The Heron** (`bow`)
 
 | star | skill | after | name | what one reads | state | where |
 |---|---|---|---|---|---|---|
 | wood | 5 | - | Cheap Wood | Teaches VOLLEY. Arrows splinter into three where they hit. · only with it in hand | there | game/heroes/ranger.gd _hits |
-| nail | 12 | wood | Nailed Down | A full pull pins him to the wall behind him. · only with it in hand | new | game/heroes/ranger.gd _hits; game/monster.gd struck |
+| nail | 12 | wood | Nailed Down | A full pull pins him to the wall behind him. · only with it in hand | there | game/heroes/ranger.gd _hits; game/monster.gd struck |
 | gift | 15 | nail | Parting Gift | Your dodge shoots three arrows at the nearest. · only with it in hand | there | game/heroes/ranger.gd dodged |
 | drawn | 15 | nail | Already Drawn | After a kill the next three pulls are full at once. · only with it in hand | there | game/play.gd killed (only if "gift" in me.arts) |
 | spider x2 | 18 | gift | Spider Manners | SNARE pulls in who is near. Then it blows up. | there | game/heroes/ranger.gd skill1; game/zones.gd |
 | weather x2 | 18 | nail | Bad Weather | VOLLEY follows its victim. Then it freezes, too. | there | game/heroes/ranger.gd skill2; game/zones.gd |
 | list | 22 | there | It Has a List | An arrow that kills flies on to the next. · only with it in hand | there | game/powers.gd _dead |
-| there | 20 | weather, spider | Somebody There? | Where an arrow lands, the sleeping go to look. · only with it in hand | new | game/shots.gd where one ends; game/monster.gd hears |
+| there | 20 | weather, spider | Somebody There? | Where an arrow lands, the sleeping go to look. · only with it in hand | there | game/shots.gd where one ends; game/monster.gd hears |
 | rain | 30 | list | What Goes Up | Every full pull calls down a rain of arrows. · only with it in hand | there | game/powers.gd shape |
 
 **The Hearth** (`fire`)
@@ -168,22 +168,22 @@ New code asks `me.rules.hook("name")`; hooks and names are in `does`.
 | breath | 12 | carpet | Deep Breath | FIREBALL sucks them in before it bursts. | there | game/heroes/mage.gd _burst |
 | stutter | 15 | feet | Stutter | Two weaker bolts fork off each one. · only with it in hand | there | game/heroes/mage.gd attack _orb _shine _read |
 | stove | 15 | breath | Somebody's Stove | Stand near the burning, and they heal you. | there | game/powers.gd tick |
-| run | 20 | stutter | Good Reason to Run | The burning run, and light whom they touch. | new | game/monster.gd _suffer think (states "flee") |
+| run | 20 | stutter | Good Reason to Run | The burning run, and light whom they touch. | there | game/monster.gd _suffer think (states "flee") |
 | loud | 20 | stove | Loud Ends | The burning burst when they die. | there | game/powers.gd _dead |
 | fry | 22 | run | Small Fry | Three smaller fireballs instead of one. · may sleep | there | game/heroes/mage.gd skill2 |
-| twice | 30 | loud | Say It Twice | FIREBALL and FROST happen twice. They cost half more. | small | game/heroes/mage.gd _twice (without the item's "cool") |
+| twice | 30 | loud | Say It Twice | FIREBALL and FROST happen twice. They cost half more. | there | game/heroes/mage.gd _twice (without the item's "cool") |
 
 **The Winter Hare** (`frost`)
 
 | star | skill | after | name | what one reads | state | where |
 |---|---|---|---|---|---|---|
 | winter | 5 | - | Own Winter | Teaches FROST. Its ring stays around you for a while. | there | game/heroes/mage.gd _ring |
-| feet | 12 | winter | Cold Feet | Your dodge leaves ice. They slow down on it. | move | game/heroes/mage.gd dodged -> game/heroes/base.gd |
+| feet | 12 | winter | Cold Feet | Your dodge leaves ice. They slow down on it. | there | game/heroes/mage.gd dodged -> game/heroes/base.gd |
 | glass | 15 | feet | Glassware | The frozen shatter into those beside them. | there | game/play.gd _dies |
 | shoulder | 15 | feet | Cold Shoulder | You throw the ring where you look. · may sleep | there | game/heroes/mage.gd skill1 |
-| still | 18 | shoulder | Hold Still | FROST stops arrows and bolts in the air. | new | game/heroes/mage.gd _ring; game/shots.gd list |
-| double | 20 | still | Someone Like Me | Your dodge leaves a double. They strike it. It bursts. | move | game/heroes/mage.gd dodged -> game/heroes/base.gd |
-| spring | 20 | glass, still | Till Spring | The frozen stay frozen until somebody touches them. | new | game/monster.gd struck: ice = 9.0 instead of 2.0 |
+| still | 18 | shoulder | Hold Still | FROST stops arrows and bolts in the air. | there | game/heroes/mage.gd _ring; game/shots.gd list |
+| double | 20 | still | Someone Like Me | Your dodge leaves a double. They strike it. It bursts. | there | game/heroes/mage.gd dodged -> game/heroes/base.gd |
+| spring | 20 | glass, still | Till Spring | The frozen stay frozen until somebody touches them. | there | game/monster.gd struck: ice = 9.0 instead of 2.0 |
 | touch | 24 | spring | Do Not Touch | Who hurts you freezes, and so do all near. | there | game/powers.gd hurt |
 | hour | 30 | spring | The Blue Hour | With frost in hand, whoever dies freezes the rest. · only with it in hand | there | game/powers.gd _dead |
 
@@ -195,9 +195,9 @@ New code asks `me.rules.hook("name")`; hooks and names are in `does`.
 | warm | 12 | amen | Warm Light | Teaches LIGHT. It heals you as well. | there | game/heroes/cleric.gd flash_light |
 | call | 15 | plate | House Call | You throw the CIRCLE where you look. · may sleep | there | game/heroes/cleric.gd skill1 |
 | plate | 15 | warm | Collection Plate | Healing you do not need hurts somebody else. | there | game/player.gd heal |
-| halo | 18 | call | Halo | After a dodge the next blow misses you. | move | game/heroes/cleric.gd dodged -> game/heroes/base.gd |
+| halo | 18 | call | Halo | After a dodge the next blow misses you. | there | game/heroes/cleric.gd dodged -> game/heroes/base.gd |
 | verdict | 20 | plate | Verdict | Whom LIGHT has stunned takes half more from everything. | there | game/heroes/cleric.gd flash_light; player.gd strike |
-| lie | 20 | plate | Let Them Lie | Your dead stay down. Each thanks you with some life. | new | game/monsters/hollow.gd died_here; game/play.gd killed |
+| lie | 20 | plate | Let Them Lie | Your dead stay down. Each thanks you with some life. | there | game/monsters/hollow.gd died_here; game/play.gd killed |
 | night | 22 | halo | Night Light | LIGHT stays where it is and flashes twice more. | there | game/heroes/cleric.gd skill2; game/zones.gd |
 | walk | 30 | verdict | Procession | Every spell lights a candle that walks with you. | there | game/powers.gd told "skill" |
 
@@ -205,15 +205,15 @@ New code asks `me.rules.hook("name")`; hooks and names are in `does`.
 
 | star | skill | after | name | what one reads | state | where |
 |---|---|---|---|---|---|---|
-| fingers | 5 | - | Light Fingers | Slip past a sleeper: his purse comes with you. | new | rules.passed() + game/monster.gd _unaware: within 1.6 m |
+| fingers | 5 | - | Light Fingers | Slip past a sleeper: his purse comes with you. | there | rules.passed() + game/monster.gd _unaware: within 1.6 m |
 | tiptoe | 12 | fingers | Tiptoe | They notice you late, and never hear you walk. | there | game/player.gd bits; game/monster.gd _unaware |
-| word | 15 | tiptoe | One Word Less | From hiding, small ones die at once, without a sound. | new | game/player.gd strike; game/host.gd wake |
-| nobody | 15 | tiptoe | Nobody Here | After a dodge they lose you for two seconds. | move | game/heroes/ranger.gd dodged -> game/heroes/base.gd |
+| word | 15 | tiptoe | One Word Less | From hiding, small ones die at once, without a sound. | there | game/player.gd strike; game/host.gd wake |
+| nobody | 15 | tiptoe | Nobody Here | After a dodge they lose you for two seconds. | there | game/heroes/ranger.gd dodged -> game/heroes/base.gd |
 | wall | 18 | word | Part of the Wall | Stand still and they lose you. | there | game/powers.gd tick |
-| step | 18 | tiptoe | Skip a Step | Your dodge puts you six metres further, at once. · may sleep | move | game/heroes/mage.gd dodged -> game/heroes/base.gd |
-| habit | 20 | nobody, word | Old Habit | Hold USE in a fight: you play dead. They believe it. | new | game/player.gd tick; me.unseen |
-| stories | 24 | habit | Stories Travel | Kill one from hiding, and those beside him run. | new | game/play.gd killed; game/monster.gd states "flee" |
-| never | 30 | habit, stories | Never Here | Every kill from hiding hides you again. | small | game/play.gd killed: me.unseen = 4.0 |
+| step | 18 | tiptoe | Skip a Step | Your dodge puts you six metres further, at once. · may sleep | there | game/heroes/mage.gd dodged -> game/heroes/base.gd |
+| habit | 20 | nobody, word | Old Habit | Hold USE in a fight: you play dead. They believe it. | there | game/player.gd tick; me.unseen |
+| stories | 24 | habit | Stories Travel | Kill one from hiding, and those beside him run. | there | game/play.gd killed; game/monster.gd states "flee" |
+| never | 30 | habit, stories | Never Here | Every kill from hiding hides you again. | there | game/play.gd killed: me.unseen = 4.0 |
 
 **The Kettle** (`craft`)
 
@@ -223,8 +223,8 @@ New code asks `me.rules.hook("name")`; hooks and names are in `does`.
 | word | 12 | under | A Good Word | In talk you pass for better at everything than you are. | rules | rules/rules.gd skill_said |
 | brew | 15 | under | Strong Brew | Every flask works again eight seconds later. | rules | rules/craft.gd drink |
 | secret | 15 | word | Smith's Secret | Your second tempering wakes a new trait in it. | rules | rules/craft.gd temper |
-| arm | 18 | secret | Good Arm | You can throw a flask. It works on them instead. | new | rules/things.json "thrown"; game/shots.gd |
-| dip | 20 | brew, waste | Dip It | Dip your weapon in a flask: twelve blows carry it. | new | rules/things.json "dip"; game/kit.gd |
+| arm | 18 | secret | Good Arm | You can throw a flask. It works on them instead. | there | rules/things.json "thrown"; game/shots.gd |
+| dip | 20 | brew, waste | Dip It | Dip your weapon in a flask: twelve blows carry it. | there | rules/things.json "dip"; game/kit.gd |
 | waste | 18 | secret | Waste Nothing | Break gear apart anywhere, for twice the iron. | rules | rules/craft.gd break_ |
 | money | 20 | arm | Money Talks | Your purse bleeds before you do. · may sleep | there | game/powers.gd eased (kit.gold = rules.gold) |
 | master | 30 | money | Masterpiece | Once: one weapon you own becomes a legend. | rules | rules/craft.gd masterpiece |
@@ -264,7 +264,7 @@ A place has one level and keeps it; a pack may have its own (`Foes.level(place, 
 | forge | 7 | 1.6 |
 | hall | 8 | 2.2 |
 
-`town/square` is 6, `graveyard/late_risers` 2. Life `Foes.life(kind, level)` = Dead Party's x 0.9 x (1 + 0.17 a level), harm `Foes.harm(kind, move, level)` x 0.42 x the same. **These replace `Table.tougher()` and `harder()`**. By the test's estimate a hollow takes 1.2 to 3.4 s of blows and one stands 10 to 22 of its hits; that is arithmetic, not play.
+`town/square` is 6, `graveyard/late_risers` 2. Life `Foes.life(kind, level)` = Dead Party's x 1.45 x (1 + 0.17 a level), harm `Foes.harm(kind, move, level)` x 0.72 x the same. **These replace `Table.tougher()` and `harder()`**. By the estimate of the test a hollow takes 2 to 5 s of blows and one stands 7 to 13 of its hits; `tests/fight_test.gd` plays the first packs with all four and says how long it really takes.
 - Everything found follows from the seed of the game and the id of the foe or chest: loading again changes nothing.
 - Rarity goes up to 1 at level 2, 2 at 5, 3 at 8, legendary only after (the King and the story give more). Half of all weapons are for what is in the hand; after three useless finds the next is a better one.
 - `gear:2` of the story: `rules.Loot.gift(rules, "<place>/<chest>", level, 2)` gives the id. `Loot.chest(rules, id, level, luck)`: what lies in a chest besides what the story puts there.
@@ -296,9 +296,10 @@ Dead: one wakes at the last place where one knelt, bars full, with everything, o
 
 Bag: `[{u, id, n, t, plus, b, s}]`: u its number for good, t tempered, plus a trait added, b how many of them were bought, s its name in the story. Two swords are two entries; flasks lie on one heap.
 
-## 9. Not done, weak
-- Nothing of this is wired into the game yet; no number has been **played**. Strength of foes, costs of stamina and magic are reasoned from Dead Party's tables and one simulation.
-- The simulation knows packs, chests and shops, not how anybody fights: it assumes who fights wins. It says how fast one rises, not how hard it is.
-- 15 stars need new code in the fight, 6 a move, 5 a few lines. If time runs out: leave the hook out AND the star with it, never a star that does nothing. Cheapest to do first: vanish, longice, lure, staydown, killtwice, stand. Dearest: disarm, playdead, hush.
+## 9. Wired, not done, weak
+- **Wired** (`play.rules` in the RPG; `null` in Dead Party's tests, where all stays as it was): blows, costs, teaching `game/player.gd` (`strike`, `_by_the_rules`) and `game/heroes/base.gd` (`press`, `lands`, `strong`); stars and gifts `game/kit.gd`, asked with `me.hook(name)`; flasks `game/flasks.gd`; loot `game/drops.gd` (`lay`, `chest`); foes `game/monster.gd` (`foe()`), `game/host.gd`; late risers `game/monsters/riser.gd` with `dark/hollow/riser.gd`.
+- All 26 stars that were *move*, *small* or *new* have code; the rules test looks for it. **Played** by `tests/fight_test.gd` are only: Skittles, One Word Less, Good Reason to Run, Not Today, While I Am Here, Let Them Lie. The others are written, not tried.
+- Strength of foes is tuned with a bot (`-- only=classes`, `green=1` = a beginner), never yet by a person. Hunter and mage have it easier than knight and cleric.
+- `tests/rules_test.gd` simulates how fast one rises, not how anybody fights: it assumes who fights wins.
 - Gold: about 700 come in during the hour, and the test hardly spends it. If the purse is fat in real play, raise the smith's price before lowering what is found.
 - `LIFE` of Dead Party's table is no longer asked; its balance tests do not hold for this game.

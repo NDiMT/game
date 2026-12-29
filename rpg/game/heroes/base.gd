@@ -1,14 +1,20 @@
 extends RefCounted
-## What a class can do: attack, two skills, what its dodge leaves behind. One file per class extends this. Runs only for the hero of this machine.
+## A STANCE: what the hands do with what they hold (rules.stance()): attack, OTHER (skill1) and the spell of its own (skill2). One file each extends this; player.gd keeps one of each kind for good. Runs only for the hero of this machine.
 ##   override attack(dt), skill1(), skill2(), dodged(dir), block(...), enter()
-##   cool / wait {slot: s left / s in all}, charges {slot: n} for what is counted, ready(slot)
+##   With the rules (me.rules) the button skill1 is OTHER of the stance and skill2 the spell chosen for this hand, whoever's it is: rules.cast() says yes or no and what it costs, `harder` what the gauge adds.
+##   Without them (rooms of Dead Party): cool / wait {slot: s left / s in all}. charges {slot: n} for what is counted, ready(slot)
 const T := preload("res://game/table.gd")
 const Items := preload("res://game/items.gd")
 const SLOTS := ["skill1", "skill2"]
+const Arms := preload("res://rules/arms.gd")
+const OWN := {"shield": "skill1", "leap": "skill2", "snare": "skill1", "volley": "skill2", "ring": "skill1", "fireball": "skill2", "circle": "skill1", "light": "skill2"}      # a spell and its place in its stance
+const FOREIGN := 0.75                                          # what is held is worth so much to a spell of another stance
 var play: Node
 var me: Node
 var kit: RefCounted
 var input: Node
+var stance := "knight"
+var harder := 1.0                                              # what heat or embers have added to the spell under way
 var cool := {"skill1": 0.0, "skill2": 0.0}
 var wait := {"skill1": 1.0, "skill2": 1.0}
 var charges := {}
@@ -21,16 +27,51 @@ var early := 0.0                                               # the same for th
 
 func setup(me_: Node) -> void: me = me_; play = me.play; kit = me.kit; input = me.input
 func enter() -> void: pass                                      # a new room
-func ready(slot: String) -> bool: return cool[slot] <= 0.0
-func left(slot: String) -> float: return clampf(cool[slot] / maxf(wait[slot], 0.01), 0.0, 1.0)      # for the buttons: 0 = ready
-func spend(slot: String, s: float) -> void: wait[slot] = s * kit.cool(); cool[slot] = wait[slot]; kit.tell("skill")
+func spell_of(slot: String) -> String: return "" if me.rules == null else me.rules.other() if slot == "skill1" else me.rules.spell()      # what this button does now
+func ready(slot: String) -> bool: return cool[slot] <= 0.0 and (me.rules == null or me.rules.ready(spell_of(slot)))
+func left(slot: String) -> float:                              # for the buttons: 0 = ready
+	var x := clampf(cool[slot] / maxf(wait[slot], 0.01), 0.0, 1.0); return x if me.rules == null else maxf(x, me.rules.bars.left(spell_of(slot)))
+func secs(slot: String) -> float: return cool[slot] if me.rules == null else maxf(cool[slot], me.rules.bars.wait.get(spell_of(slot), 0.0))      # the same in seconds
+func spend(slot: String, s: float) -> void:                    # with the rules only the shield waits by itself; the others have paid already (press)
+	if me.rules == null or stance == "knight" and slot == "skill1": wait[slot] = s * kit.cool(); cool[slot] = wait[slot]
+	kit.tell("skill")
+func lands() -> void: if me.rules and _warmed != count: _warmed = count; me.rules.warm()      # a plain blow has met somebody: heat, embers, once a blow
+var _warmed := 0
+func strong() -> bool: return me.rules == null or me.rules.strong()      # is there strength in a third blow, a great sweep, a full pull?
+func press(slot: String) -> void:
+	if me.rules == null: call(slot); return
+	var id := spell_of(slot); if id == "shield": call(slot); return
+	var c: Dictionary = me.rules.cast(id); if c.is_empty(): return
+	var a: RefCounted = me.stance_of(Arms.spell(id).stance); a.harder = 1.0 + c.harder; a.call(OWN[id])
+func _poor(slot: String) -> void:                              # pressed, and there is nothing to pay it with
+	if me.rules == null or cool[slot] > 0.0 or me.rules.bars.wait.get(spell_of(slot), 0.0) > 0.0: return
+	var s := Arms.spell(spell_of(slot)); if s.is_empty() or s.bar == "": return
+	play.feel.emit("poor", 0.6); play.said.emit("Out of breath" if s.bar == "stamina" else "Not enough magic")
 func speed() -> float: return 1.0                               # what the class does to one's walk now
 func dodge_far() -> float: return maxf(0.35, 1.0 + kit.s("dodge"))
-func dodged(_dir: Vector3) -> void: pass
-func dodging(_dt: float) -> void: pass
+func dodged(dir: Vector3) -> void:                             # what belongs to the person, whatever he holds
+	if kit.has("ghost"): me.unseen = maxf(me.unseen, 2.0)
+	if kit.has("decoy"): play.cast("decoy", me.p, 0.4, 2.2, "", 0.0, 0)
+	if kit.has("coldfeet"): play.cast("frost", me.p, 2.0 * kit.area(), 3.5, "", 7.0, 0)
+	if kit.has("lefton"): play.cast("fire", me.p, 1.7 * kit.area(), 4.0, "", 5.0, 0)
+	if kit.has("halo") and play.now() - _halo_at > 4000: me.halo = 2.5; _halo_at = play.now()      # not at every step: once in four seconds
+	if kit.has("mercy"): me.heal(2.5 * T.DEEP_HEAL[clampi(play.spec.floor, 0, 2)])
+	if kit.has("blink"): _blink(dir)
+func _blink(dir: Vector3) -> void:
+	for i in 12:
+		var q: Vector3 = me.p + dir * 6.0 * kit.area() * (1.0 - i / 12.0); var f: float = play.solid.floor_at(q)
+		if f > -4.0 and f < 50.0 and absf(f - me.p.y) < 2.0 and play.solid.fits(Vector3(q.x, f, q.z), 0.36) and play.nav.reach(me.p, q) and play.Room.passage_at(play.room, q.x, q.z) == play.Room.passage_at(play.room, me.p.x, me.p.z): me.p = me.beside(Vector3(q.x, f, q.z)); play.look.flash = 0.2; return
+var _halo_at := -9999
+func dodging(_dt: float) -> void:
+	if kit.has("ram"):
+		for m in play.monsters.values():
+			if m.hp > 0.0 and not me.passed.has(m.id) and m.p.distance_to(me.p) < m.k.r + 0.9: me.passed[m.id] = true; me.strike(m, 22.0, (m.p - me.p).normalized(), T.HEAVY, "dodge")
+	if kit.has("mercy"):
+		for o in play.others.values():
+			if o.alive() and not me.passed.has(o.id) and o.p.distance_to(me.p) < 1.6: me.passed[o.id] = true; play.link.tell("mend", [o.p, 0.8, 10.0 * (1.0 + kit.s("heal"))])
 func stop() -> void: pass                                       # dead or swallowed: lets go of whatever the hands hold
 func block(_from: Vector3, _who: Node, _shot: Dictionary, _dmg: float) -> bool: return false          # true: nothing gets through
-func gauge() -> float: return 0.0                                # 0..1 the one thing this class gathers: seen in the hands, on the button and by friends
+func gauge() -> float: return me.rules.bars.gauge if me.rules and stance in ["mage", "cleric"] else 0.0      # 0..1 the one thing these hands gather (notches, the string, heat, embers): seen in the hands, on the button and by friends
 func word() -> Array: return []                                  # what the first skill's button says now: [word, 0 quiet 1 now 2 at once]
 func calm() -> bool: return not me.dodging()                     # may strike now
 func strikes() -> bool:                                          # the plain attack falls due in this very frame
@@ -42,10 +83,11 @@ func tick(dt: float) -> void:
 	swing = maxf(0.0, swing - dt); early = 0.3 if input.pressed("attack") else maxf(0.0, early - dt)
 	for s in SLOTS:
 		cool[s] = maxf(0.0, cool[s] - f); want[s] = maxf(0.0, want[s] - dt)
-		if input.pressed(s): want[s] = 0.3
+		if input.pressed(s): want[s] = 0.3; if not me.fists and not ready(s): _poor(s)
+	if me.fists: want = {"skill1": 0.0, "skill2": 0.0}; early = 0.0; return
 	if me.held.is_empty():
 		for s in SLOTS:
-			if want[s] > 0.0 and ready(s) and calm(): want[s] = 0.0; call(s)
+			if want[s] > 0.0 and ready(s) and calm(): want[s] = 0.0; press(s)
 	attack(dt)
 	if count != _told: _told = count; if count > 0: kit.pow.began()
 func attack(_dt: float) -> void: pass
@@ -54,7 +96,9 @@ func skill2() -> void: pass
 
 # ------------------------------------------------------------------ helpers
 func bits() -> int: return T.ELEMENTS.get(kit.weapon.elem, 0) | int(kit.weapon.get("bits", 0))
-func learned() -> float: return kit.weapon.up      # what mage and cleric cast grows with what they hold
+func learned() -> float: return _up_of(1.0)              # what one casts grows with what one holds, less with a thing of another trade
+func cast_up() -> float: return learned() * harder       # a spell: with what heat or embers paid
+func _up_of(e: float) -> float: return pow(kit.weapon.up, e) * (1.0 if me.rules == null or me.rules.stance() == stance else FOREIGN)
 func dmg() -> float: return kit.weapon.dmg * kit.weapon.up
 func act(n: String) -> void: me.hands.act(n); me.do(n); play.feel.emit("swing", 1.0)
 ## Direction of a shot: the way one looks, bent towards whoever is nearly in the middle, and ahead of him

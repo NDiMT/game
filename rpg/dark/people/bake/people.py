@@ -85,7 +85,7 @@ def ext(v, long=.075):                                          # -> places in d
         for j, a in enumerate(RIM[k]):
             u = j / (len(RIM[k]) - 1); d = pose.unit((v[a] - c[k]) * [1.0, .55, 1.3] + [0, .16, .04]); l = long * (.55 + .55 * np.sin(np.pi * min(1, u * .75 + .22))) if 0 < u else long * .4; P += [v[a] + d * .004, v[a] + d * l + [0, l * .35, 0]]
     t = mh.proxy(tp, v)['v']
-    for A, gum, edge in zip(ARC, (-.05, .03), (-.085, .06)): P += [t[x] + [0, gum if j == 0 else edge, .025] for r in A for j, x in enumerate(r)]      # a little out of the lips, or they never show
+    for A, gum, edge in zip(ARC, (.02, -.012 - (.035 if long < .08 else 0)), (.030, -.02)): P += [t[x] * [.94, 1, 1] + [0, gum if j == 0 else edge, -.004] for r in A for j, x in enumerate(r)]      # well behind the lips, the upper row a little up and the lower down: a glimpse of teeth, never a bar
     return np.array(P + c)
 et, ep = [], []
 for k in range(2):
@@ -183,6 +183,7 @@ for g in body:
 put('uv', uv, '<f4'); w = bk[np.maximum(src, 0)]; b = bb[np.maximum(src, 0)].copy(); b[isx] = (2, 2); w = np.where(isx, 1., w); ids = prt.copy()
 side = np.where(sidex > 0, 1, 0); xs = np.where(isx)[0]
 for i in xs: side[i] = 1 if P0[i, 0] > 0 else 0
+side[heads - 54:heads - 28] = 0; side[heads - 28:heads - 2] = 1      # of teeth: which row
 put('c0', np.stack([ids, side, b[:, 0], b[:, 1]], 1), 'u1'); put('w', np.round(w * 255), 'u1'); put('pairs', np.array(pairs), '<i4')
 for k, t3 in NEAR.items(): put(f'near_{k}', t3[:, ::-1], '<i4')
 for k, t3 in FAR.items(): put(f'far_{k}', t3[:, ::-1], '<i4')

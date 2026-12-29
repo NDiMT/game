@@ -84,4 +84,5 @@ func _again_() -> void:
 	ok("the next day: same place, purse, quests, bag", play.here == "test_cellar" and play.me.p.distance_to(at) < 0.3 and play.gold == gold and play.tale.test("done:test & has:lamp & flag:hounds_dead") and play.tale.made.name == "Agnes", "%s %d" % [play.here, play.gold])
 	ok("the chest stays open, the find lies there", play.fallen.list.size() == 1 and play._offers().all(func(o: Dictionary) -> bool: return o.kind != "chest" and o.id != "lamp"))
 	play.go("test_yard.gate"); run_(2.0); ok("the pack stays dead", play.here == "test_yard" and play.monsters.is_empty(), "%s, %d" % [play.here, play.monsters.size()])
-	play.me.life = 1.0; play.me.hurt(50.0, play.me.p + Vector3.RIGHT); run_(3.0); ok("death ends in the page that wakes him", play.phase == "over" and not play.save_now())
+	for i in 2: play.me.life = 1.0; play.me.hurt(500.0, play.me.p + Vector3.RIGHT); run_(1.5)
+	run_(1.5); ok("death ends in the page that wakes him", play.phase == "over" and not play.save_now())

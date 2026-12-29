@@ -2,9 +2,8 @@ extends "res://game/heroes/base.gd"
 ## Keeps the party standing. A censer that swings and throws embers, a CIRCLE that heals friends and burns the dead, a LIGHT that stuns.
 func dmg() -> float: return kit.weapon.dmg * pow(kit.weapon.up, 1.3)      # begins weak, grows most: else he stands in the deep for ever and nothing falls
 func _down() -> float: return T.DEEP_HEAL[clampi(play.spec.floor, 0, 2)]
-func learned() -> float: return pow(kit.weapon.up, 1.3)
+func learned() -> float: return _up_of(1.3)
 var _clock := 9.0
-var _halo_at := 0.0
 func attack(dt: float) -> void:
 	_clock += dt
 	var w: Dictionary = kit.weapon
@@ -56,21 +55,12 @@ func skill1() -> void:
 		if o: on = o.id; p = o.p
 		else: p = ground(14.0)
 	var f := (1 if kit.has("thickair") else 0) | (2 if kit.has("rising") else 0) | (4 if kit.has("amen") else 0)
-	play.cast("circle", p, 3.2 * kit.area(), 6.0, on, 2.2 * (1.0 + kit.s("heal")), f)
+	play.cast("circle", p, 3.2 * kit.area(), 6.0, on, 2.2 * (1.0 + kit.s("heal")) * me.taught("light") * harder, f)
 func skill2() -> void:
 	act("light"); spend("skill2", 11.5); flash_light(me.eye(), me.p)
 	if kit.has("nightlight"): play.cast("light", me.p + me.forward() * 1.5, 0.5, 3.1, "", 0.0, 0)
 func flash_light(from: Vector3, floor_: Vector3, again := false) -> void:        # everybody who can see the place
 	var r: float = 9.0 * kit.area(); play.flash("nova", floor_, floor_, r, true); play.look.flash = maxf(play.look.flash, 0.3)
 	for m in play.monsters.values():
-		if m.hp > 0.0 and not m.doomed and m.middle().distance_to(from) < r + m.k.r and play.solid.sees(from, m.middle()): me.strike(m, 14.0 * learned(), Vector3.ZERO, T.STUN | T.LONG | (T.ROT if kit.has("verdict") else 0), "skill2")
-	if kit.has("warmth"): play.link.tell("mend", [floor_, r, (3.0 if again else 9.0) * _down() * (1.0 + kit.s("heal"))])
-
-func dodged(_dir: Vector3) -> void:
-	if kit.has("lefton"): play.cast("fire", me.p, 1.7 * kit.area(), 4.0, "", 5.0, 0)
-	if kit.has("halo") and _halo_at + 4.0 < _clock: me.halo = 2.5; _halo_at = _clock      # not at every step: once in four seconds
-	if kit.has("mercy"): me.heal(2.5 * _down())
-func dodging(_dt: float) -> void:
-	if not kit.has("mercy"): return
-	for o in play.others.values():
-		if o.alive() and not me.passed.has(o.id) and o.p.distance_to(me.p) < 1.6: me.passed[o.id] = true; play.link.tell("mend", [o.p, 0.8, 10.0 * (1.0 + kit.s("heal"))])
+		if m.hp > 0.0 and not m.doomed and m.middle().distance_to(from) < r + m.k.r and play.solid.sees(from, m.middle()): me.strike(m, 14.0 * cast_up(), Vector3.ZERO, T.STUN | T.LONG | (T.ROT if kit.has("verdict") else 0), "light")
+	if kit.has("warmth"): play.link.tell("mend", [floor_, r, (3.0 if again else 9.0) * _down() * (1.0 + kit.s("heal")) * me.taught("light") * harder])

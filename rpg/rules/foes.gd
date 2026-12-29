@@ -2,8 +2,8 @@ extends RefCounted
 ## How strong somebody is at his level. Takes the place of Table.tougher() and Table.harder(), which count rooms and floors.
 const Files := preload("res://core/files.gd")
 const T := preload("res://game/table.gd")
-const LIFE := 0.90
-const HARM := 0.42
+const LIFE := 1.7
+const HARM := 0.72
 const GROWS := 0.17                                             # for each level; a hero who keeps up grows as much (skill, better things, stars)
 const ELITE := [2.2, 1.25]                                      # life, harm
 const PURSE := 0.7

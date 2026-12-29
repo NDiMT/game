@@ -32,6 +32,7 @@ var _boss := ""
 var _boss_was := 1.0
 var _boss_t := 0.0
 
+func _stance() -> String: return str(play.me.arts.stance) if play.me.arts and "stance" in play.me.arts else str(play.cls)      # what he holds now
 func setup(play_: Node) -> void:
 	play = play_; input = play.input; start(play.look); Backdrop.clear(); input.left = Set.v.left; input.calls = true
 	var top: Node = look.get_parent(); var args: Dictionary = top.args if top and top.get("args") is Dictionary else {}
@@ -193,7 +194,7 @@ func _middle(s: Rect2, a: Vector2, m: Vector2) -> void:
 	if use != "" and not thumbs() and _found == "": var w := Kit.wide(use) + 16.0; Kit.key(self, "E", Vector2(m.x - w * 0.5 - 6, a.y * 0.70)); Kit.tag(self, use, Vector2(m.x + 8, a.y * 0.70 + 5), Kit.GOLD)
 	if learn and not input.loose and not input.wheel and _found == "":
 		var w := Kit.wide(learn[0]) + 34.0; var r := Rect2(roundf(m.x - w * 0.5), a.y * 0.70 - 40 if not thumbs() else a.y * (0.66 if a.x >= 520 else 0.54), w, 32)
-		if play.cls == "ranger" and me.arts and me.arts.bow(): r.position.y = roundf(a.y * 0.23)      # below, the hand pulls the string: that must be seen
+		if _stance() == "ranger" and me.arts and me.arts.bow(): r.position.y = roundf(a.y * 0.23)      # below, the hand pulls the string: that must be seen
 		Kit.nine(self, "plate", r); Kit.text(self, learn[0], r.position + Vector2(w * 0.5, 21), Kit.BONE, "serif", 1)
 # ------------------------------------------------------------------ what lies there, and what hangs on the smith's wall
 var _found := ""                                                 # the id whose card stands there
@@ -298,10 +299,10 @@ func _medal(n: String, p: Vector2, r: float, down: bool) -> void:
 	match n:
 		"attack":
 			id = Kit.arm(me.kit.weapon, most) if me.held.is_empty() else Kit.icon("c:skull", most); if me.arts and "drawn" in me.arts and me.arts.drawn > 0.0: Kit.mid(self, id, p); _pulled(p, d, me.arts.drawn); return
-		"dodge": id = Kit.icon("s:%s0" % play.cls, most)
+		"dodge": id = Kit.icon("s:%s0" % _stance(), most)
 		"use": id = {"grab": Kit.icon("c:skull", most), "drop": Kit.icon("c:skull", most), "class": Kit.icon("c:" + str(play._near_statue().get("cls", "knight")), most), "start": Kit.icon("w:" + me.kit.weapon.fam, most), "trade": Kit.icon("d:gold", most), "pray": Kit.icon("d:life", most), "loot": Kit.of({"id": play.fallen.near().get("id", "")}, most), "buy": Kit.of({"id": play.fallen.at_wall().get("id", "")}, most), "open": "p:lock@26"}.get(play.usable(), "p:help@26" if most >= 26 else "p:help@20"); if play.usable() == "": dim = Color(1, 1, 1, 0.75)
 		_:
-			var s: String = "s:%s%s" % [play.cls, n[-1]]; id = Kit.icon(s, most); var k: float = me.arts.left(n) if me.arts else 0.0
+			var s: String = "s:%s%s" % [_stance(), n[-1]]; id = Kit.icon(s, most); var k: float = me.arts.left(n) if me.arts else 0.0
 			if k > 0.0: dim = Color(0.62, 0.62, 0.7)
 			Kit.mid(self, id, p, dim)
 			if k > 0.0:
@@ -313,7 +314,7 @@ func _medal(n: String, p: Vector2, r: float, down: bool) -> void:
 			return
 	Kit.mid(self, id, p, dim)
 func _guard(p: Vector2, d: float) -> void:                            # five notches round the button of him who gathers: what the shield shows
-	if play.cls != "knight" or play.me.kit.has("secondsword"): return
+	if _stance() != "knight" or play.me.kit.has("secondsword"): return
 	var n := roundi(play.me.arts.gauge() * 5.0); if n > _notches: _notched = 1.0
 	if n < _notches: _lost = [n, _notches, 1.0]
 	_notches = n; if n > 0: Kit.glow(self, p, d * (0.6 + 0.05 * n + 0.2 * _notched), Color(Kit.EMBER, 0.10 + 0.07 * n + 0.3 * _notched))

@@ -6,6 +6,7 @@ const Room := preload("res://world/room.gd")
 const Run := preload("res://game/run.gd")
 const Pack := preload("res://net/pack.gd")
 const Packs := preload("res://game/packs.gd")
+const Foes := preload("res://rules/foes.gd")
 const LONGEST := 24.0                                          # s until the next wave comes even if the last one still stands
 
 var play: Node
@@ -224,7 +225,7 @@ func _answer(from: int, p: Vector3, r: float) -> void:             # the nearest
 	if from >= 0 and not play.monsters.values().any(func(m): return m.hp > 0.0 and m.pack_ == from and m.aware()): return      # they were quick with the one who called
 	var best: Node = null; var bd := r
 	for m in play.monsters.values():
-		if m.hp <= 0.0 or m.aware() or m.wake_in >= 0.0 or m.pack_ < 0 or (_called.has(m.pack_) and r < 900.0): continue
+		if m.hp <= 0.0 or m.aware() or m.wake_in >= 0.0 or m.pack_ < 0 or m.lies() or (_called.has(m.pack_) and r < 900.0): continue
 		var d: float = m.p.distance_to(p) / Table.EARS.get(m.kind, 1.0)
 		if d < bd: bd = d; best = m
 	if best == null or full(mates(best).size()): return
@@ -286,13 +287,16 @@ func sees_it(id: String, m: Node) -> bool:
 	return true
 
 ## A dead soldier who is not done yet
-func comes_back(m: Node) -> void: if not _over: _fallen.append([Table.UP_AGAIN, m.kind, m.p, m.yaw, m.rule])
+func comes_back(m: Node) -> void: if not _over: _fallen.append([Table.UP_AGAIN, m.kind, m.p, m.yaw, m.rule, m.foe().duplicate() if play.me.rules else {}, m.entry, m.level])
 func _again(dt: float) -> void:
 	for f in _fallen.duplicate():
 		f[0] -= dt
 		if f[0] > 0.0: continue
 		_fallen.erase(f)
-		if phase == "fight" or play.den and phase == "calm": var m := _new(f[1], f[2], f[3], "", 0.5); m.again = true; m.enter("rise"); m.rest = 0.8
+		if phase == "fight" or play.den and phase == "calm":
+			var m := _new(f[1], f[2], f[3], "", 0.5); m.again = true; m._foe = f[5]; m.entry = f[6]
+			if f[7] != m.level: m.most = roundf(m.most * Foes.grown(f[7]) / Foes.grown(m.level)); m.hp = m.most; m.level = f[7]      # as strong as the pack it belonged to
+			m.enter("rise"); m.rest = 0.8
 
 func _breath() -> void:                                         # whoever comes back alone gets a moment
 	for m in play.monsters.values(): if m.hp > 0.0: m.struck(0.0, (m.p - play.me.p).normalized() * 3.0, "", Table.HEAVY | Table.STUN | Table.LONG)
@@ -359,7 +363,9 @@ func spawn(w: Dictionary, quiet: bool) -> void:
 			_new(kind, p, yaw, s[1] if s.size() > 1 else "", 4.4 if s.size() > 1 else 1.0).enter("sleep" if quiet else "rise")
 func _new(kind: String, p: Vector3, yaw: float, rule: String, more: float) -> Node:
 	var m: Node = play.add_monster(_next, kind, p, yaw, rule); _next += 1
-	m.most = roundf(m.k.hp * more * Table.tougher(_players(), play.spec.at, play.spec.floor) * (1.0 if play.den.is_empty() else Table.ROAM)); m.hp = m.most
+	if play.me.rules: m.most = roundf(Foes.life(kind, m.level) * more * m.share())      # by the level of the place; an elite's "more" comes from who puts it there
+	else: m.most = roundf(m.k.hp * more * Table.tougher(_players(), play.spec.at, play.spec.floor) * (1.0 if play.den.is_empty() else Table.ROAM))
+	m.hp = m.most
 	return m
 func born(kind: String, p: Vector3, from: Node, share := 1.0) -> Node:      # out of another one, at once
 	if phase == "clear": return null
@@ -403,7 +409,7 @@ func died(m: Node, by: String, unseen := false) -> void:
 	if m.gone: return
 	m.gone = true
 	if play.den:
-		for o in play.monsters.values(): if o != m and o.hp > 0.0 and not o.aware() and o.wake_in < 0.0 and o.p.distance_to(m.p) < (6.0 if o.pack_ == m.pack_ else 3.5) and (o.habit != "sleep" or not unseen) and play.solid.sees(o.middle(), m.middle()): wake(o); break
+		for o in play.monsters.values(): if not m.hushed and o != m and o.hp > 0.0 and not o.aware() and not o.lies() and o.wake_in < 0.0 and o.p.distance_to(m.p) < (6.0 if o.pack_ == m.pack_ else 3.5) and (o.habit != "sleep" or not unseen) and play.solid.sees(o.middle(), m.middle()): wake(o); break
 		if m.bearer: play.link.tell("say", ["That was the one"])
 	elif unseen and phase == "calm":                                    # nobody has seen it: the room sleeps on
 		for o in play.monsters.values():

@@ -1,6 +1,7 @@
 extends RefCounted
 ## What one hero carries and what it does to his numbers. Lives on his own machine only.
 ##   wear(id) puts a weapon or a piece of armour on and gives back the id taken off ("" = nothing); weapon the dictionary of game/gear.gd weapon(), worn {helm chest hands feet: id or ""}, sets() {set: how many}
+##   With the rules (me.rules) the bag is there: dress(weapon, worn) puts here what is in the hand and on the body, and what stars and gift do comes on top (rules.kit()).
 ##   take(id) lose(id) has(id) n(id)   s(stat) = sum of all "add" of that stat   vs(monster, far) = damage factor of all conditions   tell(when, ...) runs the "on" lines
 const Items := preload("res://game/items.gd")
 const T := preload("res://game/table.gd")
@@ -20,9 +21,10 @@ var _scar := 0.0                                                # what a shrine 
 var _add := {}
 var _vs := {}
 var _on := {}                                                  # when -> [line, ...]
+var _has := {}                                                  # what one carries and what the stars do, for has()
 
 func _init(me_: Node, cls_: String) -> void: me = me_; cls = cls_; pow = Powers.new(self); weapon = Items.weapon("w:%s:-:0" % Items.FIRST[cls]); _count()
-func has(id: String) -> bool: return ids.has(id)
+func has(id: String) -> bool: return _has.has(id)
 func n(id: String) -> int: return ids.count(id)
 func s(stat: String) -> float: return _add.get(stat, 0.0) + (_scar if stat == "life" else 0.0)
 func full(id: String) -> bool: return n(id) >= int(Items.ALL.get(id, {}).get("stack", 1))
@@ -37,6 +39,11 @@ func wear(id: String) -> String:
 	if id.begins_with("w:"): old = weapon.id; weapon = Gear.weapon(id)
 	else: var p: Dictionary = Gear.piece(id); old = worn[p.slot]; worn[p.slot] = p.id
 	changes += 1; _count(); return old
+func dress(w: Dictionary, on_: Dictionary) -> bool:              # what the rules say is in the hand and on the body. Is it another weapon?
+	var other: bool = w.id != weapon.id or w.get("t", 0) != weapon.get("t", 0); weapon = w; var was := worn.duplicate()
+	for s in worn: worn[s] = on_.get(s, "")
+	if other or was != worn: changes += 1
+	_count(); return other
 func sets() -> Dictionary:
 	var o := {}
 	for k in worn: if worn[k] != "": var s: String = Gear.piece(worn[k]).set; o[s] = o.get(s, 0) + 1
@@ -44,14 +51,16 @@ func sets() -> Dictionary:
 func lose(id: String) -> void: ids.erase(id); _count()
 
 func _count() -> void:
-	_add.clear(); _vs.clear(); _on.clear()
-	for id in ids: _line(Items.ALL[id])
+	_add.clear(); _vs.clear(); _on.clear(); _has.clear(); var stars: Dictionary = me.rules.kit() if me.rules else {}
+	for id in ids: _has[id] = true; _line(Items.ALL[id])
+	for id in stars.get("has", []): if not _has.has(id): _has[id] = true; _line(Items.ALL.get(id, {}))
+	if stars: _line({"add": stars.add, "vs": stars.vs}); for when in stars.on: for l in stars.on[when]: _line({"on": {when: l}})
 	for k in weapon.get("traits", []): _line(Gear.TRAITS[k])
 	_add["crit"] = _add.get("crit", 0.0) + weapon.get("crit", 0.0)
 	for k in worn: if worn[k] != "": var p: Dictionary = Gear.piece(worn[k]); _line(p); _add["hide"] = _add.get("hide", 0.0) + p.hide
 	var all := sets()
 	for k in all: if all[k] >= 2: var x: Dictionary = Gear.SETS[k]; _line({"add": x.get("add2", {}), "vs": x.get("vs2", {}), "on": x.get("on2", {})})
-	pow.refresh(all)
+	pow.refresh(all); for k in stars.get("pow", []): pow.has[k] = true
 	if weapon.has("unaware"): _vs["unaware"] = _vs.get("unaware", 0.0) + weapon.unaware
 
 func _line(i: Dictionary) -> void:                              # {add vs on} of an item, a trait, a piece, a set
@@ -61,7 +70,7 @@ func _line(i: Dictionary) -> void:                              # {add vs on} of
 		if not _on.has(k): _on[k] = []
 		_on[k].append(i.on[k])
 
-func haste() -> float: return 1.0 + s("haste") + (quick[1] if quick[0] > 0.0 else 0.0) + pow.haste()
+func haste() -> float: return 1.0 + s("haste") + (float(me.flasks.coat.get("haste", 0.0)) if me.rules else 0.0) + (quick[1] if quick[0] > 0.0 else 0.0) + pow.haste()
 func cool() -> float: return maxf(0.45, 1.0 - s("cool"))
 func area() -> float: return 1.0 + s("area")
 
@@ -99,6 +108,7 @@ func bits() -> int:                                             # what chance ad
 	return b
 
 func tell(when: String) -> void:
+	if when == "enter": me.came_in()
 	pow.told(when)
 	if when == "kill" and me.play._kills: var m: Variant = me.play.monsters.get(me.play._kills.keys()[-1]); if m != null: pow.kill(m)      # play.killed has just written down whom
 	for l in _on.get(when, []):
@@ -111,7 +121,7 @@ func tell(when: String) -> void:
 				"guard": me.guard = maxf(me.guard, minf(me.guard + x, 40.0))
 				"next": next = maxf(next, x)
 				"nova": me.area(me.p, x[0], x[1], x[2], "item", "nova")
-				"cool": for slot in (["skill1", "skill2"] if x[0] == "both" else [x[0]]): me.arts.cool[slot] = maxf(0.0, me.arts.cool[slot] - x[1] * (clampf(weapon.get("every", 0.4) / 0.4, 0.3, 1.5) if when == "hit" else 1.0))
+				"cool": for slot in (["skill1", "skill2"] if x[0] == "both" else [x[0]]): me.sooner(slot, x[1] * (clampf(weapon.get("every", 0.4) / 0.4, 0.3, 1.5) if when == "hit" else 1.0))
 				"quick": if quick[0] <= 0.0 or x[1] >= quick[1]: quick = x.duplicate()
 				"gold": earn(x)
 var _bits := 0.0                                                # a purse may hold less than one

@@ -44,6 +44,7 @@
 "saw_bell":{"means": "you looked at the bell in the crossing"},
 "wedge_l":{"means": "left wedge out"},
 "wedge_r":{"means": "right wedge out"},
+"pews_empty":{"means": "nobody sits in the pews any more when the bell falls (dark/places/nave/nave.gd sets it)", "world": true},
 "bell_down":{"means": "the bell has gone through the floor"},
 "sluice_1":{"means": "west sluice open"},
 "sluice_2":{"means": "high sluice open"},

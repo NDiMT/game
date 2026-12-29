@@ -58,6 +58,7 @@ func _fly(s: Dictionary, dt: float, walls: bool) -> void:
 	if hit: _wall(s)
 
 func _wall(s: Dictionary) -> void:
+	if not s.foe and not s.show and s.src == "attack" and s.kind != "ember" and play.me.hook("lure"): for m: Node in play.monsters.values(): if m.hp > 0.0 and m.p.distance_to(s.p) < 10.0: m.go_and_look(s.p)
 	if not s.foe and not s.show:
 		var id: int = play.solid.thing_near(s.p, 0.5)
 		if id >= 0 and Room.THINGS[play.room.things[id].kind].has("hp"): play.link.tell("smash", [id])

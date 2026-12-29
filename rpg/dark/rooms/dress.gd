@@ -140,7 +140,7 @@ func _seat() -> void:                                           # the seat of th
 func _ways() -> void:                                           # candles at the feet of each door that leads on and a lamp before it, which grows when the bars go up (view.gd): one finds the way from anywhere
 	for d in r.doors:
 		if int(d.id) == 0: continue
-		for x: float in [-1.22, 1.22]: var p := Room.from_door(d, Vector3(x, 0, -0.24)); wax(Transform3D(Basis(Vector3.UP, x * 2.0 + float(d.id)), p), 1.15 if x < 0.0 else 0.9)
+		if not r.spec is Dictionary or r.spec.get("wax", true): for x: float in [-1.22, 1.22]: var p := Room.from_door(d, Vector3(x, 0, -0.24)); wax(Transform3D(Basis(Vector3.UP, x * 2.0 + float(d.id)), p), 1.15 if x < 0.0 else 0.9)
 		var id: int = v.light.lamp(Room.from_door(d, Vector3(0, 2.3, -1.5)), place.candle, 3.6, 7.5, false, 0.3, false); v.light.lamps[id].way = true; v.ways[d.id] = id
 func _dim() -> void:                                            # where nothing burns for a long way somebody has put candles at the foot of the wall; first where one comes in
 	var e: Vector3 = Room.from_door(Room.door(r, 0), Vector3(0, 0, -4.0)); var l: Array = b.tops.duplicate(); l.sort_custom(func(p, q): return p.origin.distance_squared_to(e) < q.origin.distance_squared_to(e)); var n := 0; var most := 4 if place.mood == "candle" or b.grand and b.grand.out == "" else 1
@@ -148,14 +148,16 @@ func _dim() -> void:                                            # where nothing 
 		var p := f * Vector3(0.9, 0, 0.16); p.y = Room.height(r, p.x, p.z); var q := p + Vector3.UP * 1.0; if n >= most or absf(p.y) > 3.0: continue
 		if v.light.lamps.values().any(func(k): return k.p.distance_to(q) < (4.6 if place.mood == "candle" else 6.5) and k.r > 3.0): continue
 		n += 1; wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p), 1.25); wax(Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), p + f.basis.x * 0.42), 0.8); v.light.lamp(p + f.basis.z * 0.35 + Vector3.UP * 0.75, place.candle, 3.6, 5.6, false, 0.4)
-func _show() -> void:
-	for k: String in small: v.cull.add(v, k + "_small", part(k + "'"), null, b.prop, small[k])
+func _show(part_ := 0, of := 1) -> void:                         # every of-th kind, beginning with part_
+	var i := -1
+	for k: String in small: i += 1; if i % of == part_: v.cull.add(v, k + "_small", part(k + "'"), null, b.prop, small[k])
 	for k: String in carved:
+		i += 1; if i % of != part_: continue
 		if _thing == null:
 			_thing = Look.shader("things/thing"); _bare = Look.shader("things/thing"); _thing.set_shader_parameter("moss", 0.7)
 			for m: ShaderMaterial in [_thing, _bare]: m.set_shader_parameter("dark_density", 56.0)
 		v.cull.add(v, k, Mesh_.mesh("things/" + k), coarse("things/" + k), _bare if k in ["bones", "candles"] else _thing, carved[k])
-	for k: String in big: v.cull.add(v, k, part(k), part(k + "'"), b.prop, big[k])
+	for k: String in big: i += 1; if i % of == part_: v.cull.add(v, k, part(k), part(k + "'"), b.prop, big[k])
 static var _bare: ShaderMaterial
 static var _coarse := {}
 static func coarse(path: String) -> ArrayMesh:                   # the far mesh that lies behind a sculpture of dark/things, alone

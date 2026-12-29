@@ -6,11 +6,16 @@ Faces, bodies, skins and hair are made by `dark/people/bake` from data of MakeHu
 
 | What | Made by | From | Licence |
 |---|---|---|---|
-| Base mesh, morph targets, skeleton, weights, eyes, teeth, brows, system hair (short01 short02 short03 long01 bob01 ponytail01 braid01 afro01) | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman) | npm `ara3d-data` 1.4.0 (`assets/LICENSE.txt`), PyPI `makehuman` 1.3.2 (`targets.npz` only) | CC0 1.0 |
-| Hair culturalibre_hair_01, culturalibre_hair_02 | culturalibre | MakeHuman asset pack hair01, through `ara3d-data`; licence of each looked up in the list of the pack | CC0 1.0 |
-| Hair rehmanpolanski_hair_bun_brown | RehmanPolanski | the same | CC0 1.0 |
+| Base mesh, morph targets, skeleton, weights, eyes, teeth, brows | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman) | npm `ara3d-data` 1.4.0 (`assets/LICENSE.txt`), PyPI `makehuman` 1.3.2 (`targets.npz` only) | CC0 1.0 |
 | Skins the painted ones are measured from: skin_male_african_middleage | mindfront | MakeHuman asset packs skins01, skins02 (static.makehumancommunity.org) | CC0 1.0 |
 | old and young eurasian female, old eurasian male | onlytheghosts | the same | CC0 1.0 |
 | old slavic male | jartur69 | the same | CC0 1.0 |
 
-The clothes (`dark/people/sdf`) are our own. Not used, though it was looked at: asset pack shoes01 (one item in it is CC-BY), the CMU motion capture in `ara3d-data` (not CC0).
+The clothes, hats and tools (`dark/people/sdf`) and the hair (`dark/people/bake/hair.py`, locks grown on the head) are our own. Not used, though it was looked at: asset pack shoes01 (one item in it is CC-BY), the CMU motion capture in `ara3d-data` (not CC0).
+
+## Letters of the interface
+
+| What | Who | From | Licence |
+|---|---|---|---|
+| Alegreya, 600 and 500 italic (`dark/ui/fonts/say.ttf.bin`, `aside.ttf.bin`) | The Alegreya Project Authors (Juan Pablo del Peral, Huerta Tipografica) | npm `@fontsource/alegreya` | SIL Open Font License 1.1, `dark/ui/fonts/Alegreya-OFL.txt` |
+| Cinzel 600 (`dark/ui/fonts/head.ttf.bin`) and the forged title | The Cinzel Project Authors (Natanael Gama) | npm `@fontsource/cinzel` | SIL Open Font License 1.1, `dark/ui/fonts/Cinzel-OFL.txt` |

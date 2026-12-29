@@ -12,9 +12,8 @@ vec3 hips(vec3 p){vec3 r=N3();float d=trunk(p,OFF+.004,WA),y=p.y-1.075;r=A(r,max
 vec3 robe_(vec3 p){vec3 r=N3();float t,h;float d=robe(p,1.09,.030,vec2(.142,.112),vec2(.330,.320),17.,3.1,.050,.018,t,h);r=A(r,d,CLOTH,clamp(.85-h*2.6,.06,1.));r=A(r,max(max(d-.004,-(d+.01)),abs(h-.050)-.010)*.8,BRAID,.4);r=A(r,max(d+.020,p.y-.9),VOID,0.);
   float t2,h2;float a=atan(p.x,p.z);float dd=robe(p-vec3(0.,0.,.004),1.092,.36,vec2(.150,.122),vec2(.250,.250),17.,3.1,.034,.02,t2,h2);r=A(r,max(max(dd,-(dd+.012)),(abs(a)-.72)*.16)*.8,CLOTHC,clamp(.25+.6*vnoise(p*9.)*t2,0.,1.));return r;}
 vec3 beads(vec3 p){return N3();}
-vec3 head(vec3 p){vec3 r=N3();vec3 q=p-vec3(0.,1.682,.018);float d=sdEll(q-vec3(0.,.012,-.004),vec3(.108,.134,.118));float a=atan(q.x,q.z);float nk=length(q.xz*vec2(1.,.94)-vec2(0.,-.020))-.092-.38*max(-q.y-.075,0.);d=smin(d,max(nk,q.y+.05),.05);d+=.0050*(1.-abs(sin(q.y*44.+q.z*34.+5.*q.x*q.x*60.))*1.5)*smoothstep(.09,-.02,q.z)+.0026*sin(a*13.+q.y*20.);
-  float op=(length(vec2(q.x/.0800,(q.y+.012)/(q.y>-.012?.082:.112)))-1.)*.080;float cv=max(op,.012-q.z);r=A(r,max(d,max(-cv,-.200-q.y))*.7,CLOTHB,.12+.3*smoothstep(-.12,-.2,q.y));r=A(r,max(abs(op-.002)-.0065,max(abs(d)-.0065,.010-q.z))*.7,CLOTHB,.0);return r;}
-vec3 plume(vec3 p){vec3 r=N3();vec3 q=vec3(p.x,p.y,-p.z);r=A(r,rag(q,1.66,1.20,.075,.150,.118,.215,1.4,.10),CLOTHB,.10+.40*smoothstep(1.34,1.20,p.y));return r;}
+vec3 head(vec3 p){return N3();}
+vec3 plume(vec3 p){return N3();}
 vec3 uparm(vec3 p,float s){UQ;return A(r,arm_(p,q,s,.060,.050)*.85,CLOTH,.12);}
 vec3 forearm(vec3 p,float s){return cuffed(p,s,.050,.040,CLOTH,CLOTHB,.0);}
 vec3 thigh(vec3 p,float s){return N3();}

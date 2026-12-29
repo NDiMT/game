@@ -49,6 +49,7 @@ func _pull(dt: float) -> void:
 		_owed -= dt; if _owed <= 0.0 and swing <= 0.002 or _owed < -0.3: _on = false
 		return
 	var full := drawn >= 1.0; var k: float = pow(drawn, 1.5); _on = false; early = 0.0
+	if full and not strong(): full = false; k = 0.55                # no strength behind it: it flies, that is all
 	swing = w.every / h; _fetch = lerpf(w.every, w.pull + 0.2 if kit.has("cheapstring") else w.fetch, k) / h; drawn = 0.0
 	if kit.has("cheapstring"): swing = _fetch
 	if full: fulls += 1; gift = maxi(0, gift - 1)
@@ -64,6 +65,7 @@ func _loose(k: float, pierce: int, big: bool, back := false) -> void:
 	if back: d.range = 16.0; d.end = func(_p, _m): out = false; me.hands.act("catch")
 	shoot(d)
 func _hits(m: Node, p: Vector3, dir: Vector3, k: float) -> void:
+	if k >= 1.0 and me.hook("pin") and is_instance_valid(m) and m.hp > 0.0: m.pinned(dir)
 	if kit.has("split"):
 		for a in [-38.0, 0.0, 38.0]: shoot({"kind": "knife", "from": p, "dir": turned(dir, a), "speed": 24.0, "range": 7.0, "dmg": dmg() * 0.32 * k, "bits": bits(), "seen": {m.id: true}, "home": 7.0 if kit.has("thread") else 0.0})
 	if kit.has("mark"):
@@ -102,12 +104,12 @@ func skill2() -> void:
 	_busy = 0.25; act("volley"); spend("skill2", 9.0)
 	if kit.has("allatonce"):
 		var d := toward(34.0, 5.0)
-		for i in 11: shoot({"kind": "arrow", "speed": 34.0, "dir": turned(d, (i - 5) * 4.0), "dmg": 17.0, "bits": bits() | (T.FROST if kit.has("hail") else 0), "src": "skill2", "pierce": 2})
+		for i in 11: shoot({"kind": "arrow", "speed": 34.0, "dir": turned(d, (i - 5) * 4.0), "dmg": 17.0 * learned(), "bits": bits() | (T.FROST if kit.has("hail") else 0), "src": "volley", "pierce": 2})
 		return
 	var t: Node = play.aimed(me.eye(), me.aim(), 22.0, 14.0); var p := ground(20.0)
-	play.cast("volley", p, 2.7 * kit.area(), 1.9, "m%d" % t.id if t and kit.has("weather") else "", 6.6, 16 if kit.has("hail") else 0)
-func dodged(_dir: Vector3) -> void:
-	if kit.has("ghost"): me.unseen = 2.0
+	play.cast("volley", p, 2.7 * kit.area(), 1.9, "m%d" % t.id if t and kit.has("weather") else "", minf(40.0, 6.6 * learned()), 16 if kit.has("hail") else 0)
+func dodged(dir: Vector3) -> void:
+	super(dir)
 	if kit.has("nails"): play.cast("trap", me.p, 1.6, 9.0, "", 0.0, 0)
 	if kit.has("parting"):
 		var t: Node = play.shots.nearest(me.eye(), 14.0)

@@ -7,7 +7,7 @@ extends RefCounted
 ##   "doors"   {letter: exit id, or [exit id, letter of the door on the other side]}   The letters stand in the border of the map, or as "AA" along the edge of a block of rock inside it (three blocks deep) for the door of a house.
 ##             Two places whose doors lead to each other are walked through without a cut. Every place needs a door "I": the light and the window of a vault are laid out from it. An exit without a letter is a way one USES
 ##             (a hatch, a gate) at the spot with its name: a short dark, then the other side.
-##   "high"    extra storeys of wall 0..3   "sky"  "" a vault, "moon", "rain"   "look" "nave" "drains" "books" (needs "roof") or "nave" "cistern" "archive" for a small one with one vault
+##   "high"    extra storeys of wall 0..3   "sky"  "" a vault, "moon", "rain"   "look" "nave" "drains" "books" (needs "roof") or "nave" "cistern" "archive" for a small one with one vault   "wax" false: no candles at the feet of the doors   "near" {exit id: m} so close one has to come before that door opens (else 2.2)
 ##   "roof"    [[bays along x, in blocks of 3 m], [along z], ["lho", ...]]: makes it a large place; l low, h high, o open     "front" false: no church front in the far wall under the moon
 ##   "mood"    moon fire hole candle        "end"  win0 win1 win2 apse      "air" {any key of dark/rooms/place.gd: moon ambient fog thick stone candle dir wet mossy ...}
 ##   "fires"   [[x, y], ...] torches on the wall nearest to each (left out: they spread by themselves)         "litter" true: bones and candles along the walls
@@ -20,7 +20,7 @@ const Files := preload("res://core/files.gd")
 const Story := preload("res://rpg/story.gd")
 const DIR := "res://places/"
 ##   "alone"   [spots nobody has to reach on foot]: tests/places_test.gd walks from door I to every other spot and back
-const KEYS := ["map", "spots", "doors", "high", "sky", "look", "roof", "front", "mood", "end", "air", "fires", "litter", "extra", "blocks", "level", "music", "story", "cast", "alone"]
+const KEYS := ["map", "spots", "doors", "high", "sky", "look", "roof", "front", "mood", "end", "air", "fires", "litter", "extra", "blocks", "level", "music", "story", "cast", "alone", "wax", "near"]
 static var _all := {}
 
 var id := ""
@@ -43,15 +43,17 @@ static func of(name_: String) -> RefCounted:                      # read once, t
 func _read(name_: String) -> void:
 	id = name_; code = load(DIR + name_ + ".gd"); d = code.get_script_constant_map().get("PLACE", {}); t = Story.place(name_) if Story.place(name_) else d.get("story", {}); shape = "@" + name_; Story.cast(d.get("cast", {}))
 	var s := {"name": shape, "for": [], "high": int(d.get("high", 1)), "map": [], "things": [], "spots": [], "roof": d.get("roof", []), "sky": d.get("sky", ""), "big": d.has("roof"), "look": d.get("look", "nave") if d.has("roof") else "",
-		"hand": true, "fires": d.get("fires", []), "front": d.get("front", true), "litter": d.get("litter", false), "extra": [], "blocks": d.get("blocks", []), "air": d.get("air", {})}
+		"hand": true, "fires": d.get("fires", []), "front": d.get("front", true), "litter": d.get("litter", false), "extra": [], "wax": d.get("wax", true), "blocks": d.get("blocks", []), "air": d.get("air", {})}
 	for line: String in str(d.get("map", "")).split("\n"):
 		var w := line.split(" ", false); if w.is_empty(): continue
 		s.map.append(w[0]); s.things.append(w[1] if w.size() > 1 else ".".repeat(w[0].length()))
 	for e: Array in d.get("extra", []): s.extra.append([e[0], float(e[1]), float(e[2]), -deg_to_rad(e[3] if e.size() > 3 else 0.0)])
 	for c: Dictionary in t.get("chests", []): var q: Variant = d.get("spots", {}).get(c.at); if q is Array: s.extra.append(["chest", float(q[0]), float(q[1]), PI - deg_to_rad(q[2] if q.size() > 2 else 180.0)])
 	Room.shapes()[shape] = s
-	for e: Dictionary in t.get("exits", []): var w: Dictionary = e.duplicate(); w.to = str(e.to).get_slice(".", 0); w.spot = str(e.to).get_slice(".", 1); w.letter = ""; w.there = ""; ways[e.id] = w
+	for e: Dictionary in t.get("exits", []): var w: Dictionary = e.duplicate(); w.to = str(e.to).get_slice(".", 0); w.spot = str(e.to).get_slice(".", 1); w.letter = ""; w.there = ""; w.near = float(d.get("near", {}).get(e.id, 2.2)); ways[e.id] = w
 	for l: String in d.get("doors", {}): var x: Variant = d.doors[l]; var e: String = x[0] if x is Array else x; if ways.has(e): ways[e].letter = l; ways[e].there = x[1] if x is Array else ""
+func laid_out() -> Dictionary:                                   # the plan is the same every time: worked out once, under the loading screen (dark/warm.gd), and handed out as a copy
+	return room().duplicate(true)
 func spec() -> Dictionary:                                        # what world/room.gd, dark/rooms/place.gd, the monsters and the loot want to know of it
 	var l: Array = d.get("level", [1, 0]); var o := {"shape": shape, "seed": hash(id) % 100000, "kind": "place", "step": 1, "exits": 99, "at": int(l[0]), "floor": int(l[1]), "waves": [], "lead": "", "pay": "", "luck": 0, "purse": 0, "risk": 0, "dark": false, "large": true, "task": "place", "name": id}
 	if d.has("look") and not d.has("roof"): o.place = d.look
@@ -95,7 +97,7 @@ func faults() -> Array:
 	if o: return o
 	var iw := w - 2; var ih: int = s.map.size() - 2
 	for x in range(0, iw, 2): for y in range(0, ih, 2):
-		var k := 0; for q in [[0, 0], [1, 0], [0, 1], [1, 1]]: k += int(not s.map[y + q[1] + 1][x + q[0] + 1] in ".,123_-<>^v")
+		var k := 0; for q in [[0, 0], [1, 0], [0, 1], [1, 1]]: k += int(not s.map[y + q[1] + 1][x + q[0] + 1] in ".,123456789_-<>^v")
 		if k % 4: o.append("rock at %d,%d is no block of 2 x 2" % [x, y])
 	if s.roof: for k in 2: var sum: int = s.roof[k].reduce(func(a, b): return a + b, 0) * 2; if sum != [iw, ih][k]: o.append("the roof is %d tiles %s, the map %d" % [sum, ["wide", "deep"][k], [iw, ih][k]])
 	if o: return o

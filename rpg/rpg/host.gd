@@ -23,8 +23,10 @@ func enter() -> void:
 	carried.clear(); smashed.clear(); _spiked.clear(); _views.clear(); _fallen.clear(); _called.clear(); _calls.clear(); _feet.clear(); won.clear()
 	waves = []; _up_at = -1; place_t = 0.0; _quiet_t = 0.0; rng.seed = hash([play.spec.seed, "who"]); _packs = play.place.all("packs"); _next = play.spec.step * 1000 + 1 + Packs.LATER
 	for i in _packs.size(): if play.tale.has_note(play.here, "won", _packs[i].id) and not _packs[i].get("again", false): won[i] = true
-	var taken := []; for i in _packs.size(): if not won.has(i) and str(_packs[i].get("wakes", "sight")) != "call" and play.tale.test(_packs[i].get("if", "")): _pack(i, taken)
+	var taken := []; for i in _packs.size(): if not won.has(i) and (_deep(_packs[i]) or str(_packs[i].get("wakes", "sight")) != "call" and play.tale.test(_packs[i].get("if", ""))): _pack(i, taken)
 	set_phase("calm")
+## Whoever lies in the earth is there from the beginning, so that nothing is made while one plays; game/monsters/riser.gd keeps him down till he is called or his hour has come
+static func _deep(e: Dictionary) -> bool: var d := str(e.get("does", "")); return d.begins_with("climbs out") or d.begins_with("help each other")
 func _pack(i: int, taken := [], up := false) -> void:             # one pack takes its place
 	var e: Dictionary = _packs[i]; var home: Dictionary = play.den.packs[i]; var d0: Dictionary = play.room.doors[0]; var keep := _next; var l := who(e)
 	for j in l.size():
@@ -33,6 +35,7 @@ func _pack(i: int, taken := [], up := false) -> void:             # one pack tak
 		var r: float = Table.MONSTERS[s[0]].r * (1.15 if s.size() > 1 else 1.0); var p := _stand(home, j, r, taken); taken.append([p, r]); var yaw := rng.randf() * TAU
 		if home.habit in ["feed", "pray"] and p.distance_to(home.at) > 0.3: yaw = atan2(p.x - home.at.x, p.z - home.at.z)
 		elif home.habit == "guard": yaw = play.place.turn(e.at, atan2(p.x - d0.x, p.z - d0.z)) + rng.randf_range(-0.4, 0.4)
+		if str(e.get("does", "")).begins_with("sit"): yaw = rng.randf_range(-0.2, 0.2); var seat: Vector3 = play.place.at("%s_%d" % [e.at, j + 1]); if seat.is_finite(): p = seat; yaw = play.place.turn("%s_%d" % [e.at, j + 1], yaw)      # a place of his own
 		_next = play.spec.step * 1000 + 1 + i * Packs.EACH + j; _new(s[0], p, yaw, s[1] if s.size() > 1 else "", 2.2 if s.size() > 1 else 1.0).enter("rise" if up else "sleep")
 	_next = keep
 	if play.alive_in(i) == 0: _won(i)
@@ -52,8 +55,12 @@ func tick(dt: float) -> void:
 	if phase in ["calm", "fight"]: _den(dt)
 	_look_t -= dt
 	if _look_t <= 0.0 and phase != "over":
-		_look_t = 0.4; for i in _packs.size(): if play.had_pack.has(i) and not won.has(i) and play.alive_in(i) == 0 and _fallen.is_empty(): _won(i)
+		_look_t = 0.4; _late(); for i in _packs.size(): if play.had_pack.has(i) and not won.has(i) and play.alive_in(i) == 0 and _fallen.is_empty(): _won(i)
 	if play.me.skull and phase != "over" and (play.me.lying > 1.6): set_phase("over")
+func _late() -> void:                                            # the story has let one more pack come, out of his sight
+	for i in _packs.size():
+		if won.has(i) or play.had_pack.has(i) or str(_packs[i].get("wakes", "sight")) == "call" or not play.tale.test(_packs[i].get("if", "")): continue
+		if play.den.packs[i].at.distance_to(play.me.p) > 9.0 or play.me.unseen > 0.0: _pack(i); return
 func _den(dt: float) -> void:                                     # as there, but nothing is ever done and nobody hurries him
 	var up := awake(); _quiet_t = 0.0 if up > 0 else _quiet_t + dt
 	if up > 0 and phase == "calm": set_phase("fight")

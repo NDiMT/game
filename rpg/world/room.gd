@@ -94,7 +94,8 @@ func _make(spec: Dictionary) -> Dictionary:
 	for y in ih:
 		for x in iw:
 			var c: String = at.call(s.map, x, y); var i := (y + MARGIN) * W + x + MARGIN
-			if c in ".,123_-": hgt[i] = {".": 0.0, ",": 0.0, "1": LEVEL, "2": LEVEL * 2, "3": LEVEL * 3, "_": -LEVEL, "-": PIT}[c]
+			if c in ".,_-": hgt[i] = {".": 0.0, ",": 0.0, "_": -LEVEL, "-": PIT}[c]
+			elif c.is_valid_int(): hgt[i] = LEVEL * int(c)            # 1 to 9
 			if c == ",": R.grass.append(i)
 			elif c in "><^v": level[Vector2i(x, y)] = {">": 0, "v": 1, "<": 2, "^": 3}[c]
 	for t in level:                                              # stairs begin at the level behind them
@@ -150,7 +151,7 @@ func _inner_door(map: Array, letter: String, iw: int, ih: int) -> Array:
 			var level: bool = x + 1 < iw and map[y + 1][x + 2] == letter
 			for d in ([1, 3] if level else [0, 2]):
 				var o := Vector2i(x, y) - DIRS[d]
-				if o.x < 0 or o.y < 0 or o.x >= iw or o.y >= ih or not map[o.y + 1][o.x + 1] in ".,123_": continue
+				if o.x < 0 or o.y < 0 or o.x >= iw or o.y >= ih or not map[o.y + 1][o.x + 1] in ".,123456789_": continue
 				return [[Vector2i(o.x / 2, o.y / 2), d]]
 	return []
 

@@ -13,7 +13,7 @@ vec3 robe_(vec3 p){vec3 r=N3();float t,h;float a=atan(p.x,p.z);float d=robe(p,1.
   vec3 b=vec3(a+.95,p.y-.66,d);r=A(r,max(max(abs(b.x)*.2-.036,abs(b.y+.03*b.x)-.050),abs(d)-.0045)*.7,CLOTHB,.35);
   if(p.y>.84&&p.y<.99){float s=sign(p.x);vec3 k=vec3((abs(a)-.92)*.17,p.y-.915,d);r=A(r,max(max(abs(k.x)-.040,abs(k.y)-.017),abs(d)-.0085)*.7,CLOTH,.0);}return r;}
 vec3 beads(vec3 p){return N3();}
-vec3 head(vec3 p){vec3 r=N3();vec3 q=p-vec3(0.,1.690,.016);float a=atan(q.x,q.z);float d=sdEll(q-vec3(0.,.010,-.002),vec3(.1060,.142,.1190))+.0016*sin(a*46.)+.0014*sin(q.y*180.);float y=q.y-.034-.16*q.z;r=A(r,max(d,-y)*.75,CLOTHC,.15);float c=length(q.xz*vec2(1.12,1.)-vec2(0.,-.002))-.1175;r=A(r,max(d-.008-.002*sin(a*46.),abs(y-.012)-.016)*.7,CLOTHC,.05);return r;}
+vec3 head(vec3 p){return N3();}
 vec3 uparm(vec3 p,float s){UQ;return A(r,arm_(p,q,s,.076,.066)*.85,CLOTH,.15+.25*smoothstep(.6,1.,x));}
 vec3 forearm(vec3 p,float s){return cuffed(p,s,.064,.054,CLOTH,CLOTH,.006);}
 vec3 thigh(vec3 p,float s){return trousers(p,s,CLOTHC);}

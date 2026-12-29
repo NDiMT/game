@@ -13,6 +13,8 @@ var far := {}                                                  # door id -> bool
 var _boxes := {}                                               # tile index -> Array[Rect2]
 var _rounds := {}                                              # tile index -> Array[[x, z, radius, bottom, top, thing id]]
 var _tall: Array = []                                           # [Rect2, top]: the seat of the King (dark/king/throne.gd solids())
+var folk := {}                                                 # number -> [x, z, radius, bottom, top, number]: people who stand and walk about (rpg/person.gd moves its own line)
+var but := 0                                                   # the number of the one who asks: nobody stands in his own way. -1: people do not count at all
 var _gates := {}                                               # tile index -> Array[[Rect2, door id, is far]]
 
 func _init(room: Dictionary) -> void:
@@ -47,6 +49,11 @@ func _init(room: Dictionary) -> void:
 				if not _rounds.has(i): _rounds[i] = []
 				_rounds[i].append(o)
 
+func _about(i: int) -> Array:                                   # what is round on this tile, and everybody who may be
+	var l: Array = _rounds.get(i, []); if folk.is_empty() or but == -1: return l
+	var x := (i % int(r.w) + 0.5) * T; var z := (i / int(r.w) + 0.5) * T
+	for o: Array in folk.values(): if o[5] != but and absf(o[0] - x) < 2.4 and absf(o[1] - z) < 2.4: l = l + [o]
+	return l
 func _tiles(b: Rect2) -> Array:
 	var o := []
 	for y in range(floori(b.position.y / T), floori(b.end.y / T) + 1):
@@ -104,7 +111,7 @@ func resolve(p: Vector3, q: float) -> Vector3:
 			if p.y > o[1] - 0.1: continue
 			var w := minf(q, 0.75); var n := a.clamp(o[0].position, o[0].end); var d := a - n; var l := d.length(); if l >= w: continue      # a great body leans over it
 			a = n + d / l * w if l > 0.0001 else Vector2(a.x, o[0].end.y + w); moved = true
-		for o in _rounds.get(i, []):
+		for o in _about(i):
 			if p.y > o[4] - 0.1 or p.y + 1.5 < o[3]: continue
 			var d := a - Vector2(o[0], o[1]); var l := d.length()
 			if l < o[2] + q: a = Vector2(o[0], o[1]) + (d / l if l > 0.001 else Vector2.RIGHT) * (o[2] + q); moved = true
@@ -152,7 +159,7 @@ func ray(a: Vector3, b: Vector3, things := true) -> float:
 			var e := _enter(box, a, d)
 			if e < best: best = e
 		if things:
-			for o in _rounds.get(i, []):
+			for o in _about(i):
 				var m := Vector2(a.x - o[0], a.z - o[1]); var dd := Vector2(d.x, d.z); var aa := dd.length_squared(); var bb := m.dot(dd); var q: float = bb * bb - aa * (m.length_squared() - o[2] * o[2])
 				if q < 0.0 or aa <= 0.0: continue
 				var e := (-bb - sqrt(q)) / aa

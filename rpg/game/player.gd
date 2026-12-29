@@ -9,18 +9,26 @@ const Kit := preload("res://game/kit.gd")
 const Book := preload("res://game/book.gd")
 const Gear := preload("res://game/gear.gd")
 const H := Table.HERO
+const Arms := preload("res://rules/arms.gd")
+const Flasks := preload("res://game/flasks.gd")
+const STANCES := ["knight", "ranger", "mage", "cleric"]
+const SWAP := 0.35                                             # s in which one cannot strike after taking up another thing
 
 var play: Node                                                 # game/play.gd
 var input: Node
 var cam: Camera3D
 var hands: Node3D
 var kit: RefCounted
-var arts: RefCounted
+var arts: RefCounted                                          # the stance of what he holds now
+var rules: RefCounted = null                                   # rules/rules.gd, the hero in numbers; null in the rooms of Dead Party
+var stances := {}                                              # stance -> game/heroes/*.gd, one of each for good: notches and snares outlast a swap
+var fists := false                                             # nobody has given him his weapon yet: no blow, no spell, bare hands
+var fights := 0                                                # how many there have been
 var p := Vector3.ZERO                                          # feet
 var yaw := 0.0                                                 # 0 looks along -z
 var pitch := 0.0
 var v := Vector3.ZERO
-var life := H.life
+var life := H.life: set = _lives
 var most := H.life
 var guard := 0.0                                               # goes before life, melts
 var skull := false
@@ -45,6 +53,7 @@ var _refused := -1                                             # the room in whi
 var _bob := 0.0
 var _dodge := 0.0
 var _dodges := 1.0                                             # how many are ready
+var _short := 1.0                                              # how much of its way this one goes
 var _dodge_dir := Vector3.ZERO
 var _wants := 0.0
 var _looks := 0.0                                              # s since the player turned his head himself
@@ -67,10 +76,49 @@ func setup(play_: Node) -> void:
 	play = play_; input = play.input; cam = play.look.cam; become(play.cls)
 
 func become(cls: String) -> void:                               # take a class: everything begins anew
-	play.cls = cls; kit = Kit.new(self, cls); kit.take("w:%s:-:0" % Book.start(cls)); arts = load("res://game/heroes/%s.gd" % cls).new(); arts.setup(self); fit(); life = most; guard = 0.0
-	if hands: hands.queue_free()
-	hands = play.bare.figure() if play.bare else Hands.new(); cam.add_child(hands); hands.setup(cls); _worn = -1; do("switch")
+	play.cls = cls; rules = play.get("rules"); if rules and not rules.has_method("stance"): rules = null
+	if rules and not rules.changed.is_connected(_ruled): rules.changed.connect(_ruled)
+	stances = {}; kit = Kit.new(self, cls); if rules == null: kit.take("w:%s:-:0" % Book.start(cls))
+	flasks = Flasks.new(self) if rules else null
+	for s: String in STANCES if rules else [cls]: stance_of(s)
+	arts = stances[cls]; fit(); life = most; guard = 0.0; fights = 0; _refused = -1; _loaf = 0.0
+	for h: Node in _hands.values(): h.queue_free()
+	_hands = {}; hands = null; _take_hands(cls); do("switch")
+func stance_of(s: String) -> RefCounted:
+	if not stances.has(s): var a: RefCounted = load("res://game/heroes/%s.gd" % s).new(); a.stance = s; a.setup(self); stances[s] = a
+	return stances[s]
+var _hands := {}                                               # stance -> the hands that hold things that way; made once, then only shown and hidden
+func _take_hands(s: String) -> void:
+	if hands: hands.visible = false; hands.process_mode = Node.PROCESS_MODE_DISABLED
+	var fresh := not _hands.has(s); if fresh: _hands[s] = play.bare.figure() if play.bare else Hands.new(); cam.add_child(_hands[s]); _hands[s].setup(s)
+	hands = _hands[s]; hands.process_mode = Node.PROCESS_MODE_INHERIT; hands.visible = alive() and not fists; hands.show_hands(true); _worn = -1; hands.act("switch")
+func ready_hands() -> void:                                    # both sets are made beforehand, so that a swap makes nothing (a place asks for it while it is dark)
+	if rules == null: return
+	for s: Dictionary in rules.sets:
+		var e: Dictionary = rules.entry(s.w); if e.is_empty(): continue
+		var k := Arms.stance(Arms.fam_of(e.id)); if not _hands.has(k): var now_: Node = hands; _take_hands(k); hands.visible = false; hands.process_mode = Node.PROCESS_MODE_DISABLED; hands = now_; hands.visible = alive() and not fists; hands.process_mode = Node.PROCESS_MODE_INHERIT
+func _ruled(what: String) -> void:                             # the rules have changed something
+	match what:
+		"all", "worn", "stars": refit()
+		"life": fit()
+		"level": play.feel.emit("level", 1.0)
+func refit() -> void:                                            # what he holds, wears and has lit is what the rules say
+	if rules == null: return
+	var on_ := {}; for s: String in kit.worn: on_[s] = rules.entry(rules.worn[s]).get("id", "")
+	var other: bool = kit.dress(rules.weapon(), on_); var s: String = rules.stance()
+	if arts != stance_of(s): arts.stop(); arts = stance_of(s); arts.swing = SWAP; _take_hands(s); do("switch")
+	elif other: arts.stop(); arts.swing = SWAP; hands.act("switch"); do("switch")
+	fit()
+func swap() -> bool:                                             # the other hand full: weapon and spell together
+	if rules == null or fists or not alive() or not held.is_empty() or not _fly.is_empty() or not rules.swap(): return false
+	play.feel.emit("swap", 1.0); return true
+func hook(n: String) -> bool: return rules != null and rules.hook(n)      # does a star or a gift say so?
+func taught(skill: String) -> float: return rules.power(skill) if rules else 1.0
+func sooner(slot: String, s: float) -> void:                    # a wait gets shorter
+	arts.cool[slot] = maxf(0.0, arts.cool[slot] - s); if rules: var id: String = arts.spell_of(slot); if rules.bars.wait.has(id): rules.bars.wait[id] = maxf(0.0, rules.bars.wait[id] - s)
+func _lives(x: float) -> void: life = x; if rules: rules.bars.now.life = x      # one life, in two books
 func fit() -> void:                                              # after the kit has changed
+	if rules: most = rules.bars.most.life; life = clampf(rules.bars.now.life, 1.0 if alive() else 0.0, most); return
 	var was := most; most = roundf(Table.LIFE[kit.cls] * maxf(0.3, 1.0 + kit.s("life"))); life = clampf(life + maxf(0.0, most - was), 1.0 if alive() else 0.0, most)
 func take(id: String) -> void: kit.take(id); fit(); do("switch"); if id.begins_with("w:"): hands.act("switch")
 
@@ -92,6 +140,7 @@ func tick(dt: float) -> void:
 	var l: Vector2 = input.take_look()
 	yaw = wrapf(yaw - l.x, -PI, PI); pitch = clampf(pitch + l.y, -1.4, 1.4); _looks = 0.0 if l.length() > 0.003 else _looks + dt
 	if waiting: _watch(dt); return
+	if rules: _by_the_rules(dt)
 	if skull: _lie(dt); return
 	if _worn != kit.changes: _worn = kit.changes; if hands.has_method("wear"): hands.wear(kit.worn)
 	unseen = maxf(0.0, unseen - dt); halo = maxf(0.0, halo - dt); _mercy = maxf(0.0, _mercy - dt); guard = maxf(0.0, guard - dt * 2.0); kit.tick(dt)
@@ -105,9 +154,58 @@ func tick(dt: float) -> void:
 	arts.tick(dt)
 	_head(dt, l, Vector2(v.x, v.z).length() if ground and _fly.is_empty() else 0.0, input.move.x)
 
+# ------------------------------------------------------------------ what the rules want to know every frame, and what they do to him
+var sprints := false                                           # DODGE held on after the dodge, and there is breath for it
+var _phase := ""
+var _loaf := 0.0                                               # what still comes of a healing (the Almoner's gift)
+var _stood := 0.0
+var _near_t := 0.0
+var _slips := {}                                               # monster -> how near he has come to it without being noticed
+func _by_the_rules(dt: float) -> void:
+	var f := _unarmed(); if f != fists: fists = f; hands.visible = alive() and not f; if not f: hands.show_hands(true); hands.act("switch"); do("switch")
+	if fists: hands.visible = false
+	rules.tick(dt, {"fight": play.fallen.danger(), "up": arts.has_method("raised") and arts.raised()})
+	if rules.bars.now.life > life: life = rules.bars.now.life
+	if play.phase != _phase: _phase = play.phase; fights += int(_phase == "fight")
+	if skull: return
+	if _loaf > 0.0: var x := minf(_loaf, maxf(_loaf * 0.4, 0.5) * dt); _loaf -= x; life = minf(most, life + x)
+	var still := Vector2(v.x, v.z).length() < 0.5
+	if still: _stood += dt
+	elif _stood > 0.35: _stood = 0.0; rules.moved()
+	else: _stood = 0.0
+	if rules.unnoticed() and not play.monsters.values().any(func(m: Node) -> bool: return m.aware()): unseen = maxf(unseen, 0.2)      # nobody notices him; whoever already has does not forget him
+	_near_t -= dt; if _near_t <= 0.0: _near_t = 0.2; _slipping()
+	if input.pressed("swap"): swap()
+	flasks.tick(dt); _play_dead(dt)
+var flasks: RefCounted                                          # game/flasks.gd
+func drink(id: String) -> bool: return flasks != null and flasks.drink(id)
+func throw(id: String) -> bool: return flasks != null and flasks.hurl(id)
+var _dead_t := 0.0
+var _faked := -1                                              # the fight in which he has done it
+var _down := false
+func _play_dead(dt: float) -> void:                              # Old Habit: USE held in a fight. Whoever moves or strikes is alive after all
+	if _down:
+		_mercy = maxf(_mercy, 0.1); unseen = maxf(unseen, 0.3); _eye = lerpf(_eye, 0.35, minf(1.0, dt * 8.0))
+		if input.move.length() > 0.4 or input.attack or input.pressed("dodge"): _down = false
+		return
+	_dead_t = _dead_t + dt if hook("playdead") and play.phase == "fight" and input.held("use") else 0.0
+	if _dead_t > 0.5 and _faked != fights and rules.bars.pay("dead"): _faked = fights; _dead_t = 0.0; _down = true; for m: Node in play.monsters.values(): if m.aware() and m.hp > 0.0 and m.k.get("tough", 0.0) < 0.8: m.give_up()
+func _unarmed() -> bool:                                         # until somebody has thrown him what he was buried with (flag heard_heart, graveyard)
+	var t: RefCounted = play.get("tale"); return t != null and play.here == "graveyard" and t.stage("main") < 2 and not t.test("flag:heard_heart")
+func _slipping() -> void:                                        # was near one who never knew, and is away again
+	for m: Node in play.monsters.values():
+		var d: float = m.p.distance_to(p)
+		if m.hp <= 0.0 or m.aware() or m.kind == "grave" or m.state == "rise": _slips.erase(m.id); continue
+		if d < 6.0: _slips[m.id] = minf(d, _slips.get(m.id, 9.0))
+		elif d > 9.0 and _slips.has(m.id): var near: float = _slips[m.id]; _slips.erase(m.id); play.fallen.gives(rules.passed(m.foe(), near), m.p, "slip%d" % m.id)
+func _arrive() -> void: if rules: rules.arrive(); ready_hands()
+func came_in() -> void: _slips.clear(); _loaf = 0.0; _arrive(); _stood = 0.0; for a: RefCounted in stances.values(): if a != arts: a.enter()      # another place (kit.tell "enter")
+
 func _walk(dt: float) -> void:
 	var w: Vector2 = input.move if play.phase != "over" else Vector2.ZERO
 	var fast: float = H.speed * (1.0 + kit.s("move")) * arts.speed()
+	if sprints: sprints = input.held("dodge") and w.y > 0.3 and arts.speed() > 0.95
+	if sprints and _dodge <= 0.0: sprints = rules.bars.pay("sprint", dt); if sprints: fast *= Table.RUN
 	var goal := (forward() * w.y + Vector3(cos(yaw), 0, -sin(yaw)) * w.x) * fast * (0.9 if w.y < -0.3 else 1.0)
 	var flat := Vector3(v.x, 0, v.z)
 	_thrown = maxf(0.0, _thrown - dt); var before := p
@@ -118,8 +216,9 @@ func _walk(dt: float) -> void:
 	if _wants > 0.0 and _dodges >= 1.0 and _dodge <= 0.0:
 		_wants = 0.0
 		_dodge_dir = goal.normalized() if goal.length() > 0.4 else -forward(); _dodge = H.dodge; _dodges -= 1.0; passed.clear(); _shouldered.clear(); _past = 0.0
+		_short = 1.0 if rules == null or rules.bars.pay("dodge") else 0.5; sprints = rules != null      # out of breath: half a dodge
 		_leap = _over_edge(_dodge_dir); hands.act("dodge"); do("dodge"); play.feel.emit("dodge", 1.0); kit.tell("dodge"); arts.dodged(_dodge_dir)
-	if _dodge > 0.0: _dodge -= dt; flat = _dodge_dir * H.dodge_speed * arts.dodge_far() * clampf(_dodge / H.dodge + 0.35, 0.0, 1.0); arts.dodging(dt)
+	if _dodge > 0.0: _dodge -= dt; flat = _dodge_dir * H.dodge_speed * _short * arts.dodge_far() * clampf(_dodge / H.dodge + 0.35, 0.0, 1.0); arts.dodging(dt)
 	v.x = flat.x; v.z = flat.z; _shove = _shove.move_toward(Vector3.ZERO, dt * 30.0)
 	var s: RefCounted = play.solid
 	p = s.move(p, _held_off((v + _shove) * dt), H.r); _bodies(dt)
@@ -138,7 +237,7 @@ func _walk(dt: float) -> void:
 	if ground and f > -4.0: if s.fits(p, H.r + 0.25) and (not _pits or [Vector3(0.7, 0, 0), Vector3(-0.7, 0, 0), Vector3(0, 0, 0.7), Vector3(0, 0, -0.7)].all(func(d): return s.floor_at(p + d) > -50.0)): safe = p
 
 ## Monsters are solid. Walking brings him no closer than Table.near: from there he sees whom he fights; past his shoulder he may squeeze by.
-func _solid(m: Node) -> bool: return m.hp > 0.0 and not m.doomed and (m.state != "rise" or m.kind == "it") and m.low() < p.y + 1.5 and m.low() + m.k.h > p.y + 0.3 and not (m.k.has("fly") and m.state == "strike")
+func _solid(m: Node) -> bool: return m.hp > 0.0 and not m.lies() and not m.doomed and (m.state != "rise" or m.kind == "it") and m.low() < p.y + 1.5 and m.low() + m.k.h > p.y + 0.3 and not (m.k.has("fly") and m.state == "strike")
 func _near_to(m: Node, d: Vector3, l: float) -> float: var r := Table.touch(m.k); return lerpf(r + 0.08, Table.near(m.k), smoothstep(0.2, 0.75, -d.dot(forward()) / maxf(l, 0.01)))
 func _held_off(step: Vector3) -> Vector3:
 	if _dodge > 0.0: return step
@@ -230,7 +329,11 @@ func reach_for(reach: float) -> void:
 # ------------------------------------------------------------------ giving
 ## One hit of this hero: everything that changes it, shown here at once, claimed at the end of the frame. dir: the push, longer = harder
 func strike(m: Node, dmg: float, dir: Vector3, bits_ := 0, src := "attack", echo := false) -> int:
-	if m.hp <= 0.0 or m.doomed or m.state == "rise": return 0
+	if m.hp <= 0.0 or m.doomed or m.state == "rise" or m.lies(): return 0
+	var spell := src if arts.OWN.has(src) else ""; if spell != "": src = arts.OWN[spell]; if rules: dmg *= rules.power(Arms.spell(spell).skill)      # a spell counts under its button, and learns by its own skill
+	elif rules: dmg *= rules.power()
+	var hid: bool = not m.aware(); if hid: _hid[m.id] = true
+	if rules and src == "attack" and not echo and flasks.coat: var c: Dictionary = flasks.on_blow(); bits_ |= int(c.get("b", 0)); if c.has("steal"): heal(most * c.steal * 0.25)
 	var d: float = dmg * kit.power(src) * kit.vs(m, m.p.distance_to(p)); var how := ""
 	if src == "attack":
 		if kit.next > 0.0: d *= 1.0 + kit.next; kit.next = 0.0; how = "crit"
@@ -244,7 +347,9 @@ func strike(m: Node, dmg: float, dir: Vector3, bits_ := 0, src := "attack", echo
 	d = maxf(1.0, d * k * play.late()); var n := roundi(d); dealt_by[src] = dealt_by.get(src, 0) + n; far_sum += Vector2(m.p.distance_to(p) * n, n)
 	if bits_ & Table.HEAVY and dir == Vector3.ZERO: var out: Vector3 = m.p - p; out.y = 0.0; dir = out.normalized() * 0.7      # light and words push too, when they are heavy
 	dir *= 1.0 + kit.s("push")
+	if hid and hook("silent") and m.k.get("tough", 0.0) < 0.5 and m.rule == "" and m.kind not in ["it", "clerk", "grave", "boulder"]: n = ceili(m.hp); m.hushed = true; play.host._heard_t = 0.0      # One Word Less
 	if bits_ & Table.FIRE: m.fire_by_me = 1.0 + kit.s("fire")
+	if rules and m.kind != "grave": rules.hit(m.foe(), minf(n, m.hp) / maxf(1.0, m.most), {"skill": Arms.spell(spell).skill, "unseen": hid} if spell != "" else {"unseen": hid})
 	m.shown_hit(n, dir, bits_); play.claim(m, n, dir, bits_, kit.s("fire"))
 	play.number.emit(m.middle() + Vector3.UP * m.k.h * 0.4, n, how); play.feel.emit("hit", clampf(d / 40.0, 0.2, 1.0)); _stop = maxf(_stop, 0.045 if d < 30.0 else 0.08)
 	if d > 30.0: shake(clampf(d / 150.0, 0.15, 0.5))
@@ -260,6 +365,8 @@ func strike(m: Node, dmg: float, dir: Vector3, bits_ := 0, src := "attack", echo
 	if m.doomed: play.killed(m)
 	return n
 
+var _hid := {}                                                  # whom he struck without having been noticed
+
 ## Everybody within r of a place. Returns whom it met.
 func area(at: Vector3, r: float, dmg: float, bits_: int, src: String, show := "burst") -> Array:
 	var o := []; play.flash(show, at, at, r, true)
@@ -270,15 +377,16 @@ func area(at: Vector3, r: float, dmg: float, bits_: int, src: String, show := "b
 	play.smash_near(at, r * 0.8)
 	return o
 
-func heal(x: float, own := false, fire := false) -> void:       # own: the giver has counted his bonus already
-	if not alive() or (kit.has("casket") and not fire): return
+func heal(x: float, own := false, fire := false) -> float:      # own: the giver has counted his bonus already. Returns what was really gained
+	if not alive() or (kit.has("casket") and not fire): return 0.0
 	if not own: x *= 1.0 + kit.s("heal")
-	var over := maxf(0.0, life + x - most); life = minf(most, life + x)
+	var over := maxf(0.0, life + x - most); var was := life; life = minf(most, life + x); if rules and x < most * 0.9: _loaf = minf(_loaf + rules.longer(life - was), most * 0.3)
 	if over > 0.0 and kit.has("plate"):
 		_plate += over
 		if _plate > 6.0:
 			var m: Node = play.shots.nearest(eye(), 9.0); var n := _plate; _plate = 0.0               # first: the blow may heal again
 			if m: play.flash("spark", eye() - Vector3.UP * 0.3, m.middle(), 0.6, true); strike(m, n * 2.0, Vector3.ZERO, 0, "item")
+	return life - was
 var _plate := 0.0
 
 # ------------------------------------------------------------------ taking
@@ -299,10 +407,15 @@ func hurt(dmg: float, from: Vector3, deep := false, who: Node = null, shot := {}
 	do("hurt"); hands.act("hurt"); shake(1.0); play.look.pain = minf(1.0, play.look.pain + 0.25 + dmg * 0.012)
 	if from != Vector3.ZERO: _roll += 0.06 * signf((from - p).dot(Vector3(cos(yaw), 0, -sin(yaw))))
 	play.feel.emit("hurt", dmg / 30.0); play.hurt_from.emit(from, dmg)
+	if rules: rules.bars.hurt(); if who: rules.wounded(who.foe(), minf(dmg, life + dmg))
 	kit.tell("hurt"); kit.pow.hurt(dmg + g, who)
 	if life <= 0.0:
 		if kit.pow.dies(): life = most * 0.3; _mercy = 1.0; play.look.flash = 0.5; return true
-		if kit.has("opinion") and _refused != play.step(): _refused = play.step(); life = most * 0.35; _mercy = 1.0; play.look.flash = 0.6; play.said.emit("No"); area(p, 3.5, 20.0, Table.HEAVY, "item", "nova")
+		var n: int = fights if rules else play.step()
+		if kit.has("opinion") and _refused != n:
+			_refused = n; life = most * 0.35; _mercy = 1.0; play.look.flash = 0.6; play.said.emit("No")
+			var hard_ := hook("notoday"); area(p, 5.0 if hard_ else 3.5, 20.0, Table.HEAVY | (Table.STUN | Table.LONG if hard_ else 0), "item", "nova")
+			if hard_ and "notches" in arts: arts.light(5)
 		else: die()
 	return true
 
@@ -356,7 +469,7 @@ func _head(dt: float, turn: Vector2, speed: float, side: float) -> void:
 	if speed > 0.3 and fposmod(_bob, PI) < dt * speed * 1.9: play.feel.emit("step", speed / H.speed)
 	_dip_v += (-_dip * 190.0 - _dip_v * 19.0) * minf(dt, 0.03); _dip += _dip_v * minf(dt, 0.03)
 	_step_y = lerpf(_step_y, 0.0, minf(1.0, dt * 13.0)); _shake = maxf(0.0, _shake - dt * 5.0); _stop = maxf(0.0, _stop - dt)
-	_roll = lerpf(_roll, -side * 0.016 + turn.x * 0.12, minf(1.0, dt * 9.0)); _eye = lerpf(_eye, H.eye, minf(1.0, dt * 6.0))
+	_roll = lerpf(_roll, -side * 0.016 + turn.x * 0.12, minf(1.0, dt * 9.0)); if not _down: _eye = lerpf(_eye, H.eye, minf(1.0, dt * 6.0))
 	_fov = lerpf(_fov, 7.0 if _dodge > 0.0 or not _fly.is_empty() else 1.5 * speed / H.speed, minf(1.0, dt * 11.0)); play.look.fov = 60.0 + _fov - (hands.narrow if "narrow" in hands else 0.0)      # a drawn bow looks closer
 	var w := clampf(speed / H.speed, 0.0, 1.0)
 	var right := Vector3(cos(yaw), 0, -sin(yaw))

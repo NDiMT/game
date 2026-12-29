@@ -1,6 +1,6 @@
 extends SceneTree
 ## tools/gd.sh 55 -s sound/tools/bench.gd -- out=<folder> [only=hit,door]   makes every sound, says how long it took and how loud it is, writes them as .wav
-const Bench := preload("res://sound/score.gd")
+const Bench := preload("res://sound/voices.gd")
 func _initialize() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args(): var k := s.split("=", true, 1); a[k[0]] = k[1] if k.size() > 1 else "1"

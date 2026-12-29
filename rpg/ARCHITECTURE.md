@@ -30,6 +30,21 @@ UNBURIED stands on the machine of Dead Party. This part is about what is new; ev
 `world.speak(who)` opens the first conversation of the person whose `if` holds. While `world.quiet()` (talk, scene, page, cut) the thumbs are the screen's, monsters do not start anything new, nothing is saved. The screen (`rpg/ui/talk.gd`) reads `world.talk` or `world.scene` and calls `tap()`, `pick(i)`, `press(dt)`, `once()`. At most five choices stand there: the first four that hold, and always the last, the way out.
 Whoever shows something for an effect listens to a signal of `world`: `spoke(who, line)`, `barked(who, line, at)`, `heard(sound)`, `shown(kind, id)` (kind `scrap` `shop` `end`), `arrived(place)`; or of `world.tale`: `flag_set quest_moved got liked`.
 
+- **Where one looks while somebody speaks** (`rpg/world.gd` `_sight _framed SHOTS`): every second line is framed anew (near, half, aside) and the camera moves in slowly. A node of a talk may say `"look": "big_door"`, a spot, `"198,-26"` (degrees, up or down) or `"marks^1.3"` (a spot and a height in metres): then one sees that instead of the speaker. `story/check.mjs` knows these words.
+- **A thumb that lies there**: `input.clear()` (doors, talks, pages) forgets the fingers, but one that still moves is taken up again, the stick with its old middle: whoever holds it forward through a door goes on walking.
+- **The first look into a new place** swings into it within 1.6 s (`world._look_in`), however slantwise one came through the door; a look of his own, a talk or a fight ends it.
+- **What is not out yet**: `rpg/tale.gd` `part` (1 = this version) and `OUT` (the places one may enter); condition `part:2`; effect `end:part` opens the page `part` of `rpg/ui/over.gd` (To be continued) and keeps the game. Tests that go further set `Tale.part = 2`.
+
+## People, words over heads, rest and death
+- **Walking** (`rpg/person.gd`): `walk_to(spot or Vector3, pace, then, wait)`, `leave(exit, pace, wait)`, `follow(on, pace)`, `stop()`, `walking()`; paces `AMBLE WALK HURRY RUN`. They use `world/nav.gd`, stop for each other and for the player, open doors (`world.lets_out`). When the story gives somebody another spot he walks if he is seen and is simply there if not (`world._settle`). They stand in `solid.folk`, never in a number a shot could break. A led scene that moves somebody itself sets `world.led[who]`.
+- **Their bodies** are made once under the loading screen (`make_ahead`), wait in `Person.spare` between two places and come back with `_wake_body`.
+- **Barks**: one at a time, `world.barks` = [] or `[{who line t p}]`; never behind his back, never while somebody speaks, a pause after each.
+- **In a talk** the camera comes close and a lamp stands beside it; `world.close_up = false` while a scene holds the camera.
+- **Kneel** (`world._kneeling`): 2.2 s, writes `tale.knelt` and saves. **Death**: `main.wake()` -> `world.rise()`: there again, a tenth of the gold gone; monsters called by the story and not beaten are called again.
+- **A place is made** in pieces (`world._plan`, then the list `view._jobs`, then `nav.step`), 3.5 ms a frame; while the title or the book is open the first one is made already (`main._ahead`). A piece over 4 ms is written into `dark/rooms/view.gd heavy`; `report=1` prints it as `HEAVY`, `tools/walk.gd` word `pieces <place>`.
+- **The nave** (`dark/places/nave/nave.gd`): `see("bell_falls", beat)` moves camera, bell, floor and heads; `ready()` puts it back as `flag:bell_down wedge_l wedge_r` say.
+- **Sound of the RPG**: `sound/around.gd` on top of `sound/sound.gd` (table `HOME`: what each place sounds like), recipes in `sound/voices.gd`, `world.heard.emit(name)` for one sound. After a change of a recipe: `tools/gd.sh 90 -s sound/tools/bench.gd -- out=<folder>`, `python3 sound/tools/measure.py <folder>`.
+
 ## Saving
 Saves itself: 1 to 4 s after anything that counts (a quest, a find, a place, a won fight, a flag), when the page goes into the background, on pause and on leaving; never in a fight, a talk or a scene, and never when dead. `world.snapshot()` -> `{tale, rules, kit, life, at, title}` as JSON, in `user://save.json` with the one before beside it. One is put back where one stood; packs begin anew at their places.
 - On the page `user://` is IndexedDB of the engine, which an artifact may shut. `web/keep.js` therefore keeps the same text in `localStorage` and in the artifact's own store (`claude.use("db")`, document `data/users/<id>/saves/main`), whichever works; on reading the newest of all wins. **The artifact must be published with the capabilities `db` and `user`** for the second one. Where nothing at all holds, the journal offers "Copy my game" and the title a button to paste it.
@@ -174,6 +189,7 @@ Every message is whole, about 20 a second, at most `most` bytes (2900, so that b
 - Joining in the middle of a fight: one watches over a friend's shoulder until the room is clear.
 
 ## Tools
+- `node tools/touchrun.mjs out=/x- to=town` plays the built page with touches only, title to `to`; it steers by the line BELIEF of the page (`"to"`, `"hand"`). `tools/gd.sh 58 -s tests/reach_test.gd`: can everything be walked to, is the gateway free, does a held thumb go on.
 | | |
 |---|---|
 | `tools/check.sh` | compiles every script |

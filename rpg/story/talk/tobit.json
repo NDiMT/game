@@ -14,7 +14,7 @@
     {"say": "What are you guarding out here?", "to": "guard", "once": true},
     {"say": "Carry on, Sergeant.", "to": "bye"}]},
   {"id":"what", "mood":"stern", "say":["Found Thursday, first light, inside the cathedral door.", "Not a mark on you. The report ends there."], "to":"hub"},
-  {"id":"guard", "mood":"sad", "say":["That door. And I keep this lantern lit. That's two jobs.", "I've never cared for the dark. It's a poor trait in a night watch."], "do":["flag:tobit_fears"], "to":"hub"},
+  {"id":"guard", "mood":"sad", "look":"big_door", "say":["That door. And I keep this lantern lit. That's two jobs.", "I've never cared for the dark. It's a poor trait in a night watch."], "do":["flag:tobit_fears"], "to":"hub"},
   {"id":"coat", "mood":"afraid", "say":["It was a cold night. You weren't using it."], "choices":[
     {"say": "Keep it. You're shaking.", "to": "keep", "do": ["flag:coat_done", "flag:coat_left", "like:tobit+1"]},
     {"say": "Off.", "to": "off", "do": ["flag:coat_done", "give:good_coat"]}]},
@@ -31,7 +31,7 @@
   {"id":"who", "mood":"sad", "say":["The watch had it. That's me. I'm the watch."], "choices":[
     {"say": "You locked the door.", "to": "told"},
     {"say": "Say the rest of it.", "to": "told"}]},
-  {"id":"told", "mood":"sad", "say":["You went in. She said, lock it after {him}. So I locked it.", "Then you knocked.", "I walked up and down. I've got loud boots."], "do":["flag:tobit_told"], "to":"judge"},
+  {"id":"told", "mood":"sad", "look":"big_door", "say":["You went in. She said, lock it after {him}. So I locked it.", "Then you knocked.", "I walked up and down. I've got loud boots."], "do":["flag:tobit_told"], "to":"judge"},
   {"id":"judge", "mood":"sad", "choices":[
     {"say": "How long did I knock?", "to": "long", "once": true},
     {"say": "Next time, open it.", "to": "forgive", "do": ["flag:tobit_open", "like:tobit+2"]},

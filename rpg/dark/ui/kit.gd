@@ -2,15 +2,15 @@ extends RefCounted
 ## What everything over the world is drawn with in the dark look: one picture (atlas.png.bin, made by bake/bake.py) with icons, metal, cloth and letters, so that a whole screen is one draw.
 ## All sizes are art pixels; u(css) says how many of them so many points of the phone are. Every call gets the control it draws on.
 ##   pic mid(name, place, tint)   icon(name, size) -> the name of the nearest size there is   nine(name, rect, corner) a frame   hang(rect, kind) cloth with its hem
-##   text(words, foot, colour, font, align)   fonts: serif (small, any colour)  caps (gold capitals)  big (large ones)  black (the old script)   wide(words, font)   lines(words, width)
-const BONE := Color("dccfb0")
-const DIM := Color("a08f74")
-const ASH := Color("6e6454")
+##   text(words, foot, colour, font, align)   fonts: HANDS below   wide(words, font)   lines(words, width)   line(font)      stroke() shade() hair() stud(): dark behind words, thin brass
+const INK := Color("07060a")
+const BONE := Color("e6dabc")
+const DIM := Color("b3a386")
+const ASH := Color("857964")
 const GOLD := Color("e9b655")
 const EMBER := Color("ff8f3c")
 const BLOOD := Color("ee4a36")
 const COLD := Color("9db7d8")
-const SPACE := {"serif": 4, "small": 3, "caps": 6, "caps2": 5, "big": 12, "black": 10}
 ## The five of everything one finds (game/gear.gd): common uncommon rare epic legendary. Its colour, the cloth it hangs on, and the tint of cloth and iron. rim() and rod(.., rare) draw its metal
 const LIGHT := ["b9b2a0", "5fc455", "4f97f0", "b466f0", "ff8a24"]
 const CLOTH := ["plain", "fine", "fine", "fine", "cursed"]
@@ -48,7 +48,9 @@ static var _probe: JavaScriptObject
 static var inset := Vector4.ZERO                                # what notch and corners take, in points: left top right bottom
 static var as_if := Vector4.ZERO                                 # a notch for pictures: notch=left,top,right,bottom (stage.gd)
 static func measure(look: Node) -> void:                           # after every change of the window
-	k = float(look.uipx) / look.px; inset = as_if; fine = 1.0 / one(look) >= 1.25
+	k = float(look.uipx) / look.px; inset = as_if; one_ = one(look); fine = 1.0 / one_ >= 1.25; _wide.clear(); _cut.clear()
+	if "_vh" in look:                                              # the glass of the interface is as fine as it can be paid for: words are sharp, pictures keep their pixels
+		sharp = look.uipx if look.uipx < 4 else maxi(2, look.uipx / 2); look._vh.size = look.ui * sharp; look.hud.scale = Vector2.ONE * sharp
 	if OS.has_feature("web"):
 		var d := JavaScriptBridge.get_interface("document"); var w := JavaScriptBridge.get_interface("window")
 		if d == null or w == null or d.body == null: return
@@ -73,6 +75,9 @@ static func arm(w: Dictionary, s: int) -> String:                  # the icon of
 	var n: String = "w:" + w.fam; var e: String = "" if w.elem == "-" else ":" + w.elem
 	if not _sizes.has(n) and not _sizes.has(n + e): return icon("w:sword", s)                          # a family nobody has painted yet
 	return icon(n + e, s) if e == "" or _sizes.has(n + e) and _sizes[n + e][0] <= s else icon(n, s)
+static func thing(id: String, s: int) -> String:                    # the icon of anything one can carry: gear, flasks, stuff, keys
+	var c := id.get_slice(":", 0); if id.contains(":"): return of({"id": id}, s)
+	return icon("t:" + c, s) if _sizes.has("t:" + c) else icon(c, s) if _sizes.has(c) else icon("t:letter", s)
 static func of(c: Dictionary, s: int) -> String:                    # the icon of a card
 	if c.id.begins_with("w:"): var p: PackedStringArray = c.id.split(":"); return arm({"fam": p[1], "elem": p[2] if p.size() > 2 else "-"}, s)
 	if c.id.begins_with("a:"): var q: PackedStringArray = c.id.split(":"); var o := icon("a:%s:%s" % [q[1], q[2]], s); return o if o != "" else icon({"helm": "hood", "chest": "manners", "hands": "temper", "feet": "shoes"}.get(q[1], "anvil"), s)
@@ -128,34 +133,93 @@ static func pie(c: CanvasItem, p: Vector2, r: float, k: float, col: Color) -> vo
 	c.draw_colored_polygon(a, col)
 
 # ------------------------------------------------------------------ words
-static var fine := false                                         # a pixel is large on this phone: the smaller of the two hands will do
-static func _hand(f: String) -> String: return f if not fine else {"serif": "small", "caps": "caps2"}.get(f, f)
-static func line() -> int: return 12 if fine else 14
+## Two hands and no more: Alegreya for what is said and written, Cinzel for names. Sizes are points of the phone, so a word is as large in every pocket; on a large screen they grow with the picture.
+##   serif 15  small 12.5  say 18 (what people say)  aside 17 (what nobody says, leaning)  caps 15  head 21  title 58  big 34 (still of metal, from the atlas: numbers)
+const HANDS := {"serif": ["say", 15.0], "small": ["say", 12.5], "say": ["say", 18.0], "aside": ["aside", 17.0], "caps": ["head", 14.5], "caps2": ["head", 12.0], "head": ["head", 21.0], "black": ["head", 34.0], "title": ["head", 58.0]}
+const BRASS := Color("ecc583")
+static var fine := false                                         # a pixel is large on this phone
+static var sharp := 1                                            # so many pixels of the glass in one of the interface, in both ways (measure)
+static var _type := {}
+static var _wide := {}
+static func _hand(f: String) -> Font:
+	var n: String = HANDS[f][0]
+	if not _type.has(n):
+		var t := FontFile.new(); t.data = FileAccess.get_file_as_bytes("res://dark/ui/fonts/%s.ttf.bin" % n); t.antialiasing = TextServer.FONT_ANTIALIASING_GRAY; t.hinting = TextServer.HINTING_NONE; t.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED; t.generate_mipmaps = false; t.allow_system_fallback = false
+		var v := FontVariation.new(); v.base_font = t; var ts := TextServerManager.get_primary_interface(); v.opentype_features = {ts.name_to_tag("lnum"): 1, ts.name_to_tag("liga"): 0} if n != "head" else {ts.name_to_tag("liga"): 0}      # no letters grown together: each such pair would be one more that _cast has to know
+		_type[n] = v
+	return _type[n]
+const ALL := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz 0123456789.,;:'!?()[]+-*/%&=<>#@_~\"\u00b7\u00d7\u00e9\u2603\u2013\u2014\u2018\u2019\u201c\u201d\u2026"
+## All letters of one height are made at once, behind the loading screen, and kept as plain pictures: letters made one by one while one plays would be a hitch, and the machine that takes the pictures for us (llvmpipe) falls over grey ones. (Not RGBA8: those are taken for painted letters and keep their own colour)
+static func _cast(f: String) -> void:
+	var v: FontVariation = _hand(f); var t: FontFile = v.base_font; var h := high(f) * sharp; var key: String = HANDS[f][0] + str(h); if _type.has(key): return
+	_type[key] = true; var ts := TextServerManager.get_primary_interface(); var r := ts.create_shaped_text(); ts.shaped_text_add_string(r, ALL, v.get_rids(), h, v.opentype_features)
+	for o: int in [0, _edge(h)]:
+		for g: Dictionary in ts.shaped_text_get_glyphs(r): if g.font_rid.is_valid(): ts.font_render_glyph(g.font_rid, Vector2i(h, o), g.index)
+		for i in t.get_texture_count(0, Vector2i(h, o)): var im := t.get_texture_image(0, Vector2i(h, o), i); im.convert(Image.FORMAT_RGBA4444); t.set_texture_image(0, Vector2i(h, o), i, im)
+	ts.free_rid(r)
+static func _edge(h: int) -> int: return clampi(h / 6, 2, 8)       # the dark round a letter
+static func high(f := "serif") -> int: return maxi(7, roundi(maxf(HANDS[f][1] * one_, HANDS[f][1] * 0.78)))      # of a font, in pixels of the interface
+static var one_ := 1.0
+static func line(font := "serif") -> int: return ceili(high(font) * 1.18)
 static func wide(t: String, font := "serif") -> int:
-	font = _hand(font)
-	var g: Dictionary = _f[font].g; var x := 0
-	for ch in t: x += g[ch][1] if g.has(ch) else SPACE[font]
+	if font == "big": return _metal(t)
+	var q := font + t; if _wide.has(q): return _wide[q]
+	if _wide.size() > 3000: _wide.clear()
+	var w := ceili(_hand(font).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, high(font) * sharp).x / sharp); _wide[q] = w; return w
+static func text(c: CanvasItem, t: String, p: Vector2, col := BONE, font := "serif", align := 0) -> int:      # p: where the foot of the letters stands; align 0 begins there, 1 middle, 2 ends there. Names are of brass: col only tints them
+	if t == "" or col.a <= 0.004: return 0
+	if font == "big": return _forged(c, t, p, col, align)
+	var w := wide(t, font); var q := Vector2(roundf(p.x) - (roundf(w * 0.5) if align == 1 else float(w) if align == 2 else 0.0), roundf(p.y)) * sharp; var h := high(font) * sharp; var f := _hand(font); var rid := c.get_canvas_item()
+	if HANDS[font][0] == "head": col *= BRASS
+	_cast(font); if sharp > 1: c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / sharp)
+	if col.get_luminance() > 0.12: f.draw_string_outline(rid, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, h, _edge(h), Color(INK, col.a * 0.85))      # not round ink on paper
+	f.draw_string(rid, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, h, col)
+	if sharp > 1: c.draw_set_transform(Vector2.ZERO)
+	return w
+static func _metal(t: String) -> int:                            # figures forged from gold: a countdown
+	var g: Dictionary = _f.big.g; var x := 0
+	for ch in t: x += int(g[ch][1]) if g.has(ch) else 12
 	return maxi(0, x - 1)
-static func text(c: CanvasItem, t: String, p: Vector2, col := BONE, font := "serif", align := 0) -> int:      # p: where the foot of the letters stands; align 0 begins there, 1 middle, 2 ends there
-	font = _hand(font)
-	var f: Dictionary = _f[font]; var w := wide(t, font); var x := roundf(p.x) - (w / 2 if align == 1 else w if align == 2 else 0) - 1; var y := roundf(p.y); var b: int = f.base
+static func _forged(c: CanvasItem, t: String, p: Vector2, col: Color, align: int) -> int:
+	var f: Dictionary = _f.big; var w := _metal(t); var x := roundf(p.x) - (w / 2 if align == 1 else w if align == 2 else 0) - 1; var y := roundf(p.y); var b: int = f.base
 	for ch in t:
 		if f.g.has(ch): var g: Array = f.g[ch]; var r: Rect2 = g[0]; c.draw_texture_rect_region(tex, Rect2(Vector2(x, y - b + g[2]), r.size), r, col); x += g[1]
-		else: x += SPACE[font]
+		else: x += 12
 	return w
+static var _cut := {}
 static func lines(t: String, w: float, font := "serif") -> PackedStringArray:
+	var q := "%s|%d|%s" % [font, int(w), t]; if _cut.has(q): return _cut[q]
 	var o := PackedStringArray(); var l := ""
 	for s in t.split(" ", false):
 		var n := s if l == "" else l + " " + s
 		if wide(n, font) > w and l != "": o.append(l); l = s
 		else: l = n
 	if l != "": o.append(l)
-	return o
-static func block(c: CanvasItem, t: String, p: Vector2, w: float, col := BONE, align := 0, most := 9) -> int:      # several lines; returns how many
-	var l := lines(t, w)
-	for i in mini(l.size(), most): text(c, l[i], p + Vector2(0, i * line()), col, "serif", align)
+	if _cut.size() > 400: _cut.clear()
+	_cut[q] = o; return o
+static func block(c: CanvasItem, t: String, p: Vector2, w: float, col := BONE, align := 0, most := 9, font := "serif") -> int:      # several lines; returns how many
+	var l := lines(t, w, font)
+	for i in mini(l.size(), most): text(c, l[i], p + Vector2(0, i * line(font)), col, font, align)
 	return mini(l.size(), most)
-static func tag(c: CanvasItem, t: String, p: Vector2, col := BONE, align := 1) -> Rect2:            # words on a dark strip, for what stands in the world; p the middle (or an end) of its foot
-	var w := wide(t) + 16.0; var r := Rect2(roundf(p.x - (w * 0.5 if align == 1 else w if align == 2 else 0.0)), roundf(p.y) - 14, w, 19); nine(c, "tag", r, 9); text(c, t, r.position + Vector2(8, 13 if fine else 14), col); return r
+static func tag(c: CanvasItem, t: String, p: Vector2, col := BONE, align := 1) -> Rect2:            # words before the world, on a breath of ink; p the middle (or an end) of its foot
+	var w := wide(t) + 18.0; var h := line() + 5.0; var r := Rect2(roundf(p.x - (w * 0.5 if align == 1 else w if align == 2 else 0.0)), roundf(p.y) - h + 6.0, w, h); stroke(c, r, 0.62 * col.a); text(c, t, r.position + Vector2(9, h - 6.0), col); return r
+
+# ------------------------------------------------------------------ ink and brass
+static func stroke(c: CanvasItem, r: Rect2, a := 0.7, soft := 14.0) -> void:                         # a stroke of ink: full in the middle, gone at both ends
+	var q := minf(soft, r.size.x * 0.5); fill(c, Rect2(r.position.x + q, r.position.y, r.size.x - 2 * q, r.size.y), Color(INK, a)); var on := Color(INK, a); var no := Color(INK, 0.0); var y := r.position.y; var z := r.end.y
+	for g: Array in [[r.position.x, r.position.x + q], [r.end.x, r.end.x - q]]: c.draw_polygon(PackedVector2Array([Vector2(g[0], y), Vector2(g[1], y), Vector2(g[1], z), Vector2(g[0], z)]), PackedColorArray([no, on, on, no]))
+static func shade(c: CanvasItem, r: Rect2, from: float, to: float, across := false) -> void:       # ink that grows from one end to the other, without steps
+	var n := 8
+	for i in n:
+		var a := float(i) / n; var b := float(i + 1) / n; var ca := Color(INK, lerpf(from, to, smoothstep(0.0, 1.0, a))); var cb := Color(INK, lerpf(from, to, smoothstep(0.0, 1.0, b))); var p := r.position; var z := r.size
+		if across: c.draw_polygon(PackedVector2Array([p + Vector2(z.x * a, 0), p + Vector2(z.x * b, 0), p + Vector2(z.x * b, z.y), p + Vector2(z.x * a, z.y)]), PackedColorArray([ca, cb, cb, ca]))
+		else: c.draw_polygon(PackedVector2Array([p + Vector2(0, z.y * a), p + Vector2(z.x, z.y * a), p + Vector2(z.x, z.y * b), p + Vector2(0, z.y * b)]), PackedColorArray([ca, ca, cb, cb]))
+static func hair(c: CanvasItem, x: float, y: float, w: float, col := GOLD, ends := true) -> void:    # a line of brass as thin as a hair, fading at its ends, a small stud in the middle of nothing
+	var t := 1.0 if sharp < 2 else 0.75; var q := minf(w * 0.35, 40.0) if ends else 0.0
+	fill(c, Rect2(x + q, y, w - 2 * q, t), col)
+	for i in (8 if ends else 0):
+		var b := q / 8.0; var k := Color(col, col.a * (i + 0.5) / 8.0); fill(c, Rect2(x + i * b, y, b, t), k); fill(c, Rect2(x + w - (i + 1) * b, y, b, t), k)
+static func stud(c: CanvasItem, p: Vector2, r := 3.0, col := GOLD) -> void:                        # a small rhomb of brass
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)]), col)
 static func key(c: CanvasItem, t: String, p: Vector2) -> float:                                     # a key of the keyboard, p its middle
 	var w := maxf(18.0, wide(t) + 10.0); nine(c, "key", Rect2(p.x - w * 0.5, p.y - 9, w, 18), 5); text(c, t, p + Vector2(0, 5), BONE, "serif", 1); return w

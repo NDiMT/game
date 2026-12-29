@@ -29,13 +29,16 @@ func spot(id: String, r: Rect2, what: Callable) -> void: _new.append([id, r, wha
 func hot(id: String) -> bool: return id == at or id == _over
 func pressed(id: String) -> bool: return _down.values().has(id)
 func taken() -> Array: return _spots.map(func(s): return s[1])
-func button(id: String, r: Rect2, t: String, what: Callable, sign := "", strong := false) -> void:      # a plate of iron with a word
-	r = Rect2(r.position.round(), r.size.round()); var on := hot(id) or pressed(id); var p := Vector2(0, 1) if pressed(id) else Vector2.ZERO
-	if strong: Kit.glow(self, r.get_center(), r.size.x * 0.5, Color(Kit.EMBER, 0.16 + 0.05 * sin(_t * 2.4)))
-	Kit.nine(self, "plate:gold" if strong or on else "plate", Rect2(r.position + p, r.size)); if on: Kit.fill(self, Rect2(r.position + p + Vector2(4, 4), r.size - Vector2(8, 8)), Color(Kit.EMBER, 0.10))
-	var w := Kit.wide(t, "caps"); var m := r.get_center() + p; var i := 0.0
+func button(id: String, r: Rect2, t: String, what: Callable, sign := "", strong := false) -> void:      # a word on a stroke of ink between two hairs of brass; a sign alone stands on nothing
+	r = Rect2(r.position.round(), r.size.round()); var on := hot(id) or pressed(id); var m := r.get_center() + (Vector2(0, 1) if pressed(id) else Vector2.ZERO)
+	if t != "":
+		Kit.stroke(self, r.grow_individual(8, 0, 8, 0), 0.78 if strong or on else 0.6, 26.0); if on: Kit.stroke(self, r, 0.0); Kit.glow(self, m, r.size.x * 0.45, Color(Kit.EMBER, 0.20))
+		var c := Color(Kit.GOLD, 1.0 if on else 0.85 if strong else 0.32); Kit.hair(self, r.position.x, r.position.y, r.size.x, c); Kit.hair(self, r.position.x, r.end.y - 1, r.size.x, c)
+	elif on: Kit.glow(self, m, r.size.x * 0.6, Color(Kit.EMBER, 0.35))
+	else: Kit.glow(self, m, r.size.x * 0.62, Color(Kit.INK, 0.55))
+	var font := "head" if strong and r.size.y >= u(40) and Kit.wide(t, "head") < r.size.x - 14 else "caps"; var w := Kit.wide(t, font); var i := 0.0
 	if sign != "": i = Kit.size(sign).x + (6 if t != "" else 0); Kit.mid(self, sign, Vector2(m.x - (w + i) * 0.5 + Kit.size(sign).x * 0.5, m.y))
-	if t != "": Kit.text(self, t, Vector2(m.x - (w - i) * 0.5, m.y + 7), Color.WHITE if on or strong else Color(0.88, 0.86, 0.84), "caps")
+	if t != "": Kit.text(self, t, Vector2(m.x - (w - i) * 0.5, m.y + Kit.high(font) * 0.35), Color(1.12, 1.12, 1.12) if on or strong else Color(0.92, 0.92, 0.92), font)
 	spot(id, r, what)
 
 func _find(p: Vector2) -> Array:                                 # the one on top; a thumb may miss by a little

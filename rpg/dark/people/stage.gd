@@ -30,6 +30,7 @@ func _cell(c: PackedStringArray) -> Image:
 	if who.has("arm"): n.arm(str(who.arm).replace("/", ":"))
 	n.rotation.y = deg_to_rad(float(c[1])); n._t = 3.0; n.mood(str(who.get("mood", "calm"))); if who.has("at"): var at := str(who.at).split("/"); n.look_at_point(Vector3(float(at[0]), float(at[1]), float(at[2])))
 	if who.has("act"): n.act(str(who.act))
+	if who.has("sit"): n.sit(true, float(who.sit)); n._down = 1.0; var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.2, float(who.sit), 0.4); b.mesh = bm; b.position = Vector3(0, float(who.sit) * 0.5, -0.32); n.add_child(b); b.scale = Vector3.ONE / n.scale; b.material_override = n.mat.duplicate()
 	for i in 60: n.pose(float(who.get("speed", 0.0)), 0.016 if not who.has("act") else float(who.get("when", 0.8)) / 60.0); n._blink = 3.0
 	if args.has("info"): print("made in ", (t2 - t) / 1000.0, " ms; triangles skin ", _tris(n.skin.mesh), " hair ", _tris(n.hair.mesh), " clothes ", _tris(n._mesh.mesh))
 	var d := n.does.duplicate(); for e in c[2].split("+", false): d[CH.find(e.get_slice("=", 0))] = float(e.get_slice("=", 1)) if "=" in e else 1.0

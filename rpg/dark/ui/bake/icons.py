@@ -715,3 +715,92 @@ def _(i): i.path([(33, 20), (12, 20)], 2.8, "bone"); i.path([(19, 10), (9, 20), 
 def _(i): skull(i, 11.5, 22, 8, "oldbone"); skull(i, 28.5, 22, 8, "oldbone"); skull(i, 20, 18, 9.4, "bone", z=9)
 @add("p:lock")
 def _(i): i.path([(13, 20), (13, 13), (16, 8), (20, 6.6), (24, 8), (27, 13), (27, 20)], 2.2, "iron"); i.poly([(8, 19), (32, 19), (32, 36), (8, 36)], "brass", 1, 3, 2); i.ball(20, 26, 2.6, "ink", 6); i.path([(20, 27), (20, 32)], 1.3, "ink", 6)
+
+# ------------------------------------------------------------------ THE LOW SKY: what one carries ("t:" + its name in rules/things.json and story/items.json), and signs
+def flask(i, mat, glow, x=20, y=0, wax="red"):                                       # round, stoppered, half full of something
+    i.ball(x, y + 26, 12.6, "glass", 0, flat=.6); i.cap(x, y + 14, x, y + 8, 4.2, 4.2, "glass", 1); i.path(P(x - 5, y + 8.4, x + 5, y + 8.4), 1.8, "glass", 4); i.cap(x, y + 6.4, x, y + 2.6, 3.4, 3., "darkwood", 0); i.path(P(x - 3, y + 6.6, x + 3, y + 6.6), 1.5, wax, 3)
+    i.blob(P(x - 11, y + 24, x - 5, y + 25.4, x + 3, y + 23.6, x + 11, y + 24.6, x + 10, y + 31, x + 5, y + 36.6, x - 5, y + 36.6, x - 10, y + 31), mat, z=7, h=5, bevel=7, curve=.5); i.shine(x + 2, y + 30, 11, glow, .55); i.line(x - 8.4, y + 21, x - 6, y + 17.6, .9, .45); i.line(x - 9.4, y + 27, x - 9.4, y + 24, .7, .4)
+@add("t:red_flask")
+def _(i): flask(i, "blood", "blood")
+@add("t:green_flask")
+def _(i): flask(i, "rot", "rot", wax="green")
+@add("t:blue_flask")
+def _(i): flask(i, "blue", "frost", wax="blue")
+@add("t:still")
+def _(i): flask(i, "salt", "ghost", wax="cream"); i.path(P(13, 11.6, 20, 13.4, 27, 11.6), 1.1, "rope", 6, stripes=2)
+@add("t:again")
+def _(i): flask(i, "purple", "soul", wax="gold"); i.streak([(20 + np.cos(t) * 6, 30 + np.sin(t) * 5) for t in np.linspace(.4, 5.4, 11)], [.3, 1.2, .5], "soul")
+@add("t:knock")
+def _(i):
+    flask(i, "ink", "ember", wax="ink"); i.streak(P(20, 26, 17, 30, 21, 32, 19, 36), [.4, 1.2, .3], "ember"); [i.streak([(20 + d * (14 + k * 3), 20 + k * -2), (20 + d * (15.6 + k * 3), 26), (20 + d * (14 + k * 3), 32 + k * 2)], [.2, 1., .2], "ghost") for d in (-1, 1) for k in (0, 1)]
+@add("t:soup")
+def _(i):
+    smoke(i, P(15, 13, 11, 8, 17, 5, 14, 0), [1, 1.6, 1.3, .4], "wool", -4); smoke(i, P(25, 13, 29, 8, 23, 4, 27, 0), [1, 1.6, 1.3, .4], "wool", -4)
+    i.blob(P(4, 19, 36, 19, 34, 29, 27, 36, 13, 36, 6, 29), "darkwood", z=0, h=8, bevel=10, curve=.5); i.ball(20, 19, 16.4, "wood", 8, 1, .30, flat=.2); i.ball(20, 19.4, 14, "bronze", 9, 1, .24, flat=.15, over=True); [i.ball(x, y, r, m, 11, 1, .6) for x, y, r, m in ((13, 19, 2., "cheese"), (22, 20.6, 1.8, "red"), (27, 18.4, 1.6, "green"))]; i.cap(27, 16, 36, 4, 1.3, 1.7, "wood", 12)
+@add("t:lamp_oil")
+def _(i):
+    i.blob(P(12, 16, 28, 16, 31, 22, 31, 36, 9, 36, 9, 22), "bronze", z=0, h=7, bevel=8, curve=.5); i.cap(20, 16, 20, 9, 3.6, 3., "brass", 1); i.path(P(27, 20, 34, 15, 38, 8), [2.2, 1.7, 1.2], "bronze", 1); i.ring(8, 25, 5.4, 1.4, "brass", 1.2, -1); i.path(P(9.4, 27, 20, 29, 30.6, 27), 1.3, "brass", 8); drop(i, 37, 16, 2., "cheese", 6); i.flame(20, 8.6, 8.4, 3.)
+@add("t:moss")
+def _(i):
+    i.blob(P(4, 34, 9, 24, 19, 21, 31, 24, 37, 33, 30, 38, 11, 38), "stone", z=0, h=6, bevel=7, curve=.4); r = np.random.default_rng(3)
+    for k in range(46): a, q = r.random() * 6.28, r.random() ** .5; x, y = 20 + np.cos(a) * 14 * q, 23 + np.sin(a) * 8 * q; i.ball(x, y, 1.6 + r.random() * 2., "green", 7 + (1 - q) * 4 + r.random(), tint=r.random() * .16 - .05)
+    [i.streak([(x, y + 6), (x + d, y)], [.5, .3], "rot") for x, y, d in ((13, 9, -1), (20, 6, 1), (27, 10, 1.5))]; i.dots(P(12, 9, 21, 6, 28.6, 10), 1., "rot")
+@add("t:milk")
+def _(i):
+    i.blob(P(11, 14, 29, 14, 32, 24, 29, 37, 11, 37, 8, 24), "cream", z=0, h=7, bevel=9, curve=.5, tint=-.12); i.ring(32, 24, 6, 1.7, "cream", 1.2, -1); i.ball(20, 13, 9.6, "cream", 6, 1, .32, flat=.3); i.ball(20, 13.4, 7.6, "salt", 8, 1, .26, flat=.15, over=True); i.path(P(27, 14, 28.6, 20, 27.4, 26), [1.2, 1.2, 1.6], "salt", 9); i.line(14, 22, 16, 30, .5, -.3); i.line(16, 30, 13, 34, .5, -.3)
+@add("t:feather")
+def _(i):
+    i.blob(P(34, 3, 25, 6, 13, 18, 8, 30, 14, 31, 26, 25, 35, 14), "ink", z=0, h=2.6, bevel=4, curve=.4, tint=.22); i.path(P(33, 4, 20, 18, 11, 29, 5, 38), [.5, .9, 1.1, 1.2], "tooth", 4); [i.line(20 + k * 3.4 - 6, 21 - k * 3.6 + 5, 27 + k * 3 - 6, 23 - k * 3.6 + 3, .5, -.3) for k in range(5)]; i.clear(P(28, 27, 23, 20.6, 33, 22)); i.streak(P(29, 7, 17, 17, 12, 25), [.2, .7, .2], "ghost")
+@add("t:wax")
+def _(i): candle(i, 20, 33, 13, 6.4, 0, True); i.ball(20, 35, 12.6, "wax", -2, 1, .30, flat=.5, tint=-.06); i.ball(12, 34, 3, "wax", 2, 1, .6); i.ball(29, 35, 2.6, "wax", 2, 1, .6)
+@add("t:salt")
+def _(i): ALL["salt"](i)
+@add("t:tooth")
+def _(i):
+    i.blob(P(14, 5, 22, 3, 29, 7, 30, 16, 26, 27, 17, 38, 14.6, 37, 17, 25, 12, 14), "tooth", z=0, h=6, bevel=7, curve=.5); i.blob(P(13, 6, 21, 2.6, 30, 7, 28, 12, 21, 10, 14, 12), "blood", z=4, h=2, bevel=3, tint=-.05); i.line(21, 15, 20.6, 26, .5, -.2); i.line(25, 14, 23, 24, .4, .2)
+@add("t:iron")
+def _(i):
+    ALL["nails"](i); i.poly(P(4, 29, 14, 23, 33, 27, 24, 35), "iron", 9, 2.6, 2, tint=.05); i.poly(P(4, 29, 24, 35, 24, 39, 4, 33), "iron", 9, 1, 1, tint=-.05); i.poly(P(24, 35, 33, 27, 33, 31, 24, 39), "iron", 9, 1, 1); i.ball(15, 28.4, 1.6, "ink", 13); i.ball(23.6, 30.4, 1.6, "ink", 13)
+def band(i, mat, gem, glow): i.ring(20, 24, 12, 3.0, mat, .92, 0, front=2); i.poly(P(14, 11, 17, 6, 23, 6, 26, 11, 20, 17), gem, 8, 2.6, 2.4); i.shine(20, 11, 8, glow, .7); i.path(P(13.4, 13.4, 16, 16, 20, 18, 24, 16, 26.6, 13.4), 1.3, mat, 7)
+@add("t:marrable_ring")
+def _(i): band(i, "gold", "ice", "frost")
+@add("t:odd_ring")
+def _(i): band(i, "bronze", "blood", "ember")
+@add("t:kings_ring")
+def _(i): band(i, "gold", "ink", "soul")
+def key(i, mat, s=1.):
+    i.ring(12, 12, 6.4, 2.2, mat, 1, 1); i.cap(16.4, 16.4, 33, 33, 1.9, 1.9, mat, 0); i.poly(P(27, 30, 31, 26, 36, 31, 32, 35), mat, 1, 1.4, 1.2); i.poly(P(22.4, 26, 26, 22.4, 30, 26.4, 26.4, 30), mat, 1, 1.4, 1.2); i.ball(12, 4.6, 2.2, mat, 2); i.ball(4.8, 12, 2.2, mat, 2)
+@add("t:cathedral_key")
+def _(i): key(i, "gold"); i.shine(12, 12, 12, "holy", .5)
+@add("t:house_key")
+def _(i): key(i, "iron"); i.path(P(10, 6, 6, 1, 14, 0, 18, 6), .9, "red", 3)
+@add("t:register")
+def _(i): ALL["thickbook"](i)
+@add("t:my_spoon")
+def _(i): i.cap(17, 21, 34, 38, 1.4, 2.2, "oldbone", 0); i.blob(P(5, 8, 11, 3, 18, 7, 22, 15, 20, 22, 13, 21, 6, 16), "steel", z=1, h=3, bevel=4, curve=.5); i.blob(P(8, 9, 12, 6, 17, 10, 19, 16, 17.6, 19, 13, 18, 9, 14), "iron", z=2, h=1, bevel=3, over=True)
+@add("t:linnet_shoe")
+def _(i): boot(i, 13, 27, .92, "red", "hide", 0); i.path(P(12, 17, 17, 19, 21, 17), 1.1, "cream", 6); i.streak(P(21, 17, 26, 12), [.5, .3], "holy")
+@add("t:tam_star")
+def _(i): i.shine(20, 20, 19, "frost", .9); i.light(np.minimum(7.5 - abs(i.X - 20) * .9 - abs(i.Y - 20) * .34 + 3, 7.5 - abs(i.Y - 20) * .9 - abs(i.X - 20) * .34 + 3) * .8, "spark", 5.); i.dots(P(8, 9, 32, 30, 31, 8), .8, "holy")
+@add("t:agnes_tongue")
+def _(i): i.cap(20, 4, 20, 27, 2.2, 3.2, "bronze", 0); i.ring(20, 5, 4, 1.4, "bronze", 1, 1); i.ball(20, 31, 6.8, "bronze", 2); i.path(P(14, 29, 20, 32, 26, 29), .8, "gold", 8); i.shine(20, 31, 13, "ember", .4)
+@add("t:letter")
+def _(i): i.poly(P(5, 10, 34, 7, 36, 30, 7, 34), "paper", 0, 1, 1); i.line(5, 10, 21, 22, .6, -.4); i.line(34, 7, 21, 22, .6, -.4); i.ball(21, 22, 4.4, "red", 3, flat=.6); i.ball(21, 22, 2.2, "blood", 6, flat=.3)
+@add("p:bag")
+def _(i):
+    i.path(P(8, 17, 9, 6, 20, 2, 31, 6, 32, 17), 1.7, "hide", -2); i.blob(P(5, 14, 35, 14, 37, 26, 34, 37, 6, 37, 3, 26), "leather", z=0, h=8, bevel=9, curve=.5); i.blob(P(4, 13, 36, 13, 36, 21, 29, 28, 11, 28, 4, 21), "leather", z=6, h=3, bevel=4, curve=.4, tint=.07); i.path(P(5, 21, 11, 27.4, 29, 27.4, 35, 21), .7, "hide", 10, stripes=2)
+    i.poly(P(16.6, 23, 23.4, 23, 23.4, 33, 16.6, 33), "hide", 9, 1.4, 1.2); i.ring(20, 30, 3.4, 1.3, "gold", .9, 12)
+@add("p:journal")
+def _(i):
+    i.poly(P(3, 9, 19, 12, 19, 36, 3, 32), "paper", 0, 1.6, 3, curve=.3); i.poly(P(37, 9, 21, 12, 21, 36, 37, 32), "paper", 0, 1.6, 3, curve=.3); i.path(P(2, 33.6, 20, 38, 38, 33.6), 1.5, "red", -1); [i.line(6, 15 + k * 4, 16, 16.8 + k * 4, .5, -.45) for k in range(4)]; [i.line(24, 16.8 + k * 4, 34 - (k % 2) * 4, 15 + k * 4, .5, -.45) for k in range(4)]
+    i.path(P(38, 1, 31, 8, 25, 19), [2.6, 2., .5], "cream", 6); i.line(36, 3, 27, 15, .4, -.3)
+@add("p:talk")
+def _(i): i.blob(P(4, 12, 9, 5, 20, 3, 31, 5, 36, 12, 34, 21, 26, 26, 19, 26.6, 10, 36, 11.6, 25, 5, 20), "bone", z=0, h=3, bevel=4, curve=.4); [i.ball(x, 15, 1.9, "ink", 6, flat=.4) for x in (12.6, 20, 27.4)]
+@add("p:door")
+def _(i):
+    i.poly([(6, 38), (6, 14), (9, 7), (20, 2), (31, 7), (34, 14), (34, 38)], "stone", 0, 2, 2.4); i.poly([(10, 38), (10, 15), (13, 10), (20, 6.4), (27, 10), (30, 15), (30, 38)], "wood", 1, .8, 1.); [i.line(x, 9, x, 37, .5, -.35) for x in (15, 20, 25)]; [i.path(P(10, y, 24, y), 1.3, "iron", 4) for y in (16, 30)]; i.ring(25.6, 24, 2.4, 1., "gold", 1, 6)
+@add("p:chest")
+def _(i):
+    i.poly(P(4, 21, 36, 21, 35, 37, 5, 37), "wood", 0, 3, 3); i.blob(P(3, 20, 5, 10, 12, 6, 28, 6, 35, 10, 37, 20), "wood", z=2, h=5, bevel=6, curve=.4, tint=.05); [i.path(P(x, 7, x, 37), 1.6, "iron", 7) for x in (9.6, 30.4)]; i.path(P(3, 20.6, 37, 20.6), 1.5, "iron", 7); i.poly(P(16, 17, 24, 17, 24, 27, 20, 30, 16, 27), "gold", 9, 1.6, 1.4); i.ball(20, 22, 1.5, "ink", 13)
+@add("p:hand")
+def _(i): hand(i, 20, 21, 1.02)

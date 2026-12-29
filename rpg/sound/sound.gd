@@ -5,7 +5,7 @@ extends Node
 ##   ready() -> 0..1       how much of what this run needs has been made
 ## Nothing here is loaded: sound/score.gd makes it, a few ms a frame, what is needed next first. In the browser it plays as "samples" (the project's default there): the page mixes them itself, so a slow frame never cracks.
 ## About 20 voices: 7 with a place, 5 without, 2 for the hall, 3 loops, 3 or 4 for the score. The page has no limiter, so MIX below is the whole mix: how loud each one is at arm's length, in dB as the ear weighs it (sound/measured.gd knows how loud it was made).
-const Score := preload("res://sound/score.gd")
+const Score := preload("res://sound/voices.gd")
 const Measured := preload("res://sound/measured.gd")
 ## name: [dB at 2 m, the hall's answer ("" none), dB of that answer against it]
 const MIX := {
@@ -20,7 +20,10 @@ const MIX := {
 	"clerk_scrape": [-24, "", 0], "clerk_breath": [-29, "", 0], "clerk_lift": [-21, "voice", -13], "clerk_stamp": [-11, "boom", -8], "hollow_groan": [-25, "voice", -11], "hollow_draw": [-24, "", 0], "rattle": [-30, "", 0], "hollow_die": [-20, "voice", -11],
 	"it_breath": [-25, "voice", -12], "it_roar": [-11, "voice", -5], "it_jaws": [-13, "thud", -9], "it_suck": [-17, "", 0], "it_heave": [-19, "voice", -10], "it_retch": [-15, "voice", -10], "robe": [-28, "", 0], "root": [-22, "thud", -14],
 	"tail_steel": [-18, "", 0], "tail_thud": [-18, "", 0], "tail_boom": [-18, "", 0], "tail_voice": [-18, "", 0],
-	"drone": [-36, "", 0], "tone": [-29, "", 0], "fight_pulse": [-25, "", 0], "fight_drums": [-24, "", 0], "fight_dread": [-27, "", 0], "king_voice": [-26, "", 0], "king_drums": [-26, "", 0], "king_fury": [-27, "", 0], "mourn": [-23, "", 0], "won": [-21, "", 0], "sting": [-21, "", 0], "last": [-24, "", 0]}
+	"drone": [-36, "", 0], "tone": [-29, "", 0], "fight_pulse": [-25, "", 0], "fight_drums": [-24, "", 0], "fight_dread": [-27, "", 0], "king_voice": [-26, "", 0], "king_drums": [-26, "", 0], "king_fury": [-27, "", 0], "mourn": [-23, "", 0], "won": [-21, "", 0], "sting": [-21, "", 0], "last": [-24, "", 0],
+	"mur_man": [-29, "", 0], "mur_woman": [-30, "", 0], "mur_old": [-29, "", 0], "cough": [-30, "", 0], "heart": [-20, "", 0], "knock": [-17, "", 0], "agnes": [-14, "", 0], "crash": [-13, "boom", -8], "splash": [-18, "", 0], "chain_run": [-18, "steel", -9], "choir": [-19, "", 0],
+	"step_earth": [-28, "", 0], "door_wood": [-21, "", 0], "latch": [-24, "", 0], "wind": [-37, "", 0], "gust": [-35, "", 0], "crow": [-35, "", 0], "timber": [-35, "", 0], "rope": [-35, "", 0], "dog": [-37, "", 0], "shutter": [-35, "", 0], "hammer_far": [-36, "", 0], "stir": [-33, "", 0],
+	"score_grave": [-29, "", 0], "score_town": [-31, "", 0], "score_nave": [-30, "", 0]}
 ## What a kind does: comes (it rises out of the floor), idle [sound, s between], stride [sound, metres, speed], sees (the moment it notices), wind {move or "": [sound, speed]}, blow {..: sounds}, hurt, dies, flesh (what a blade meets)
 const KINDS := {
 	"slime": {"comes": "slime_drag", "idle": ["slime_drag", 4.5, 0.8], "stride": ["slime_drag", 1.5, 1.0], "sees": "slime_heave", "wind": {"": ["slime_heave", 1.0]}, "blow": {"": ["slime_lunge"]}, "dies": ["slime_burst"], "flesh": "wet"},
@@ -171,7 +174,7 @@ func _sort() -> void:                                            # what this her
 	var kinds := {}; for o: Dictionary in [play.spec] + (play.offers if play.offers is Array else []): _kinds_of(o, kinds)
 	for k: String in kinds: l.append_array(_all_of(k))
 	if kinds.has("it"): l.append_array(["king_voice", "king_drums", "king_fury", "won"]); l.append_array(_all_of("grave"))
-	l = [_feet()] + ALWAYS.slice(0, 13) + OF_CLASS.get(play.cls, []) + l; var o := []
+	l = [_feet()] + ALWAYS.slice(0, 13) + OF_CLASS.get(_hand(), []) + l; var o := []
 	for n: String in l:
 		if not forge.ALL.has(n) or o.has([n, 0]): continue
 		if _asked.has(n):
@@ -267,11 +270,12 @@ func _loop(who: Variant, n: String, at: Vector3, db: float, rate := 1.0) -> void
 func _drop_loop(who: Variant) -> void: var l: Dictionary = _loops[who]; l.p.stop(); _free_loops.append(l.p); _loops.erase(who)
 
 # ------------------------------------------------------------------ what the game says
+func _hand() -> String: return str(play.me.arts.stance) if play.me and play.me.arts and play.me.arts.get("stance") else play.cls      # what he holds, not what he was buried as
 func _feet() -> String: return FEET[int(play.spec.get("floor", 0)) % 3] if play else FEET[0]
 func _feel(kind: String, k: float) -> void:
 	var me: Node = play.me
 	match kind:
-		"step": say(_feet(), null, lerpf(-5.0, 0.0, clampf(k, 0.0, 1.0)), {"gap": 0.12}); if rng.randf() < 0.18: say("rattle" if play.cls == "knight" else "scuff", null, -8.0, {"gap": 0.7})
+		"step": say(_feet(), null, lerpf(-5.0, 0.0, clampf(k, 0.0, 1.0)), {"gap": 0.12}); if rng.randf() < 0.18: say("rattle" if _hand() == "knight" else "scuff", null, -8.0, {"gap": 0.7})
 		"swing": _deed(str(me.deed_kind), null)
 		"dodge": say("cloth"); say("scuff", null, 3.0)
 		"miss": say("swing_small", null, 3.0, {"rate": 0.8})
@@ -299,7 +303,7 @@ func _feel(kind: String, k: float) -> void:
 		"gold": say("coin", null, linear_to_db(clampf(k, 0.1, 1.0)))
 func _number(at: Vector3, _n: int, how: String) -> void: _hit = {"p": at, "how": how, "t": _t}
 func _strike(k: float) -> void:                                  # what of mine met what of theirs
-	var at: Variant = _hit.get("p"); var how: String = _hit.get("how", ""); var cls: String = play.cls; var flesh := "hit"; var best := 3.0; var db := lerpf(-7.0, 0.0, clampf(k * 1.3, 0.0, 1.0))
+	var at: Variant = _hit.get("p"); var how: String = _hit.get("how", ""); var cls: String = _hand(); var flesh := "hit"; var best := 3.0; var db := lerpf(-7.0, 0.0, clampf(k * 1.3, 0.0, 1.0))
 	for m: Node in play.monsters.values():
 		var d: float = m.middle().distance_to(at) if at is Vector3 else 9.0
 		if d < best: best = d; flesh = KINDS.get(m.kind, {}).get("flesh", "hit")
@@ -365,7 +369,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	if not is_instance_valid(play): play = null
 	if _hidden: return
-	forge.budget = 0 if hurry else 9000 if play == null else 2500 if play.phase == "fight" else 4500       # in the menu nobody minds
+	forge.budget = 0 if hurry else 9000 if play == null else 2500 if play.phase == "fight" else clampi(int(dt * 80000.0), 3500, 12000)       # in the menu nobody minds
 	if not _busy and not _todo.is_empty(): _work()
 	if play and not still and is_instance_valid(play) and play.room and play.me:
 		_beasts(dt); _flying(); _on_the_floor(); _friends_do(); _mine(); _place(dt); _hums()
@@ -540,21 +544,25 @@ func _score(dt: float) -> void:
 			_phase = ph
 		var down := -9.0 if play.me.skull else 0.0
 		match _mode:
-			"calm": l = [["drone", 0.0]]
+			"calm": l = _calm(dt)
 			"fight": l = [["fight_pulse", down], ["fight_drums", down + lerpf(-16.0, 0.0, smoothstep(0.12, 0.45, danger))], ["fight_dread", down + lerpf(-50.0, 0.0, smoothstep(0.5, 0.85, danger))]]
 			"king": var part: float = king.hp / king.most if king else 0.5; l = [["king_voice", down], ["king_drums", down + (0.0 if part > 0.66 or part < 0.33 else -5.0)], ["king_fury", down + (0.0 if part < 0.33 else -60.0)]]
-	if _mode != was and STEMS.has(_mode): _begin(STEMS[_mode])
+	if _mode != was and STEMS.has(_mode): _begin(_stems(_mode))
+	if play == null: l = _front(l)
 	for n: String in _music:
 		var goal := -80.0
 		for x: Array in l: if x[0] == n: goal = x[1]
 		var f: Array = _fade[n]; f[1] = goal; var slow := 7.0 if n == "drone" else 26.0; f[0] = move_toward(f[0], goal, dt * (slow if goal > f[0] else 150.0 if _mode == "silence" else 30.0)); _music[n].volume_db = _loud(n) + f[0] - _duck
 		if f[0] <= -60.0 and goal <= -60.0 and not _together(n): _music[n].stop()
-	for x: Array in l: if x[1] > -45.0 and (not _music.has(x[0]) or not _music[x[0]].playing): _begin(STEMS[_mode]); break
-	if _mode == "calm" and _awake:
+	for x: Array in l: if x[1] > -45.0 and (not _music.has(x[0]) or not _music[x[0]].playing): _begin(_stems(_mode)); break
+	if _mode == "calm" and _awake and l.size() < 2:
 		_phrase_t -= dt
 		if _phrase_t <= 0.0:
 			if _phrase.is_empty(): _phrase = PHRASES[rng.randi() % PHRASES.size()].duplicate(); _phrase_t = rng.randf_range(9.0, 17.0)
 			else: var n: int = _phrase.pop_front(); _far_note(n); _phrase_t = rng.randf_range(2.1, 3.0) if _phrase else rng.randf_range(9.0, 17.0)
+func _calm(_dt: float) -> Array: return [["drone", 0.0]]          # sound/around.gd knows more
+func _front(l: Array) -> Array: return l                           # what plays at the title
+func _stems(mode: String) -> Array: return STEMS.get(mode, [])
 func _together(n: String) -> bool: return _mode != "calm" and STEMS.get(_mode, []).has(n)      # loops of one piece run on silently, or they would lose each other
 func _begin(l: Array) -> void:
 	if not _awake or _hidden: return

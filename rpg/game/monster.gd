@@ -12,6 +12,7 @@ const Table := preload("res://game/table.gd")
 const Pack := preload("res://net/pack.gd")
 const Visuals := preload("res://art/visuals.gd")
 const Packs := preload("res://game/packs.gd")
+const Foes := preload("res://rules/foes.gd")
 const CALL := {"wind": 1.6, "reach": 0.0, "arc": 0.0, "dmg": 0.0, "dur": 0.2, "after": 0.4, "leap": 0.0}
 const RISE := 0.7                                              # s of coming up; nobody hits it, it hits nobody
 const RISES := {"it": 3.6, "clerk": 1.5, "grave": 1.3, "boulder": 1.1, "watcher": 1.0, "hollow": 1.1}      # who takes his time, the first time; whoever rises once more is quick about it
@@ -65,6 +66,8 @@ var turn_t := 0.0                                              # s it has had it
 var slot := Vector3.INF                                        # where it waits meanwhile
 var _stands := false
 # in a large place (game/packs.gd): whom it belongs to and what it does there
+var level := 1                                                 # how strong (rules/foes.gd), where the rules count
+var entry := {}                                                # its pack in story/places.json
 var pack_ := -1
 var habit := ""
 var home := Vector3.ZERO
@@ -93,17 +96,30 @@ var wide := 0.0                                                # s it still reel
 var _mute := 0                                                 # my clock until which its blows do not count for me: I have just stunned it
 
 func setup(play_: Node, id_: int, kind_: String, at: Vector3, yaw_: float, rule_ := "") -> void:
-	play = play_; id = id_; kind = kind_; k = Table.MONSTERS[kind]; p = at; yaw = yaw_; most = k.hp; hp = most; _way_t = 0.0; rule = rule_; up = k.get("fly", 0.0); rest = 0.3 + fmod(id * 0.37, 1.0)
+	play = play_; id = id_; kind = kind_; k = folk(); p = at; yaw = yaw_; most = k.hp; hp = most; _way_t = 0.0; rule = rule_; up = k.get("fly", 0.0); rest = 0.3 + fmod(id * 0.37, 1.0)
 	if rule != "": k = k.duplicate(true); k.r *= BIG; k.h *= BIG; if k.has("near"): k.near *= BIG
 	if rule == "loud": k.moves["call"] = CALL
-	visual = play.bare.figure() if play.bare else Visuals.make(k.get("look", kind), id); add_child(visual); visual.scale = Vector3.ONE * k.get("size", 1.0) * (BIG if rule != "" else 1.0)
+	visual = play.bare.figure() if play.bare else picture(); add_child(visual); visual.scale = Vector3.ONE * k.get("size", 1.0) * (BIG if rule != "" else 1.0)
 	if visual.has_method("rule") and rule != "": visual.rule(rule)
 	home = at; post = yaw_; _eye_t = fmod(id * 0.031, 0.15)
 	if play.den: pack_ = Packs.pack_of(id); if pack_ >= play.den.packs.size(): pack_ = -1
+	if play.me.rules:
+		var l: Array = play.place.all("packs"); if pack_ >= 0 and pack_ < l.size(): entry = l[pack_]
+		level = Foes.level(play.here, entry.get("id", ""))
 	if pack_ >= 0: habit = play.den.packs[pack_].habit; if "habit" in visual: visual.habit = habit
 	begins(); _show(0.0)
+## What the rules call it: the same name after every loading, or it would teach and pay twice
+func foe() -> Dictionary:
+	if _foe.is_empty(): _foe = {"id": "%s/%s/%d" % [play.get("here"), entry.get("id", "x"), (id % 1000 - 1) % Packs.EACH if not entry.is_empty() else id % 1000], "kind": kind, "level": level, "elite": rule != "", "again": 0, "luck": Foes.place(str(play.get("here"))).get("luck", 0.0)}
+	_foe.again = int(get("again") == true); return _foe
+var _foe := {}
 var idle_for := 0.0                                             # host: s since anything happened with it
 func begins() -> void: pass
+func folk() -> Dictionary: return Table.MONSTERS[kind]
+func picture() -> Node3D: return Visuals.make(k.get("look", kind), id)
+func manner() -> Array: return []                                # what the picture shows instead of the state: [name, k]
+func share() -> float: return 1.9 if entry.get("id", "") == "verger" else 1.0      # the nave is his                                # of the life its kind has
+func lies() -> bool: return false                                # in the earth: nobody sees it, nothing hits it
 
 func guards() -> bool: return false                              # it is behind its shield now
 func aware() -> bool: return not state in ["sleep", "pace"]
@@ -118,7 +134,9 @@ var hurries := false
 var _rose := false
 func rise_time() -> float: return maxf(minf(RISE, RISES.get(kind, RISE)), RISES.get(kind, RISE) * (AGAIN if hurries else 1.0))
 func move_of(n: String) -> Dictionary: return k.moves[n]
-func harm(n: String) -> float: return k.moves[n].dmg * Table.harder(play.spec.at, play.spec.floor, maxi(1, play.link.seats.size())) * play.company() * (1.25 if rule != "" else 1.0) * (0.75 if on(Table.ON.rot) else 1.0)
+func harm(n: String) -> float:
+	if play.me.rules: return Foes.harm(kind, n, level, rule != "") * (0.5 if unarmed else 1.0) * (0.75 if on(Table.ON.rot) else 1.0)
+	return k.moves[n].dmg * Table.harder(play.spec.at, play.spec.floor, maxi(1, play.link.seats.size())) * play.company() * (1.25 if rule != "" else 1.0) * (0.75 if on(Table.ON.rot) else 1.0)
 
 # ------------------------------------------------------------------ the host
 func host_tick(dt: float) -> void:
@@ -127,6 +145,7 @@ func host_tick(dt: float) -> void:
 	if hp <= 0.0: return
 	v = v.move_toward(Vector3.ZERO, dt * 26.0)
 	if v.length() > 0.1: _walk(v * dt)
+	if _thrown > 0.0: _thrown -= dt; _knocks()
 	if state == "rise":
 		if t > rise_time(): enter("idle")
 	elif state in ["stun", "open"]:
@@ -134,12 +153,41 @@ func host_tick(dt: float) -> void:
 		if stay <= 0.0: enter("idle")
 	elif ice > 0.0: pass
 	elif not blow.is_empty(): _attack_tick()
+	elif flee_t > 0.0 and k.speed > 0.0 and k.get("tough", 0.0) < 0.8: _runs(dt)
+	elif not aware() and _look_t > 0.0 and k.speed > 0.0 and suspicious < 1.0: _looks(dt)
 	elif not aware(): _unaware(dt)
 	elif rule == "loud" and _call_t < 0.0 and _calls < 4: _calls += 1; _call_t = 11.0; begin("call", p)
 	else: think(dt * (0.55 if slow > 0.0 else 1.0))
 	_apart(dt); _fall(dt)
 	marks = int(burn > 0.0) | (2 if slow > 0.0 else 0) | (4 if ice > 0.0 else 0) | (8 if rot > 0.0 else 0) | (16 if bound > 0.0 else 0) | (32 if not aware() and suspicious > 0.15 else 0) | (64 if not bag.is_empty() else 0) | (Table.ON.key if bearer else 0) | (HURRIES if hurries else 0) | (REELS if wide > 0.0 else 0) | (SPLIT if split > 0.0 else 0)
 
+## What stars of the hero do to it (rules/stars.json "hook")
+var flee_t := 0.0                                              # s it runs from him: "scare", "panic"
+var _thrown := 0.0                                             # s it flies from a heavy blow and falls over the next: "skittles"
+var _look_at := Vector3.ZERO                                   # something has broken or landed there: "lure"
+var _look_t := 0.0
+var hushed := false                                            # dies without a sound: "silent"
+var unarmed := false                                           # a parry has thrown its weapon away: "disarm"
+func go_and_look(q: Vector3, s := 6.0) -> void: if kind != "grave" and not lies() and not aware(): _look_at = play.solid.resolve(q, k.r); _look_t = s
+func _looks(dt: float) -> void:
+	_look_t -= dt
+	if walk_to(_look_at, minf(k.speed * 0.8, 2.4), dt, true, "pace"): enter("sleep"); _look_t = minf(_look_t, 2.0)
+func _runs(dt: float) -> void:
+	flee_t -= dt; var h: Vector3 = play.me.p; var d := Vector3(p.x - h.x, 0, p.z - h.z); d = d.normalized() if d.length() > 0.1 else forward()
+	yaw = rotate_toward(yaw, atan2(-d.x, -d.z), dt * 8.0); if state != "flee": enter("flee")
+	_walk(d * maxf(2.2, k.speed * 1.25) * dt)
+	if flee_t <= 0.0: enter("idle")
+func _knocks() -> void:                                          # it falls over the next one, and both lie
+	for m: Node in play.monsters.values():
+		if m == self or m.hp <= 0.0 or m.lies() or m.kind == "grave" or m.p.distance_to(p) > k.r + m.k.r + 0.35: continue
+		_thrown = 0.0; for o: Node in [self, m]: if o.k.get("tough", 0.0) < 0.8 and o.state != "open": if not o.aware(): play.host.wake(o)
+		for o: Node in [self, m]: if o.k.get("tough", 0.0) < 0.8 and o.hp > 0.0: o.halt("stun", 1.4)
+		play.flash("slam", m.p, m.p, 1.0); return
+func pinned(dir: Vector3) -> void:                              # nailed to the wall behind it, if there is one: "pin"
+	if k.get("tough", 0.0) >= 0.8 or k.has("fly"): return
+	var a := middle(); var f: float = play.solid.ray(a, a + dir.normalized() * 4.0); if f >= 1.0: return
+	var q: Vector3 = play.solid.move(p, dir.normalized() * maxf(0.0, 4.0 * f - k.r), k.r * 0.75); if play.solid.floor_at(q) > -4.0: p = q
+	bound = 3.0; if blow.is_empty() or state == "wind": halt("stun", 1.5)
 func _fall(dt: float) -> void:
 	var f: float = play.solid.floor_at(p)
 	if k.has("fly"): p.y = lerpf(p.y, f, minf(1.0, dt * 6.0)) if absf(f) < 50.0 else p.y; return
@@ -150,7 +198,9 @@ func _suffer(dt: float) -> void:                                # what is on it
 	burn = maxf(0.0, burn - dt); slow = maxf(0.0, slow - dt); ice = maxf(0.0, ice - dt); rot = maxf(0.0, rot - dt); split = maxf(0.0, split - dt); bound = maxf(0.0, bound - dt)
 	if burn > 0.0:
 		_burn_t -= dt
-		if _burn_t <= 0.0: _burn_t = 0.5; hp -= burn_d * 0.5; if hp <= 0.0: play.host.died(self, burn_by)
+		if _burn_t <= 0.0:
+			_burn_t = 0.5; if play.me.hook("panic") and hp > 0.0 and aware(): flee_t = 0.7; _lights()
+			hp -= burn_d * 0.5; if hp <= 0.0: play.host.died(self, burn_by)
 
 func _unaware(dt: float) -> void:
 	if wake_in >= 0.0:
@@ -337,18 +387,21 @@ func struck(dmg: float, dir: Vector3, by: String, bits := 0, hot := 1.0) -> void
 	if bits & Table.FIRE: burn = 3.0; burn_d = maxf(burn_d if burn > 0.0 else 0.0, (3.0 + dmg * 0.09) * hot); burn_by = by
 	if bits & Table.ROT: rot = 5.0
 	if bits & 4096: split = 6.0                                   # Gear.SPLIT
+	if bits & Table.HEAVY and tough < 0.8 and by == play.link.me and play.me.hook("skittles"): _thrown = 0.45; v *= 1.35
 	if bits & Table.HOLD: bound = 3.0 * (1.0 - tough * 0.6)
+	if burn > 0.0 and bits & (Table.FROST | Table.FREEZE) and play.me.hook("putout"): burn = 0.0; if by == play.link.me and play.me.rules.put_out(foe()) > 0.0: play.flash("heal", play.me.p, play.me.p, 0.6)      # Banked Fire
 	if bits & Table.FROST: slow = 2.6; cold += 1
 	if ice > 0.0 and dmg >= 20.0: ice = 0.0
 	if (bits & Table.FREEZE or cold >= 6) and tired <= 0.0:
 		cold = 0; slow = 3.0
-		if tough < 0.8: ice = 2.0 * (1.0 - tough); tired = ice + 2.5; if not blow.is_empty() and state == "wind" and hp > 0.0: halt("stun", 0.2)
+		if tough < 0.8: ice = (9.0 if by == play.link.me and play.me.hook("longice") else 2.0) * (1.0 - tough); tired = ice + 2.5; if not blow.is_empty() and state == "wind" and hp > 0.0: halt("stun", 0.2)
 	if bits & Table.STUN and tired <= 0.0 and tough < 0.8 and hp > 0.0 and state != "open": var s := (1.7 if bits & Table.LONG else 0.9) * (1.0 - tough); tired = s + 2.0; halt("stun", s)
 	if bits & Table.REEL and hp > 0.0 and state != "open": wide = 1.8 if tough < 0.5 else 1.2; tired = wide + 1.0; halt("stun", wide)      # parried: however tough
 	if hp <= 0.0: play.host.died(self, by, unseen_)
 	else:
 		felt(dmg, by, bits)
 		if unseen_: play.host.wake(self)
+func _lights() -> void: for m: Node in play.monsters.values(): if m != self and m.hp > 0.0 and m.burn <= 0.0 and not m.lies() and m.p.distance_to(p) < k.r + m.k.r + 0.4: m.struck(2.0, Vector3.ZERO, burn_by, Table.FIRE); return
 func felt(_dmg: float, _by: String, _bits: int) -> void: pass     # host: it lives and it hurt
 func died_here() -> void: pass
 
@@ -450,7 +503,8 @@ func _show(dt: float) -> void:
 	if visual.has_method("mark"): visual.mark(marks)
 	if _still > 0.0 or ice_: return
 	var len_: float = {"wind": blow.get("wind", 1.0), "strike": blow.get("dur", 0.2), "after": k.moves[blow.what].after if blow else 1.0, "rise": rise_time(), "stun": 0.9, "open": 1.8}.get(state, 0.0)
-	visual.set_state("idle" if state == "sleep" and habit in ["guard", "patrol"] else SHOWN.get(state, state), clampf(t / len_, 0.0, 1.0) if len_ > 0.0 else t)
+	var own := manner(); if own: visual.set_state(own[0], clampf(own[1], 0.0, 1.0))
+	else: visual.set_state("idle" if state == "sleep" and habit in ["guard", "patrol"] else SHOWN.get(state, state), clampf(t / len_, 0.0, 1.0) if len_ > 0.0 else t)
 	if "guard" in visual: visual.guard = move_toward(visual.guard, 1.0 if guards() else 0.0, dt * 5.0)
 	if "how" in visual and (state == "flee" or visual.how == "flee"): visual.how = "flee" if state == "flee" else ""
 	if state == "open" and visual.has_method("opened"): visual.opened(clampf(t / len_, 0.0, 1.0))

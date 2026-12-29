@@ -62,6 +62,7 @@ func tick(dt: float) -> void:
 func told(when: String) -> void:
 	var me := _me()
 	match when:
+		"kill": if me.hook("killtwice"): twice = maxf(twice, 3.0)
 		"enter": crown = 0; _used.clear(); _sent.clear(); _prey = -1; still = 0.0
 		"parry": if has.has("4oath"): twice = 4.0
 		"skill":
@@ -124,6 +125,7 @@ func landed(m: Node, n: int) -> void:
 	if has.has("headache") and m.hp - n < m.most * 0.24:
 		if m.k.get("tough", 0.0) >= 0.8: me.strike(m, _dmg(), Vector3.ZERO, 0, "item", true)          # the King is not cured so easily: he only feels each blow twice
 		elif m.hp - n > 0.0: me.strike(m, m.most * 0.5, Vector3.ZERO, T.HEAVY, "item", true)
+	me.arts.lands()
 	if _gap > 0.0: return
 	_gap = GAP; hits += 1; _streak = minf(8.0, _streak + 1.0); _streak_t = 1.6
 	_again = _again + 1 if m.id == _prey else 0; _prey = m.id

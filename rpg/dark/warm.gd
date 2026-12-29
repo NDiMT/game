@@ -17,7 +17,7 @@ const NEVER := ["shadow", "spark", "puff", "beasts/ground"]      # light.gd draw
 const BUDGET := 3000                                            # microseconds a frame; one job at least
 const COVERED := 24000                                          # the same under the loading screen, where only the bar has to move
 const DEAR := 90                                                # ms: a shader that stops the picture longer must not do it where one sees it
-const WORDS := ["Waking the dead", "Sharpening the King's teeth", "Counting bones. One is missing", "Teaching the slimes to jump", "Lighting candles nobody asked for", "Oiling the hinges. Not all of them", "Hiding the good loot", "Asking the bats to be quiet", "Dusting the coffins", "Digging one more grave, to be safe"]
+static var WORDS: Array = JSON.parse_string(FileAccess.get_file_as_string("res://story/loading.json")).lines
 static var done := false                                        # nothing is left
 static var busy := false                                        # something is being translated: slow frames say nothing about this machine (look.gd _weigh)
 static var now: Node                                            # the one that works
@@ -71,8 +71,11 @@ func list() -> void:
 	for c: String in ["knight", "ranger", "mage", "cleric"]: _add(["armour " + c, func() -> void: load("res://dark/heroes/armour.gd")._class("heroes/" + c)])      # the hero page dresses him in one frame
 	_add(["hand low", func() -> void: load("res://dark/arms/mesh.gd").coarse("arms/hand")])
 	_add(["sign", func() -> void: load("res://dark/things/signs.gd").make({"kind": "fight"}, 1).free()])
-	for dir: String in ["dark/beasts", "dark/king", "dark/hollow", "dark/things", "dark/magic", "dark/heroes", "dark/hands", "dark/events", "dark/ui", "game", "game/heroes", "game/events", "game/monsters", "rpg", "rpg/ui", "rules", "people", "places"]:
-		for f in ResourceLoader.list_directory("res://" + dir): if f.ends_with(".gd") and not f.contains("stage") and f not in ["scene.gd", "live.gd", "sheet.gd", "try.gd"]: _add(["script " + dir + "/" + f, func() -> void: Look.held.append(load("res://%s/%s" % [dir, f]))])
+	for dir: String in ["dark/beasts", "dark/king", "dark/hollow", "dark/things", "dark/magic", "dark/heroes", "dark/hands", "dark/events", "dark/ui", "game", "game/heroes", "game/events", "game/monsters", "rpg", "rpg/ui", "rules", "people", "places", "dark/people", "dark/arms", "dark/sky", "dark/places/graveyard", "dark/places/town", "dark/places/nave"]:
+		for f in ResourceLoader.list_directory("res://" + dir): if f.ends_with(".gd") and not f.contains("stage") and (f not in ["scene.gd", "live.gd", "sheet.gd", "try.gd", "see.gd"] or dir == "rpg"): _add(["script " + dir + "/" + f, func() -> void: Look.held.append(load("res://%s/%s" % [dir, f]))])
+	for n: String in ["graveyard", "town", "nave", "hall", "basilica", "cistern", "cloister", "forge", "stacks"]: _jobs.append(["plan " + n, func() -> void: if ResourceLoader.exists("res://places/%s.gd" % n): load("res://rpg/place.gd").of(n).laid_out(), 0 if n in ["graveyard", "town", "nave"] else 1, ""])
+	_jobs.append(["town", func() -> void: load("res://dark/places/town/town.gd").data(), 0, ""])
+	for who: String in load("res://rpg/story.gd").all("person"): _jobs.append(["person " + who, func() -> void: load("res://rpg/person.gd").make_ahead(who, self), 0, ""])
 	for i in _jobs.size(): _jobs[i].append(_rank(_jobs[i]) * 1000 + i)
 	_jobs.sort_custom(func(a: Array, b: Array) -> bool: return a[4] < b[4])
 	for j: Array in _jobs: if j[2] == 0: _all += _heavy(j)
@@ -111,7 +114,7 @@ func stuck(step: int) -> bool:
 var _door := 0
 func dear() -> bool: var l := _cost.duplicate(); l.sort(); return not l.is_empty() and l[l.size() / 2] > DEAR
 func share() -> float: return clampf(_made / _all, 0.0, 1.0)       # of the work under the loading screen
-func words() -> String: return WORDS[(Time.get_ticks_msec() / 3800) % WORDS.size()]
+func words() -> String: return WORDS[(Time.get_ticks_msec() / 4200) % WORDS.size()]
 func _next() -> int:                                               # which job now; -1 none that would not stop the picture
 	var held := false
 	for i in _jobs.size():

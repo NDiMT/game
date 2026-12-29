@@ -28,6 +28,7 @@ uniform float hurt=0.;          // a blow, 1 fades
 uniform float die=0.;           // 0..1 falls to ash
 uniform float worn=1.;          // how bright the edges are
 uniform int who=0;              // whose clothes: 1 knight 2 ranger 3 mage 4 cleric. Gold thread is drawn here, texel by texel, not in the mesh
+uniform int folk=0;             // 1: worn by the living of the town (dark/people), 2: and plaid: woven cloth of one dye each, folds, seams, rubbed edges, no patches
 uniform int show=0;             // tools: 1 occlusion 2 edges 3 paint 4 plain clay 5 black
 uniform vec3 armour[24];         // armour worn (dark/heroes/armour.gd): for helm, chest, hands, feet each steel, cloth, second cloth, leather, trim, what glows
 uniform float wear_burn[4];uniform float wear_rust[4];uniform vec3 sash=vec3(.1);   // how much the trim burns; how rusty; the colour of the class, on every set
@@ -77,13 +78,23 @@ void fragment(){
 	if(id==6.){float y=lum(a)/.085;vec3 d=worn_?(v4==1.||v4==2.?armour[W+2]:v4==3.?sash:armour[W+1]):v4==1.||v4==2.?dye[1]:v4==3.?dye[2]:dye[0];y=mix(1.,clamp(y,.12,2.6),near>.5?.62:.80);y*=near>.5?1.:who==4&&v4!=1.?.86+.24*cell*big:.80+.45*cell*big;if(who==4&&v4!=1.)y=mix(1.,y,.7);a=d*y;b=normalize(mix(l,b,.6));
 		if(v4==2.){float w=6.,x=mod(tx.x+(mod(floor(tx.y/w),2.)<1.?tx.y:-tx.y),w);if(x<2.){a=vec3(.62,.36,.10)*(.75+.6*cell);r=.35;m=.75;lift=.1;}else if(x==3.&&mod(tx.y,w)==3.){a=vec3(.8,.55,.2);r=.3;m=.8;}}
 		if(v4>=5.){a=(v4==5.?vec3(.62,.36,.10):vec3(.50,.42,.28))*(.6+.7*cell);r=.35;m=.7;}
-		if(e.y>.62){float k=(e.y-.62)*3.2+(big-.5)*.5+(cell-.5)*.3;if(k>.72){a=vec3(.004);if(k>.95&&cell>.72&&lit>0.)g+=0.;}else if(k>.38)a*=.28;else if(k>.18)a=mix(a,a*vec3(.62,.42,.28),.8);}}                    // scorched
+		if(folk>0&&!worn_){                                                                     // threads over and under, two to a millimetre of cloth seen from near; folds that hang from the shoulders; what the sun and the road did to it
+			vec2 u=fl_*430.,f=fract(u),i=floor(u);float s1=mod(i.x+i.y,2.)<1.?f.x:f.y,th=.70+.60*sin(3.14159*s1),fw=max(fwidth(u.x),fwidth(u.y));th=mix(1.,th,1.-smoothstep(.30,.85,fw));
+			float tw=sin((fl_.x*.6+fl_.y)*560.),f2=fwidth((fl_.x*.6+fl_.y)*560.);th*=1.+.10*tw*(1.-smoothstep(.8,2.4,f2));
+			vec2 w1=vec2(fl_.x*21.+1.7*sin(fl_.y*5.),fl_.y*2.6);float g0=d_vn(w1)*.7+d_vn(w1*vec2(2.3,1.7)+9.)*.3,g1=d_vn(w1+vec2(.35,0.))*.7+d_vn(w1*vec2(2.3,1.7)+vec2(9.8,9.))*.3;vec3 tx_=n0.y>n0.x&&n0.y>n0.z||n0.z>=n0.x?vec3(1.,0.,0.):vec3(0.,0.,1.);
+			b=normalize(l-tx_*(g1-g0)*mix(1.5,.25,smoothstep(1.52,1.62,lp.y)));a=d*(.90+.24*g0)*th*(.94+.12*big);r=.93;
+			a=mix(a,a*vec3(.66,.58,.50),smoothstep(.62,.05,lp.y+.22*(cell-.5)+.12*big)*.75);a=mix(a,vec3(lum(a))*vec3(1.1,1.04,.92),.18*smoothstep(1.30,1.50,lp.y)*smoothstep(1.64,1.54,lp.y)*smoothstep(.2,.9,l.y));      // mud below, bleached on the shoulders; a cap has no folds
+			float sd=abs(lp.z+.012),sx=abs(lp.x);if(lp.y>1.05&&lp.y<1.46&&n0.x>.5&&sx<.215){float st=step(.35,fract(lp.y*62.));a*=1.-.42*smoothstep(.0030,.0008,abs(sd-.0035))*st-.0;a*=1.-.30*smoothstep(.0020,.0,sd);}      // the seam at the side
+			if(folk==2){vec2 q=abs(fract(vec2(atan(lp.x,lp.z)*2.6,lp.y*9.))-.5);float s1=step(.36,q.x)+step(.36,q.y),s2=step(abs(q.x-.17),.022)+step(abs(q.y-.17),.022);a=mix(a,a*dye[1]/max(dye[0],vec3(.01)),min(s1*.5,1.));a=mix(a,a*vec3(1.9,1.7,1.35),min(s2,1.)*.6);}      // plaid
+			if(v4==2.){float x=fract(lp.y*90.+lp.x*60.);a*=.75+.5*x;}}
+		else if(e.y>.62){float k=(e.y-.62)*3.2+(big-.5)*.5+(cell-.5)*.3;if(k>.72){a=vec3(.004);if(k>.95&&cell>.72&&lit>0.)g+=0.;}else if(k>.38)a*=.28;else if(k>.18)a=mix(a,a*vec3(.62,.42,.28),.8);}}                    // scorched
 	if(id==8.&&near<.5){a=vec3(lum(a))*vec3(.62,.58,.56)+vec3(.004,.005,.007);r=.8;}                    // skin dried to leather
 	if(id==14.){g=1.;a=eyes;}
 	if(id==13.&&v4==0.){a=glo;float p=.75+.25*sin(d_time*3.+lp.y*9.);g=mix(.65,1.9,cell*.6+big*.4)*lit*p;}
 	if(id==13.&&v4==1.){float p=.6+.4*sin(d_time*1.7+big*9.);a=mix(a,vec3(lum(a))*glo*3.,.85);g*=.8*p*lit;}
 	hard=id==2.||id==4.;if(hard){b=normalize(mix(l,b,calm));a=mix(mean(id),a,.55);}                                       // plates are planes: the light runs over them whole
 	if(id==9.||id==5.){vec3 av=mean(id);a=mix(av,a,id==9.?.62:.34);float y=dot(a,vec3(.3,.6,.1));a=mix(vec3(y),a,near>.5?.70:.95)*(near>.5?(id==9.?.34:.32):id==9.?.70:.85);b=normalize(mix(l,b,.4));if(id==9.&&v4==1.)a*=vec3(.38,.36,.42);if(id==5.&&(v4==1.||worn_))a=(worn_?armour[W+3]*(v4==1.?1.:.62):dye[3])*clamp(y/.05,.4,1.8);}
+	if(folk>0&&!worn_&&(id==5.||id==9.)){float g0=d_vn3(lp*vec3(id==9.?70.:34.,id==9.?9.:34.,id==9.?70.:34.))*.6+d_vn3(lp*90.)*.4;a=(id==5.?(v4==1.?dye[3]*1.15:dye[3]*.62):v4==1.?vec3(.030,.024,.022):vec3(.105,.062,.034))*(.78+.44*g0);r=id==5.?.55:.75;m=0.;b=normalize(mix(l,b,.35));}
 	if(id==4.&&v4==1.){float p=.8+.2*sin(d_time*2.3+lp.x*40.);a=glo;g=(.35+1.5*pow(max(dot(l,normalize(vec3(.3,.7,.5))),0.),2.)+.5*cell)*lit*p;m=0.;r=.2;}
 	if(rare>=0){                                                                                     // which metal, which cord, which wood
 		if(plain4||gilt){float y=lum(a);if(rare==0){float k=smoothstep(.40,.66,big*.6+cell*.25+c.y*.1+.15*e.y);a=mix(y*trim*vec3(.52,.50,.52),(metal==1?vec3(.055,.060,.066):metal==2?vec3(.030,.030,.036):vec3(.050,.085,.066))*(.6+.8*cell),k);m=mix(.7,.1,k);r=mix(.5,.9,k);}else a=y*trim*(rare==1?.80:1.);}
@@ -102,7 +113,7 @@ void fragment(){
 	// edges rubbed bright, grooves filled with dirt; hard borders, a little torn by the texel's own number
 	float w=wear+(cell-.5)*.34;
 	if(id==2.||id==4.||id==3.){float h_=d_on(.52,w);a*=1.+.45*d_on(.30,w)*(1.-h_);a=mix(a,rare>=0&&(id==4.||metal!=1)?(id==4.?trim*.50:iron*(metal==2?.95:.58))*(rare==0?.6:1.):id==4.?(worn_?armour[W+4]*1.5+vec3(.06):vec3(.95,.62,.24)):worn_?st*1.25+vec3(.05):(near>.5?vec3(.62,.64,.68):mix(vec3(.30,.37,.46),steel,.5)),.70*worn*h_);r=mix(r,min(r,.34),h_);m=mix(m,max(m,.8),h_);}
-	else a*=1.+(id==7.?.25:.4)*d_on(.42,w);
+	else a*=1.+(id==7.?.25:folk>0?.55:.4)*(folk>0?smoothstep(.22,.60,w):d_on(.42,w));
 	a*=1.-.45*smoothstep(-.26,-.38,w);a*=1.-.5*smoothstep(-.5,-.7,w);
 	if(who==5&&id==7.&&v4==1.){vec2 k=vec2(floor((lp.x)*300.),floor((lp.z+.050)*300.));float x=abs(k.x);a=vec3(.300,.235,.150)*(.78+.30*cell+.16*big);r=.95;      // the open book: a page of writing, a page with a sign that is alive
 		float edge_=max(abs(k.y)/33.,abs(x-27.)/26.);a*=mix(1.,.42,smoothstep(.72,1.05,edge_+big*.12));

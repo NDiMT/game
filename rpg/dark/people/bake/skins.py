@@ -44,7 +44,7 @@ eye = (XP[-2] + XP[-1]) / 2; ex_ = abs(XP[-1][0]); X, Y, Zp = pos[..., 0], pos[.
 cheek = H & (aX > .025) & (aX < .06) & (Y < -.03) & (Y > -.06) & (Zp > .03); print('cheek texels', cheek.sum(), 'eye', eye.round(4), ex_)
 def flat(c):                                                    # colour against the plain skin of this photograph, and what is fine in it
     ref = np.median(c[cheek], 0); r = c / ref; big = np.stack([blur(np.where(on, r[..., i], 1), 60) for i in range(3)], -1); return r / big.clip(.3, 2) ** .35
-hairy = sm(.045, .085, Y + .45 * sm(.02, -.06, Zp) - .0 * aX + 0.35 * np.clip(aX - .055, 0, 1)) * H                       # where hair grows on the skull (soft line)
+hairy = sm(.046, .064, Y + .45 * sm(.070, .030, Zp) - .10 * np.clip(aX - .018, 0, .030)) * H * ~((aX > .076) & (Zp > -.034) & (Zp < .036) & (Y < .058)) * np.where(Zp > -.03, sm(-.045, -.020, Y - .4 * np.clip(Zp - .042, 0, 1)), 1.)                       # where hair grows on the skull (soft line; hair.py grows())
 def fine(c, s): l = np.log(c.mean(-1).clip(.02)); return l - blur(np.where(on, l, 0), s) / np.maximum(blur(on.astype(float), s), .1)
 n1 = rng.normal(size=(S, S)); pores = blur(n1, 1.1); pores /= pores.std(); mott = blur(rng.normal(size=(S, S)), 9); mott /= mott.std(); mott2 = blur(rng.normal(size=(S, S)), 26); mott2 /= mott2.std()
 def layer(young, detail, k_d, k_h, k_p, mix=0., other=None):
@@ -65,16 +65,16 @@ blue = .8 * g3(.027, -.013, .017, .008) + .5 * g3(.014, .001, .006, .010); yello
 out = []
 for i, (c, h) in enumerate(LAY):
     k = [1.0, 1.25, .62, 1.0][i]; c = c * (1 + k * (red[..., None] * [.10, -.20, -.16] + blue[..., None] * [-.20, -.15, -.02] + yellow[..., None] * [.03, .02, -.08]))
-    lp = lips[..., None]; c = c * (1 - lp) + lp * (c * [.95, .74, .78] if i < 2 else c * [1.02, .70, .74]); h = h - lips * .10 * (np.sin(X * 2600 + 2 * mott) * .5 + .5); c[kind == 3] = [.42, .16, .15]; h[kind == 3] = .5
+    lp = lips[..., None]; c = c * (1 - lp) + lp * ((c * .45 + .55 * np.array([.98, .90, .90])) if i < 2 else (c * .45 + .55 * np.array([1.02, .84, .86]))); h = h - lips * .025 * (np.sin(X * 2600 + 2 * mott) * .5 + .5); c[kind == 3] = [.42, .16, .15]; h[kind == 3] = .5
     c = np.where(on[..., None], c, 1); a = np.concatenate([(c / 2).clip(0, 1) ** (1 / 2.0), h[..., None].clip(0, 1)], -1); out.append(a)
 # ---- masks: beard, brow, shade, lips
 bd = photo(K + 'skins02/x/skins/jartur69_old_slavic_male_with_genitals_and_beard/Jartur_old_Slavic_Male_with_Genitals_and_beard_lsdif.png'); bl = bd.mean(-1) / np.median(bd[cheek].mean(-1)); low = blur(bl, 7); where = sm(.92, .60, low) * H * (Y < -.012) * sm(-.02, .01, Zp + .02) ; where = np.maximum(where * (1 - lips), 0); chin = sm(-.060, -.075, Y) * H * (aX < .05) * (Zp > .02) * sm(1.1, .4, lips * 3 + g3(0, -.071, .026, .012) * 1.0); neck = (kind == 2) * sm(1.505, 1.53, pos[..., 1]) * sm(.0, .03, Zp) * .8
 hairs = blur(rng.normal(size=(S, S)), .7); hairs /= hairs.std(); beard = np.maximum(np.maximum(where, chin * .9), neck); beard = blur(beard, 3); beard = (beard * (.70 + .22 * hairs) + (beard > .1) * .0).clip(0, 1)
 bp = [mh.proxy(D.ara + f'proxies/eyebrows_eyebrow00{i}.pack', z['body_man'])['v'] for i in (1, 6)]; bp = [(q - F[2][2]) * F[2][1] + F[2][3] for q in bp]; q = np.concatenate(bp); q = q[q[:, 0] > 0]; q[:, 1] -= eye[1]; print('brow', q.min(0).round(4), q.max(0).round(4))
-bx = np.linspace(q[:, 0].min() + .001, q[:, 0].max(), 9); by = np.array([np.median(q[abs(q[:, 0] - x) < .006, 1]) for x in bx]); print('line', by.round(4)); mid = np.interp(aX, bx, by) + .0; u = ((aX - bx[0]) / (bx[-1] - bx[0])); thick = .0050 * np.interp(u, [-.06, .08, .28, .62, .90, 1.0], [.0, .85, 1.0, .72, .22, .0]) * ((u > -.06) & (u < 1.0)); dist = abs(Y - mid) / np.maximum(thick, 1e-4)
-way = np.where(u < .25, 1.2, .35); a = (X * np.sign(X) * np.cos(way) + (Y - mid) * np.sin(way)); b = (-aX * np.sin(way) + (Y - mid) * np.cos(way)); st = np.sin(b * 5200 + 3 * blur(n1, 5) / blur(n1, 5).std() + a * 500) * .5 + .5; brow = (1.15 - dist * .62) * (thick > .0002) * H * (Zp > .01); brow = (brow * (.60 + .55 * st)).clip(0, 1)
+bx = np.linspace(q[:, 0].min() + .001, q[:, 0].max(), 9); by = np.array([np.median(q[abs(q[:, 0] - x) < .006, 1]) for x in bx]); print('line', by.round(4)); mid = np.interp(aX, bx, by) + .0; u = ((aX - bx[0]) / (bx[-1] - bx[0])); mid = mid * .35 + .65 * (.0178 + .0048 * np.sin(np.pi * np.clip(u * .80 + .12, 0, 1)) - .0050 * sm(.60, 1., u)) + .0012; thick = .0044 * np.interp(u, [-.10, .10, .35, .65, .90, 1.0], [.0, .70, .92, .70, .30, .0]) * ((u > -.10) & (u < 1.0)); dist = abs(Y - mid) / np.maximum(thick, 1e-4)
+way = np.where(u < .25, 1.2, .35); a = (X * np.sign(X) * np.cos(way) + (Y - mid) * np.sin(way)); b = (-aX * np.sin(way) + (Y - mid) * np.cos(way)); st = np.sin(b * 5200 + 3 * blur(n1, 5) / blur(n1, 5).std() + a * 500) * .5 + .5; brow = (1.10 - dist * .60) * sm(-.10, .12, u) * (thick > .0002) * H * (Zp > .01); brow = (brow * (.60 + .55 * st)).clip(0, 1)
 # skull: the shadow of cut hair
-sk = hairy * (.62 + .30 * hairs).clip(0, 1)
+sk = hairy * (.86 + .14 * hairs).clip(0, 1)
 def path(pts, w):                                                # a cut along points (x, y from the eyes): distance in widths
     d = np.full((S, S), 9.); pts = np.array(pts, float)
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -86,7 +86,7 @@ s2 = np.exp(-(path([(-.030, -.044), (-.022, -.058), (-.018, -.075), (-.021, -.09
 d3 = np.hypot((X + .045) * 1.0, (Y + .010) * .62) / .034; s3 = sm(1.15, .75, d3 + .16 * mott) * (.55 + .45 * np.clip(blur(n1, 3) / blur(n1, 3).std() * .8 + .3, 0, 1))      # a burn on the right side
 marks = np.stack([s1 * fr, s2 * fr, s3 * H * (Zp > -.03), sk], -1).clip(0, 1); masks = np.stack([beard, brow, ao, lips], -1)
 out += [masks, marks]
-full = np.concatenate(out, 0); im = Image.fromarray((full * 255 + .5).astype(np.uint8), 'RGBA'); b = io.BytesIO(); im.save(b, 'WEBP', quality=86, alpha_quality=88, method=5, exact=True); open(OUT + '/skin.bin', 'wb').write(b.getvalue()); print('skin.bin', len(b.getvalue()))
+full = np.concatenate(out, 0); im = Image.fromarray((full * 255 + .5).astype(np.uint8), 'RGBA'); im = Image.merge('RGBA', [c.resize((S // 2, len(out) * S // 2), Image.BOX) for c in im.split()]); b = io.BytesIO(); im.save(b, 'WEBP', quality=90, alpha_quality=92, method=5, exact=True); open(OUT + '/skin.bin', 'wb').write(b.getvalue()); print('skin.bin', len(b.getvalue()))
 pv = Image.new('RGB', (S * 3, S * 2))
 for i in range(6): pv.paste(Image.fromarray((out[i][..., :3] * 255).astype(np.uint8)), (i % 3 * S, i // 3 * S))
 pv.resize((S * 3 // 2, S)).save(OUT + '/../pic/atlas.png')

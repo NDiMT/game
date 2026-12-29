@@ -4,6 +4,8 @@ extends RefCounted
 ##   take() wears the near one, the old one melts      buy() a weapon from the wall      leave() the room is left: what lies there melts      wish() for bots: the best one still lying about, or {}
 const Gear := preload("res://game/gear.gd")
 const Room := preload("res://world/room.gd")
+const Foes := preload("res://rules/foes.gd")
+const Loot := preload("res://rules/loot.gd")
 const APART := 1.25                                             # metres between two of them
 const NEAR := 2.3
 ## how often each kind leaves something, before the number of players; whoever has a rule, and the Executioner, always does
@@ -29,16 +31,33 @@ func gone(m: Node) -> void: _gone[m.id] = {"id": m.id, "kind": m.kind, "rule": m
 func late(id: int) -> void: if _gone.has(id): _fell(_gone[id]); _gone.erase(id)
 func fell(m: Node) -> void: _fell({"id": m.id, "kind": m.kind, "rule": m.rule, "p": m.p, "mid": m.middle()})
 func _fell(m: Dictionary) -> void:
-	if _had.has(m.id): return                                       # a hollow that got up again has given what it had
+	if _had.has(m.id) or play.me.rules: return                      # a hollow that got up again has given what it had; the rules pay by the place (lay)
 	var g := _rng(m.id); var luck := _luck(); _had[m.id] = true
 	if g.randf() >= chance(m.kind, m.rule, play.link.seats.size()): return
 	if m.kind == "it": _several(m.p, m.mid, 3, luck + 1.2, g, m.id, 3); return
 	_several(m.p, m.mid, 1, luck + (1.6 if m.rule != "" or m.kind == "clerk" else 0.0), g, m.id)
+# ------------------------------------------------------------------ with the rules (SYSTEMS.md 6): what lies there follows from the place, the foe and the seed of the game, however often one loads
+func lay(m: Node) -> void:                                      # it lies: what it had
+	var foe: Dictionary = m.foe(); play.me.rules.killed(foe); gives(play.me.rules.loot(foe), m.p, "", m.middle())
+func gives(o: Dictionary, p: Vector3, _what := "", from: Variant = null) -> void:      # {gold, things: [[id, n]]}: gold and small things go into the bag, what one can wear lies there
+	if o.is_empty(): return
+	if int(o.get("gold", 0)) > 0: play.me.kit.gold += int(o.gold); total.gold += int(o.gold); play._coins(p + Vector3.UP * 0.7, 3 + int(o.gold)); play.feel.emit("gold", 0.6)
+	var gear := []
+	for t: Array in o.get("things", []):
+		if Gear.is_gear(str(t[0])): gear.append(str(t[0]))
+		elif play.get("tale"): play.tale.run(["give:%s%s" % [t[0], "*%d" % int(t[1]) if int(t[1]) > 1 else ""]])
+		else: play.me.rules.give(str(t[0]), int(t[1]))
+	for id: String in gear: put(id, p, from if from is Vector3 else p + Vector3.UP * 0.7)
+func chest(id: String, p: Vector3, hard := false) -> void:       # a chest of the place: what it holds besides what the story has put there
+	var h: String = play.here; var pl: Dictionary = Foes.place(h); gives(Loot.chest(play.me.rules, h + "/" + id, int(pl.level), float(pl.luck), hard), p)
 func _luck() -> float: return 0.35 * float(play.spec.get("luck", 0)) + play.me.kit.s("luck") * 0.6
 func spill(p: Vector3, n: int, luck: float, what: Variant) -> void: if not _had.has(what): _had[what] = true; _several(p, p + Vector3.UP * 0.7, n, luck + _luck(), _rng(what), what)
 func cleared(p: Vector3) -> void:                               # nobody without luck is lost: a fight that gave nothing gives one thing at its end
 	if _here == 0 and play.spec.get("kind", "") in ["fight", "elite"] and not _had.has("last"): spill(p if p.is_finite() else play.me.p, 1, 0.3, "last")
 func _several(p: Vector3, from: Vector3, n: int, luck: float, g: RandomNumberGenerator, what: Variant, least := 0) -> void:
+	if play.me.rules:                                                # gear:N of the story, an urn: the same find at the same spot
+		var pl: Dictionary = Foes.place(str(play.here)); for i in n: put(Loot.gift(play.me.rules, "%s %d %d %d" % [play.here, roundi(p.x), roundi(p.z), i], int(pl.level), least), p, from)
+		return
 	var had := []
 	for i in n:
 		var id := ""
@@ -104,7 +123,13 @@ func near() -> Dictionary: return _near
 func at_wall() -> Dictionary: return play.wall[_wall] if _wall >= 0 and _wall < play.wall.size() else {}
 
 # ------------------------------------------------------------------ taking, buying, leaving
+func pick(id: String) -> void:                                   # into the bag; on, if it is better than what he wears there or the place is empty. A weapon is only taken up: which one he fights with he says himself
+	var r: RefCounted = play.me.rules; var slot: String = Gear.look(id).slot; var better: bool = slot != "weapon" and Loot.better(r, id); var second: bool = slot == "weapon" and r.sets[1].w == 0
+	var u: int = r.give(id); if better: r.wear(u)
+	play.Book.see(id); last = [id, "", 0]; play.got.emit(id, ""); play.feel.emit("wear" if better or second else "card", Gear.look(id).rare)
+	if play.has_method("keep"): play.keep(1.0)
 func wear(id: String) -> int:                                    # puts it on; what the old one was worth
+	if play.me.rules: pick(id); return 0
 	var me: Node = play.me; var old: String = me.kit.wear(id); var g: int = Gear.melt(old) if old != "" else 0; me.fit(); me.do("switch")
 	if id.begins_with("w:") and me.hands.has_method("act"): me.hands.act("switch")
 	play.Book.see(id); last = [id, old, g]; if g: me.kit.gold += g; total.gold += g; total.melted += 1
@@ -113,7 +138,8 @@ func take(d := {}) -> bool:
 	if d.is_empty(): d = _near
 	if d.is_empty() or not list.has(d): return false
 	list.erase(d); _near = {}; total.worn += 1; if is_instance_valid(d.node): d.node.take()
-	wear(d.id); play.feel.emit("wear", d.rare); return true
+	wear(d.id); if play.me.rules == null: play.feel.emit("wear", d.rare)
+	return true
 func buy() -> bool:
 	var w := at_wall(); if w.is_empty(): return false
 	if play.me.kit.gold < int(w.price): play.said.emit("%d gold short" % (int(w.price) - play.me.kit.gold)); play.feel.emit("poor", 1.0); return false

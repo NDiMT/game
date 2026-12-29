@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>UNBURIED</title>
-<meta name="claude:search" content="UNBURIED, a first-person role-playing game in dark, detailed pixel 3D, to play on a phone, always in landscape and on the whole screen, or with mouse and keyboard. You wake at your own funeral, in a town whose sky is coming down. Talk, choose, grow by what you do, take a star out of the sky for every level, and find out who is knocking under the cathedral. For one player.">
+<html lang="en"><head><meta charset="utf-8"><title>THE LOW SKY</title>
+<meta name="claude:search" content="THE LOW SKY, a first-person role-playing game in dark, detailed pixel 3D, to play on a phone, always in landscape and on the whole screen, or with mouse and keyboard. You wake at your own funeral, in a town whose sky is coming down. Talk, choose, grow by what you do, take a star out of the sky for every level, and find out who is knocking under the cathedral. For one player.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 /* The first picture stands before anything is loaded: the title of the game over the room it opens on (web/bake.py). The room lights up as far as the loading has come. */
@@ -22,12 +22,14 @@ canvas{display:block;outline:none;touch-action:none}
 #foot div{position:static}
 #word{padding-bottom:11px;letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 8px #000;font-variant-numeric:tabular-nums}
 #rail{height:12px;padding:2px;background:#0b0908;border:2px solid #8a6a34;border-color:#b48b45 #7a5c2c #57401e #8f6d37;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000;overflow:hidden}
-#ember{height:100%;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(#ffc45e,#e2681e 45%,#8d2a10);transition:transform .25s}
+#ember{height:100%;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(#ffc45e,#e2681e 45%,#8d2a10);transition:transform 9s cubic-bezier(.06,.55,.3,1)}   /* it goes on by itself while the engine starts and nothing else can: the browser moves it without the page */
+#rail{position:relative}#rail:after{content:"";position:absolute;inset:0;width:28%;background:linear-gradient(90deg,rgba(255,226,160,0),rgba(255,226,160,.34),rgba(255,226,160,0));animation:spark 1.7s linear infinite;will-change:transform}
+@keyframes spark{from{transform:translateX(-100%)}to{transform:translateX(460%)}}
 claude-share{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;z-index:3;--claude-color:#e6dcc4;--claude-background:#0b0908}
 </style></head>
 <body><div id="stage"><claude-share></claude-share><canvas id="canvas"></canvas>
-<div id="wait"><div id="room"></div><div id="dark"></div><div id="glow"></div><img id="name" src="title.webp" alt="UNBURIED">
-<div id="foot"><div id="word">Waking the dead</div><div id="rail"><div id="ember"></div></div></div></div></div>
+<div id="wait"><div id="room"></div><div id="dark"></div><div id="glow"></div><img id="name" src="title.webp" alt="THE LOW SKY">
+<div id="foot"><div id="word">If the ground knocks, it is polite to knock back.</div><div id="rail"><div id="ember"></div></div></div></div></div>
 <script>
 "use strict";
 /* Lying down and the whole screen, always.
@@ -96,8 +98,8 @@ window.Net=(function(){
 (function(){
   var SIZE={wasm:0,game:0};/*SIZES*/                                       // tools/web.mjs writes the sizes in: servers often do not tell them
   var $=function(i){return document.getElementById(i);},got={wasm:0,game:0},last=-1;
-  var said="Waking the dead";
-  window.__show=show;function show(k,t){k=Math.max(last,Math.min(1,k));if((k===last&&(!t||t===said))||!$("word"))return;last=k;said=t||said;$("ember").style.transform="scaleX("+k.toFixed(3)+")";$("room").style.opacity=(.16+.6*k).toFixed(2);$("word").textContent=said+"  "+Math.floor(k*100)+"%";}
+  var said="If the ground knocks, it is polite to knock back.";
+  window.__show=show;function show(k,t){k=Math.max(last,Math.min(1,k));if((k===last&&(!t||t===said))||!$("word"))return;last=k;said=t||said;$("ember").style.transform="scaleX("+Math.min(1,k+(k<.9?.06:.02)).toFixed(3)+")";$("room").style.opacity=(.16+.6*k).toFixed(2);$("word").textContent=said+"  "+Math.floor(k*100)+"%";}
   function moved(){show((got.wasm+got.game)/(SIZE.wasm+SIZE.game)*.5);}
   function bad(m){var w=$("wait");if(!w){w=document.createElement("div");w.id="wait";w.innerHTML='<div id="foot"><div id="word"></div></div>';$("stage").appendChild(w);}$("word").textContent=m;w.style.opacity=1;
     w.style.pointerEvents="auto";w.addEventListener("click",function(){location.reload();});}

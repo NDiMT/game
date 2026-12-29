@@ -4,9 +4,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 export const SKILLS = 'blade shield bow fire frost light shadow craft'.split(' ')
+export const OUT = 'graveyard town nave'.split(' ')
 export const CLASSES = 'knight ranger mage cleric'.split(' ')
 
-const ATOM = /^(!?)(flag|quest|done|has|skill|level|class|origin|body|like|word|said|place|gold)(?::([a-z0-9_.]+))?(?:(>=|<=|=|<|>)(-?\d+))?$/
+const ATOM = /^(!?)(flag|quest|done|has|skill|level|class|origin|body|like|word|said|place|gold|part)(?::([a-z0-9_.]+))?(?:(>=|<=|=|<|>)(-?\d+))?$/
 export function atoms(c) { return c.split('|').flatMap(p => p.split('&')).map(s => atom(s.trim())) }
 function atom(s) {
   const m = ATOM.exec(s)
@@ -64,7 +65,7 @@ class Game {
     this.r = seed * 2654435761 >>> 0
     this.f = {}; this.q = {}; this.bag = {}; this.likes = {}; this.words = {}; this.said = {}; this.gone = {}
     this.been = {}; this.used = new Set(); this.nodes = new Set(); this.picks = new Set(); this.trouble = new Set()
-    this.gold = this.dice(40); this.skill = Object.fromEntries(SKILLS.map(k => [k, 5 + this.dice(12)]))
+    this.part = 2; this.gold = this.dice(40); this.skill = Object.fromEntries(SKILLS.map(k => [k, 5 + this.dice(12)]))
     this.cls = CLASSES[this.dice(4)]; this.body = this.dice(2) ? 'man' : 'woman'; this.origin = 'parish'
     this.place = 'graveyard'; this.been.graveyard = 1; this.steps = 0; this.run = 0; this.over = false; this.after = []
   }
@@ -88,6 +89,7 @@ class Game {
       case 'word': return !!this.words[id]
       case 'said': return !!this.said[id]
       case 'place': return !!this.been[id]
+      case 'part': return this.part >= +id
     }
   }
   // scenes and shops of a conversation wait until it is over; in a scene they come at once
@@ -119,7 +121,10 @@ class Game {
       if (at) by[at] = id
     }
   }
-  goto(at) { this.place = at.split('.')[0]; this.been[this.place] = 1 }
+  goto(at) {
+    if (this.part < 2 && !OUT.includes(at.split('.')[0])) { this.over = true; return }
+    this.place = at.split('.')[0]; this.been[this.place] = 1
+  }
   settle() {
     while (this.after.length && !this.over) {
       const [k, id] = this.after.shift()
@@ -190,7 +195,9 @@ class Game {
     return l
   }
   open() { return this.can().map(x => x[0]) }
-  play(most) {
+  // part 1: as far as this version goes (places of OUT only); then the same game goes on in part 2
+  play(most, part = 2) {
+    this.part = part
     this.scene('beginning')
     while (!this.over && this.steps++ < most) {
       const l = this.can()
@@ -198,6 +205,7 @@ class Game {
       this.run = 0
       l[this.dice(l.length)][1]()
       this.settle()
+      if (this.over && this.part < 2) { if (!this.f.bell_down) this.trouble.add('part 1 ends without the bell'); this.first ??= this.steps; this.over = false; if (this.steps > this.first + 60) this.part = 2 }
     }
   }
 }

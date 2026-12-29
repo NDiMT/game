@@ -35,7 +35,14 @@ var _left := INF                                               # s until a blow 
 var _hard := false                                             # and it is one that breaks a guard
 
 func enter() -> void: up = false; _away = false; _aside = 0.0; _dull = 0.0; won = 0.0; notches = START; parried = 0; broken = 0; _hits = 0; _kills = play.tally.kills; if kit.has("sixshields"): charges["skill1"] = 6
-func speed() -> float: return 0.55 if up else 1.0
+func speed() -> float: return 1.7 if rushes else 0.55 if up else 1.0
+var rushes := false                                            # shield up and DODGE held: he runs them over (Make Way)
+var _ran := {}
+func _rush(dt: float) -> void:
+	rushes = up and me.hook("rush") and input.held("dodge") and input.move.y > 0.3 and me.rules.bars.pay("rush", dt)
+	if not rushes: _ran.clear(); return
+	for m: Node in play.monsters.values():
+		if m.hp > 0.0 and not m.doomed and not _ran.has(m.id) and m.p.distance_to(me.p) < m.k.r + 1.1 and (m.p - me.p).dot(me.forward()) > 0.0: _ran[m.id] = true; me.strike(m, 12.0 * learned(), me.forward() * 1.4, T.HEAVY | T.STUN, "shield"); me.shake(0.4)
 func gauge() -> float: return notches / float(MOST)
 func raised() -> bool: return up
 func earned() -> bool: return won > 0.0 or notches >= MOST      # letting go now is a bash
@@ -59,7 +66,7 @@ func attack(dt: float) -> void:
 	var w: Dictionary = kit.weapon
 	if w.has("great"): _sweeps(w); return
 	if strikes():
-		count += 1; _rest = 0.0; swing = w.every / kit.haste(); var third := count % 3 == 0
+		count += 1; _rest = 0.0; swing = w.every / kit.haste(); var third := count % 3 == 0 and strong()
 		if third: swing *= 1.25
 		act("heavy" if third and w.act != "poke" else "swing2" if count % 3 == 2 and w.act == "swing" else w.act)
 		play.after(w.at, _cut.bind(third, 1.0))
@@ -84,7 +91,7 @@ var _holds := false                                             # the button has
 func _sweeps(w: Dictionary) -> void:                            # held on, the next sweep is a great one: all around, twice as hard
 	if not input.attack: _holds = false
 	if strikes():
-		var great := _holds; _holds = true; count += 1; _rest = 0.0; swing = w.every / kit.haste() * (1.35 if great else 1.0)
+		var great := _holds and strong(); _holds = true; count += 1; _rest = 0.0; swing = w.every / kit.haste() * (1.35 if great else 1.0)
 		act("heavy" if great else "swing2" if count % 2 == 0 else "swing"); play.after(w.at, _sweep.bind(great, 1.0))
 		if kit.has("echo"): play.after(w.at + 0.24, _sweep.bind(great, 0.5))
 	if swing > w.every * 0.5 or input.attack: me.reach_for(w.reach)
@@ -109,7 +116,7 @@ func skill1() -> void:
 	if kit.has("secondsword"): _flurry(); return
 	up = true; _up = 0.0; _met = false; _sharp = _dull <= 0.0; act("shieldup")
 func _hold(dt: float) -> void:
-	_up += dt
+	_up += dt; _rush(dt)
 	if not me.alive(): up = false; return
 	if input.held("skill1") or _up < 0.1: return
 	var n := notches if earned() else 0; up = false; _dull = DULL if _met else IDLE
@@ -130,7 +137,7 @@ func _falls(n: int) -> void:
 		if m.hp <= 0.0 or m.doomed or l - m.k.r > r or absf(m.middle().y - me.eye().y) > 2.6: continue
 		if n < MOST and l > 0.8 and rad_to_deg(d.angle_to(f)) > ARC[n] + rad_to_deg(atan2(m.k.r, l)): continue
 		if not play.solid.sees(me.eye(), m.middle()): continue
-		met += 1; me.strike(m, DMG[n] * learned(), (d / l if l > 0.2 else f) * PUSH[n], b, "skill1")
+		met += 1; me.strike(m, DMG[n] * learned(), (d / l if l > 0.2 else f) * PUSH[n], b, "shield")
 	if play.straw: var d: Vector3 = play.straw.p - me.p; d.y = 0; if d.length() < r + 0.3 and (n == MOST or rad_to_deg(d.angle_to(f)) < ARC[n] + 10.0): play.straw.hit(0.35 + 0.32 * n); met += 1
 	play.smash_near(me.p + f * r * (0.4 if n < MOST else 0.0), r * (0.6 if n < MOST else 0.7)); play.feel.emit("bash", n / float(MOST))
 	me.shake(0.15 + 0.17 * n + (0.1 if met else 0.0)); var at: Vector3 = me.p + f * (1.0 if n < MOST else 0.0)
@@ -142,14 +149,14 @@ func _throw(n: int) -> void:                                    # as a card: one
 	act("throw"); var six: bool = kit.has("sixshields")
 	if six: charges["skill1"] = charges.get("skill1", 6) - 1; spend("skill1", 0.4)
 	else: _away = true; spend("skill1", 0.9)
-	shoot({"kind": "shield", "speed": 21.0, "range": 13.0, "dmg": (26.0 + 6.0 * n) * learned(), "bits": T.HEAVY | T.STUN | (T.LONG if n > 2 else 0), "src": "skill1", "r": 0.35, "bounce": maxi(0, n - 1), "back": not six,
+	shoot({"kind": "shield", "speed": 21.0, "range": 13.0, "dmg": (26.0 + 6.0 * n) * learned(), "bits": T.HEAVY | T.STUN | (T.LONG if n > 2 else 0), "src": "shield", "r": 0.35, "bounce": maxi(0, n - 1), "back": not six,
 		"end": func(_p, _m): if _away: _away = false; act("catch")})
 func _flurry() -> void:
 	spend("skill1", 4.5); act("swing")
 	for i in 6: play.after(0.09 * i, func():
 		if not me.alive(): return
 		me.hands.act("swing" if i % 2 else "swing2")
-		play.blow(me.eye(), me.forward(), {"reach": 3.2, "arc": 75.0, "dmg": dmg() * 0.75, "bits": bits(), "src": "skill1"}))
+		play.blow(me.eye(), me.forward(), {"reach": 3.2, "arc": 75.0, "dmg": dmg() * 0.75, "bits": bits(), "src": "shield"}))
 
 func block(from: Vector3, who: Node, shot: Dictionary, dmg_: float) -> bool:
 	if not up: return false
@@ -159,23 +166,30 @@ func block(from: Vector3, who: Node, shot: Dictionary, dmg_: float) -> bool:
 	_met = true; d = d.normalized() if d.length() > 0.05 else me.forward(); var rim: Vector3 = me.eye() + me.forward() * 0.7 - Vector3.UP * 0.12
 	if _up <= IN_TIME and _sharp: _parry(d, who, shot, dmg_, rim); return true
 	play.flash("block", rim, from, 1.0, true); play.feel.emit("block", 1.0)
-	if notches < 1 or who != null and shot.is_empty() and T.hard(who): _break(d, rim); return false
-	var had := notches; light(-1); kit.tell("block"); act("block"); me.shake(0.45); me.push(-d * 1.6, true)
+	var great: bool = who != null and shot.is_empty() and T.hard(who) and not (notches > 0 and me.hook("stand"))
+	if great or notches < 1 and not (me.rules and me.rules.bars.stopped(dmg_, me.rules.skill("shield"))): _break(d, rim); return false      # no notch left: his own strength holds it, as long as there is any
+	if me.rules and who: me.rules.stopped(who.foe(), false)
+	var had := notches; if had > 0: light(-1)
+	kit.tell("block"); act("block"); me.shake(0.45); me.push(-d * 1.6, true)
 	if not shot.is_empty():
 		if kit.has("mirror"): _back(from, who, shot, dmg_ * (1.5 + 0.7 * had), 0)
-	elif who and kit.has("saw"): me.strike(who, (6.0 + 6.0 * had) * learned(), -d * 0.4, 0, "skill1")
+	elif who and kit.has("saw"): me.strike(who, (6.0 + 6.0 * had) * learned(), -d * 0.4, 0, "shield")
 	return true
 func _break(d: Vector3, rim: Vector3) -> void:                   # the guard is gone, and with it what was lit; half of the blow gets through
 	up = false; broken += 1; notches = 0; won = 0.0; soft = 0.5; _aside = BREAK; cool.skill1 = BREAK; wait.skill1 = BREAK; act("aside"); me.push(-d * 6.0); me.shake(0.9); play.flash("crit", rim, rim + d, 1.0, true)
 func _parry(d: Vector3, who: Node, shot: Dictionary, dmg_: float, rim: Vector3) -> void:
-	parried += 1; won = ANSWER; light(2); act("parry"); play.feel.emit("parry", 1.0); kit.tell("block"); kit.tell("parry"); me.shake(0.3); me._stop = 0.16; play.look.flash = maxf(play.look.flash, 0.22)
+	parried += 1; won = ANSWER; light(2); if me.rules and who: me.rules.stopped(who.foe(), true)
+	soft = 1.0; act("parry"); play.feel.emit("parry", 1.0); kit.tell("block"); kit.tell("parry"); me.shake(0.3); me._stop = 0.16; play.look.flash = maxf(play.look.flash, 0.22)
 	play.flash("crit", rim, rim - d, 1.4, true); if not play.bare: for s in [[1.5, 0.3], [2.4, 0.22]]: play.fx.throw("ring", rim + d * 0.5, 1, Vector3.ZERO, 0.0, s[0], s[1])
 	if not shot.is_empty(): _back(who.middle() if who else me.eye() + d * 9.0, who, shot, dmg_ * 3.0, T.STUN)
-	elif who: who._still = 0.16; me.strike(who, 8.0 + dmg_ * 0.4, d * 0.8, T.HEAVY | T.STUN | T.LONG | T.REEL, "skill1")
+	elif who: who._still = 0.16; me.strike(who, 8.0 + dmg_ * 0.4, d * 0.8, T.HEAVY | T.STUN | T.LONG | T.REEL, "shield")
+	if who and shot.is_empty() and me.hook("disarm") and who.k.get("tough", 0.0) < 0.8:
+		if who.kind in ["clerk", "watcher"] and not who.unarmed: who.unarmed = true; play.said.emit("It has lost its weapon")
+		else: who.halt("stun", 2.4)
 	if kit.has("knell"):
 		play.flash("slam", me.p, me.p, 5.0, true)
-		for m in play.monsters.values(): if m != who and m.hp > 0.0 and not m.doomed and m.p.distance_to(me.p) < 5.0 + m.k.r and play.solid.sees(me.eye(), m.middle()): me.strike(m, 8.0, (m.p - me.p).normalized() * 0.6, T.STUN | T.LONG | T.REEL, "skill1")
-func _back(to: Vector3, who: Node, shot: Dictionary, n: float, b: int) -> void: shoot({"kind": shot.kind, "speed": shot.speed * 1.4, "life": 1.6, "dir": ((who.middle() if who else to) - me.eye()).normalized(), "dmg": n, "src": "skill1", "bits": b})
+		for m in play.monsters.values(): if m != who and m.hp > 0.0 and not m.doomed and m.p.distance_to(me.p) < 5.0 + m.k.r and play.solid.sees(me.eye(), m.middle()): me.strike(m, 8.0, (m.p - me.p).normalized() * 0.6, T.STUN | T.LONG | T.REEL, "shield")
+func _back(to: Vector3, who: Node, shot: Dictionary, n: float, b: int) -> void: shoot({"kind": shot.kind, "speed": shot.speed * 1.4, "life": 1.6, "dir": ((who.middle() if who else to) - me.eye()).normalized(), "dmg": n, "src": "shield", "bits": b})
 
 # ------------------------------------------------------------------ what the button says
 func _watch() -> void:
@@ -207,16 +221,14 @@ func skill2() -> void:
 	to = me.beside(to); me.fly(to, 0.32 + me.p.distance_to(to) * 0.03, 1.5, _land)
 func _land() -> void:
 	act("slam"); var r: float = 3.2 * kit.area(); me.shake(0.9); _storm += 1; var wave := _storm
-	if kit.has("drag"): for m in play.monsters.values(): if m.p.distance_to(me.p) < r + 3.5: me.strike(m, 3.0, (m.p - me.p).normalized() * 1.6, T.PULL, "skill2")
+	if kit.has("drag"): for m in play.monsters.values(): if m.p.distance_to(me.p) < r + 3.5: me.strike(m, 3.0, (m.p - me.p).normalized() * 1.6, T.PULL, "leap")
 	var slam := func():
-		var got: Array = me.area(me.p, r, 36.0, T.HEAVY | T.STUN | (T.LONG if kit.has("anvil") else 0), "skill2", "slam")
+		var got: Array = me.area(me.p, r, 36.0 * learned(), T.HEAVY | T.STUN | (T.LONG if kit.has("anvil") else 0), "leap", "slam")
 		if kit.has("again") and got.any(func(m): return m.doomed) and _storm == wave: cool.skill2 = minf(cool.skill2, 0.3)
 	if kit.has("drag"): play.after(0.16, slam)
 	else: slam.call()
-	if kit.has("quake"): play.after(0.55, func(): me.area(me.p, r + 2.6, 30.0, T.HEAVY, "skill2", "slam"))
+	if kit.has("quake"): play.after(0.55, func(): me.area(me.p, r + 2.6, 30.0 * learned(), T.HEAVY, "leap", "slam"))
 
-func dodged(_dir: Vector3) -> void: if kit.has("brace") and notches < 3 and _left < 0.5: light(1)      # out of a blow, and never enough for a bash
-func dodging(_dt: float) -> void:
-	if not kit.has("ram"): return
-	for m in play.monsters.values():
-		if m.hp > 0.0 and not me.passed.has(m.id) and m.p.distance_to(me.p) < m.k.r + 0.9: me.passed[m.id] = true; me.strike(m, 22.0, (m.p - me.p).normalized(), T.HEAVY, "dodge")
+func dodged(dir: Vector3) -> void:
+	if kit.has("brace") and notches < 3 and _left < 0.5: light(1)      # out of a blow, and never enough for a bash
+	super(dir)

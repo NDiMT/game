@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/name="UNBURIED"
+config/name="THE LOW SKY"
 run/main_scene="res://main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "GL Compatibility")

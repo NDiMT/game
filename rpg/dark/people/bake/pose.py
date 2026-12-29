@@ -29,18 +29,27 @@ def weights(D):
         if o == 'neck': w[:, N['chest']] += .55 * D.w[:, i]; w[:, N['head']] += .45 * D.w[:, i]
         else: w[:, N[o]] += D.w[:, i]
     b = np.argsort(-w, 1)[:, :2]; k = np.take_along_axis(w, b, 1); k /= k.sum(1, keepdims=True) + 1e-9; return b, k[:, 0]
-CURL = {'rest': ([8, 14, 10], [16, 24, 14], [21, 28, 16], [25, 32, 18], [28, 34, 20]), 'fist': ([22, 38, 46], [66, 84, 50], [72, 88, 52], [76, 88, 52], [80, 86, 52])}
+CURL = {'rest': ([10, 12, 10], [13, 20, 12], [17, 24, 14], [21, 27, 15], [25, 29, 16]), 'fist': ([22, 38, 46], [66, 84, 50], [72, 88, 52], [76, 88, 52], [80, 86, 52])}
 def fingers(D, v, how):
     v = v.copy()
     for S in 'LR':
-        sg = 1 if S == 'L' else -1; J = lambda n: D.joint(v0, n)
+        sg = -1 if S == "L" else 1; J = lambda n: D.joint(v0, n)
         v0 = v; w0 = J(f'wrist.{S}____head'); m = unit(J(f'finger3-1.{S}____head') - w0); side = unit(J(f'finger5-1.{S}____head') - J(f'finger2-1.{S}____head')); down = unit(np.cross(m, side)) * sg      # out of the palm
         T = {}
         for q in range(1, 6):
-            R, o = np.eye(3), np.zeros(3); ax0 = np.cross(m, down) if q > 1 else unit(.62 * np.cross(m, down) - .10 * down * 1 + .75 * m * -1 + .25 * side)
+            R, o = np.eye(3), np.zeros(3); ax0 = np.cross(m, down) if q > 1 else unit(-.62 * np.cross(m, down) + .10 * down - .75 * m + .25 * side)
             for k in range(1, 4):
                 n = f'finger{q}-{k}.{S}'; h = J(n + '____head'); a = np.radians(CURL[how][q - 1][k - 1]); r = turn(ax0, a)
+                if k == 1 and q > 1: d = unit(J(f'finger{q}-2.{S}____head') - h); d = unit(d - down * (d @ down)); r = r @ turn(down, .85 * np.arctan2(np.cross(d, m) @ down, d @ m))      # the fingers lie together
                 R2 = R @ r; o = R @ h + o - R2 @ h; R = R2; T[n] = (R, o)
+        if how == 'fist':                                       # the thumb lies over the first two fingers: tried until its tip is there
+            h1, h2, h3 = (J(f'finger1-{k}.{S}____head') for k in (1, 2, 3)); tip = h3 + (h3 - h2) * .85; at = lambda n, x: T[n][0] @ x + T[n][1]; a_, b_ = f'finger2-2.{S}', f'finger3-2.{S}'
+            goal = .55 * at(a_, J(f'finger2-3.{S}____head')) + .45 * at(b_, J(f'finger3-2.{S}____head')) + down * .13 - m * .02; rng = np.random.default_rng(3); best = (9e9, None)
+            for _ in range(5000):
+                ax = unit(rng.normal(size=3)); g1 = rng.uniform(0, 1.15); R1 = turn(ax, g1); d = R1 @ unit(h2 - h1); bend = unit(np.cross(d, unit(goal - h1) - d * 0)); g2, g3 = rng.uniform(0, .9, 2); R2 = turn(bend, g2) @ R1; R3 = turn(bend, g3) @ R2
+                p2 = h1 + R1 @ (h2 - h1); p3 = p2 + R2 @ (h3 - h2); e = p3 + R3 @ (tip - h3); mid = (p2 + p3) / 2; c = np.linalg.norm(e - goal) + .06 * g1 + .05 * abs(g2 - .5) + .05 * abs(g3 - .5) + 2 * max(0., .10 - (p3 - w0) @ down) + 2 * max(0., .05 - (mid - w0) @ down)
+                if c < best[0]: best = (c, [(R1, h1 - R1 @ h1), (R2, p2 - R2 @ h2), (R3, p3 - R3 @ h3)])
+            for k in (1, 2, 3): T[f'finger1-{k}.{S}'] = best[1][k - 1]
         i = [D.bones.index(n) for n in T]; w = D.w[:, i]; s = w.sum(1); on = s > 1e-4; out = v0 * (1 - s)[:, None]
         for k, n in enumerate(T): out += w[:, k, None] * (v0 @ T[n][0].T + T[n][1])
         v = np.where(on[:, None], out, v0)

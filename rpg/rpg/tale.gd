@@ -9,7 +9,10 @@ signal liked(who: String, by: int)
 const Story := preload("res://rpg/story.gd")
 const DONE := 100
 const VERBS := ["flag", "quest", "done", "give", "take", "gear", "gold", "star", "skill", "like", "word", "scrap", "shop", "scene", "fight", "go", "rest", "open", "shut", "time", "sound", "end"]
-const TERMS := ["flag", "quest", "done", "has", "gold", "level", "skill", "class", "origin", "body", "like", "word", "said", "place"]
+const OUT := [[], ["graveyard", "town", "nave"]]                  # places that are finished, by part of the chapter; a part without a list has them all
+static var part := 1                                           # how far the chapter goes in this version: `part:2` in a condition, `end:part` where it stops. 2: all of it (tests of the whole story set it)
+static func out(place: String) -> bool: return part >= OUT.size() or place in OUT[part] or place.begins_with("test_")
+const TERMS := ["part", "flag", "quest", "done", "has", "gold", "level", "skill", "class", "origin", "body", "like", "word", "said", "place"]
 
 var rules: RefCounted                                           # the hero in numbers: rules/rules.gd, or rpg/bag.gd as long as that is not there
 var made := {"name": "Nobody", "body": "man", "class": "knight", "origin": ""}      # what the undertaker wrote
@@ -23,6 +26,7 @@ var words := []
 var scraps := []
 var said := {}                                                  # "talk.node" and "talk.node#choice"
 var places := {}                                                # place -> {what: ...}: see note()
+var knelt := []                                                 # [place, x, z, yaw]: where he gets up after a death
 var seconds := 0.0                                              # played
 
 # ------------------------------------------------------------------ conditions
@@ -50,6 +54,7 @@ func _term(t: String) -> bool:
 		"done": x = stage(q.id) >= DONE
 		"has": x = rules.count(q.id) if q.how != "" else rules.count(q.id) > 0
 		"gold": x = int(rules.gold)
+		"part": x = part >= int(q.id)
 		"level": x = int(rules.level)
 		"skill": x = _said_skill(q.id) if q.how != "" else _said_skill(q.id) > 0
 		"class", "origin", "body": x = str(made.get(q.what, "")) == q.id
@@ -154,7 +159,7 @@ func has_note(place: String, kind: String, id: Variant) -> bool: return places.g
 func unnote(place: String, kind: String, id: Variant) -> void: if has_note(place, kind, id): places[place][kind].erase(id)
 func notes(place: String, kind: String) -> Array: return places.get(place, {}).get(kind, [])
 
-const KEPT := ["made", "here", "hour", "flags", "quests", "ends", "likes", "words", "scraps", "said", "places", "seconds", "watched"]
+const KEPT := ["made", "here", "hour", "flags", "quests", "ends", "likes", "words", "scraps", "said", "places", "seconds", "watched", "knelt"]
 func save() -> Dictionary:
 	var o := {}
 	for k in KEPT: o[k] = get(k)

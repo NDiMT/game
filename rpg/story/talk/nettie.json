@@ -1,14 +1,16 @@
 {"talk":[
 {"id":"nettie_roof", "who":"nettie", "start":"a", "nodes":[
   {"id":"a", "mood":"wry", "act":"count", "if":"!flag:met_roof", "else":"hub", "say":["Two hundred and six short. I've got it all on slates.", "Mind the third tile. It's how we get customers."], "do":["flag:met_roof"], "to":"hub"},
-  {"id":"hub", "mood":"calm", "if":"quest:main<4", "else":"hub_word", "choices":[
+  {"id":"hub", "mood":"calm", "if":"quest:main<4 | !part:2", "else":"hub_word", "choices":[
+    {"say": "The great bell went through the floor.", "to": "fell", "if": "flag:bell_down", "once": true},
     {"say": "What are you counting?", "to": "count", "once": true},
     {"say": "Tell me again about my star.", "to": "again", "once": true},
     {"say": "Why only two nails?", "to": "nails", "once": true},
     {"say": "What does the town say about me?", "to": "town", "once": true},
     {"say": "I'll leave you to it.", "to": "bye"}]},
-  {"id":"count", "mood":"calm", "act":"point", "say":["Every star that should have gone up. Not just ours. Everyone's.", "Somebody dies in the hill farms, there's a gap. Somebody drowns, a gap.", "Eleven are from here. I dug for nine of them."], "to":"hub"},
-  {"id":"again", "mood":"calm", "act":"point", "say":["Straight up, like a cork. Then it hung there, over the spire.", "Then something had it by the foot."], "to":"hub"},
+  {"id":"fell", "mood":"wry", "act":"laugh", "say":["That was you? I thought somebody very large was getting up.", "Look before you jump in after it. Then jump. That's how we do graves."], "to":"hub"},
+  {"id":"count", "mood":"calm", "act":"point", "look":"0,34", "say":["Every star that should have gone up. Not just ours. Everyone's.", "Somebody dies in the hill farms, there's a gap. Somebody drowns, a gap.", "Eleven are from here. I dug for nine of them."], "to":"hub"},
+  {"id":"again", "mood":"calm", "act":"point", "look":"0,34", "say":["Straight up, like a cork. Then it hung there, over the spire.", "Then something had it by the foot."], "to":"hub"},
   {"id":"nails", "mood":"sad", "say":["Because Tam Crake knocked, and nobody would say so.", "I thought, the next one who knocks can get out by {him}self."], "choices":[
     {"say": "You did well.", "to": "well", "do": ["like:nettie+1"]},
     {"say": "Anything could have climbed out.", "to": "thing"}]},

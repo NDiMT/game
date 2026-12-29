@@ -48,7 +48,10 @@ func take_look() -> Vector2:
 	var l := _look; _look = Vector2.ZERO
 	return l
 var cuts := 0                                                  # how often a finger was taken away without letting go: a pause, a lost window, a call
-func clear() -> void: cuts += 1; wheel = {}; _down.clear(); _once.clear(); _fingers.clear(); stick = []; move = Vector2.ZERO; _look = Vector2.ZERO
+var _kept := []                                                # [finger, middle of its stick] that clear() took away: whoever holds the thumb forward through a door goes on walking behind it
+func clear() -> void:
+	for i: int in _fingers: if _fingers[i][0] == "stick" and stick: _kept = [i, stick[0]]
+	cuts += 1; wheel = {}; _down.clear(); _once.clear(); _fingers.clear(); stick = []; move = Vector2.ZERO; _look = Vector2.ZERO
 
 func _art() -> Vector2: return Kit.art(look) if Look.dark else Vector2(look.art)
 func _at(p: Vector2) -> Vector2: return Kit.to_art(look, p) if Look.dark else look.to_art(p)
@@ -79,7 +82,7 @@ func _called() -> void:
 func _input(e: InputEvent) -> void:
 	if not on: return
 	if e is InputEventScreenTouch:
-		touch = true; var p: Vector2 = _at(e.position)
+		touch = true; var p: Vector2 = _at(e.position); if _kept and _kept[0] == e.index: _kept = []
 		if e.pressed and not e.canceled:
 			if _mine(p): return
 			for n in BUTTONS if not loose else {}:
@@ -96,6 +99,12 @@ func _input(e: InputEvent) -> void:
 				release(f[1])
 				if e.canceled: cuts += 1; _once.erase(f[1])
 			elif f[0] == "wheel": _called()
+	elif e is InputEventScreenDrag and not _fingers.has(e.index):      # put down while a talk or a page was still open (clear() has forgotten it): it counts from here on, nobody has to lift it
+		var p: Vector2 = _at(e.position); if _mine(p): return
+		if (p.x > _art().x * 0.55 if left else p.x < _art().x * 0.45):
+			if not _fingers.values().any(func(f): return f[0] == "stick"): _fingers[e.index] = ["stick"]; stick = [_kept[1] if _kept and _kept[0] == e.index else p, p]; _kept = []
+		else: _fingers[e.index] = ["look", p]
+		if _fingers.has(e.index): _input(e)
 	elif e is InputEventScreenDrag and _fingers.has(e.index):
 		var p: Vector2 = _at(e.position); var f: Array = _fingers[e.index]
 		if f[0] == "stick":

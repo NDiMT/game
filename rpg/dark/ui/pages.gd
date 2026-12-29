@@ -12,28 +12,26 @@ func corner(what: Callable) -> void:                               # the way bac
 	var s: Rect2 = Kit.safe(look); var w := maxf(u(44), 34.0); button("back", Rect2(s.position.x, s.position.y, w, w), "", what, "p:back@20")
 func dark(k := 0.6) -> void: Kit.fill(self, Rect2(Vector2.ZERO, Kit.art(look)), Color(0.015, 0.012, 0.02, k))
 
-func settings(r: Rect2) -> void:                                     # six lines, each a thumb high
-	var h := floorf(minf(r.size.y / 6.0, maxf(u(44), 30.0) * 1.25)); var y := r.position.y
+func settings(r: Rect2) -> void:                                     # six lines, each a thumb high: a word, and candles or a word one can change
+	var h := floorf(minf(r.size.y / 6.0, maxf(u(44), 30.0) * 1.3)); var y := r.position.y + (r.size.y - h * 6.0) * 0.5; var f := Kit.high("caps") * 0.35
 	for o: Array in [["sound", "Sound"], ["music", "Music"], ["sense", "Look speed"]]:
-		Kit.text(self, o[1], Vector2(r.position.x, y + h * 0.5 + 5)); var v: int = Set.v[o[0]]; var step := floorf(minf((r.size.x - 86) / 6.0, 30.0))
+		Kit.text(self, o[1], Vector2(r.position.x, y + h * 0.5 + f), Color.WHITE, "caps"); var v: int = Set.v[o[0]]; var step := floorf(minf(r.size.x * 0.58 / 6.0, 46.0))
 		for i in 6:
 			var q := Rect2(r.end.x - step * (6 - i), y, step, h); var lit: bool = i <= v and (i > 0 or o[0] == "sense" or v > 0); if i == v and lit: Kit.glow(self, q.get_center() - Vector2(0, 4), 13, Color(Kit.EMBER, 0.35))
-			if i == 0 and o[0] != "sense": Kit.text(self, "off", q.get_center() + Vector2(0, 5), Kit.EMBER if v == 0 else Kit.ASH, "serif", 1)
+			if i == 0 and o[0] != "sense": Kit.text(self, "off", q.get_center() + Vector2(0, Kit.high() * 0.35), Kit.EMBER if v == 0 else Kit.ASH, "serif", 1)
 			else: Kit.mid(self, "way:now" if lit else "way:next", q.get_center())
-			if hot(o[0] + str(i)): Kit.fill(self, Rect2(q.position.x + 3, q.end.y - 5, step - 6, 1), Kit.GOLD)
+			if hot(o[0] + str(i)): Kit.hair(self, q.position.x + 3, q.end.y - 5, step - 6)
 			spot(o[0] + str(i), q, func() -> void: Set.put(o[0], i, look, input))
-		y += h
-	var g := roundf(r.size.x * 0.5); g = maxf(g, 104.0)
-	for o: Array in [["hand", "Attack with", "Left thumb" if Set.v.left else "Right thumb"], ["picture", "Picture", {"auto": "Quality: auto", "high": "Quality: high", "middle": "Quality: middle", "low": "Quality: low"}[Set.v.picture]], ["name", "They call you", Set.v.name]]:
-		Kit.text(self, o[1], Vector2(r.position.x, y + h * 0.5 + 5)); var q := Rect2(r.end.x - g, y + 1, g, h - 2); Kit.nine(self, "plate:gold" if hot(o[0]) else "plate", q); Kit.text(self, o[2], q.get_center() + Vector2(0, 5), Kit.GOLD, "serif", 1); spot(o[0], q, _turn.bind(o[0]))
-		if o[0] == "picture": var z := Rect2(r.position.x + 56, y + 1, q.position.x - r.position.x - 60, h - 2); Kit.nine(self, "plate:gold" if hot("pixels") else "plate", z); Kit.text(self, Set.PIXELS[Set.v.pixels], z.get_center() + Vector2(0, 5), Kit.GOLD, "serif", 1); spot("pixels", z, _turn.bind("pixels"))
-		y += h
+		y += h; Kit.hair(self, r.position.x, y, r.size.x, Color(Kit.GOLD, 0.22), false)
+	for o: Array in [["hand", "Fight with", "Left thumb" if Set.v.left else "Right thumb"], ["pixels", "Picture", Set.PIXELS[Set.v.pixels]], ["picture", "Detail", {"auto": "As the phone can", "high": "High", "middle": "Middle", "low": "Low"}[Set.v.picture]]]:
+		var q := Rect2(r.position.x, y, r.size.x, h); var on := hot(o[0]) or pressed(o[0]); if on: Kit.stroke(self, q.grow_individual(16, -2, 16, -2), 0.5, 40.0)
+		Kit.text(self, o[1], Vector2(r.position.x, y + h * 0.5 + f), Color.WHITE, "caps"); Kit.text(self, o[2], Vector2(r.end.x - u(16), y + h * 0.5 + Kit.high() * 0.35), Color.WHITE if on else Kit.GOLD, "serif", 2); Kit.stud(self, Vector2(r.end.x - u(5), y + h * 0.5), u(3)); spot(o[0], q, _turn.bind(o[0]))
+		y += h; if o[0] != "picture": Kit.hair(self, r.position.x, y, r.size.x, Color(Kit.GOLD, 0.22), false)
 func _turn(k: String) -> void:
 	match k:
 		"hand": Set.put("left", not Set.v.left, look, input)
 		"picture": Set.put("picture", Set.PICTURE[(Set.PICTURE.find(Set.v.picture) + 1) % 4], look, input)
 		"pixels": Set.put("pixels", (Set.v.pixels + 1) % 3, look, input)
-		"name": Set.put("name", Set.NAMES[(Set.NAMES.find(Set.v.name) + 1) % Set.NAMES.size()], look, input); named()
 func named() -> void: pass
 
 func _of(t: int) -> Array:                                            # the ids on one leaf of the book

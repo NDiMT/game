@@ -49,13 +49,14 @@ func _low() -> float:                                           # the height the
 func jobs() -> Array:
 	var o := [_cuts, _end]
 	for k: String in ["plain", "blind", "niche", "tomb", "tri", "door", "passage", "pier", "torch", "column", "capital", "clere", "corbel", place.end] + _all(): if not Kit.has(k): o.append(Kit.mesh.bind(k)); if k in Kit.FAR: o.append(Kit.mesh.bind(k + "'"))
-	if grand: for y in int(r.h): for x in range(0, r.w, 12): o.append(_floor.bind(y, y + 1, x, mini(x + 12, r.w)))
-	else: for y in range(0, r.h, 2): o.append(_floor.bind(y, mini(y + 2, r.h)))
+	if grand: for y in int(r.h): for x in range(0, r.w, 6): o.append(_floor.bind(y, y + 1, x, mini(x + 6, r.w)))
+	else: for y in int(r.h): o.append(_floor.bind(y, y + 1))
 	o.append(_floor_done)
 	for w in r.walls: if w.in == 0: o.append(_wall.bind(w))
 	o.append(_wall_done)
 	if grand: o.append(func(): spring = tops_[0]; rise = tops_[1]); o.append_array(grand.jobs())
-	o.append_array([_passages, _piers, _vault, _lights, _depths]); dress = Dress.new(self); o.append_array(dress.jobs()); if grand == null: o.append(_shadows)
+	o.append_array([_passages, _piers, _vault, _lights, _depths]); dress = Dress.new(self); o.append_array(dress.jobs()); if grand == null: for i in ceili(int(r.h) / 8.0): o.append(_rocks)
+	if grand == null: o.append(_shadows)
 	return o
 
 func _all() -> Array:
@@ -330,17 +331,12 @@ func block(at: Vector3, size: Vector3, turn := 0.0) -> void: solid.append(Transf
 func beam(a: Vector3, b: Vector3, w: float) -> void:
 	var y := b - a; var l := y.length(); y /= l; var x := y.cross(Vector3.BACK).normalized(); if x.length() < 0.5: x = Vector3.RIGHT
 	moon.append(Transform3D(Basis(x * w, y * (l + w * 0.5), x.cross(y) * w), (a + b) * 0.5))
-func _shadows() -> void:
+var _rock_row := 0; var _seen := {}
+func _rocks() -> void:                                           # eight rows of the plan at a time; what is left over _shadows does
+	if _rock_row >= int(r.h): return
 	var top := spring + rise + 0.5; var glass: bool = end and end.name.begins_with("win") and (grand == null or grand.out == "")
-	for t in r.things:                                              # what stands in the way of light
-		var k: Dictionary = Room.THINGS[t.kind]; if k.r <= 0.0 or k.h < 0.7: continue
-		if grand and (t.kind == "pillar" or grand.OWN.has(t.kind)): continue
-		if t.kind == "pillar": var ph: float = 3.2 if place.mood == "hole" and int(t.id) % 3 == 0 else over(t.x, t.z) - t.y; block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86)); block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86), PI / 4); continue
-		var w: float = k.r * 1.7; solid.append(Transform3D(Basis(Vector3.UP, t.yaw).scaled_local(Vector3(w + float(k.get("long", 0.0)) * 2.0, k.h * 0.92, w)), Vector3(t.x, t.y + k.h * 0.46, t.z)))
-	solid.append_array(r.get("blocks", []))                         # what a scene has brought along (game/events/forge.gd)
-	for p in r.piers: if p[2]: var ph: float = 8.0 if grand == null or grand.out == "" else 4.0; block(Vector3(p[0], ph * 0.5, p[1]), Vector3(0.84, ph, 0.84))
-	var seen := {}; var edge := roundi((box.position.y - FACE) / T)       # rock and raised floors, as few boxes as possible; behind the great window only up to its sill
-	for y: int in int(r.h):
+	var seen := _seen; var edge := roundi((box.position.y - FACE) / T)       # rock and raised floors, as few boxes as possible; behind the great window only up to its sill
+	for y: int in range(_rock_row, mini(_rock_row + 8, int(r.h))):
 		for x: int in int(r.w):
 			var g := h(x, y); var back := glass and y < edge
 			if seen.has(Vector2i(x, y)) or g < 0.5 and g > -0.5 or g < 0.0: continue
@@ -351,6 +347,17 @@ func _shadows() -> void:
 			var a := Vector3(x * T, -1.0, y * T); var b := Vector3((x1 + 1) * T, minf(g, end.y if back else top), (y1 + 1) * T); var in_ := FACE if g > 50.0 else 0.0
 			solid.append(Transform3D(Basis.from_scale(b - a), (a + b) * 0.5))
 			if in_ > 0.0: pass
+	_rock_row += 8
+func _shadows() -> void:
+	var top := spring + rise + 0.5; var glass: bool = end and end.name.begins_with("win") and (grand == null or grand.out == "")
+	for t in r.things:                                              # what stands in the way of light
+		var k: Dictionary = Room.THINGS[t.kind]; if k.r <= 0.0 or k.h < 0.7: continue
+		if grand and (t.kind == "pillar" or grand.OWN.has(t.kind)): continue
+		if t.kind == "pillar": var ph: float = 3.2 if place.mood == "hole" and int(t.id) % 3 == 0 else over(t.x, t.z) - t.y; block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86)); block(Vector3(t.x, t.y + ph * 0.5, t.z), Vector3(0.86, ph, 0.86), PI / 4); continue
+		var w: float = k.r * 1.7; solid.append(Transform3D(Basis(Vector3.UP, t.yaw).scaled_local(Vector3(w + float(k.get("long", 0.0)) * 2.0, k.h * 0.92, w)), Vector3(t.x, t.y + k.h * 0.46, t.z)))
+	solid.append_array(r.get("blocks", []))                         # what a scene has brought along (game/events/forge.gd)
+	for p in r.piers: if p[2]: var ph: float = 8.0 if grand == null or grand.out == "" else 4.0; block(Vector3(p[0], ph * 0.5, p[1]), Vector3(0.84, ph, 0.84))
+	while _rock_row < int(r.h): _rocks()
 	if glass:                                                      # the wall round the window, stepped along its arch, and its bars
 		var z := box.position.y - 0.45; var x: float = end.x; var k: float = end.k; var w: float = Kit.W * k; var a := box.position.x - 6.0; var b := box.end.x + 6.0
 		for q: Array in [[a, x - w], [x + w, b]]: block(Vector3((q[0] + q[1]) * 0.5, (end.y + top) * 0.5, z), Vector3(q[1] - q[0], top - end.y, 0.9))

@@ -50,7 +50,7 @@ func data() -> void:
 
 func stars() -> void:
 	var all := Stars.all(); ok(all.size() == 72 and Stars.book().constellations.size() == 8, "eight times nine")
-	var code := ""; for d in ["game/heroes", "game"]: for f in DirAccess.get_files_at("res://" + d): if f.ends_with(".gd") and f != "items.gd": code += src(d + "/" + f)
+	var code := ""; for d in ["game/heroes", "game", "rules"]: for f in DirAccess.get_files_at("res://" + d): if f.ends_with(".gd") and f != "items.gd": code += src(d + "/" + f)
 	var pow := src("game/powers.gd"); var names := {}; var does := {}
 	for c in Stars.book().constellations:
 		var l := Stars.of(c.id); ok(c.id in Skills.IDS and l.size() == 9 and l.map(func(s): return int(s.order)) == range(1, 10), "nine in order: " + c.id); ok(l.filter(func(s): return s.needs.is_empty()).size() == 1, "one beginning: " + c.id)
@@ -71,7 +71,7 @@ func stars() -> void:
 			var k := JSON.stringify(d); ok(not does.has(k), "%s does what %s does" % [s.id, does.get(k, "")]); does[k] = s.id
 			for h in d.get("has", []): ok(Items.ALL.has(h) and (code.contains("has(\"%s\")" % h) or Items.ALL[h].has("add")), "%s: nobody asks for %s" % [s.id, h])
 			for h in d.get("pow", []): ok(pow.contains("has(\"%s\")" % h), "%s: powers.gd does not know %s" % [s.id, h])
-			for h in d.get("hook", []): ok(s.state in ["small", "new", "rules"], "%s has a hook but says %s" % [s.id, s.state])
+			for h in d.get("hook", []): ok(s.state == "rules" or code.contains("hook(\"%s\")" % h), "%s: nobody asks for the hook %s" % [s.id, h])
 			ok(d.has("has") or d.has("pow") or d.has("hook"), "%s changes only a number" % s.id)
 		# each does something in the hand it is meant for, and nothing while it sleeps
 		var r := hero("knight"); var fam: String = {"blade": "sword", "shield": "sword", "bow": "bow", "fire": "wand", "frost": "orb", "light": "bell", "shadow": "knives", "craft": "sword"}[s.constellation]; r.sets[0].w = r.give("w:%s:-:0:0" % fam); r.touched("worn")

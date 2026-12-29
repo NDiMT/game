@@ -323,7 +323,7 @@ func _sync() -> bool:                                           # what the host 
 	return true
 
 func add_monster(id: int, kind: String, p: Vector3, yaw: float, rule := "") -> Node:
-	var own := "res://game/monsters/%s.gd" % kind
+	var own := "res://game/monsters/%s.gd" % ("riser" if kind == "hollow" and me.rules else kind)      # the dead of this town are no soldiers
 	var m: Node = load(own if ResourceLoader.exists(own) else "res://game/monster.gd").new()
 	look.world.add_child(m); m.setup(self, id, kind, p, yaw, rule); monsters[id] = m
 	return m
@@ -361,7 +361,7 @@ func _heard(from: String, what: String, a: Array) -> void:
 		"enter": if Pack.at(a, 0) == link.me and me.waiting: _late_in()
 		"mend":
 			var c := Pack.vec(Pack.at(a, 0))
-			if me.p.distance_to(c) < Pack.num(Pack.at(a, 1)) + 0.5: me.heal(clampf(Pack.num(Pack.at(a, 2)), 0.0, 60.0), from != link.me); flash("heal", me.p, me.p, 1.0)
+			if me.p.distance_to(c) < Pack.num(Pack.at(a, 1)) + 0.5: var got: float = me.heal(clampf(Pack.num(Pack.at(a, 2)), 0.0, 60.0), from != link.me); flash("heal", me.p, me.p, 1.0); if me.rules and from == link.me: me.rules.healed(got)
 		"gold": if Pack.at(a, 0) == link.me: me.kit.earn(clampi(Pack.whole(Pack.at(a, 1)), 0, 200)); feel.emit("gold", 1.0); said.emit("It gives it back, with interest")
 		"say": said.emit(Pack.text(Pack.at(a, 0), 40))
 		"ping": pings.append({"from": from, "kind": PINGS[clampi(Pack.whole(Pack.at(a, 0)), 0, 3)], "p": Pack.vec(Pack.at(a, 1)), "t": 0.0}); feel.emit("card", 0.4)
@@ -388,7 +388,7 @@ func _smash(id: int, loud: bool) -> void:
 		if link.is_host():
 			for m in monsters.values():
 				var d: Vector3 = m.p - p
-				if m.hp > 0.0 and d.length() < 3.8: m.struck(70.0 * Table.tougher(1, spec.at, spec.floor), Vector3(d.x, 0, d.z).normalized() * 2.0, "", Table.HEAVY | Table.FIRE)
+				if m.hp > 0.0 and d.length() < 3.8: m.struck(70.0 * (Host.Foes.LIFE * Host.Foes.grown(m.level) if me.rules else Table.tougher(1, spec.at, spec.floor)), Vector3(d.x, 0, d.z).normalized() * 2.0, "", Table.HEAVY | Table.FIRE)
 		for o in room.things:                                            # and the next one
 			if o.kind == "keg" and view.things.has(o.id) and Vector3(o.x, o.y, o.z).distance_to(p) < 3.2: after(0.18, _smash.bind(o.id, true))
 
@@ -430,7 +430,10 @@ func claim(m: Node, n: int, dir: Vector3, bits: int, hot: float) -> void:      #
 func killed(m: Node) -> void:                                    # by me; once, as soon as I can know it
 	if _kills.has(m.id): return
 	_kills[m.id] = true; tally.kills += 1; me.kit.tell("kill"); feel.emit("kill", 1.0)
-	if me.kit.has("quiver"): me.arts.gift = 3
+	if me.kit.has("quiver") and "gift" in me.arts: me.arts.gift = 3
+	if me._hid.has(m.id) and me.hook("vanish"): me.unseen = 4.0      # Never Here
+	if me._hid.has(m.id) and me.hook("scare"): for o: Node in monsters.values(): if o != m and o.hp > 0.0 and not o.lies() and o.p.distance_to(m.p) < 6.0: if not o.aware(): host.wake(o); o.flee_t = 3.0      # Stories Travel
+	if m.kind == "hollow" and me.hook("staydown"): me.rules.healed(me.heal(me.most * 0.04))      # Let Them Lie
 
 func _dies(id: int, by: String, frozen: bool, away: bool) -> void:
 	_dead[id] = now()
@@ -439,13 +442,14 @@ func _dies(id: int, by: String, frozen: bool, away: bool) -> void:
 		return
 	var m: Node = monsters[id]; m.hp = 0.0
 	if not away:
-		fallen.fell(m)
-		fx.burst(m.middle(), 10); me.kit.earn(m.k.get("purse", 0) * 0.4 * (2.0 if m.rule != "" else 1.0) / (0.55 + 0.45 * maxi(1, link.seats.size())))
+		fallen.fell(m); if me.rules and m.kind != "grave": fallen.lay(m)
+		fx.burst(m.middle(), 10); if me.rules == null: me.kit.earn(m.k.get("purse", 0) * 0.4 * (2.0 if m.rule != "" else 1.0) / (0.55 + 0.45 * maxi(1, link.seats.size())))
 		if by == link.me: killed(m)
 		else: feel.emit("kill", 0.6)
 		if frozen: flash("shatter", m.middle(), m.middle(), 1.0)
-		if frozen and by == link.me and me.kit.has("glassware"): me.area(m.p, 3.2, 40.0, Table.FROST, "skill1", "burst")
-		_coins(m.middle(), 3 + int(m.k.get("purse", 0) * 0.5)); _fell = m.p
+		if frozen and by == link.me and me.kit.has("glassware"): me.area(m.p, 3.2, 40.0, Table.FROST, "ring", "burst")
+		if me.rules == null: _coins(m.middle(), 3 + int(m.k.get("purse", 0) * 0.5))
+		_fell = m.p
 	else: said.emit("It got away with the gold")
 	m.fall(); monsters.erase(id)
 
@@ -458,7 +462,7 @@ func _hurry() -> void:                                          # 1.5 s without 
 		if m.aware(): busy = busy or d < 15.0
 		elif d < 9.0 and in_view(m.p): hush = true
 	_calm_t = 0.0 if busy or not me.alive() else _calm_t + dt
-	running = move_toward(running, 1.0 if _calm_t > 1.5 and not hush and me.ground and input.move.y > 0.75 and input.move.length() > 0.9 and not me.dodging() and me.arts.speed() > 0.95 else 0.0, dt * 3.0)
+	running = move_toward(running, 1.0 if _calm_t > 1.5 and not hush and me.ground and input.move.y > 0.75 and input.move.length() > 0.9 and not me.dodging() and not me.sprints and me.arts.speed() > 0.95 else 0.0, dt * 3.0)
 	if running <= 0.0 or not me.held.is_empty() or not me.ground or me.dodging(): return
 	var was: Vector3 = me.p; me.p = me._off_the_edge(solid.move(was, me._held_off(Vector3(me.v.x, 0, me.v.z) * (Table.RUN - 1.0) * running * dt), Table.HERO.r), was)
 func _look_about() -> void:                                      # what is left to do, from what this machine sees of the monsters
@@ -558,7 +562,7 @@ func _spikes() -> void:
 		if t.kind != "spikes" or not view.things.has(t.id): continue
 		var k := spike(t) if phase in ["calm", "fight"] else 0.0; view.things[t.id].act("up", 1.0 if k >= 1.0 else k * 0.18)
 		if k < 1.0: _spiked.erase(t.id)
-		elif not _spiked.has(t.id) and me.alive() and me.ground and absf(me.p.x - t.x) < 0.75 and absf(me.p.z - t.z) < 0.75 and absf(me.p.y - t.y) < 0.6: _spiked[t.id] = true; me.hurt(Table.SPIKES.dmg * Table.harder(spec.at, spec.floor), Vector3(t.x, t.y, t.z))
+		elif not _spiked.has(t.id) and me.alive() and me.ground and absf(me.p.x - t.x) < 0.75 and absf(me.p.z - t.z) < 0.75 and absf(me.p.y - t.y) < 0.6: _spiked[t.id] = true; me.hurt(Table.SPIKES.dmg * (0.6 if me.rules else Table.harder(spec.at, spec.floor)), Vector3(t.x, t.y, t.z))
 
 # ------------------------------------------------------------------ what a room pays, each player for himself
 var _stands: Array[Node] = []                                   # one for each of `due`, the oldest first (and one for the open cards)

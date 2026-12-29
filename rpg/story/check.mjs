@@ -57,7 +57,7 @@ function cond(where, c) {
     else if (k === 'word') { if (!S.words[id]) no(where, `no word ${id}`) }
     else if (k === 'said') { const [t, n2] = id.split('.'); if (!S.talks[t]?.by[n2]) no(where, `no node ${id}`) }
     else if (k === 'place') { if (!S.places[id]) no(where, `no place ${id}`) }
-    else if (!['gold', 'level', 'body'].includes(k)) no(where, `unknown word ${k}`)
+    else if (!['gold', 'level', 'body', 'part'].includes(k)) no(where, `unknown word ${k}`)
   }
 }
 function fx(where, list) {
@@ -83,7 +83,7 @@ function fx(where, list) {
     else if (k === 'time') { if (!['dusk', 'night', 'late', 'dawn'].includes(id)) no(where, `no time ${id}`) }
     else if (k === 'sound') { if (!'bell knock heart crash choir'.split(' ').includes(id)) no(where, `no sound ${id}`) }
     else if (k === 'gear') { if (!(n >= 0 && n <= 4)) no(where, `gear ${n}`) }
-    else if (k === 'end') { if (id !== 'chapter') no(where, `end ${id}`) }
+    else if (k === 'end') { if (id !== 'chapter' && id !== 'part') no(where, `end ${id}`) }
   }
 }
 function spot(where, at) {
@@ -115,10 +115,11 @@ for (const t of Object.values(S.talks)) {
   for (const n of t.nodes) {
     const at = `${w}.${n.id}`
     nodes++
-    keys(at, n, 'id who mood act if else say do to choices')
+    keys(at, n, 'id who mood act look if else say do to choices')
     if (!seen.has(n.id)) no(at, 'unreachable')
     if (n.who && n.who !== 'none' && !S.people[n.who]) no(at, `no person ${n.who}`)
     if (n.mood && !MOODS.includes(n.mood)) no(at, `mood ${n.mood}`)
+    if (n.look && !/^-?\d+,-?\d+$/.test(n.look) && !Object.values(S.places).some(p => n.look.split('^')[0] in p.spots)) no(at, `look ${n.look}`)
     if (n.act && !ACTS.includes(n.act)) no(at, `act ${n.act}`)
     if (!!n.if !== !!n.else) no(at, 'if and else belong together')
     if (n.say) { if (n.say.length > RUN) no(at, `${n.say.length} lines`); for (const s of n.say) { lines++; text(at, s) } }
@@ -231,7 +232,7 @@ if (S.create.screens.find(s => s.id === 'class').options.map(o => o.id).join() !
 
 // ------------------------------------------------------------------ nothing hangs in the air
 for (const [id, f] of Object.entries(S.flags)) {
-  if (!set.has(id)) no(`flag ${id}`, 'never set')
+  if (!set.has(id) && !S.flags[id].world) no(`flag ${id}`, 'never set')
   if (!read.has(id) && !f.kept) no(`flag ${id}`, 'never read (or say who keeps it)')
 }
 for (const id of Object.keys(S.talks)) if (!usedTalk.has(id)) no(`talk ${id}`, 'nobody opens it')
@@ -251,7 +252,8 @@ if (!still) {
   const N = +(opt.runs || 400), sum = { nodes: new Set(), picks: new Set(), ends: {}, steps: 0, lost: 0 }
   for (let i = 1; i <= N; i++) {
     const g = S.game(i)
-    g.play(6000)
+    g.play(6000, i % 3 ? 2 : 1)
+    if (i % 3 === 0 && !g.first) no(`run ${i}`, `part 1 stands still at main ${g.q.main} in ${g.place}`)
     sum.steps += g.steps
     for (const n of g.nodes) sum.nodes.add(n)
     for (const p of g.picks) sum.picks.add(p)

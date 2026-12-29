@@ -1,5 +1,5 @@
 extends "res://game/play.gd"
-## The world of UNBURIED on the machine of Dead Party's rooms: hand-made places (rpg/place.gd), people, what the story says (rpg/tale.gd) and the way from one place to the next. game/play.gd stays the base: hero, monsters, blows, magic, drops and sounds go on reading it.
+## The world of THE LOW SKY on the machine of Dead Party's rooms: hand-made places (rpg/place.gd), people, what the story says (rpg/tale.gd) and the way from one place to the next. game/play.gd stays the base: hero, monsters, blows, magic, drops and sounds go on reading it.
 ## What screens may read:   tale rules place here people talk scene near marks barks      what they may call:   use() speak(who) go("town.well") play_scene(id) save_now() watch(quest)
 signal spoke(who: String, line: String)                         # a line of a conversation or a scene stands there
 signal arrived(place_: String)
@@ -29,6 +29,7 @@ var scene: RefCounted = null
 var near := {}                                                  # what "use" would do: {kind "person way thing chest scrap", id, words, see, p, do}
 var had_pack := {}
 var barks := []                                                 # over somebody's head: [{who, line, t}]
+var dealing := ""                                               # whose goods lie open while reading is "shop": he keeps looking at one
 var reading := ""                                               # a page is open (the hud says so): the world waits with it
 var _have_ := {}                                                # place -> {name, place, room, solid, nav, view, people, done, t}
 var _making := ""
@@ -85,15 +86,20 @@ func save_now() -> bool:
 	_note_drops(); _due = 0.0; Save.write(snapshot()); return true
 
 # ------------------------------------------------------------------ places, made ahead and kept for a while
-func _entry(n: String) -> Dictionary:
-	var t0 := Time.get_ticks_usec(); var q: RefCounted = Place.of(n); var r: Dictionary = Room.make(q.spec()); var so := Solid.new(r)
-	var v: Node3D = bare.view(r) if bare else View.new(); look.world.add_child(v); v.setup(r); v.visible = false
-	var e := {"name": n, "place": q, "spec": q.spec(), "room": r, "solid": so, "nav": Nav.new(so), "view": v, "people": {}, "done": false, "t": ticks}
-	if not bare:
-		var jobs: Array = v._d._jobs; var at := maxi(0, jobs.size() - 3)
-		if q.calls("build"): for j: Callable in q.code.build(v._d, r): jobs.insert(at, j); at += 1
-		for who in _who_is_in(n): jobs.append(_make_person.bind(e, who))
-	worst = maxf(worst, (Time.get_ticks_usec() - t0) / 1000.0); return e
+func _entry(n: String) -> Dictionary: var e := {"name": n, "place": null, "view": null, "people": {}, "done": false, "t": ticks, "plan": 0}; return e
+func _plan(e: Dictionary) -> void:                                # the plan of a place, in five pieces: the map, the walls, the shell, its own things, its people
+	var t0 := Time.get_ticks_usec(); var n: String = e.name
+	match int(e.plan):
+		0: e.place = Place.of(n); e.spec = e.place.spec()
+		1: e.room = e.place.laid_out()
+		2: e.solid = Solid.new(e.room); e.nav = Nav.new(e.solid)
+		3: var v: Node3D = bare.view(e.room) if bare else View.new(); look.world.add_child(v); e.view = v; v.setup(e.room); v.visible = false
+		4:
+			if not bare:
+				var jobs: Array = e.view._d._jobs; var at := maxi(0, jobs.size() - 3)
+				if e.place.calls("build"): for j: Callable in e.place.code.build(e.view._d, e.room): jobs.insert(at, j); at += 1
+				for who in _who_is_in(n): jobs.append(_make_person.bind(e, who))
+	e.plan += 1; var ms := (Time.get_ticks_usec() - t0) / 1000.0; worst = maxf(worst, ms); if ms > 4.0 and not bare: Heavy.heavy.append([snappedf(ms, 0.1), "plan %d of %s" % [e.plan - 1, n]])
 func want(n: String) -> bool:                                    # is it ready? If not, it is made from now on
 	if n == here: return true
 	if _have_.has(n): _have_[n].t = ticks; return _have_[n].done
@@ -104,19 +110,30 @@ func _forget(but := "") -> void:                                  # the one he h
 		var old := ""; for n: String in _have_: if n != but and n != _making and (old == "" or _have_[n].t < _have_[old].t): old = n
 		if old == "": return
 		_drop_place(_have_[old]); _have_.erase(old)
-func _drop_place(e: Dictionary) -> void: if is_instance_valid(e.view): e.view.queue_free()
+func _drop_place(e: Dictionary) -> void:
+	if not is_instance_valid(e.view): return
+	for p: Node in e.people.values(): if is_instance_valid(p): p.give_back()
+	e.view.queue_free()
 func _build(budget: int) -> void:
 	if _making == "" or not _have_.has(_making): _making = ""; return
 	var e: Dictionary = _have_[_making]; var t := Time.get_ticks_usec()
-	if e.view.step(budget): e.done = e.nav.step(maxi(500, budget - (Time.get_ticks_usec() - t)))
+	while e.plan < 5 and Time.get_ticks_usec() - t < budget: _plan(e)
+	if e.plan == 5 and Time.get_ticks_usec() - t < budget and e.view.step(budget - (Time.get_ticks_usec() - t)): e.done = e.nav.step(maxi(500, budget - (Time.get_ticks_usec() - t)))
 	if e.done: _making = ""
 	worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
+const Heavy := preload("res://dark/rooms/view.gd")
+var wanted := ""                                                  # main.gd: the place to make while one is still at the title or the book
+func make_ahead() -> void:
+	if _making != "": _build(3500)
+	elif wanted != "" and not _have_.has(wanted): want(wanted)
 func _ahead() -> void:                                           # what lies behind the nearest way out is made before he asks
 	if _making != "" or phase == "shut": return
-	var best := ""; var bd := 30.0
+	var best := ""; var bd := 60.0
 	for w: Dictionary in place.ways.values():
-		if not way_free(w) or _have_.has(w.to) and _have_[w.to].done or not Place.has(w.to) or w.to == here: continue
+		if _have_.has(w.to) and _have_[w.to].done or not Place.has(w.to) or not Tale.out(w.to) or w.to == here: continue
 		var p: Vector3 = _way_at(w); var d := p.distance_to(me.p)
+		var free := way_free(w); if not free and _have_.size() >= KEEP: continue
+		if free: d *= 0.5                                             # one that is still shut only while there is room for it, and after the others
 		if d < bd: bd = d; best = w.to
 	if best != "": want(best)
 func _way_at(w: Dictionary) -> Vector3:
@@ -125,6 +142,7 @@ func _way_at(w: Dictionary) -> Vector3:
 func way_free(w: Dictionary) -> bool: return (tale.test(w.get("if", "")) or tale.has_note(here, "free", w.id)) and not tale.has_note(here, "shut", w.id)
 
 func go(to: String) -> void:                                     # behind a short dark
+	if not Tale.out(to.get_slice(".", 0)): shown.emit("end", "part"); return      # that far this version goes
 	if _cut.is_empty(): _cut = {"to": to, "t": 0.0}; input.clear()
 func go_now(to: String) -> void: _enter_place(to.get_slice(".", 0), {"spot": to.get_slice(".", 1)})
 func _cutting() -> void:
@@ -144,6 +162,7 @@ func _enter_place(n: String, how: Dictionary) -> void:            # how: {spot} 
 	if here != "": _leave_place()
 	if not _have_.has(n): _have_[n] = _entry(n)
 	var e: Dictionary = _have_[n]; _have_.erase(n); if _making == n: _making = ""
+	while e.plan < 5: _plan(e)
 	if not e.done: e.view.step(); e.nav.step(); e.done = true
 	_here_ = e; here = n; place = e.place; spec = e.spec; room = e.room; solid = e.solid; nav = e.nav; view = e.view; people = e.people; _bridge = []
 	var visits: int = tale.notes(n, "seen").size(); if visits < 9: tale.note(n, "seen", visits)
@@ -151,11 +170,12 @@ func _enter_place(n: String, how: Dictionary) -> void:            # how: {spot} 
 	den = Keeper.plan(place); task = {}; marks = []; _full.clear(); _calm_t = 0.0; stay = 0.0; running = 0.0; offers = []; cards = {}; due.clear(); wall = []
 	shots.clear(); zones.clear(); waves.clear(); _later.clear(); _claims.clear(); _kills.clear(); _broken.clear(); _spiked.clear(); used.clear(); pings.clear(); threats.clear(); _moves.clear(); _stands.clear(); _fell = Vector3.INF; _lit = -1
 	for m in monsters.values(): m.queue_free()
-	monsters.clear(); _dead.clear(); carried.clear(); had_pack.clear(); near = {}; barks.clear(); _open.clear(); _armed.clear(); _knocked = -1; _through = {}; _greeted.clear()
+	monsters.clear(); _dead.clear(); carried.clear(); had_pack.clear(); near = {}; barks.clear(); _open.clear(); _armed.clear(); _knocked = -1; _through = {}; _greeted.clear(); led.clear(); _ajar.clear()
 	for d in room.doors: solid.shut[d.id] = true
 	var j: int = how.get("door", -1)
 	if j >= 0:
 		var c := Room.carry(how.from[0], how.from[1], room, me.p, j); me.p = c[0]; me.safe = Room.from_door(Room.door(room, j), Vector3(0, 0, -1.2)); me.turn_world(c[1]); _open[j] = true; solid.shut[j] = false
+		if not tale.has_note(n, "seen", "in"): tale.note(n, "seen", "in"); _inward = [Room.yaw_out(Room.door(room, j)) + PI, 1.6, j]
 	elif how.has("p") and absf(solid.floor_at(how.p)) < 50.0: me.place(solid.resolve(how.p + Vector3(0, solid.floor_at(how.p) - how.p.y, 0), Table.HERO.r), how.yaw)
 	else: _stand_at(str(how.get("spot", "")))
 	if was.view and was.view != view: was.view.visible = false; if not bare: was.view._d.visible = false
@@ -169,6 +189,7 @@ func _enter_place(n: String, how: Dictionary) -> void:            # how: {spot} 
 	phase = ""; since = 0.0; count = 0.0; door = 0; me.arts.enter(); me.kit.tell("enter")
 	for d in tale.notes(n, "drops"): if d is Array and d.size() > 3: fallen.put(str(d[0]), Vector3(d[1], d[2], d[3]))
 	_settle(true); host.enter(); _forget()
+	for k: Variant in tale.notes(n, "called"): if not tale.has_note(n, "won", k): host.call_pack(str(k))      # whom the story had called up and nobody has laid down again
 	if place.calls("hour"): place.code.hour(self, tale.hour)
 	if place.calls("ready"): place.code.ready(self)
 	entered.emit(); arrived.emit(n); if old != "": keep(1.5)
@@ -200,22 +221,24 @@ func _doors() -> void:
 		if side > 1.3 or q.z < -2.2 or q.z > 0.6 or absf(q.y) > 1.2:
 			if _knocked == i and (q.z < -3.0 or side > 2.6): _knocked = -1
 			continue
-		var w: Dictionary = place.way(i); if w.is_empty(): continue
+		var w: Dictionary = place.way(i); if w.is_empty() or q.z < -float(w.get("near", 2.2)): continue
 		if not way_free(w):
 			if _knocked != i: _knocked = i; said.emit(str(w.get("shut", "Locked"))); feel.emit("poor", 0.6)
-		elif want(w.to) and unstuck():
+		elif not want(w.to): _pressed = 0.5
+		elif unstuck():
 			if place.far(w) < 0:                                              # the other side has no door on its map
 				if _cut.is_empty(): tale.run(w.get("do")); go(w.to + "." + w.spot)
-			else: _open[i] = true; solid.shut[i] = false; view.door(i, true); feel.emit("door", 1.0)
+			else: _open[i] = true; _armed[i] = true; solid.shut[i] = false; view.door(i, true); feel.emit("door", 1.0)      # armed at once: he may stand on the sill already while the place behind is still being made
+var _pressed := 0.0                                                 # he stands before a door whose other side is not made yet: that comes first, whatever the picture says
 func _shut(i: int) -> void: _open[i] = false; _armed.erase(i); solid.shut[i] = true; view.door(i, false); feel.emit("door", 0.6)
 ## The first step from here to another place: BFS over all exits. {} if there is none or he is there
-func toward(to: String) -> Dictionary:
+func toward(to: String, locked := false) -> Dictionary:                # locked: also through what is shut for him (the people of the town have their own keys)
 	if _map.is_empty(): for n: String in Place.names(): _map[n] = Place.of(n).ways
 	var from := {here: {}}; var l := [here]
 	while l:
 		var n: String = l.pop_front()
 		for w: Dictionary in _map.get(n, {}).values():
-			if from.has(w.to) or n == here and w.has("if") and not way_free(w): continue
+			if from.has(w.to) or n == here and w.has("if") and not locked and not way_free(w): continue
 			from[w.to] = w if n == here else from[n]; if w.to == to: return from[w.to]
 			l.append(w.to)
 	return {}
@@ -230,47 +253,86 @@ func _make_person(e: Dictionary, who: String) -> void:
 	if e.people.has(who) or not is_instance_valid(e.view): return
 	var p := Person.new(); e.view.add_child(p); p.setup(self, who); e.people[who] = p; p.visible = false; var s := spot_of(who).get_slice(".", 1); _put_person(e, p, s)
 func _put_person(e: Dictionary, p: Node3D, spot: String) -> void:
-	var at: Vector3 = e.place.at(spot); if not at.is_finite(): p.visible = false; p.at = ""; p.gone(e.solid); return
+	var at: Vector3 = e.place.at(spot); if not at.is_finite(): p.gone(e.solid); return
 	p.put(spot, at, e.place.turn(spot, 0.0), e.solid); p.visible = true
-func _settle(all := false) -> void:                               # everybody stands where the story wants him; nobody is seen to jump
+func _settle(all := false) -> void:                               # everybody stands where the story wants him. Whoever is seen walks there, or out by the door that leads there; whoever is not seen is simply there
 	for who: String in people.keys() + _who_is_in(here):
 		var s := spot_of(who); var spot := s.get_slice(".", 1) if s.get_slice(".", 0) == here else ""
 		if not people.has(who):
 			if spot != "" and (all or not _sees(place.at(spot))): _make_person(_here_, who); if not all: return
 			continue
-		var p: Node3D = people[who]; if p.at == spot or p == with: continue
-		if all or not (p.visible and _sees(p.p)) and (spot == "" or not _sees(place.at(spot))): _put_person(_here_, p, spot)
+		var p: Node3D = people[who]; if p == with or p.at == spot and (p.visible or spot == "") or p.after or led.has(who): continue
+		if all or not (p.visible and _sees(p.p)) and (spot == "" and not p.going or spot != "" and not _sees(place.at(spot)) and p.p.distance_to(me.p) > 12.0): _put_person(_here_, p, spot)
+		elif not p.visible: continue
+		elif spot != "": p.walk_to(spot, p.WALK)
+		elif not p.going and not p.leave("", p.WALK): _put_person(_here_, p, spot)
+var led := {}                                                    # who -> true: a led scene moves him now, the story's spots wait (places/*.gd see() sets and clears it)
+var _ajar := {}                                                  # door -> s it still stands open for somebody who goes out by it
+func lets_out(door_: int) -> bool:                                # a person goes through a door: it opens for him and falls to behind him
+	if not solid.shut.has(door_): return false
+	if not _open.get(door_, false): solid.shut[door_] = false; view.door(door_, true); if not _ajar.has(door_): feel.emit("door", 0.5)
+	_ajar[door_] = 4.0; return true
+func left(who: String, w: Dictionary) -> void: if w.door >= 0: _ajar[w.door] = minf(_ajar.get(w.door, 0.0), 1.2)      # he is through and away
+func _ajars(dt_: float) -> void:
+	for i: int in _ajar.keys():
+		_ajar[i] -= dt_; if _open.get(i, false): _ajar.erase(i); continue
+		if Room.passage_at(room, me.p.x, me.p.z) == i or people.values().any(func(q: Node3D) -> bool: return q.visible and q.going.get("door", -1) == i and q.p.distance_to(_door_at(i)) < 6.0): _ajar[i] = maxf(_ajar[i], 0.6)
+		if _ajar[i] <= 0.0: _ajar.erase(i); solid.shut[i] = true; view.door(i, false); feel.emit("door", 0.4)
+func _door_at(i: int) -> Vector3: var d := Room.door(room, i); return Vector3(d.x, d.y, d.z)
 func _sees(p: Vector3) -> bool: return p.is_finite() and in_view(p, 0.5) and p.distance_to(me.p) < 40.0
 func _people(dt_: float) -> void:
+	if _ajar: _ajars(dt_)
 	for p: Node3D in people.values(): if p.visible: p.tick(dt_)
 	_people_t -= dt_; if _people_t > 0.0: return
 	_people_t = 0.5; _settle()
-	if quiet() or phase == "fight": return
-	for p: Node3D in people.values():
+	if quiet(): return
+	for p: Node3D in people.values():                                 # a word in passing: when one comes near, when one goes again, and now and then
 		if not p.visible: continue
-		var far: float = p.p.distance_to(me.p)
-		if far < 3.4 and not _greeted.has(p.who) and solid.sees(me.eye(), p.face()): _greeted[p.who] = true; bark(p.who, "greet")
-		elif far > 14.0 and stay > 60.0: _greeted.erase(p.who)
+		var far: float = p.p.distance_to(me.p); var g: Array = _greeted.get(p.who, [])      # [when he spoke last, what]
+		if phase == "fight":
+			if far < 14.0 and bark(p.who, "fight"): return
+			continue
+		var when := ""
+		if g.is_empty(): when = "greet" if far < 4.6 else ""
+		elif g[1] == "greet" and far > 4.0 and far < 7.0 and stay - g[0] > 5.0: when = "pass"
+		elif stay - g[0] > 45.0 and far < 5.0: when = "pass" if randf() < 0.6 else "greet"
+		if when != "" and bark(p.who, when): _greeted[p.who] = [stay, "greet" if g.is_empty() else "pass"]; return
+	for m: Node in monsters.values():                                  # the dead talk too, mostly to themselves
+		if m.hp <= 0.0 or m.p.distance_to(me.p) > 8.0: continue
+		if m.aware():
+			if not _greeted.has(m.id): _greeted[m.id] = [stay, "see"]; if randf() < 0.7 and bark(m.kind, "see", m): return
+		elif not _greeted.has(-m.id) and bark(m.kind, "idle", m): _greeted[-m.id] = [stay, "idle"]; return
 var _last_bark := {}
-func bark(who: String, when: String) -> void:
-	var l := Story.barks(who, when).filter(func(b: Dictionary) -> bool: return tale.test(b.get("if", "")) and b.say != _last_bark.get(who, "")); if l.is_empty(): return
-	var t: String = str(l[randi() % l.size()].say); _last_bark[who] = t; barks = barks.filter(func(b: Dictionary) -> bool: return b.who != who); barks.append({"who": who, "line": tale.text(t), "t": 2.4 + t.length() * 0.04}); barked.emit(who, t, people[who].p if people.has(who) else me.p)
+var _hush := 0.0                                                  # s until somebody may speak again: one voice at a time
+## Something said in passing. Only one at a time, and only somebody one sees within 7 m (or `from`, a monster). barks holds {who, line, t, p: over his head}. true: he said it
+func bark(who: String, when: String, from: Node = null) -> bool:
+	if _hush > 0.0 or not barks.is_empty() or quiet(): return false
+	var n: Node = from if from else people.get(who); if who != "you" and (n == null or n.p.distance_to(me.p) > (14.0 if when == "fight" else 8.0) or not in_view(n.p, 0.3) or not solid.sees(me.eye(), n.p + Vector3.UP * 1.5)): return false
+	var l := Story.barks(who, when).filter(func(b: Dictionary) -> bool: return tale.test(b.get("if", "")) and b.say != _last_bark.get(who, "")); if l.is_empty(): return false
+	var t: String = str(l[randi() % l.size()].say); _last_bark[who] = t; var b := {"who": who, "line": tale.text(t), "t": 1.6 + t.length() * 0.055, "n": n, "own": n != null, "p": _over(n)}; barks = [b]; _hush = b.t + randf_range(3.0, 6.0); barked.emit(who, t, n.p if n else me.p); return true
+func _over(n: Node) -> Vector3: return me.eye() + me.forward() if n == null else n.face() + Vector3.UP * 0.42 if n.has_method("face") else n.p + Vector3.UP * (float(n.k.h) + 0.3)
+func _barks(dt_: float) -> void:
+	_hush -= dt_; if barks.is_empty(): return
+	var b: Dictionary = barks[0]; b.t -= dt_; if b.t <= 0.0 or b.own and (not is_instance_valid(b.n) or b.n is Node3D and not b.n.visible or b.n.get("hp") != null and b.n.hp <= 0.0): barks = []; return
+	b.p = _over(b.n)
 func speak(who: String) -> void:
 	for t: Dictionary in Story.person(who).get("talk", []): if tale.test(t.get("if", "")): speak_id(str(t.talk), who); return
-	bark(who, "greet")
+	_hush = 0.0; barks = []; bark(who, "greet")
 func speak_id(id: String, who := "") -> void:
 	if talk != null: return
 	var t := Talk.new(tale, id); if t.over: push_warning("no such conversation: " + id); return
 	if who == "": who = t.with
-	talk = t; with = people.get(who); barks.clear(); input.clear(); near = {}; me.arts.stop()
+	_shot = -1; talk = t; with = people.get(who); barks.clear(); input.clear(); near = {}; me.arts.stop()
 	t.moved.connect(_line); t.ended.connect(_talked); _line()
 func _line() -> void:
 	if talk == null: return
+	if talk.line != "": _shot += 1; _shot_t = 0.0 if _shot % 2 == 0 else _shot_t
+	if talk.line != "" and people.has(talk.who) and people[talk.who].visible: with = people[talk.who]; _light_up()      # one looks at whoever speaks
 	for p: Node3D in people.values(): p.says(p.who == talk.who and talk.line != "", talk.mood, talk.act)
-	spoke.emit(talk.who, talk.line)
+	_sight = _seen_to(str(talk.node.get("look", ""))) if talk.line != "" else Vector3.INF; spoke.emit(talk.who, talk.line)
 func _talked() -> void:
 	for p: Node3D in people.values(): p.says(false)
-	talk = null; with = null; input.clear(); keep(1.0); _use_again = now() + 400; _run_queue()
+	talk = null; with = null; _sight = Vector3.INF; _light_up(); input.clear(); keep(1.0); _use_again = now() + 400; _run_queue()
 func play_scene(id: String) -> void:
 	if Story.scene(id).is_empty(): push_warning("no such scene: " + id); return
 	if scene: scene.leave()
@@ -284,17 +346,28 @@ func _asked(verb: String, id: String, n: int) -> void:
 	match verb:
 		"go": go(id)
 		"scene": play_scene(id)
-		"shop": shown.emit("shop", id)
-		"fight": host.call_pack(id)
+		"shop": dealing = id; shown.emit("shop", id)
+		"fight": tale.note(here, "called", id); host.call_pack(id)
 		"rest":
 			if rules.has_method("kneel"): rules.kneel()
-			me.heal(me.most, true, true); flash("heal", me.p, me.p, 1.0); keep(0.5)
+			me.heal(me.most, true, true); tale.knelt = [here, snappedf(me.p.x, 0.01), snappedf(me.p.z, 0.01), snappedf(me.yaw, 0.01)]; _knee = KNEEL; feel.emit("kneel", 1.0); keep(KNEEL)
 		"open": tale.unnote(here, "shut", id); tale.note(here, "free", id); feel.emit("door", 0.4)
 		"shut": tale.unnote(here, "free", id); tale.note(here, "shut", id)
 		"end": shown.emit("end", id)
 		"sound": heard.emit(id)
 		"time": if place.calls("hour"): place.code.hour(self, id)
 		"gear": var p: Vector3 = _gift_at if _gift_at.is_finite() else me.p + me.forward() * 1.2; fallen._several(p, p + Vector3.UP * 0.7, 1, 0.5 + n, _rng("gear%d" % ticks), "gear%d" % ticks, n)
+const KNEEL := 2.2
+var _knee := 0.0
+func _kneeling(dt_: float) -> void:                                # down on one knee, and up again
+	if _knee <= 0.0: return
+	_knee -= dt_; var k := smoothstep(0.0, 0.28, 1.0 - _knee / KNEEL) * smoothstep(0.0, 0.30, _knee / KNEEL); me.cam.position.y -= 0.62 * k; me.cam.rotation.x -= 0.07 * k; look.fade = maxf(look.fade, 0.30 * k); input.move = Vector2.ZERO
+## After a death (main.gd wake): he gets up where he knelt last, whole, with all he had but the undertaker's tenth. What lies there stays there; whoever still stood stands at his place again. SYSTEMS.md 7
+func rise() -> void:
+	var fee: int = rules.fell() if rules.has_method("fell") else 0; host.phase = "calm"; phase = "calm"; me.held = {}; me.grow(1.0); me.life = me.most; look.pain = 0.0; look.fade = 1.0; scene = null; talk = null; with = null; reading = ""; _queue.clear(); _cut = {}; _through = {}
+	var a: Array = tale.knelt; if a.size() < 4 or not Place.has(str(a[0])): go_now(start() if not Place.of("graveyard").at("graveside").is_finite() else "graveyard.graveside")
+	else: _enter_place(str(a[0]), {"p": Vector3(a[1], 0, a[2]), "yaw": float(a[3])})
+	_paid_ = int(rules.gold); me.kit.gold = _paid_; after(1.2, func() -> void: said.emit("The undertaker charges by the visit. %d gold" % fee if fee > 0 else "Again. Nobody charged for it.")); keep(1.0)
 var _gift_at := Vector3.INF
 func _run_queue() -> void:
 	while _queue and talk == null and scene == null: var q: Array = _queue.pop_front(); _asked(q[0], q[1], q[2])
@@ -340,7 +413,8 @@ func _open_chest(c: Dictionary) -> void:
 	var hard := int(c.get("hard", 0))
 	if hard > 0 and (not rules.unlock(c.id, hard) if rules.has_method("unlock") else rules.skill("craft") < hard): said.emit("Locked. It takes Craft %d" % hard); feel.emit("poor", 0.6); return
 	tale.note(here, "open", c.id); var t := _chest(c); if t >= 0 and view.things.has(t): _moves.append([view.things[t], "open", 0.0, 0.55])
-	feel.emit("card", 1.0); _gift_at = place.at(c.at); tale.run(c.get("loot")); _gift_at = Vector3.INF; keep(1.0)
+	feel.emit("card", 1.0); _gift_at = place.at(c.at); tale.run(c.get("loot")); if fallen.has_method("chest") and rules.has_method("fell") and not bare: fallen.chest(c.id, place.at(c.at), hard > 0)
+	_gift_at = Vector3.INF; keep(1.0)
 func _use_thing(t: Dictionary) -> void:
 	if t.get("once", false): tale.note(here, "used", t.id)
 	tale.run(t.get("do")); if t.has("scrap"): tale.run("scrap:" + str(t.scrap))
@@ -363,21 +437,23 @@ func use() -> void:
 	if now() < _use_again or usable() == "": return
 	_use_again = now() + 400
 	if usable() == "loot": fallen.take(); keep(2.0); return
-	var q := near; near = {}; q.do.call()
+	var q := near; near = {}; if me.hands.has_method("reach") and me.hands.get_method_argument_count("reach") == 0: me.hands.reach()
+	q.do.call()
 
 # ------------------------------------------------------------------ every frame
 func tick(dt_: float) -> void:
 	dt = dt_; ticks += 1; link.poll(dt)
 	if room.is_empty(): return
-	since += dt; stay += dt; tally.time += dt; tale.seconds += dt
+	_doors(); _cutting()                                          # first of all: whoever comes into another place must be seen from there in this very picture
+	since += dt; stay += dt; tally.time += dt; tale.seconds += dt; if _inward: _look_in()
 	_purse()
 	if talk or scene and scene.still() or not _cut.is_empty() or reading != "": input.take_look(); input.move = Vector2.ZERO; input.release("attack"); for n in ["dodge", "skill1", "skill2", "use"]: input.pressed(n)
-	if with: _face(dt)
+	if with or talk and _sight.is_finite(): _face(dt)
 	if _low != (talk != null or reading != ""): _low = not _low; me.hands.show_hands(not _low)      # nobody speaks past a sword
 	for l in _later.duplicate():
 		l[0] -= dt
 		if l[0] <= 0.0: _later.erase(l); l[1].call()
-	_hurry(); me.tick(dt); fallen.tick(dt); _quietly(); _marks(dt); shots.tick(dt); zones.tick(dt); _shocks(dt); _spikes()
+	_hurry(); me.tick(dt); _closer(dt); _kneeling(dt); fallen.tick(dt); _quietly(); _marks(dt); shots.tick(dt); zones.tick(dt); _shocks(dt); _spikes()
 	if not _claims.is_empty(): link.tell("hits", _claims.values(), Link.HOST); _claims = {}
 	host.tick(dt); phase_is(host.phase); since = host.since
 	for m in monsters.values(): if m.hp > 0.0: m.every_tick(dt)
@@ -386,19 +462,51 @@ func tick(dt_: float) -> void:
 	_near_t -= dt; if _near_t <= 0.0: _near_t = 0.1; _look_for(); if not quiet() and phase in ["calm", "fight"] and me.alive(): _walked()
 	if input.pressed("use"): use()
 	input.show_use = usable() != ""
-	for b in barks: b.t -= dt
-	barks = barks.filter(func(b: Dictionary) -> bool: return b.t > 0.0)
-	_doors(); _cutting(); _build(4000); if ticks % 20 == 0: _ahead()
+	_barks(dt)
+	_pressed -= dt; _build(9000 if _pressed > 0.0 else 4000); if ticks % 20 == 0: _ahead()
 	if _due > 0.0 and not quiet() and phase == "calm": _due -= dt; if _due <= 0.0: save_now()
 	view.light.tick(dt, me.eye() if gaze == null else gaze)
 var _low := false
+var _inward := []                                                # [yaw, s]: the first look into a new place, whichever way he came through the door
+func _look_in() -> void:                                         # his own thumb, a talk or a fight end it at once
+	_inward[1] -= dt; if _inward[1] <= 0.0 or input._look != Vector2.ZERO or talk or scene and scene.still() or phase == "fight": _inward = []; return
+	me.yaw = lerp_angle(me.yaw, _inward[0], minf(1.0, dt * 3.4)); me.pitch = lerpf(me.pitch, 0.0, minf(1.0, dt * 3.4))
+	if Room.passage_at(room, me.p.x, me.p.z) != _inward[2]: return
+	var d: Dictionary = Room.door(room, _inward[2]); var q: Vector3 = Room.from_door(d, Vector3(0, 0, Room.to_door(d, me.p).z)) - me.p; q.y = 0.0      # and to the middle of the gateway: not into its post
+	me.p = solid.move(me.p, q * minf(1.0, dt * 4.0), Table.HERO.r)
 var _paid_ := 0
 func _purse() -> void:                                            # fights and shops of Dead Party count in the kit, the story in the rules: one purse
 	if me.kit.gold != _paid_: rules.gold = maxi(0, int(rules.gold) + me.kit.gold - _paid_)
 	me.kit.gold = int(rules.gold); _paid_ = me.kit.gold
-func _face(dt_: float) -> void:                                   # his eyes go to the one he speaks with
-	var d: Vector3 = with.face() - me.eye(); var y := atan2(-d.x, -d.z); var x := atan2(d.y, Vector2(d.x, d.z).length()) - 0.05
+## While one talks: the eyes go to the speaker and the view closes in until head and shoulders fill the upper part of the picture. A place whose led scene holds the camera itself sets close_up = false (and true again)
+var close_up := true
+var _close := 0.0                                                 # 0..1
+var _near_fov := 40.0
+var _lamped: Node3D = null
+var _sight := Vector3.INF                                         # "look" of a node of the talk: while its lines stand one looks there and not at the speaker
+func _seen_to(s: String) -> Vector3:
+	if s == "": return Vector3.INF
+	if s.contains(","): var y := -deg_to_rad(float(s.get_slice(",", 0))); var x := deg_to_rad(float(s.get_slice(",", 1))); return me.eye() + Vector3(-sin(y) * cos(x), sin(x), -cos(y) * cos(x)) * 60.0
+	var p: Vector3 = place.at(s.get_slice("^", 0)) if place else Vector3.INF; return p + Vector3.UP * (float(s.get_slice("^", 1)) if s.contains("^") else 0.7) if p.is_finite() and absf(p.y) < 50.0 else Vector3.INF
+## how a talk is framed: every second line another picture, near, half, a little aside (never towards the answers on the right), and each comes slowly nearer
+const SHOTS := [[0.47, 0.0], [0.72, 0.10], [0.40, 0.03], [0.62, 0.0]]
+var _shot := 0; var _shot_t := 0.0
+func _framed() -> Array: return SHOTS[(_shot / 2) % SHOTS.size()]
+func _face(dt_: float) -> void:
+	if not close_up: return
+	if _sight.is_finite():
+		var q: Vector3 = _sight - me.eye(); me.yaw = lerp_angle(me.yaw, atan2(-q.x, -q.z), minf(1.0, dt_ * 3.2)); me.pitch = lerpf(me.pitch, clampf(atan2(q.y, Vector2(q.x, q.z).length()) - deg_to_rad(look.fov) * 0.09, -0.8, 0.8), minf(1.0, dt_ * 3.2)); return
+	var d: Vector3 = with.face() - me.eye(); var y := atan2(-d.x, -d.z); var x := atan2(d.y, Vector2(d.x, d.z).length()) - deg_to_rad(look.fov) * 0.11; y -= deg_to_rad(look.fov) * 1.9 * float(_framed()[1])
 	me.yaw = lerp_angle(me.yaw, y, minf(1.0, dt_ * 5.0)); me.pitch = lerpf(me.pitch, x, minf(1.0, dt_ * 5.0))
+func _closer(dt_: float) -> void:                                 # after me.tick, which sets the view anew each frame
+	var on := (with != null or _sight.is_finite()) and close_up and talk != null; _close = move_toward(_close, 1.0 if on else 0.0, dt_ * (1.8 if on else 2.6))
+	if on and _sight.is_finite(): _near_fov = lerpf(_near_fov, 46.0, minf(1.0, dt_ * 2.5))
+	elif on: _shot_t += dt_; _near_fov = lerpf(_near_fov, clampf(rad_to_deg(2.0 * atan(float(_framed()[0]) * (1.0 - 0.08 * smoothstep(0.0, 7.0, _shot_t)) / maxf(0.5, with.face().distance_to(me.eye())))), 20.0, 66.0), minf(1.0, dt_ * 4.0) if _close > 0.1 else 1.0)
+	if _close > 0.0: look.fov = lerpf(look.fov, _near_fov, smoothstep(0.0, 1.0, _close))
+func _light_up() -> void:                                         # a talk has its own light: a low warm one from the side, a cold edge (dark/people/person.gd)
+	if _lamped == with: return
+	if is_instance_valid(_lamped) and _lamped.alive: _lamped.body.talk_over()
+	_lamped = with if close_up else null; if _lamped and _lamped.alive and not bare: _lamped.body.lit_for_talk(view.light, me.eye(), -1.0 if hash(_lamped.who) % 2 else 1.0, 0.45)
 func _quietly() -> void:
 	for m in _moves.duplicate():
 		m[2] += dt

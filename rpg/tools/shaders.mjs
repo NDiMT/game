@@ -40,6 +40,9 @@ func _tour(dt: float) -> void:
 `;
 const ROUND=`
 var _all_: Array = []; var _hop := 0.0; var _went := false
+func _sign(b: Node) -> void:                                      # the book of the dead is looked at and then signed by nobody in particular
+	await get_tree().create_timer(6.0).timeout
+	if is_instance_valid(b): var m: Dictionary = b._made_(); b._leave(); b.done.emit(m)
 func _round(dt: float) -> void:
 	if not args.has("round") or play.room.is_empty(): return
 	play.me.life = play.me.most; play.me.yaw += dt * 2.6; if play.talk: play.talk.tap()
@@ -58,7 +61,7 @@ async function main(){
   const g=JSON.parse(fs.readFileSync(path.join(dir,"game.json"),"utf8"));let marked=0;
   for(const f of g.files){if(f.path.endsWith(".gdshader")&&f.path.startsWith("dark/")){f.text=f.text.replace(/shader_type\s+\w+\s*;/,m=>m+" const float zz_"+f.path.slice(5,-9).replace(/\//g,"_SL_")+" = 1.0;");marked++;}
     if(f.path==="dark/warm.gd"){f.text=f.text.replace(/^const DEAR := \d+/m,"const DEAR := 1000000");if(!f.text.includes("1000000"))throw Error("dark/warm.gd has no DEAR");}      // here all is drawn at once, nothing is kept for a later door
-    if(f.path==="main.gd"){f.text=f.text.replace(/^\tplay\.tick\(dt\)$/m,"\tplay.tick(dt); if play: _round(dt)")+ROUND;if(!f.text.includes("_round(dt)\n"))throw Error("main.gd has no play.tick(dt)");}
+    if(f.path==="main.gd"){f.text=f.text.replace(/^\tplay\.tick\(dt\)$/m,"\tplay.tick(dt); if play: _round(dt)")+ROUND;const b=`_ahead("new"); return\n`;if(!f.text.includes(b))throw Error("main.gd opens no book");f.text=f.text.replace(b,()=>`_ahead("new"); _sign(menu); return\n`);if(!f.text.includes("_round(dt)\n"))throw Error("main.gd has no play.tick(dt)");}
     if(f.path==="main.tscn")f.text=f.text.replace("res://main.gd","res://both.gd");}
   {const t=fs.readFileSync(path.join(root,"tools/old.gd"),"utf8").replace(/^\tplay\.tick\(dt\)$/m,"\tplay.tick(dt); if play: _tour(dt)")+TOUR;if(!t.includes("_tour(dt)\n"))throw Error("tools/old.gd has no play.tick(dt)");g.files.push({path:"old.gd",text:t},{path:"both.gd",text:BOTH});}
   fs.writeFileSync(path.join(tmp,"game.json"),JSON.stringify(g));

@@ -32,14 +32,19 @@ func setup(room: Dictionary) -> void:
 	for t in r.things:
 		_jobs.append(_thing.bind(t)); if t.kind == "stall": _jobs.append(func() -> void: if things.has(t.id) and things[t.id].has_method("guest"): things[t.id].guest())
 	for d in r.doors: _jobs.append(_door.bind(d))
-	if build.grand: _jobs.append(build.grand.roof); _jobs.append(build._shadows)      # pillars, trees and stones have laid theirs by now
-	_jobs.append(build.dress._show); _jobs.append(build._odds); for i in (6 if build.grand else 1): _jobs.append(build._show.bind(i, 6 if build.grand else 1))
+	if build.grand: _jobs.append(build.grand.roof); for i in ceili(int(r.h) / 8.0): _jobs.append(build._rocks)
+	if build.grand: _jobs.append(build._shadows)      # pillars, trees and stones have laid theirs by now
+	for i in 4: _jobs.append(build.dress._show.bind(i, 4))
+	_jobs.append(build._odds); for i in (6 if build.grand else 1): _jobs.append(build._show.bind(i, 6 if build.grand else 1))
 	_jobs.append_array([_flames, _heaven, _dust])
 
 func step(budget := 1 << 30) -> bool:                          # microseconds; true when the room stands
 	var t := Time.get_ticks_usec()
-	while not _jobs.is_empty() and Time.get_ticks_usec() - t < budget: _jobs.pop_front().call()
+	while not _jobs.is_empty() and Time.get_ticks_usec() - t < budget:
+		var j: Callable = _jobs.pop_front(); var u := Time.get_ticks_usec(); j.call(); u = Time.get_ticks_usec() - u
+		if u > 4000: heavy.append([snappedf(u / 1000.0, 0.1), (str(j.get_method()) + " " + str(j.get_bound_arguments())).left(48)])
 	return _jobs.is_empty()
+static var heavy := []                                          # [ms, which]: pieces longer than 4 ms, told by main.gd report=
 
 func activate() -> void:
 	step(); visible = true; light.activate(); _look = Look.now
@@ -105,7 +110,7 @@ func _go(n: Node3D, what: String, to: float, speed: float) -> void: _want[n] = [
 func door(id: int, open: bool) -> void:                        # the leaf swings out into the passage
 	if open: passages[id].visible = true; light.shine(id, true)
 	_leaf(leaves[id][0], open)
-	if not open and id > 0: get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(self) and not _is_open(id): passages[id].visible = false; light.shine(id, false))
+	if not open and id > 0: get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(self) and not _is_open(id): passages[id].visible = false; light.shine(id, false))
 func far(id: int, open: bool) -> void: _leaf(leaves[id][1], open)
 func _is_open(id: int) -> bool: return absf(leaves[id][0].get_meta("swing", 0.0)) > 0.02
 func _leaf(h: Node3D, open: bool) -> void:

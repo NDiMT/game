@@ -30,6 +30,7 @@ Written by hand, read by the reader (TECH). `node story/check.mjs` must say `0 b
 | `like:tobit>=1` | how a person thinks of you, -5..5, begins at 0 |
 | `word:hael` | the word is known |
 | `said:talk_id.node_id` | that node was shown before |
+| `part:2` | this version of the game goes as far as the 2nd part (`rpg/tale.gd` `part` and `OUT`: the places that are finished). `end:part` shows the card To be continued |
 | `place:town` | one is there or has been there |
 
 ## Effects (`do`): a list of strings, carried out in order
@@ -72,7 +73,7 @@ The effects of a node happen when it appears; those of a choice when it is chose
 - `to` without `choices`: goes on by itself. Neither: the conversation is over. `"to":"end"` in a choice: over at once.
 - `choices` 2 or more (at most 60 characters). Shown are the first four that hold and always the last one of the list (the way out), so never more than five. `if` = not shown; `need` = shown but grey, with the need written in front: `[Shadow 12]`; when the need is a flag, `hint` says in words what is missing. `once` = gone after it was taken, for good. Every node with choices has one that always works.
 - A node's `if` with `else`: on arriving, if it does not hold, go to `else` instead, nothing of this node happens.
-- `mood` calm warm sad afraid angry wry stern tired. `act` nod shake point shrug write listen give wipe laugh kneel turn count. Both only colour the figure; leave them out if there is no picture.
+- `mood` calm warm sad afraid angry wry stern tired. `act` nod shake point shrug write listen give wipe laugh kneel turn count. Both only colour the figure; leave them out if there is no picture. `look`: (`spot^1.3` = so high over the ground) while these lines stand one looks at a spot of this place (`lunt`) or into a direction (`0,24`: north, 24 degrees up) instead of at the speaker.
 - In texts: `{name}` and `{he} {him} {his} {He} {His} {man}` by the body written in the book.
 
 ## Quests

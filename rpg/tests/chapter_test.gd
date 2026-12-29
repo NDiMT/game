@@ -15,6 +15,7 @@ var bad := {}
 var seen := {}
 
 func _initialize() -> void:
+	Tale.part = 2
 	var runs := 60; for a in OS.get_cmdline_user_args(): if a.begins_with("runs="): runs = int(a.get_slice("=", 1))
 	var ends := {}; var steps := 0; var stars := 0
 	for i in runs:

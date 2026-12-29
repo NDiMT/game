@@ -1,4 +1,5 @@
-# UNBURIED (working title) — a first-person story RPG, chapter one
+# THE LOW SKY — a first-person story RPG, chapter one
+**Title decided by the player on 28.12.2026: THE LOW SKY.** Wherever UNBURIED stands as the title (title page, web page, settings, texts), it becomes THE LOW SKY.
 Asked for, in the player's words (translated): "Now I want you to build on this (Dead Party) and make me a proper RPG with a story. You start by creating a character and choosing a base class, HUMAN characters, and it has proper stars, perks and well thought out levelling, imagine it like Skyrim. It will have a proper story; make the first chapter."
 
 Known taste: loves Skyrim (and its shouts, "fus ro dah"), Dicey Dungeons' characters, strong coloured pixel art, atmosphere, humour, variety, chosen paths. Hates: poor/boring/half prototypes, bare mechanisms, clones, walls of text, rule pages, cheats and exploits, long waits, freezing, things too pixelised, too dark to see.

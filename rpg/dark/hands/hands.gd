@@ -13,6 +13,7 @@ const Frame := preload("res://dark/look.gd")
 const HandMesh := preload("res://dark/hands/mesh.gd")
 const ArmMesh := preload("res://dark/arms/mesh.gd")
 const Gloves := preload("res://dark/hands/gloves.gd")
+const Living := preload("res://dark/hands/living.gd")
 const FIRST := {"knight": "w:sword:-:0", "ranger": "w:bow:-:0", "mage": "w:wand:-:0", "cleric": "w:censer:-:0"}
 const AT := {"sword": 0.13, "mace": 0.22, "spear": 0.12, "flail": 0.13, "censer": 0.13, "bell": 0.22, "candlestick": 0.13, "axe": 0.13, "greatsword": 0.22, "mace2": 0.22}
 const LEN := {"swing": 0.50, "swing2": 0.50, "heavy": 0.78, "slam": 0.55, "poke": 0.46, "whirl": 0.66, "censer": 0.56, "toll": 0.74, "bash": 0.46, "parry": 0.46, "aside": 2.00, "throw": 0.45, "leap": 0.75, "grow": 0.7, "block": 0.36, "switch": 0.5,
@@ -137,7 +138,7 @@ func wear(w: Dictionary, now := false) -> void:
 func _tier(t: int) -> void:                                    # low tier: what one holds is coarse as well, it would be a third of the picture
 	if _low != (t == 2): _low = t == 2; _dress = true                # the gloves
 	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		if not m.mesh is ArrayMesh or shield and shield.is_ancestor_of(m): continue                # the shield stays as it is: it is what the knight looks at
+		if not m.mesh is ArrayMesh or _hands.any(func(h: Dictionary) -> bool: return h.get("skin") == m) or shield and shield.is_ancestor_of(m): continue                # the shield stays as it is: it is what the knight looks at
 		for lib: GDScript in [HandMesh, ArmMesh]:
 			var k: Variant = lib._mesh.find_key(m.mesh)
 			if k == null: continue
@@ -259,7 +260,24 @@ static func _cut(g: Dictionary, k: float, keys: Array) -> void:      # rest -> k
 	var u2 := smoothstep(0.0, 1.0, (k - t0) / (1.0 - t0)); g.p = p0.lerp(home_p, u2) + Vector3(0, -0.05 * sin(PI * u2), 0); g.q = q0.slerp(home_q, u2)
 static func _hump(k: float, a: float, b: float, c: float, d: float) -> float: return smoothstep(a, b, k) * (1.0 - smoothstep(c, d, k))
 
+var _own: Node3D                                                # his bare hands before he has a weapon
+func _alive(speed: float, bob: float, turn: Vector2, dt: float) -> void:      # in the story he lives: skin on every weapon as long as no glove is worn, and empty hands until he has one
+	var me := _me(); if me == null: return
+	var l := Living.look_of(me)
+	if l.is_empty(): return
+	var bare: bool = me.get("fists") == true; var cam := (get_parent() as Node3D).get_parent() if get_parent() else null
+	if bare and _own == null and cam: _own = Living.new(); cam.add_child(_own); _own.setup(l)
+	if _own: _own.move(speed, bob, turn, bare and _down < 0.5 and not (me.get("skull") == true), dt); if not bare and not _own.visible: _own.queue_free(); _own = null
+	var gloved: bool = Gloves.Armour.glove_model(str(worn.get("hands", ""))) in ["hands/g_plate", "hands/g_soft"]      # out of bandages come the tips of bones: a living hand stays as it is, only its sleeve is that of the piece
+	for h: Dictionary in _hands:
+		var m: MeshInstance3D = h.n.get_child(0)
+		if gloved == h.has("skin"):
+			if gloved: Living.off(h)
+			else: Living.put(h, l, worn, cls)
+			m.visible = gloved
+func reach() -> void: if _own: _own.reach()
 func move(speed: float, bob: float, turn: Vector2, fall: float, dt: float) -> void:
+	_alive(speed, bob, turn, dt)
 	if weapon == null: return
 	if _dress: _dress = not Gloves.put(self, worn)
 	_t += dt; var w := clampf(speed / 5.0, 0.0, 1.0); var f: String = weapon.fam; var bow := f in ["bow", "longbow"]
@@ -424,6 +442,7 @@ func _fingers(h: Dictionary, i: int, dt: float) -> void:           # they close 
 	var n: Node3D = h.n; var p := n.transform.origin; var sd: float = h.side; var inv := n.transform.affine_inverse()
 	var out := p.x * sd; var elbow := Vector3(sd * (0.30 + 0.55 * out), minf(-0.52, p.y - 0.18) - 0.35 * maxf(0.0, 0.25 - out), maxf(-0.16 - 0.16 * k, p.z + 0.18))        # the arm goes back to its elbow, whatever the hand does
 	if i == 0 and _aloft > 0.001: elbow = elbow.lerp(Vector3(0.50, -0.27, 0.02), _aloft)      # the shoulder draws: the elbow comes up and back
+	if h.has("skin"): Living.pose(h, o, inv * elbow); return
 	var to := (inv * elbow - WRIST).normalized(); var from := ARM.normalized(); var a := from.angle_to(to)
 	if a > 1.9: to = from.slerp(to, 1.9 / a)
 	var fq := Quaternion(from, to); g.turn("fore", Basis(fq).get_euler())
@@ -443,6 +462,7 @@ func _shine() -> void:                                          # the light of t
 	if not is_inside_tree() or cls == "knight": return
 	var at: Vector3 = weapon.tip(); var c: Vector3 = weapon.colour() * weapon.lit() * 0.8
 	for i in 2:
+		if _hands[i].has("skin"): continue
 		var m: ShaderMaterial = _hands[i].mat; var on := i == 1 and glow > 0.05
 		m.set_shader_parameter("own_at", (_hands[1].n as Node3D).global_transform * Vector3(-0.10, 0.03, -0.03) if on else at if not weapon.fam == "skulls" else global_transform * Vector3(0.43 * (1 if i == 0 else -1), -0.13, -0.66)); m.set_shader_parameter("own", weapon.colour() * 1.8 * glow if on else c)
 

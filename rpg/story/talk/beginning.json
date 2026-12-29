@@ -26,18 +26,16 @@
     {"say": "How did I die?", "to": "how"}]},
   {"id":"whose", "mood":"calm", "say":["How should I know? You're the one it's in."], "to":"star"},
   {"id":"how", "mood":"calm", "say":["They found you inside the cathedral door. Not a mark on you."], "to":"star"},
-  {"id":"star", "mood":"calm", "act":"point", "say":["I saw your star, though. It went up, over that roof.", "Then it came back down."], "choices":[
-    {"say": "Stars don't come down.", "to": "forty"},
-    {"say": "Where did it land?", "to": "land"}]},
-  {"id":"forty", "mood":"sad", "say":["They don't go up, either. Forty nights now. Yours was the first."], "to":"lunt"},
-  {"id":"land", "mood":"sad", "act":"point", "say":["In there. Under it. Where the sky looks black."], "to":"lunt"},
-  {"id":"lunt", "who":"none", "say":["Three knocks. They come from the next grave along."], "choices":[
+  {"id":"star", "mood":"calm", "act":"point", "look":"0,24", "say":["I saw your star go up, over that roof. The first in forty nights.", "Then something had it back down. In there. Where the sky is black."], "choices":[
+    {"say": "Stars don't come down.", "to": "lunt"},
+    {"say": "What had it back down?", "to": "lunt"}]},
+  {"id":"lunt", "who":"none", "look":"lunt", "say":["Three knocks. They come from the next grave along."], "choices":[
     {"say": "Is that usual?", "to": "usual"},
     {"say": "Who is that?", "to": "usual"}]},
   {"id":"usual", "mood":"afraid", "say":["That's Gaffer Lunt. We put him in on Tuesday.", "He's only ever knocked before. Here. They buried you with this."], "do":["flag:heard_heart", "give:grave_goods", "fight:lunt"]}
 ]},
 {"id":"nettie_star", "who":"nettie", "start":"a", "nodes":[
-  {"id":"a", "mood":"sad", "say":["He sold eggs. He always put one extra in.", "Did you see which way he was going?"], "choices":[
+  {"id":"a", "mood":"sad", "look":"lunt", "say":["He sold eggs. He always put one extra in.", "Did you see which way he was going?"], "choices":[
     {"say": "Towards me.", "to": "me"},
     {"say": "Towards the cathedral.", "to": "cath"},
     {"say": "(Close his eyes.)", "to": "eyes", "do": ["flag:closed_lunt", "like:nettie+1"]}]},
@@ -52,7 +50,7 @@
     {"say": "They're dead, Nettie.", "to": "dead"}]},
   {"id":"lent", "mood":"warm", "act":"laugh", "say":["Lent! They never even say good evening to me."], "to":"path"},
   {"id":"dead", "mood":"wry", "say":["So are you. It's in the book."], "to":"path"},
-  {"id":"path", "mood":"wry", "act":"point", "say":["Two more by the path, look. They're helping each other out."], "choices":[
+  {"id":"path", "mood":"wry", "act":"point", "look":"risers", "say":["Two more by the path, look. They're helping each other out."], "choices":[
     {"say": "That's very polite of them.", "to": "go"},
     {"say": "Will they hit me?", "to": "hit"}]},
   {"id":"hit", "mood":"calm", "say":["Only if you're in the way. You're in the way a lot."], "to":"go"},

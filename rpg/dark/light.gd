@@ -48,7 +48,9 @@ static func begin() -> void:
 
 static func picture(path: String) -> Image:
 	var i := Image.new(); var b := FileAccess.get_file_as_bytes(path); var e := i.load_webp_from_buffer(b) if b.size() > 4 and b[0] == 0x52 else i.load_png_from_buffer(b); if e != OK: push_error("no picture " + path)
+	if path == HALF and i.get_width() > 512: i.resize(i.get_width() / 2, i.get_height() / 2, Image.INTERPOLATE_BILINEAR)
 	return i
+const HALF := "res://dark/people/skin.bin"                    # 24 MB less on the graphics chip, and nobody sees it (compared at the closest a talk comes)
 
 static func _array(name: String) -> Texture2DArray:             # one tall strip of square pictures
 	var strip := picture("res://dark/tex/%s.bin" % name); strip.convert(Image.FORMAT_RGBA8); var s := strip.get_width(); var all: Array[Image] = []

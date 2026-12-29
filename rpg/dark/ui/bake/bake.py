@@ -5,7 +5,6 @@ from PIL import Image, ImageDraw, ImageFont
 from concurrent.futures import ProcessPoolExecutor
 import icons
 from paint import Icon, RAMP, GLOW, KEY
-from letters import SERIF, SMALL
 HERE = os.path.dirname(os.path.abspath(__file__)); W = 1280
 rng = np.random.default_rng(4)
 
@@ -45,8 +44,12 @@ def cut(font, size, chars, mat, axis=None, ss=4, bevel=6, gap=1, h=1., top=.0): 
     for ch in chars:
         l, t, r, b = f.getbbox(ch); w = int(np.ceil((r - l) / ss)) + 2; H = int(np.ceil((up + down) / ss)) + 2; im = Image.new("L", (w * ss, H * ss), 0); ImageDraw.Draw(im).text((ss - l, ss), ch, 255, font=f); o[ch] = (relief(np.array(im) > 110 - top * 200, mat, bevel, ss, h, seed=ord(ch), lift=top), w - 2 + gap)
     return o, int(round(up / ss)) + 1
-def title():                                                                     # DEAD PARTY, forged, worn and lit from below by embers
-    ss = 4; w, h = 340, 104; f = ImageFont.truetype(os.path.join(HERE, "fonts/UnifrakturCook.ttf"), 78 * ss); im = Image.new("L", (w * ss, h * ss), 0); d = ImageDraw.Draw(im); a = "Dead Party"; l = d.textlength(a, font=f); d.text(((w * ss - l) / 2, 3 * ss), a, 255, font=f); m = np.array(im) > 120
+def title(a="THE LOW SKY"):                                                         # the name of the game (rpg/ui/front.gd TITLE), forged and worn. The O of LOW is the round place without stars
+    ss = 4; w, h = 420, 74; im = Image.new("L", (w * ss, h * ss), 0); d = ImageDraw.Draw(im); x = 0.; fs = {}
+    for z in (62, 48): fs[z] = ImageFont.truetype(os.path.join(HERE, "fonts/Cinzel.ttf"), z * ss); fs[z].set_variation_by_axes([800])
+    runs = [(ch, fs[62] if k == 0 or a[k - 1] == " " else fs[48]) for k, ch in enumerate(a)]; whole = sum(d.textlength(c, font=f) + (2 * ss if c != " " else -1 * ss) for c, f in runs); x = (w * ss - whole) / 2
+    for c, f in runs: d.text((x, 60 * ss), c, 255, font=f, anchor="ls"); x += d.textlength(c, font=f) + (2 * ss if c != " " else -1 * ss)
+    m = np.asarray(im) > 110
     r = np.random.default_rng(3); n = r.random((h // 3 + 2, w // 3 + 2)); yy, xx = np.mgrid[0:h * ss, 0:w * ss] / ss; fy, fx = yy / 3, xx / 3; y0, x0 = fy.astype(int), fx.astype(int); ty, tx = fy - y0, fx - x0; q = (n[y0, x0] * (1 - tx) + n[y0, x0 + 1] * tx) * (1 - ty) + (n[y0 + 1, x0] * (1 - tx) + n[y0 + 1, x0 + 1] * tx) * ty
     worn = m & ~((q > .84) & (depth(m, 8) < 7)); out = relief(worn, "gold", 11, ss, .9, noise=.10, top=.22, seed=2); hh, ww = out.shape[:2]; on = out[..., 3] == 255; gold = on & (out[..., :3].sum(-1) > 30)
     for _ in range(9):                                                        # cracks
@@ -54,7 +57,7 @@ def title():                                                                    
         for _k in range(r.integers(6, 15)):
             if 0 < y < hh and 0 < x < ww and gold[y, x]: out[y, x, :3] = out[y, x, :3] * .3
             y += 1; x += dx * r.integers(0, 2)
-    k = np.clip((np.arange(hh)[:, None] - 58) / 26., 0, 1) * np.ones((1, ww)); k = np.round(k * 4) / 4; up = np.roll(gold, -1, 0); low = gold & ~np.roll(gold, -1, 0); c = out[..., :3].astype(float); c += k[..., None] * gold[..., None] * np.array([46, -6, -14]); c[low] += (np.array([110, 30, 0]) * k[..., None])[low]; out[..., :3] = np.clip(c, 0, 255); return out
+    k = np.clip((40 - np.arange(hh)[:, None]) / 28., 0, 1) * np.ones((1, ww)); k = np.round(k * 5) / 5; top = gold & ~np.roll(gold, 1, 0); c = out[..., :3].astype(float); c += k[..., None] * gold[..., None] * np.array([-22, 0, 44]); c[top] += (np.array([30, 48, 84]) * (.35 + .65 * k[..., None]))[top]; out[..., :3] = np.clip(c, 0, 255); return out      # the night on it from above
 
 # ------------------------------------------------------------------ metal, cloth, bone
 def ring(d, mat="iron", well=True, studs=6):                                     # a medallion, d wide
@@ -141,8 +144,8 @@ def pieces():
 if __name__ == "__main__":
     pics = pieces(); names = list(icons.ALL)
     small = [n for n in names if n[:2] in ("s:", "c:", "d:") or (n[:2] == "w:" and n.count(":") == 1)]
-    turn = [n for n in names if n[:7] in ("threat:",) or n[:6] == "wound:"]; ways = [n for n in names if n[:4] == "way:"]; signs = [n for n in names if n[:2] == "p:"]; things = [n for n in names if ":" not in n or n[0] == "!"]
-    jobs = [(n, 56) for n in things + [n for n in names if n[:2] == "w:"]] + [(n, 28) for n in things] + [(n, 44) for n in turn] + [(n, 15) for n in ways] + [(n, s) for s in (20, 26) for n in signs] + [(n, s) for s in (24, 30) for n in small] + [(n, 40) for n in names if n in small or n in things or n[:2] == "w:"] + [("c:king", 14), ("c:skull", 14), ("d:gold", 14), ("d:life", 14), ("c:skull", 18), ("c:king", 18)] + [("c:" + c, 18) for c in ("knight", "ranger", "mage", "cleric")]
+    turn = [n for n in names if n[:7] in ("threat:",) or n[:6] == "wound:"]; ways = [n for n in names if n[:4] == "way:"]; signs = [n for n in names if n[:2] == "p:"]; things = [n for n in names if ":" not in n or n[0] == "!" or n[:2] == "t:"]
+    jobs = [(n, 56) for n in things + [n for n in names if n[:2] == "w:"]] + [(n, 28) for n in things] + [(n, 44) for n in turn] + [(n, 15) for n in ways] + [(n, s) for s in (20, 26) for n in signs] + [(n, s) for s in (24, 30) for n in small] + [(n, 40) for n in names if n in small or n in things or n[:2] == "w:"] + [("p:help", 40), ("p:hand", 40), ("p:hold", 40), ("c:king", 14), ("c:skull", 14), ("d:gold", 14), ("d:life", 14), ("c:skull", 18), ("c:king", 18)] + [("c:" + c, 18) for c in ("knight", "ranger", "mage", "cleric")]
     keep = os.path.join(os.environ.get("TMPDIR", "/tmp"), "dead_party_icons.npz"); old = dict(np.load(keep)) if "kit" in sys.argv and os.path.exists(keep) else {}      # "kit": the icons of last time, only what is missing anew
     todo = [j for j in jobs if "%s@%d" % j not in old or j[0] in sys.argv]
     with ProcessPoolExecutor(2) as ex:
@@ -151,11 +154,9 @@ if __name__ == "__main__":
     np.savez(keep, **old)
     import armour; pics.update(armour.pieces())                               # "a:<slot>:<set>": pictures of the real pieces, see armour.sh
     import weapons; pics.update(weapons.pieces())                             # "w:<fam>[:<elem>]" of the eight later families: pictures of the real models, see weapons.sh
-    fonts = {"serif": {"line": 14, "base": 11, "g": {}}, "small": {"line": 12, "base": 9, "g": {}}}
-    for f, all_ in (("serif", SERIF), ("small", SMALL)):
-        for ch, (im, adv) in serif(all_).items(): pics["f:%s:%s" % (f, ch)] = im; fonts[f]["g"][ch] = [0, 0, im.shape[1], im.shape[0], adv]
+    fonts = {}                                                                 # words are written by the machine (dark/ui/kit.gd HANDS); of metal are only figures
     CAPS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,'!?:-+"; 
-    for n, file, size, chars, axis, bev, gap in (("caps", "Cinzel.ttf", 19, CAPS, 900, 5, 1), ("caps2", "Cinzel.ttf", 15, CAPS, 900, 4, 1), ("big", "Cinzel.ttf", 40, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 900, 8, 2), ("black", "UnifrakturCook.ttf", 40, "ABCDEFGHIJKLMNOPQRSTUVWYZabcdefghiklmnoprstuvwy", None, 8, 0)):
+    for n, file, size, chars, axis, bev, gap in (("big", "Cinzel.ttf", 40, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 900, 8, 2),):
         g, base = cut(file, size, chars, "gold", axis, 4, bev, gap, 1., .16 if n == "caps2" else .05 if n == "caps" else 0.); fonts[n] = {"line": size, "base": base, "g": {}}
         for ch, (im, adv) in g.items():
             ys = np.nonzero(im[..., 3].any(1))[0]; t = int(ys[0]) if len(ys) else 0; pics["f:%s:%s" % (n, ch)] = im[t:ys[-1] + 1] if len(ys) else im[:1]; fonts[n]["g"][ch] = [0, 0, im.shape[1], 0, adv, t]

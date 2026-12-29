@@ -4,6 +4,7 @@
 	var K = "unburied-save", doc = null, next = null, busy = false, asked = false;
 	var Keep = window.Keep = { text: "", where: "", ready: false, put: put };
 	try { localStorage.setItem(K + "-try", "1"); localStorage.removeItem(K + "-try"); Keep.text = localStorage.getItem(K) || ""; Keep.where = "page"; } catch (e) {}
+	addEventListener("storage", function (e) { if (e.key === K && e.newValue && age(e.newValue) >= age(Keep.text)) Keep.text = e.newValue; });      // another tab has played on
 	store();
 	function age(t) { try { return +JSON.parse(t).when || 0; } catch (e) { return -1; } }
 	function late(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error("late")); }, ms); })]); }

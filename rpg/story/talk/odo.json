@@ -1,6 +1,7 @@
 {"talk":[
 {"id":"odo_shop", "who":"odo", "start":"a", "nodes":[
-  {"id":"a", "mood":"calm", "act":"point", "if":"!flag:met_odo", "else":"hub", "say":["Do sit. No, not there. That one is Mrs Abbot's.", "I have you down in ink, {name}. You see my difficulty."], "do":["flag:met_odo"], "to":"hub"},
+  {"id":"a", "mood":"calm", "act":"point", "if":"!flag:met_odo", "else":"hub", "look":"198,-26", "say":["Do sit. No, not there. That one is Mrs Abbot's."], "to":"ink"},
+  {"id":"ink", "mood":"calm", "say":["I have you down in ink, {name}. You see my difficulty."], "do":["flag:met_odo"], "to":"hub"},
   {"id":"hub", "mood":"tired", "act":"write", "choices":[
     {"say": "About my estate.", "to": "estate", "if": "quest:estate & !done:estate"},
     {"say": "Tam Crake knocked, didn't he.", "to": "tam", "if": "quest:nails=1", "once": true},

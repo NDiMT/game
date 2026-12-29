@@ -27,7 +27,7 @@ func _init(s: RefCounted) -> void:                              # cheap; the wor
 
 ## Works for about so many microseconds. True when everything is ready.
 func step(budget := 1 << 30) -> bool:
-	var t := Time.get_ticks_usec(); var m := Room.MARGIN * 2
+	var t := Time.get_ticks_usec(); var m := Room.MARGIN * 2; var was: int = solid.but; solid.but = -1      # whoever stands there now may be gone when one gets there
 	while _row < h * 2 and Time.get_ticks_usec() - t < budget:
 		var z := _row % h
 		for x in range(m, w - m):
@@ -46,7 +46,7 @@ func step(budget := 1 << 30) -> bool:
 				for k in o.size(): _into[i * 8 + k] = o[k]
 				_many[i] = o.size(); _flat[i] = g
 		_row += 1
-	return _row >= h * 2
+	solid.but = was; return _row >= h * 2
 
 func place(i: int) -> Vector3: return Vector3((i % w + 0.5) * S, 0, (i / w + 0.5) * S)
 
@@ -124,7 +124,8 @@ func reach(a: Vector3, b: Vector3) -> bool:
 	return ga >= 0 and gb >= 0 and field(gb)[ga] < FAR
 
 ## Can a body of radius r walk straight from a to b?
-func clear(a: Vector3, b: Vector3, r: float) -> bool:
+func clear(a: Vector3, b: Vector3, r: float) -> bool: var was: int = solid.but; solid.but = -1; var ok := _clear(a, b, r); solid.but = was; return ok
+func _clear(a: Vector3, b: Vector3, r: float) -> bool:
 	var d := Vector3(b.x - a.x, 0, b.z - a.z); var l := d.length()
 	if l < 0.01: return true
 	if l > 14.0: return false

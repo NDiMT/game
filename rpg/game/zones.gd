@@ -60,30 +60,32 @@ func _for_me(z: Dictionary, dt: float) -> void:
 	var me: Node = play.me
 	match z.kind:
 		"circle", "smoke":
-			if me.alive() and inside(z, me.p) and _best(z, me.p): me.heal(z.num * dt * T.DEEP_HEAL[clampi(play.spec.floor, 0, 2)] * ((0.62 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true)                   # meant for the others, above all for who needs it
+			if me.alive() and inside(z, me.p) and _best(z, me.p): var got: float = me.heal(z.num * dt * T.DEEP_HEAL[clampi(play.spec.floor, 0, 2)] * ((0.62 if z.kind == "circle" else 0.5) if z.mine else 0.7 if me.life < me.most * 0.6 else 0.28), true); if z.mine and z.kind == "circle" and me.rules: me.rules.healed(got)      # meant for the others, above all for who needs it
 			elif me.skull and z.flags & 2 and inside(z, me.p):
 				me.rising += dt
 				if me.rising > 2.0: me.rising = 0.0; play.link.tell("grow", [play.link.me, 0.45, me.p])
 
+func _of(stance: String) -> float: return me_().stance_of(stance).cast_up()      # what a spell of his is worth now, whatever he holds
+func me_() -> Node: return play.me
 func _tick(z: Dictionary) -> void:                              # only the maker
 	var me: Node = play.me
 	match z.kind:
-		"circle": for m in _all(z): me.strike(m, 5.5 * me.arts.learned(), Vector3.ZERO, T.FIRE | (T.FROST if z.flags & 1 else 0), "skill1")
-		"fire": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, T.FIRE, "skill2")
-		"frost": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, T.FROST | (T.FIRE if me.kit.has("allburns") else 0), "skill1")
-		"volley": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, (T.FROST if z.flags & 16 else 0), "skill2")
+		"circle": for m in _all(z): me.strike(m, 5.5 * _of("cleric"), Vector3.ZERO, T.FIRE | (T.FROST if z.flags & 1 else 0), "circle")
+		"fire": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, T.FIRE, "fireball")
+		"frost": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, T.FROST | (T.FIRE if me.kit.has("allburns") else 0), "ring")
+		"volley": for m in _burns(z): me.strike(m, z.num, Vector3.ZERO, (T.FROST if z.flags & 16 else 0), "volley")
 		"light":
-			if z.t > 0.8: me.arts.flash_light(z.p + Vector3.UP * 1.2, z.p, true)
+			if z.t > 0.8: me.stance_of("cleric").flash_light(z.p + Vector3.UP * 1.2, z.p, true)
 		"trap":
 			var l := _all(z)
 			if z.t < 0.1 or l.is_empty(): return
-			if z.flags & 8: for m in play.monsters.values(): if m.hp > 0.0 and m.p.distance_to(z.p) < 5.5: me.strike(m, 4.0, (m.p - z.p).normalized() * 1.5, T.PULL | T.HOLD, "skill1")
-			for m in l: me.strike(m, 10.0, Vector3.ZERO, T.HOLD, "skill1")
+			if z.flags & 8: for m in play.monsters.values(): if m.hp > 0.0 and m.p.distance_to(z.p) < 5.5: me.strike(m, 4.0, (m.p - z.p).normalized() * 1.5, T.PULL | T.HOLD, "snare")
+			for m in l: me.strike(m, 10.0, Vector3.ZERO, T.HOLD, "snare")
 			play.link.tell("zend", [z.id]); play.cast("snare", z.p, z.r, 3.0, "", 0.0, z.flags)
 
 func _over(z: Dictionary) -> void:
 	var me: Node = play.me
 	match z.kind:
-		"circle": if z.flags & 4: me.area(z.p, z.r + 0.8, 55.0 * me.arts.learned(), T.HEAVY, "skill1", "nova")
-		"snare": if z.flags & 4: me.area(z.p, 3.0, 38.0, T.HEAVY, "skill1", "burst")
+		"circle": if z.flags & 4: me.area(z.p, z.r + 0.8, 55.0 * _of("cleric"), T.HEAVY, "circle", "nova")
+		"snare": if z.flags & 4: me.area(z.p, 3.0, 38.0 * _of("ranger"), T.HEAVY, "snare", "burst")
 		"decoy": me.area(z.p, 3.2, 40.0, T.HEAVY, "dodge", "burst")

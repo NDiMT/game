@@ -81,23 +81,17 @@ func skill1() -> void:
 	_twice(func(): _ring(to if kit.has("toss") else me.p))
 func _ring(p: Vector3) -> void:
 	var b := T.FREEZE | (T.FIRE if kit.has("allburns") else 0); var r: float = 4.6 * kit.area()
-	me.area(p, r, 22.0 * learned(), b, "skill1", "nova")
-	if kit.has("winter"): play.cast("frost", me.p, r * 0.72, 4.0, play.link.me, 6.0, 0)
+	me.area(p, r, 22.0 * cast_up(), b, "ring", "nova")
+	if me.hook("hush"): for s: Dictionary in play.shots.list: if s.foe and not s.gone and s.p.distance_to(p) < r + 1.5: play.shots._end(s, null, true)
+	if kit.has("winter"): play.cast("frost", me.p, r * 0.72, 4.0, play.link.me, 6.0 * cast_up(), 0)
 func skill2() -> void:
 	act("fireball"); spend("skill2", 6.0); var l: Array = [-13.0, 0.0, 13.0] if kit.has("litter") else [0.0]; var k := 0.5 if kit.has("litter") else 1.0
-	_twice(func(): var d := toward(19.0, 8.0); for a in l: shoot({"kind": "fireball", "speed": 19.0, "dir": turned(d, a), "dmg": 0.0, "r": 0.4, "src": "skill2", "end": func(p, _m): _burst(p, k)}))
+	_twice(func(): var d := toward(19.0, 8.0); for a in l: shoot({"kind": "fireball", "speed": 19.0, "dir": turned(d, a), "dmg": 0.0, "r": 0.4, "src": "fireball", "end": func(p, _m): _burst(p, k)}))
 func _burst(p: Vector3, k: float) -> void:
-	var r: float = 2.8 * kit.area() * (0.8 if k < 1.0 else 1.0); var boom := func(): me.area(p, r, 56.0 * k * learned(), T.FIRE | T.HEAVY, "skill2", "burst"); me.shake(0.25)
+	var r: float = 2.8 * kit.area() * (0.8 if k < 1.0 else 1.0); var boom := func(): me.area(p, r, 56.0 * k * cast_up(), T.FIRE | T.HEAVY, "fireball", "burst"); me.shake(0.25)
 	if kit.has("breath"):
-		for m in play.monsters.values(): if m.hp > 0.0 and m.p.distance_to(p) < r + 3.0: me.strike(m, 2.0, (m.p - p).normalized() * 1.5, T.PULL, "skill2")
+		for m in play.monsters.values(): if m.hp > 0.0 and m.p.distance_to(p) < r + 3.0: me.strike(m, 2.0, (m.p - p).normalized() * 1.5, T.PULL, "fireball")
 		play.flash("nova", p, p, r, true); play.after(0.3, boom)
 	else: boom.call()
-	if kit.has("carpet"): var f: float = play.solid.floor_at(p); if absf(f) < 50.0: play.cast("fire", Vector3(p.x, f, p.z), r * 0.85, 4.0, "", 6.0 * k, 0)
+	if kit.has("carpet"): var f: float = play.solid.floor_at(p); if absf(f) < 50.0: play.cast("fire", Vector3(p.x, f, p.z), r * 0.85, 4.0, "", 6.0 * k * cast_up(), 0)
 
-func dodged(dir: Vector3) -> void:
-	if kit.has("decoy"): play.cast("decoy", me.p, 0.4, 2.2, "", 0.0, 0)
-	if kit.has("coldfeet"): play.cast("frost", me.p, 2.0 * kit.area(), 3.5, "", 7.0, 0)
-	if kit.has("blink"):
-		for i in 12:
-			var q: Vector3 = me.p + dir * 6.0 * kit.area() * (1.0 - i / 12.0); var f: float = play.solid.floor_at(q)
-			if f > -4.0 and f < 50.0 and absf(f - me.p.y) < 2.0 and play.solid.fits(Vector3(q.x, f, q.z), 0.36) and play.nav.reach(me.p, q) and play.Room.passage_at(play.room, q.x, q.z) == play.Room.passage_at(play.room, me.p.x, me.p.z): me.p = me.beside(Vector3(q.x, f, q.z)); play.look.flash = 0.2; break

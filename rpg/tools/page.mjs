@@ -1,4 +1,4 @@
-// node tools/page.mjs [out=/x-] [folder=build/web]   the built page as a player has it (node tools/web.mjs first): real touches from the title into the test yard, a talk with choices, the pause, back, Continue, a new visit; then where the browser keeps nothing, with the store of an artifact and without.
+// node tools/page.mjs [out=/x-] [folder=build/web]   the built page as a player has it (node tools/web.mjs first): real touches from the title into the graveyard, the pause, back, Continue, a second tab; then where the browser keeps nothing, with the store of an artifact and without.
 // Prints ok or BAD for each, and the longest time without a picture. Nothing is really measured about speed here: tools/slowphone.mjs does that.
 import path from "node:path";import {serve,browser,root} from "./lib.mjs";
 const o=Object.fromEntries(process.argv.slice(2).filter(a=>/^\w+=/.test(a)).map(a=>a.split(/=(.*)/s).slice(0,2))),s=await serve(o.folder&&path.resolve(o.folder)),b=await browser(),wait=ms=>new Promise(k=>setTimeout(k,ms));
@@ -12,17 +12,16 @@ async function visit(ctx,hash=""){const p=await ctx.newPage(),v={p,sp:{},last:nu
 const phone={viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true};
 { const c=await b.newContext(phone),v=await visit(c);say(await v.till(()=>v.sp.front?.new),"a title with one way on",Object.keys(v.sp.front||{}).join(" "));await wait(1500);await v.pic("title");
   await c.close();}
-const c=await b.newContext(phone);let v=await visit(c,"&at=test_yard.hob");
-say(await v.till(()=>v.last?.near==="hob"),"in the yard, beside Hob",v.last?.place,v.last?.near);say(v.last?.saves==="file"||v.last?.saves==="page","the page can keep the game:",v.last?.saves);
-await v.till(()=>v.last?.ready.length>0,60000);say(v.last?.ready.length>0,"the place behind the door is made meanwhile",v.last?.ready.join(" "));
-await v.p.keyboard.press("e");say(await v.till(()=>v.last?.talk),"E: he speaks:",v.last?.talk);await v.p.touchscreen.tap(400,120);await wait(500);say(await v.till(()=>v.sp.talk?.say0),"a tap anywhere: the next line, and what one can answer");await v.pic("talk");
-await v.tap("talk","say0");await wait(400);await v.p.touchscreen.tap(400,120);say(await v.till(()=>v.last?.quests.test===1&&!v.last.talk),"the first answer begins the quest");
+const c=await b.newContext(phone);let v=await visit(c,"&at=graveyard.gate&do=quest:main=2");
+say(await v.till(()=>v.last?.place==="graveyard"),"in the graveyard",v.last?.place);say(v.last?.saves==="file"||v.last?.saves==="page","the page can keep the game:",v.last?.saves);await v.pic("yard");
+{const w=await c.newPage();await w.close();}
+await v.till(()=>v.last?.ready.length>0,60000);say(v.last?.ready.length>0,"the place behind the way out is made meanwhile",v.last?.ready.join(" "));
 await v.tap("hud","pause");await wait(700);await v.pic("pause");await v.tap("over","leave");say(await v.till(()=>v.sp.front?.old,30000),"left: the title offers to go on");const at=v.last.p;v.last=null;await v.pic("again");
-await v.tap("front","old");say(await v.till(()=>v.last?.place==="test_yard"&&v.last.quests.test===1),"Continue: same place, same quest",v.last?.p,"was",at);say(!v.err.length,"no errors",v.err.join("\n    "));await v.p.close();
-v=await visit(c);say(await v.till(()=>v.sp.front?.old,8000),"a new visit the next day: Continue is there");await v.p.close();
+{ const w=await visit(c);say(await w.till(()=>w.sp.front?.old,8000),"a second tab beside the first: Continue is there");await w.tap("front","old");say(await w.till(()=>w.last?.place==="graveyard"&&w.last.quests.main===2),"the game of the first tab goes on in the second: same place, same quest",w.last?.p,"was",at);say(!w.err.length,"no errors",w.err.join("\n    "));await w.pic("second");await w.p.close();}
+await v.tap("front","old");say(await v.till(()=>v.last?.place==="graveyard"&&v.last.quests.main===2),"and Continue in the first",v.last?.p);say(!v.err.length,"no errors",v.err.join("\n    "));await v.p.close();
 const shut=()=>{const no=()=>{throw new DOMException("not here","SecurityError");};for(const k of ["localStorage","sessionStorage"])Object.defineProperty(window,k,{get:no});Object.defineProperty(window,"indexedDB",{get:no});};
 { const c=await b.newContext(phone);await c.addInitScript(shut);await c.addInitScript(()=>{const kept={};window.__kept=kept;window.claude={use:async n=>n==="db"?{doc:p=>({get:async()=>({exists:p in kept,data:()=>kept[p]}),set:async d=>{kept[p]=d;}})}:n==="user"?{id:async()=>"u1"}:null};});
-  const v=await visit(c,"&at=test_yard.gate");await v.till(()=>v.last?.saves==="store",15000);say(v.last?.saves==="store","nothing but the artifact's store: used",v.last?.saves);await v.tap("hud","pause");await wait(6000);
+  const v=await visit(c,"&at=town.gate");await v.till(()=>v.last?.saves==="store",15000);say(v.last?.saves==="store","nothing but the artifact's store: used",v.last?.saves);await v.tap("hud","pause");await wait(6000);
   const k=await v.p.evaluate(()=>Object.entries(window.__kept).map(([a,b])=>[a,b.text.length]));say(k.length===1&&k[0][1]>200,"written there:",JSON.stringify(k));say(!v.err.length,"no errors",v.err.join("\n    "));await c.close();}
-{ const c=await b.newContext(phone);await c.addInitScript(shut);const v=await visit(c,"&at=test_yard.gate");await v.till(()=>v.last,20000);say(v.last&&v.last.saves==="","nothing holds at all: the game still runs, and says so");await v.tap("hud","pause");await wait(300);await v.tap("over","book");say(await v.till(()=>v.sp.over?.copy,8000),"the journal offers the letters to copy");await v.pic("copy");await c.close();}
+{ const c=await b.newContext(phone);await c.addInitScript(shut);const v=await visit(c,"&at=town.gate");await v.till(()=>v.last,20000);say(v.last&&v.last.saves==="","nothing holds at all: the game still runs, and says so");await v.tap("hud","pause");await wait(300);await v.tap("over","set");say(await v.till(()=>v.sp.over?.copy,8000),"the options offer the letters to copy");await v.pic("copy");await c.close();}
 await b.close();s.close();console.log("PAGE bad",bad);process.exit(bad?1:0);
