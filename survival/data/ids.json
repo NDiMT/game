@@ -1,0 +1,35 @@
+{
+ "note": "Stable ids for this round. DESIGN owns this file. Order is fixed: index in the list = number on the line. New ids are only added at the end.",
+ "version": 2,
+ "lands": ["honeygrass", "tallowwood", "clatter"],
+ "people": ["odile", "barnaby", "tuva", "lucian"],
+ "creatures": ["hopkin", "thatcher", "clinker", "filch", "skulk", "bystander", "hand", "nib", "attendant"],
+ "items": [
+  "grass", "twigs", "flint", "stone", "log", "resin", "nut", "cone", "petals", "berries",
+  "root", "mushroom", "scrap", "meat", "shell", "thatch", "hide", "salt", "char", "muck",
+  "cord", "plank",
+  "axe", "pick", "spade", "snare", "torch", "spear", "thatch_hat", "thatch_coat", "pack", "poultice", "salts",
+  "lens", "crank", "wick", "ticket",
+  "roast_berries", "roast_root", "roast_mushroom", "roast_scrap", "roast_meat", "roast_nut", "tag", "feather", "boathook", "toasting_fork", "boarding_axe", "maul", "clapper", "knife", "fish_knife", "hatpin", "sling", "garter", "lid", "saucer", "tray", "hand_lamp", "slate_cap", "landlord_hat", "good_hat", "jerkin", "slate_vest", "steward_jacket", "hide_gloves", "oven_gloves", "straw_slippers", "hide_boots", "slate_clogs", "left_shoes", "basket", "trunk", "ember_oil", "brine", "yawn_oil", "rude_plank", "soup_tin", "small_cup"
+ ],
+ "dishes": ["slop", "jam", "skewer", "root_mash", "nut_loaf", "forest_soup", "meat_pie", "salt_roast", "petal_tea", "clam_chowder", "hunters_stew", "midnight_cake"],
+ "things": [
+  "grass_tuft", "sapling", "berry_bush", "flower", "flint_bit", "stone_bit", "root_top", "mushroom_ring",
+  "tuliptree", "wrackpine", "boulder", "salt_crust", "hopkin_hole", "clinker_heap", "filch_hoard",
+  "campfire", "firepit", "resin_lamp", "bench", "chest", "pot", "farm_bed", "bed_roll", "stool", "snare_set",
+  "cot", "house", "late_camp", "signal", "suitcase", "anchor", "footprints",
+  "spoon", "teacup", "stair", "tally", "wet_fish", "dropped_bag", "roof_captain", "roof_sevens", "roof_hush", "roof_mark", "hat_down", "plank_set", "pack_down", "ring_laid", "larder", "luggage_case", "coat_rail", "counter", "shelf", "hook_five", "way_up"
+ ],
+ "tree_states": ["sprout", "young", "grown", "old", "stump", "burnt"],
+ "places": ["cots", "house", "late_camp", "signal", "eaves", "larder"],
+ "events": ["count", "sinking", "anchor", "hats", "gate"],
+ "groups": ["tools", "fire", "camp", "parts", "wear", "arms", "oils"],
+ "hours": ["dawn", "day", "dusk", "night"],
+ "slots": ["hand", "off", "head", "body", "hands", "feet", "pack"],
+ "paths": ["watch", "longgrass", "smallhours"],
+ "skills": ["stand_fast", "gap", "all_hands", "last_off", "soft_foot", "trapwright", "sounding", "hare_turn", "lay_ring", "night_eyes", "say_word", "wake_light", "iron_belly", "clean_cut", "quick_hands", "old_friend"],
+ "folk": ["captain", "sevens", "hush", "mark"],
+ "errands": ["soup", "gate", "cup"],
+ "rites": ["borrowed_light", "deep_roots", "old_tide"],
+ "outcomes": ["sorted", "late_blanket", "tucked_in", "larder", "built_in", "ringed", "spoon_fed", "resold"]
+}

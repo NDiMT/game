@@ -1,0 +1,99 @@
+{
+ "note": "Metres, seconds, points. Player: run 4.6, life 100. harm is before clothes. windup = seconds from the first sign to the blow: always enough to step back. drops = [item, min, max, chance]. poise = how much shove it bears within 4 s before it staggers for stagger seconds (then takes 1.4 times as much); hide = share of each blow its outside eats (times the edge of the weapon). learns = after each stagger its poise is that much higher. tells = its blows: what is seen, heard, and what helps: step back / side, guard yes or no. weak = factors on harm by family, oil or state. hates = what a prepared player brings. harm windup reach every above are those of the first tell.",
+ "player": {"run": 4.6, "life": 100, "step_back": 2.5},
+ "fair": {"note": "no safe killing", "hit_forgets_fear": 12, "fear": "a beast that is hit from inside the light forgets the light for 12 s and comes in: the fire is a shelter, not a hide to shoot from", "from_afar": "hit from where it cannot reach, a beast does not stand there: Skulk, Thatcher and Filch come or go, a Clinker folds (hide 0.9) and walks home folded, the Attendant catches the stone and files it", "kin": "a herd turns as one, always", "asleep": "a sleeping beast takes the first blow double, and is awake"},
+ "creatures": {
+  "hopkin": {
+   "name": "Hopkin", "role": "pest and supper", "life": 18, "speed": 5.6, "walk": 1.6, "sight": 7, "harm": 0,
+   "size": 0.45, "home": "hopkin_hole", "herd": 1, "roams": 14, "hours": ["dawn", "day", "dusk"],
+   "likes": ["root", "berries", "petals", "farm_bed"], "fears": ["people", "skulk", "fire"],
+   "poise": 5, "stagger": 1.5, "hide": 0, "hears": 9, "tells": [], "weak": {"sling": 1.5, "trap": 3}, "hates": "a snare by its hole; anything that arrives from behind",
+   "looks": "A pear standing on one strong leg, a single leaf for an ear. Buried to the neck it is exactly a root top: pull the wrong one and it screams and hops.",
+   "ways": ["sits buried in its hole by day and passes for a root", "eats what stands ripe in a farm bed, one bite each 20 s", "flees in three long hops, then looks back, which is its mistake", "three hopkins side by side all lean the same way"],
+   "drops": [["scrap", 1, 1, 1]], "comes_again": 480, "muck": 0
+  },
+  "thatcher": {
+   "name": "Thatcher", "role": "herd", "life": 300, "speed": 5.2, "walk": 0.9, "sight": 9, "harm": 24, "reach": 2.2, "windup": 0.9, "every": 2.4,
+   "size": 1.9, "home": null, "herd": 5, "calves": 1, "roams": 22, "hours": ["dawn", "day", "dusk", "night"],
+   "likes": ["grass_tuft", "flower"], "fears": ["fire", "skulk"],
+   "poise": 95, "stagger": 1.8, "hide": 0.15, "hears": 7, "tells": [{"id": "turn", "seen": "lowers its roof and scrapes once with a front post", "heard": "a long breath through straw", "harm": 24, "reach": 2.2, "windup": 0.9, "arc": 70, "shove": 40, "step": "side", "guard": true}, {"id": "lean", "seen": "rises on its hind posts", "heard": "creak", "harm": 34, "reach": 2.4, "windup": 1.3, "arc": 120, "shove": 60, "step": "back", "guard": false, "chance": 0.3}], "weak": {"ember_oil": 1.6, "yawn_oil": 1.0}, "hates": "fire on straw. One spark and the whole herd remembers an appointment",
+   "looks": "A low slab of a beast, four post legs, wide sad mouth, a whole roof of straw growing down its back. Flowers and small birds live up there.",
+   "ways": ["grazes in a loose line, calf in the middle", "hit one and the whole herd turns round, slowly, together", "at night they stand in a ring, heads inward, and hum one low note", "hands can pull thatch off a sleeping one: 1 in 4 wakes", "drops muck twice a day"],
+   "pluck": {"at": "night", "gives": [["thatch", 2, 2, 1]], "wakes": 0.25, "time": 1.5},
+   "drops": [["meat", 3, 3, 1], ["thatch", 3, 4, 1], ["hide", 1, 1, 1]], "comes_again": 2880, "muck": 240
+  },
+  "clinker": {
+   "name": "Clinker", "role": "nest", "life": 46, "speed": 3.4, "walk": 1.0, "sight": 6, "harm": 10, "reach": 1.3, "windup": 0.7, "every": 1.8,
+   "size": 0.6, "home": "clinker_heap", "herd": 3, "roams": 9, "hours": ["day", "dusk", "night"],
+   "likes": ["stone", "salt"], "fears": ["fire"],
+   "poise": 32, "stagger": 1.6, "hide": 0.55, "hears": 8, "tells": [{"id": "pinch", "seen": "rises on four legs, two claws open", "heard": "two dry clicks", "harm": 10, "reach": 1.3, "windup": 0.7, "arc": 60, "shove": 26, "step": "back", "guard": true}], "folds": {"below": 0.4, "secs": 3, "hide": 0.9, "note": "folds shut once when hurt; brine keeps it open"}, "weak": {"maul": 1.5, "axe": 1.0}, "hates": "a maul, a hatpin, brine",
+   "looks": "A fist of slate on six thin legs. Folds shut and is a stone. Two patient eyes on stalks.",
+   "ways": ["builds its heap higher every day and a half, and more of them fit in", "comes out when somebody mines within 8 m", "carries loose stones home, one at a time, and does not forgive", "gives up 14 m from its heap"],
+   "drops": [["shell", 1, 1, 0.7], ["scrap", 1, 1, 0.3]], "comes_again": 360, "muck": 0
+  },
+  "filch": {
+   "name": "Filch", "role": "thief", "life": 30, "speed": 6.0, "walk": 1.8, "sight": 12, "harm": 4, "reach": 1.2, "windup": 0.6, "every": 2.5,
+   "size": 1.1, "home": "filch_hoard", "herd": 1, "roams": 60, "hours": ["day", "dusk"],
+   "likes": ["ticket", "lens", "crank", "wick", "flint", "axe", "pick", "torch", "salt"], "fears": ["blow", "torch"],
+   "poise": 10, "stagger": 1.2, "hide": 0, "hears": 10, "tells": [{"id": "peck", "seen": "looks at you first with one eye, then the other", "heard": "a cough", "harm": 4, "reach": 1.2, "windup": 0.6, "arc": 40, "shove": 5, "step": "back", "guard": true}], "weak": {"sling": 1.5}, "hates": "a sling; a colleague's hat",
+   "looks": "A bird on stilts with a bill like two spoons and the walk of a landlord. Small round body, hands folded behind it that turn out to be wings.",
+   "ways": ["strolls through the camp pretending to look for somebody", "takes one thing from the ground or an open fire side, never from a chest, never from a pocket", "walks the first five metres, then runs", "hit it once and it drops the thing, offended", "everything it took lies in its hoard"],
+   "steals_every": 150, "never_eats": true,
+   "drops": [["scrap", 1, 1, 1], ["feather", 2, 3, 1]], "comes_again": 960, "muck": 0
+  },
+  "skulk": {
+   "name": "Skulk", "role": "hunter", "life": 85, "speed": 5.0, "walk": 1.5, "sight": 16, "harm": 17, "reach": 1.6, "windup": 0.7, "every": 1.9,
+   "size": 1.0, "home": null, "herd": 2, "roams": 0, "hours": ["dusk", "night"],
+   "likes": ["scrap", "meat", "hopkin", "barnaby"], "fears": ["fire", "torch"],
+   "poise": 46, "stagger": 1.4, "hide": 0, "hears": 14, "tells": [{"id": "snap", "seen": "the jaw drops open sideways and the belly lights up", "heard": "a wet click", "harm": 17, "reach": 1.6, "windup": 0.7, "arc": 60, "shove": 30, "step": "side", "guard": true}, {"id": "leap", "seen": "lies flat, tail still, from 4 to 6 m away", "heard": "nothing. That is the sign", "harm": 24, "reach": 1.8, "windup": 0.9, "arc": 40, "shove": 45, "step": "side", "guard": true, "chance": 0.35}], "weak": {"spear_brace": 1.5, "ember_oil": 1.3, "fish_knife": 1.0}, "hates": "a braced spear, a plank in its path, meat with yawn oil on it",
+   "looks": "Long and low, a fox's legs and a pike's head. The jaw is mostly teeth and the teeth are mostly patience. Its belly shines like a wet plate.",
+   "ways": ["comes from the second dusk on, always two or more, howls once from 40 m: 8 s warning", "circles the firelight and does not enter it", "one holds your eye while the other walks round", "eats meat left on the ground first and may leave with it", "gone with the first light"],
+   "waves": {"first_day": 2, "at": "dusk", "count_by_players": [2, 2, 3, 4], "every_days": 1, "third_day_more_by_players": [0, 1, 1, 1], "more_from_day": {"5": 1}},
+   "drops": [["scrap", 1, 1, 1], ["hide", 1, 1, 0.5]], "comes_again": 0, "muck": 0
+  },
+  "bystander": {
+   "name": "Bystander", "role": "uncanny", "life": 0, "speed": 0, "walk": 0, "sight": 0, "harm": 0,
+   "size": 1.9, "home": null, "herd": 1, "roams": 0, "hours": ["night"],
+   "likes": ["stool"], "fears": ["touch"],
+   "looks": "Somebody in a good hat and good shoulders, standing with its back to you. From above it is perfect. Lower down it is less sure: no hands in the sleeves, no seam where coat ends and ground begins, and where a face should be, more hat.",
+   "ways": ["never seen arriving, it stands where nobody looked for 6 s", "stands at the edge of the light: 14 m from the fire the first night, 11 the second, 8 the third", "always turned away from whoever looks; walk round it and it has turned", "come within 2 m and there is only a wet patch and something small it left", "if five stools stand by the fire, it sits on the fifth"],
+   "distance_by_night": [14, 11, 8], "mind_per_sec": -0.05, "leaves": [["good_hat", 1, 1, 0.15], ["tag", 1, 2, 0.35], ["berries", 2, 2, 0.25], ["salt", 1, 1, 0.25]], "gives_hat_by": "the third one touched in a world at the latest",
+   "drops": [], "comes_again": 0, "muck": 0
+  },
+  "hand": {
+   "name": "", "role": "the thing in the dark", "life": 0, "speed": 0, "walk": 0, "sight": 0, "harm": 40, "reach": 3.0, "windup": 1.2, "every": 4.0,
+   "size": 7.0, "home": null, "herd": 1, "roams": 0, "hours": ["night"],
+   "likes": ["people"], "fears": ["light"],
+   "looks": "Never seen whole. Five lights the size of plums come down through the dark in a curve, each on a pale finger as thick as a trunk, see-through like a drowned petal. As many are lit as there are living players. One is always out.",
+   "ways": ["counts: needs 5 s in full darkness before the first touch", "0.0 s the ground gives one slow beat; 1.5 s the lights come down outside reach; 3.8 s they close", "any light within its circle makes it draw back, not in pain, but like somebody who walked into the wrong room", "never breaks anything, never touches chests or fires", "on a deep night it comes as near as the edge of the firelight and waits there"],
+   "first_after": 5.0, "harmless_hours": ["dawn", "day", "dusk"],
+   "drops": [], "comes_again": 0, "muck": 0
+  },
+  "nib": {
+   "name": "Nib", "role": "pest below", "life": 20, "speed": 4.2, "walk": 1.4, "sight": 5, "harm": 3, "reach": 1.0, "windup": 0.6, "every": 1.5,
+   "size": 0.3, "home": "luggage_case", "herd": 4, "roams": 5, "hours": ["dawn", "day", "dusk", "night"], "only_in": "ruin",
+   "likes": ["thatch_coat", "jerkin", "pack", "basket", "hide", "left_shoes"], "fears": ["fire", "torch", "hand_lamp"],
+   "poise": 4, "stagger": 1.0, "hide": 0, "hears": 8, "tells": [{"id": "nibble", "seen": "gathers itself into a ball", "heard": "a very small zip", "harm": 3, "reach": 1.0, "windup": 0.6, "arc": 60, "shove": 2, "step": "back", "guard": true}], "eats_wear": 4, "weak": {"axe": 1.5, "ember_oil": 2.0}, "hates": "light in the other hand, and wide swings",
+   "looks": "A thumb of grey moss on too many feet. No front, no back, until one of them opens.",
+   "ways": ["eats what you wear, not you: each bite costs a piece of clothing four times the harm", "stays at the edge of the light and pours round it", "fire sends all of them back into the cases for 20 s", "leaves brass, always: that is why there are so many tags"],
+   "drops": [["tag", 1, 1, 0.25]], "comes_again": 1440, "muck": 0
+  },
+  "attendant": {
+   "name": "The Attendant", "role": "boss", "life": 900, "life_by_players": [900, 1450, 2150, 2900], "every_by_players": [2.1, 1.7, 1.35, 1.1], "speed": 3.0, "walk": 1.4, "sight": 0, "harm": 20, "reach": 2.6, "windup": 0.9, "every": 2.1,
+   "size": 3.4, "home": "counter", "herd": 1, "roams": 9, "hours": ["dawn", "day", "dusk", "night"], "only_in": "ruin",
+   "likes": ["ticket", "pack_down", "order"], "fears": ["ember_oil"],
+   "poise": 200, "learns": 1.3, "stagger": 2.5, "hide": 0.4, "hears": 16, "blind": true,
+   "tells": [
+    {"id": "ask", "seen": "one long arm comes out, open, and waits", "heard": "one soft ring of the bell in its chest", "harm": 0, "reach": 3.0, "windup": 2.5, "wants": "any one thing, but never the same kind twice in one meeting", "then": "given: hangs it up, that arm is busy for 20 s. Refused: snatch"},
+    {"id": "snatch", "seen": "the same arm closes", "heard": "ring, cut short", "harm": 20, "reach": 2.6, "windup": 0.9, "arc": 50, "shove": 35, "step": "back", "guard": true, "takes": "what you hold in the off hand, else nothing; nothing at all from Hide Gloves. It lies on the shelf"},
+    {"id": "sweep", "seen": "both left arms go back, the coats on its back swing after them", "heard": "hooks sliding on a rail", "harm": 30, "reach": 3.2, "windup": 1.1, "arc": 200, "shove": 40, "step": "back", "guard": true, "chance": 0.35},
+    {"id": "stamp", "seen": "rises to its whole height, a brass number in its fist", "heard": "the bell stops", "harm": 42, "reach": 3.0, "windup": 1.5, "arc": 60, "shove": 90, "step": "side", "guard": false, "chance": 0.25}],
+   "arms": 4, "each_busy_arm": "one tell in four fewer; as many arms come out at once as there are people before it (ruin.json arms_out_by_players); with all four busy it can only turn its head, and does, from one to the other, full of reproach",
+   "weak": {"ember_oil": 1.5, "maul": 0.55, "sling": 0.15, "deep_roots": 1.0, "yawn_oil": 0}, "hates": "fire on wet coats, things to carry, silence. A maul only beats the dust out of the coats",
+   "hearing": "knows where you are only by noise: 16 m times your 'loud' and 'quiet'; still and quiet for 3 s = it has lost you and feels along the shelves. The clapper, a caught blow on the saucer or a thrown stone draw it where they ring",
+   "looks": "Twice a man, stooped under the ceiling. Four long arms with patient fingers. Its back is a row of hooks and the hooks are full of wet coats. In the chest, where others keep a heart, a brass bell. Instead of a head, a hat rack; on it, today, your hat.",
+   "ways": ["sorts everything that comes down: shoes by foot, hats by opinion", "asks before it takes. It is very well brought up", "a return ticket is the one thing it must obey: it goes, and brings what was left for you", "beaten, it sits down, folds its arms one after another and hands everything back with a bow", "after that it knows you, and rings once when you come in"],
+   "drops": [["clapper", 1, 1, 1]], "comes_again": 0, "muck": 0
+  }
+ }
+}

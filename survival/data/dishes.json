@@ -1,0 +1,19 @@
+{
+ "note": "Three slots. Add up the 'pot' tags of the three things; of all dishes whose 'least' is met and whose 'none' tags are absent, the highest rank wins. Regret always fits. food = [hunger, health, mind]. time = seconds in the pot.",
+ "slots": 3,
+ "tags": ["fruit", "veg", "root", "shroom", "petal", "nut", "meat", "salt", "sea"],
+ "dishes": [
+  {"id": "slop", "name": "Regret", "rank": 0, "least": {}, "food": [12, 0, -5], "time": 12, "rot": 1920, "line": "It looked back at you first."},
+  {"id": "jam", "name": "Ferry Jam", "rank": 2, "least": {"fruit": 2}, "none": ["meat", "sea"], "food": [34, 3, 6], "time": 14, "rot": 2400, "line": "Spoon not included. Spoon is over there."},
+  {"id": "root_mash", "name": "Honest Mash", "rank": 3, "least": {"root": 2}, "none": ["meat", "sea"], "food": [38, 8, 3], "time": 16, "rot": 1440, "line": "It never pretended to be anything else."},
+  {"id": "nut_loaf", "name": "Brick Loaf", "rank": 3, "least": {"nut": 2}, "none": ["meat", "sea"], "food": [36, 5, 0], "time": 20, "rot": 3840, "line": "Keeps for a week. So would a brick."},
+  {"id": "forest_soup", "name": "Forest Soup", "rank": 4, "least": {"shroom": 1}, "none": ["meat", "sea"], "food": [34, 12, 12], "time": 16, "rot": 1200, "line": "Everything the floor had to say."},
+  {"id": "petal_tea", "name": "Widow's Tea", "rank": 5, "least": {"petal": 2}, "none": ["meat", "sea"], "food": [8, 10, 28], "time": 10, "rot": 960, "line": "One cup and it is not your fault any more."},
+  {"id": "skewer", "name": "Fence-Post Skewer", "rank": 1, "least": {"meat": 0.5}, "none": ["sea"], "food": [36, 5, 4], "time": 14, "rot": 1200, "line": "Charred, upright, structurally sound."},
+  {"id": "hunters_stew", "name": "Second-Day Stew", "rank": 10, "least": {"meat": 1.5}, "food": [75, 10, 5], "time": 24, "rot": 1440, "line": "Better tomorrow. There may not be one."},
+  {"id": "meat_pie", "name": "Undertaker's Pie", "rank": 7, "least": {"meat": 0.5, "nut": 1}, "none": ["sea"], "food": [55, 10, 8], "time": 22, "rot": 1920, "line": "Nobody asks. Everybody has seconds."},
+  {"id": "salt_roast", "name": "Salt Roast", "rank": 8, "least": {"meat": 1, "salt": 1}, "none": ["sea"], "food": [60, 16, 5], "time": 22, "rot": 3840, "line": "Will outlast most friendships."},
+  {"id": "clam_chowder", "name": "Doorstep Chowder", "rank": 9, "least": {"sea": 1, "veg": 0.5}, "food": [46, 22, 6], "time": 18, "rot": 960, "line": "There was still somebody in the shell."},
+  {"id": "midnight_cake", "name": "Midnight Cake", "rank": 11, "least": {"fruit": 1, "nut": 1, "petal": 1}, "food": [30, 6, 38], "time": 20, "rot": 2400, "line": "For a birthday. Somebody's. Statistically."}
+ ]
+}

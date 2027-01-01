@@ -1,0 +1,51 @@
+{
+ "note": "TRUTH is for builders only: never in the game, never in a file the player can open from the menu. Text in the game is only what stands under 'seen' and 'say'.",
+ "truth": "The ferry Patience went down. Something vast and kind that lives at the bottom caught one lifeboat in its open hand, closed the sea over it like a lid, and grew a country on its palm so that the guests would be comfortable. It had only ever seen the world above from far below and people from above, so it guessed the rest. Every night, when its light is out and it cannot see them, it reaches down and counts by touch, because the boat had five seats and it only ever finds four. It will not carry up four of five.",
+ "fifth": "Maud Iver, purser of the Patience. She took the ship's signal lamp into the lifeboat; the ship struck in the dark. She believes the counting is a judgement and has hidden from it ever since, always one camp ahead.",
+ "eaves": "Guests want company, so it grew some. It knew people only as hats and as voices that came down through the water from a hundred years of ships. Each of the folk of Eaves is one hat and one voice: an announcement that was cut off, a couple at table seven, a lullaby through a cabin wall, a leadsman. They are not ghosts and not prisoners; they are presents. That is why a path costs a sentence: they are made of such. The Bystander is one that has a hat and no voice yet; it comes to the fire to listen.",
+ "left_luggage": "What sinks is tidied away by it for the guests, by size, because it cannot tell what is dear to whom. The Attendant is its idea of a porter. Nobody else from the ship lies here or ever lay here: the coats came down empty, and that must stay clear (no bodies, no bones, nothing in the sleeves).",
+ "drawings": {
+  "drawing_signal": "charcoal on a flat stone: the Signal, and three things beside it: an eye (lens), a bent arm (crank), a worm (wick). Under it four strokes. The stroke that should cross them is missing.",
+  "ticket": "a ferry, two halves. OUT is punched. BACK is not.",
+  "tide": "scratched inside the rim of the big cup: a log, a shell, grains, and small people upside down, laughing",
+  "roots": "scratched in the wood of the Skulk Larder: roots round a paw, a stone in the knot",
+  "half_five": "half a brass tag, torn through a number. On the other hooks: 1, 2, 3, 4"
+ },
+ "places": {
+  "cots": {"seen": "Five stone beds under the largest tree, heads together like petals. Four are worn smooth in the shape of somebody. Lie down: it is your shape. The fifth is sharp and cold and was never used; on its pillow stone lies a thick round glass.", "gives": "lens", "needs": "2 old trees have fallen across the way in: an axe, or the long way round by the shore", "dream": ["3 s: light from above, rocking, green", "five taps on wood, slow; the fifth is not answered"], "say_key": "cot"},
+  "house": {"seen": "The best-made roof you ever saw, every tile, smoke from the chimney. The windows are painted on. So is the door. So is the cat.", "knock": "Knock, and it knocks back: once for each of you, and once more.", "inside": "Ten blows with a pickaxe: it is stone all the way through, like a loaf. In the middle, a hollow the size of a kettle. In the hollow, a crank, warm, as if somebody let go of it just now.", "gives": "crank", "needs": "pickaxe", "say_key": "house"},
+  "late_camp": {"seen": "By day: a cold ring of stones on the height, five stools, no dust on one of them. At dusk a fire burns there and can be seen from half the meadow. Arrive, and the soup is hot and there is nobody.", "gives": "a drawing, salts, resin, cord, one bowl of soup that feeds 30", "needs": "go at dusk and be able to get home in the dark", "after": "the next day the stools are turned to face the way you left. The errand with the soup (folk.json) ends here", "say_key": "late_camp"},
+  "eaves": {"seen": "Four splendid roofs standing on the grass without walls, like hats somebody put down. Smoke. On the first day four hats lie in the square and will not be picked up. From the second dawn somebody stands under each.", "needs": "nothing", "say_key": "roof_captain"},
+  "larder": {"seen": "A hollow under big roots in the Tallow Wood, hung with what Skulks keep for later. By day two sleep there, nose in, tail out.", "needs": "go by day, softly, or be dragged there", "drawing": "roots", "say_key": "larder"},
+  "left_luggage": {"seen": "data/ruin.json. Eleven steps that go up to nothing; dig at their foot and they go on down. Shelves of left shoes, wet coats, a counter with a bell.", "gives": "wick", "needs": "a spade, a light that does not mind drips, and something you can spare", "say_key": "ruin"}
+ },
+ "events": {
+  "hats": {"night": 1, "every_night": true, "starts": 0, "secs": 12, "needs": "somebody sees Eaves",
+   "beats": [[0, "the night note; whoever stands in the square stops in the middle of a word"], [2, "four hats are taken off, all at once, and laid on the ground"], [4, "there is nobody under them"], [7, "the lamp post goes out"]], "at_dawn": "the hats rise to their height, one after another, and go on with the word"},
+  "gate": {"night": 0, "day": 3, "earliest": "the day after somebody first spoke to anybody in Eaves", "starts": "at the low note of dusk", "secs": 75, "needs": "somebody has spoken to one of the folk on an earlier day; promised or not, it then happens",
+   "beats": [[0, "the lamp post lights; the Captain takes his place; a howl, close"], [8, "the first Skulks, from two sides, low, after the hats"], [40, "the rest"], [70, "the night note"]], "see": "folk.json errands.gate"},
+  "count": {"night": 1, "every_night": true, "starts": 45, "secs": 22, "needs": "at least one fire",
+   "beats": [[0, "all night sounds stop; the fire stands up straight"], [2, "one slow beat from the ground"], [4, "a word from the dark, one for each living player, 2 s apart, each from nearer to that player: the numbers"], [12, "a long breath"], [16, "one more word, from no one's side"], [18, "the crickets start again, one at a time"]],
+   "words": ["one.", "two.", "three.", "four."], "asks": "five?", "alone": "one. ... five?", "mind": -6},
+  "sinking": {"night": 2, "starts": 35, "secs": 30,
+   "beats": [[0, "a bubble as big as a cart rises past the fire and bursts high up; its light runs over the ground"], [5, "a teaspoon comes down out of the sky, slowly, turning, and lands without a sound"], [9, "a chair; it lands on its feet"], [14, "the suitcase, 25 to 35 m from the fire, in the dark, glowing faintly where it is wet. In it five tickets, a few tags, and a flat tin with a worm on the lid, empty and still damp"], [22, "one shoe"], [26, "a very long groan, far above, like a ship changing its mind"]],
+   "leaves": "suitcase", "always_reachable": true, "at_dawn": "whether opened or not, the suitcase is gone; drag marks lead to the foot of the stairs in the Tallow Wood and stay until somebody has dug there. Unopened, it stands in the Left Luggage with all that was in it", "after_night": "one small sunk thing each night from now on: 1 random of flint, salt, cord, plank, hide", "mind": -3},
+  "anchor": {"night": 3, "starts": "the Signal is lit at night with lens, crank and wick in it", "secs": 75,
+   "beats": [[0, "the lamp turns: a red-gold beam goes up, not round"], [6, "it finds something up there: the beam ends, in a flat shining ceiling that moves"], [12, "fires burn low by themselves; the five lights of the hand come to the edge and do not reach; they look up too"], [20, "a chain is heard long before it is seen"], [32, "the anchor comes down out of the sky, bigger than the house, slowly, and buries one arm in the meadow; the ground flinches"], [42, "silence. The chain goes up and up. It is taut. Somebody is holding the other end"], [48, "five knocks come down the chain"], [56, "behind you, by your own fire, somebody knocks once. The stool is still warm"], [64, "title, then one line"]],
+   "line": "SOMEBODY IS STILL UP THERE.", "then": "GO ON LIVING"}
+ },
+ "morning_after": "round the camp fire: the footprints of everybody who slept there, and one pair more. They come from nowhere and walk to the shore. From now on knocks on the chain are answered.",
+ "not_done_on_night_3": "the Signal can be lit on any later night; each dusk the flames lean towards it",
+ "small": [
+  ["tally", "Four strokes, three metres high, scratched into the cliff by something that did not need a ladder. No fifth."],
+  ["spoon", "A silver teaspoon seven metres tall, stuck in the meadow, exactly as a teaspoon looks. It tastes of sugar if you are a hopkin."],
+  ["teacup", "A cup big enough to bathe in, with a ferry painted on it, upside down."],
+  ["stair", "Eleven steps of a ship's stairs, good brass edges, going up to nothing."],
+  ["wet_fish", "Mornings, a fish lies in a dry place, still surprised."],
+  ["same_tree", "Every tulipwood has the same knot at the same height. Every boulder of a kind has the same crack."],
+  ["same_berry", "All berries have exactly five seeds."],
+  ["heartbeat", "Lie on a bed roll: very low, every four seconds, the ground."],
+  ["light_ripple", "At dawn a net of light runs over the meadow, as on the floor of a pool, for the first 20 s."],
+  ["look_up", "People glance up at the camera when it is turned quickly, and for a moment look worried."]
+ ]
+}

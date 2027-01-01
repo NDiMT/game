@@ -26,3 +26,15 @@ The genre's framework is free to use; its contents are not. No names, creatures,
 
 ## Quality
 Small and finished beats large and half. The hands come first: walking, picking, chopping, hitting must feel good on a phone within ten seconds. No rule pages, no text walls, no freezing, no long loading, never too dark to see, no exploits that make it pointless.
+
+## Added by the player on 02.01.2027: "Can we make it have RPG elements too, like Outward?"
+Yes. The classic survival frame above stays the base and must still be understood within a minute; the following lies on top of it. Take the *kind* of game from Outward, no names, places, skills or creatures.
+- **You are nobody special and you prepare.** What wins is clothes, food, a sharpened or oiled blade, a trap laid beforehand, the right hour, a friend: not a level number. No experience points, no levels.
+- **Skills are learnt, from somebody or something in the world**, for a price, a favour or a deed; a few also by doing a thing often. Several paths (ways of fighting, hunting, making, rites), and one cannot walk all of them: choices last and make four friends different. Passive and active skills; active ones on few buttons.
+- **The pack is a real thing.** It holds most of what you own, it shows on your back, it makes you heavy. Throw it off before a fight, run from the fight without it, go back for it; friends can carry it or look into it.
+- **Fights with weight**: stamina, guard, step aside, stagger, families of weapons that are truly different, two hands or one and a shield or lamp. Readable, fair, on two thumbs.
+- **Gear**: head, body, hands, feet, pack, two hands; great variety with own looks and real differences (warm, quiet, heavy, loved by something), to be found, made, mended and bettered.
+- **Defeat is a turn in the story, not a loading screen**: you wake somewhere, robbed, carried home, nursed, held captive, owing somebody; each place and enemy has own outcomes. With friends the fallen can still be brought back first.
+- **Rites, not mana spam**: magic needs preparation, a place and things combined, has a cost, and is strong and physical.
+- **People to talk to, trade with and owe**: a small settlement or its equivalent that fits the mystery, short talks with choices, errands with a time limit whose failure also changes something. Money or barter.
+- **Travel is a decision**: no arrow that says where to go; the map does not show where you stand, landmarks do. Ruins and holes in the ground with a boss at the end.

@@ -1,0 +1,78 @@
+{
+ "note": "Weapons, shields, clothes, packs, oils. 'items' has the format of things.json items and is merged into them. harm = points, every = s between two strikes, sta = stamina of a strike, reach = m, arc = degrees hit at once, shove = what it takes from a creature's poise, guard = share of a blow it stops, edge = factor against the 'hide' of a creature (1 = all of the hide counts, 0 = none), behind = factor on a creature that does not look at you, two = needs both hands. later = NOT in this round: no source, no look, no icon, no list (the id stays). A tool without a family strikes like fists with its own harm. lands = s from the touch to the hit (0.12 if not given; a maul must be swung early, quick things are gone by then). heavy = the held blow: factors on harm, sta, shove, its own time and what it does. stops of all pieces add up, at most fight.most_stops.",
+ "fight": {
+  "stamina": 100, "back_per_sec": 22, "back_after": 0.7, "hungry_below": 30, "hungry_most": 70, "empty_slow": 0.5,
+  "step": {"metres": 2.5, "secs": 0.28, "safe": 0.25, "sta": 18, "every": 0.5},
+  "guard": {"slows": 0.55, "sta_per_harm": 1.1, "catch_secs": 0.25, "catch_every": 0.8, "catch_shove": 30, "broken_stagger": 1.0, "arc": 140},
+  "stagger_takes": 1.4, "poise_back_after": 4, "my_poise": 25, "my_stagger": 0.8, "mercy": 1.2, "most_stops": 0.7, "oil_hits": 15, "miss_open": 1.0, "swing_takes": 1.3, "empty_harm": 0.5,
+  "why": "looking must be worth more than hammering: a beast whose blow you stepped out of is open for miss_open s (takes stagger_takes); who is hit in the middle of his own swing takes swing_takes; without breath a blow is slow (empty_slow) AND weak (empty_harm)",
+  "aim": {"cone": 120, "beyond_reach": 1.0, "sling_cone": 40},
+  "touch": {"ring_opens": 7, "ring_closes_after": 3, "heavy_from": 0.3, "heavy_full": 0.75}
+ },
+ "load": {
+  "note": "what you carry, pack included while it is on your back: light = nothing; laden = stamina comes back slower, stepping aside costs more; groaning = no stepping aside, slow walk. Shown by the back that bends, never by a number.",
+  "light": 45, "laden": 90,
+  "laden_does": {"back_per_sec": 15, "step_sta": 1.5, "speed": 0.95}, "groaning_does": {"back_per_sec": 9, "step": false, "speed": 0.72},
+  "weights": {"grass": 0.1, "twigs": 0.2, "flint": 0.5, "stone": 1, "log": 2, "resin": 0.5, "nut": 0.1, "cone": 0.2, "petals": 0, "berries": 0.1, "root": 0.3, "mushroom": 0.1, "scrap": 0.5, "meat": 1, "shell": 0.7, "thatch": 0.3, "hide": 1, "salt": 0.5, "char": 0.3, "muck": 0.5, "cord": 0.3, "plank": 2,
+   "axe": 2, "pick": 3, "spade": 2, "snare": 0.5, "torch": 0.5, "spear": 2, "thatch_hat": 1, "thatch_coat": 4, "pack": 1, "poultice": 0.2, "salts": 0.2, "lens": 2, "crank": 4, "wick": 1, "ticket": 0,
+   "roast_berries": 0.1, "roast_root": 0.3, "roast_mushroom": 0.1, "roast_scrap": 0.5, "roast_meat": 1, "roast_nut": 0.1,
+   "tag": 0, "feather": 0, "boathook": 4, "toasting_fork": 3, "boarding_axe": 4, "maul": 9, "clapper": 12, "knife": 0.5, "fish_knife": 0.5, "hatpin": 0, "sling": 0.5, "garter": 0, "lid": 4, "saucer": 5, "tray": 2, "hand_lamp": 1,
+   "slate_cap": 4, "landlord_hat": 0.5, "good_hat": 0.5, "jerkin": 2, "slate_vest": 14, "steward_jacket": 1, "hide_gloves": 0.5, "oven_gloves": 1, "straw_slippers": 0.3, "hide_boots": 1, "slate_clogs": 7, "left_shoes": 1,
+   "basket": 0.5, "trunk": 8, "ember_oil": 0.3, "brine": 0.3, "yawn_oil": 0.3, "rude_plank": 3, "soup_tin": 2, "small_cup": 0.5},
+  "dish": 0.8
+ },
+ "mend": {"at": "bench", "gives": 0.6, "costs": "half of its first material, at least 1; what cannot be made: 1 hide and 1 cord", "note": "on the item itself, one button. Nothing breaks without a sign: below a fifth it looks it and clicks"},
+ "families": {
+  "fists": {"name": "Hands", "feels": "better than nothing, by a little", "harm": 8, "every": 0.5, "sta": 6, "reach": 1.4, "arc": 60, "shove": 4, "guard": 0, "edge": 1, "heavy": {"harm": 1.8, "sta": 2, "shove": 3, "time": 0.6, "does": "a push"}},
+  "spear": {"name": "Spears", "feels": "a straight, patient line. You live out of reach; hold the big button and whatever runs in runs onto it", "heavy": {"harm": 2.4, "sta": 1.5, "shove": 2.5, "time": 0.6, "does": "brace: held up to 3 s; what charges into it takes it all"}},
+  "axe": {"name": "Axes", "feels": "round and generous: a wide swing that hits everybody in front, friends' patience included", "heavy": {"harm": 2.1, "sta": 1.9, "shove": 2.0, "time": 0.9, "does": "from overhead, one target"}},
+  "maul": {"name": "Mauls", "feels": "slow, then very much. Miss and you have time to think about it; hit and they have", "heavy": {"harm": 1.9, "sta": 1.7, "shove": 1.8, "time": 1.3, "does": "into the ground: everything within 2.2 m"}},
+  "knife": {"name": "Knives", "feels": "quick, close, unfair. Poor from the front, dreadful from behind", "heavy": {"harm": 1.8, "sta": 2.2, "shove": 2.0, "time": 0.45, "does": "a lunge of 2.5 m"}},
+  "sling": {"name": "Slings", "feels": "a hum round your ear and then somebody else's problem. Both hands, no guard, one stone a throw", "heavy": {"harm": 1.9, "sta": 1.6, "shove": 3.0, "time": 1.1, "does": "a full swing that knocks light things over"}}
+ },
+ "items": {
+  "tag": {"name": "Brass Tag", "kind": "money", "stack": 50, "line": "A cloakroom number. Nobody has ever found a five."},
+  "feather": {"name": "Landlord Feather", "kind": "raw", "stack": 20, "fuel": 2},
+
+  "boathook": {"name": "Boathook", "kind": "tool", "family": "spear", "stack": 1, "slot": "hand", "two": true, "uses": 200, "harm": 22, "every": 0.75, "sta": 13, "reach": 2.8, "arc": 30, "shove": 12, "guard": 0.5, "edge": 1, "heavy_does": "pulls what it hits to you, off its feet if it is light", "line": "For bringing things closer. Not always a good idea."},
+  "toasting_fork": {"name": "Toasting Fork", "kind": "tool", "family": "spear", "stack": 1, "slot": "hand", "uses": 160, "harm": 19, "every": 0.6, "sta": 10, "reach": 2.5, "arc": 35, "shove": 9, "guard": 0.45, "edge": 0.9, "roasts": 3, "oil_times": 2, "line": "Three prongs. Roasts three at once. Holds oil like a grudge."},
+  "boarding_axe": {"name": "Boarding Axe", "kind": "tool", "family": "axe", "stack": 1, "slot": "hand", "does": "chop", "strong": 1.4, "lands": 0.25, "uses": 260, "harm": 23, "every": 0.68, "sta": 14, "reach": 1.9, "arc": 130, "shove": 17, "guard": 0.4, "edge": 0.9, "line": "For doors, ropes and misunderstandings."},
+  "maul": {"name": "Stone Maul", "kind": "tool", "family": "maul", "stack": 1, "slot": "hand", "two": true, "lands": 0.45, "uses": 110, "harm": 30, "every": 1.1, "sta": 20, "reach": 1.9, "arc": 90, "shove": 34, "guard": 0.5, "edge": 0.3},
+  "clapper": {"name": "Bell Clapper", "kind": "tool", "family": "maul", "stack": 1, "slot": "hand", "two": true, "lands": 0.45, "uses": 400, "harm": 38, "every": 1.15, "sta": 22, "reach": 2.0, "arc": 100, "shove": 46, "guard": 0.5, "edge": 0.2, "rings": {"every": "heavy", "within": 8, "pause": 1.0, "heard": 30}, "line": "It hums. There is no bell. It is looking for one."},
+  "knife": {"name": "Flint Knife", "kind": "tool", "family": "knife", "stack": 1, "slot": "hand", "uses": 90, "harm": 11, "every": 0.36, "sta": 6, "reach": 1.4, "arc": 50, "shove": 4, "guard": 0.15, "edge": 1, "behind": 2.5},
+  "fish_knife": {"name": "Fish Knife", "kind": "tool", "family": "knife", "stack": 1, "slot": "hand", "uses": 220, "harm": 15, "every": 0.36, "sta": 6, "reach": 1.5, "arc": 50, "shove": 5, "guard": 0.15, "edge": 1, "behind": 3.0, "extra": {"skulk": 1.5}, "line": "Second from the left. Skulks are, in part, fish."},
+  "hatpin": {"name": "Hatpin", "kind": "tool", "family": "knife", "stack": 1, "slot": "hand", "uses": 180, "harm": 10, "every": 0.3, "sta": 5, "reach": 1.5, "arc": 30, "shove": 3, "guard": 0.05, "edge": 0, "behind": 2.5, "line": "Goes through anything. So does Irene."},
+  "sling": {"name": "Sling", "kind": "tool", "family": "sling", "stack": 1, "slot": "hand", "two": true, "lands": 0.3, "uses": 150, "harm": 15, "every": 1.0, "sta": 9, "reach": 12, "arc": 0, "shove": 9, "guard": 0, "edge": 0.8, "shot": "stone", "speed": 20},
+  "garter": {"name": "Harold's Garter", "later": true, "kind": "tool", "family": "sling", "stack": 1, "slot": "hand", "two": true, "lands": 0.3, "uses": 260, "harm": 15, "every": 0.68, "sta": 8, "reach": 14, "arc": 0, "shove": 8, "guard": 0, "edge": 0.8, "shot": "stone", "speed": 26, "line": "Elastic of a kind they no longer make. Thank goodness."},
+
+  "lid": {"name": "Pot Lid", "kind": "shield", "stack": 1, "slot": "off", "uses": 160, "guard": 0.75, "guard_sta": 0.8, "slows_strike": 1.2},
+  "saucer": {"name": "Saucer", "kind": "shield", "stack": 1, "slot": "off", "uses": 90, "guard": 0.9, "guard_sta": 0.65, "slows_strike": 1.3, "catch_secs": 0.35, "rings": {"every": "catch", "within": 5, "pause": 0.8, "heard": 20}, "line": "Bone china, a metre across. Rings when something is caught."},
+  "tray": {"name": "Tea Tray", "later": true, "kind": "shield", "stack": 1, "slot": "off", "uses": 240, "guard": 0.7, "guard_sta": 0.7, "slows_strike": 1.1, "line": "Stops teeth, serves six."},
+  "hand_lamp": {"name": "Hand Lamp", "kind": "tool", "stack": 1, "slot": "off", "burn_time": 240, "light": 4.5, "takes": ["resin"], "resin_gives": 80, "blows_out": false, "slows_strike": 1.0},
+
+  "slate_cap": {"name": "Slate Cap", "kind": "wear", "stack": 1, "slot": "head", "stops": 0.15, "lasts_harm": 260, "poise": 8, "loud": 1.1, "stops_sky": true},
+  "landlord_hat": {"name": "Landlord's Hat", "kind": "wear", "stack": 1, "slot": "head", "stops": 0.05, "lasts_harm": 120, "fools": {"filch": "takes you for a colleague: steals nothing near you and shares one find a day"}},
+  "good_hat": {"name": "Good Hat", "kind": "wear", "stack": 1, "slot": "head", "stops": 0, "lasts_harm": 60, "fools": {"hand": "needs 4 s longer to be sure of you", "folk": "one tag less for everything", "bystander": "stands beside you instead of behind"}, "line": "Excellent hat. Still warm from nobody."},
+  "jerkin": {"name": "Hide Jerkin", "kind": "wear", "stack": 1, "slot": "body", "stops": 0.2, "lasts_harm": 260, "warm": 0.3, "quiet": 0.9},
+  "slate_vest": {"name": "Slate Vest", "kind": "wear", "stack": 1, "slot": "body", "stops": 0.45, "lasts_harm": 420, "poise": 20, "loud": 1.35, "fools": {"clinker": "takes you for a heap until you strike one"}},
+  "steward_jacket": {"name": "Steward's Jacket", "later": true, "kind": "wear", "stack": 1, "slot": "body", "stops": 0.1, "lasts_harm": 160, "more_slots": 3, "serves": "a dish handed to a friend feeds him a quarter more", "line": "White once. Three inside pockets and a manner."},
+  "hide_gloves": {"name": "Hide Gloves", "kind": "wear", "stack": 1, "slot": "hands", "stops": 0.03, "lasts_harm": 160, "warm": 0.1, "strike_sta": 0.9, "grip": "nothing is snatched or knocked out of these hands; soup does not spill at the first blow"},
+  "oven_gloves": {"name": "Oven Gloves", "later": true, "kind": "wear", "stack": 1, "slot": "hands", "stops": 0.05, "lasts_harm": 200, "warm": 0.2, "fire_harm": 0, "strike_sta": 1.1, "line": "Pick up fire. Put it somewhere else."},
+  "straw_slippers": {"name": "Straw Slippers", "kind": "wear", "stack": 1, "slot": "feet", "stops": 0, "lasts_harm": 80, "quiet": 0.6, "burns": true},
+  "hide_boots": {"name": "Hide Boots", "kind": "wear", "stack": 1, "slot": "feet", "stops": 0.04, "lasts_harm": 240, "warm": 0.2, "speed": 1.06},
+  "slate_clogs": {"name": "Slate Clogs", "kind": "wear", "stack": 1, "slot": "feet", "stops": 0.07, "lasts_harm": 400, "poise": 25, "loud": 1.4, "speed": 0.96},
+  "left_shoes": {"name": "Two Left Shoes", "kind": "wear", "stack": 1, "slot": "feet", "stops": 0.02, "lasts_harm": 200, "step": {"metres": 3.8, "always": "left"}, "line": "You will step aside beautifully. To the left."},
+
+  "basket": {"name": "Grass Basket", "kind": "wear", "stack": 1, "slot": "pack", "more_slots": 6, "burns": true},
+  "trunk": {"name": "Steamer Trunk", "kind": "wear", "stack": 1, "slot": "pack", "more_slots": 20, "filch_proof": true, "seat": true, "line": "Holds everything. Including you, at a pinch."},
+
+  "ember_oil": {"name": "Ember Oil", "kind": "oil", "stack": 5, "use_time": 1.2, "oil": {"adds": 5, "burns": 3, "burns_secs": 2, "light": 2.5, "feared": true, "risk": "a thatch coat next to it can catch: 1 in 12 at a heavy blow"}},
+  "brine": {"name": "Brine", "kind": "oil", "stack": 5, "use_time": 1.2, "oil": {"adds": 2, "edge": 0, "stings": "what is cut with it cannot fold shut or heal"}},
+  "yawn_oil": {"name": "Yawn Oil", "kind": "oil", "stack": 5, "use_time": 1.2, "oil": {"adds": 0, "slows": 0.07, "sleeps_after": 6, "sleep": 12, "wakes_with": 2.0, "note": "each hit 7 % slower, at 6 hits it lies down. The next blow wakes it, and counts double: once; beasts with more than 150 life need 10"}},
+
+  "rude_plank": {"name": "Rude Plank", "kind": "tool", "stack": 5, "places": "plank_set", "uses": 8},
+
+  "soup_tin": {"name": "Covered Soup", "kind": "errand", "stack": 1, "slot": "hand", "two": true, "hot": 75, "warms_again": true, "spills": {"blows": 2, "steps": 2}, "line": "Both hands, please. And no hopping."},
+  "small_cup": {"name": "Small Cup", "kind": "odd", "stack": 1, "line": "The fifth of five. It fits no saucer here but one."}
+ }
+}

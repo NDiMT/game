@@ -1,0 +1,30 @@
+{
+ "note": "Magic in one sentence: three things laid in a ring, in a place that listens, and it costs you. Needs the skill lay_ring. The three slots are those of the Shell Pot, on the ground. One kneels 6 s (each friend who kneels too halves it). Then it happens at once, or, with say_word, when one says the word. What does not fit gives a misfire, a small one. Nobody lists the rites: Hush sings of the first, the others stand in the world as pictures; what has worked once is drawn in the pack's lid for good. things = exactly these, one each.",
+ "kneel": 6, "ring": 1.5, "costs_things": true,
+ "rites": {
+  "borrowed_light": {"name": "Borrowed Light", "word": "Lend.", "things": ["petals", "resin", "salt"], "place": "fire", "within": 4, "costs": {"fire_secs": 60, "mind": -10}, "does": {"who": "all who knelt", "light": 5, "secs": 180, "friends_near": true}, "seen": "The fire leans out of its place and into your chest. You can see your own ribs, politely. The fire it came from is down to embers.", "good_for": "a walk through the night, a fight with both hands", "hint": {"where": "hush", "line": "Petal, pitch and salt by the fire, and carry some home."}},
+  "deep_roots": {"name": "Deep Roots", "word": "Stay.", "things": ["root", "cord", "stone"], "place": "tree", "within": 3, "else_place": "coat_rail", "costs": {"tree": "burnt", "mind": -12}, "does": {"radius": 4.5, "secs": 90, "holds": 5, "big_holds": 3, "holds_each": 2, "friends": "held too, for 1 s"}, "seen": "The ground knots itself. Whatever steps in is held by the feet, as if by somebody who has something to tell it.", "good_for": "Skulks at dusk, a herd, long arms", "hint": {"where": "larder", "picture": "roots scratched round a paw, a stone in the knot"}},
+  "old_tide": {"name": "Old Tide", "word": "Under.", "things": ["shell", "salt", "log"], "place": "open", "within": 0, "not_within": ["fire", 8], "costs": {"mind": -15, "hunger": -10}, "does": {"radius": 9, "push": 7, "shove": 80, "harm": 12, "fires_out": true, "slow_after": 5, "friends": "carried along, unhurt, usually laughing"}, "seen": "For one breath there is water where there is none. Grass lies flat, hair stands up, stones roll. Then it was never there, and everybody is somewhere else.", "good_for": "being surrounded", "hint": {"where": "teacup", "picture": "inside the rim: a log, a shell, grains, and small people upside down"}}
+ },
+ "misfires": [
+  {"does": {"mind": -4}, "seen": "Nothing. Then a sneeze. Not yours."},
+  {"does": {"puts": "wet_fish"}, "seen": "A fish. It looks at you as if you had called."},
+  {"does": {"hat_secs": 60}, "seen": "All hats within ten metres turn round once."},
+  {"does": {"things_back": true, "mind": -2}, "seen": "The three things are put back into your hand. Neatly. By size."}
+ ],
+ "misfire_rule": "the same three in the same kind of place always give the same misfire (hash), so trying is learning",
+ "later": {
+  "note": "full game, names and things only",
+  "warm_stones": [["stone", "char", "hide"], "fire", "five stones stay hot for a day of Frost"],
+  "second_wind": [["feather", "petals", "resin"], "height", "a friend's breath comes back twice as fast for a fight; yours half"],
+  "long_table": [["salt", "nut", "any dish"], "five stools", "what one eats feeds all who sit"],
+  "nobody_home": [["good_hat", "thatch", "cord"], "edge of the light", "a Bystander that looks like you; everything hunts it first"],
+  "swap": [["left_shoes", "cord", "shell"], "two rings", "who stands in them changes places"],
+  "bell_hour": [["tag", "clapper (kept)", "resin"], "any", "every creature within 30 m stops for five strokes"],
+  "soft_ground": [["muck", "petals", "root"], "farm bed", "a bed grows in one night and owes you a day"],
+  "lantern_call": [["lamp-moss", "shell", "petals"], "water", "Lantern Drifts come and show what lies under"],
+  "red_lamp": [["red glass", "resin", "ticket"], "full dark", "the thing in the dark comes, and waits, and does not touch"],
+  "small_weather": [["grass", "salt", "feather"], "height", "fog lifts for half a day, or falls"],
+  "ask_the_bed": [["ticket", "salt", "good_hat"], "a Cot", "one question, answered in knocks"]
+ }
+}

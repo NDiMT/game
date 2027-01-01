@@ -1,0 +1,28 @@
+{
+ "note": "THE LEFT LUGGAGE. Everything that comes down is brought here in the night and sorted. Way in: eleven steps that go up to nothing (thing 'stair' in the Tallow Wood). Dig at their foot, twelve blows with a spade: they go on downwards. Metres in the ruin's own ground plan, x right, z down, the floor is flat; build it as a piece of ground of its own far outside the island (x + 400), same world, same change log, no sky. Rooms are [x, z, width, depth]; walls 2.8 high are left out towards the eye. Warm wood, brass hooks, green glass lamps that are out, water on the floor as thin as a mirror; every few seconds a slow beat.",
+ "name": "The Left Luggage", "entry": "stair", "opens": {"tool": "spade", "strikes": 12}, "offset": [400, 0], "size": [44, 34],
+ "dark": {"always": true, "hand": false, "never_black": "deep teal, the thin water gives the light back, edges and blows can always be read; a light of your own brings the colours and keeps the nibs off", "torch": "goes out after 20 s: the air drips. A hand lamp, an oiled blade (2.5 m), Borrowed Light and a campfire do not; a campfire here burns half as long", "hunger": 1, "clock": "runs on; night above is night above"},
+ "rooms": [
+  {"id": "foot", "name": "", "rect": [0, 12, 8, 8], "has": [["way_up", 1, 16], ["luggage_case", 6, 13]], "what": "the last steps, a mat that says nothing but means WIPE"},
+  {"id": "lefts", "rect": [10, 10, 10, 12], "has": [["luggage_case", 12, 12], ["luggage_case", 18, 20], ["luggage_case", 18, 12]], "nibs": [3, 4, 5, 6], "what": "shelves of left shoes, hundreds, by size. One gap. It is your size", "look_key": "ruin_shoes"},
+  {"id": "coats", "rect": [22, 16, 8, 14], "has": [["coat_rail", 24, 19], ["coat_rail", 28, 22], ["coat_rail", 24, 25], ["luggage_case", 28, 29]], "nibs": [4, 5, 6, 8], "what": "rails of wet coats, close together, one still dripping. One cannot see through them; behind them, along the wall, runs the quiet way, without water underfoot; they can be hidden in, burnt (20 s each, light and smoke), or used for Deep Roots"},
+  {"id": "counter", "name": "The Counter", "rect": [32, 8, 12, 16], "has": [["counter", 38, 11], ["shelf", 43, 14], ["shelf", 43, 20], ["coat_rail", 34, 22], ["coat_rail", 40, 22]], "boss": "attendant", "what": "a long counter with a bell on it, a rail round the walls, a clear floor. Ring and it comes out. Walk in loudly and it comes out. Walk in quietly and it is asleep on its feet behind the counter"},
+  {"id": "fifth", "rect": [36, 2, 8, 5], "has": [["hook_five", 40, 3]], "what": "five hooks. Under one to four: a hat that looks exactly like yours, one for each. Five: no hat, half a brass number torn in two, a red thread, and a tin with a worm on it: the wick", "look_key": "ruin_hooks"}
+ ],
+ "doors": [["foot", "lefts"], ["lefts", "coats"], ["coats", "counter"], ["counter", "fifth"]],
+ "boss": {
+  "who": "attendant", "starts": ["the bell on the counter", "a step louder than its ears", "a hand on a shelf"], "music": "the beat of the ground, doubled",
+  "ways": {
+   "ticket": "when an arm asks, give it a return ticket. It bows, goes through to the five hooks and brings the wick. It keeps the ticket and hangs it on hook five. No clapper, no shelf. (In the full game all five tickets are needed in the end: one has to come back.)",
+   "quiet": "behind the coats and along the wall, straw slippers or Soft Foot, no slate, no lamp nearer than 5 m to it: past it, off hook five, out again. It notices in the morning. So does everybody else: that night the Count asks twice",
+   "full_hands": "four arms, four gifts: with all arms busy it stands there, loaded, dignified and helpless until the first arm is free again. It holds out as many arms at once as there are people before it. By four it takes one good moment; alone never more than two are busy, and a lot of legs. It never takes the same kind of thing twice in one meeting: four blades of grass are one gift",
+   "fight": "ember oil (wet coats burn badly, then very well), a maul for its knees, a good guard for the sweep, feet for the stamp"
+  },
+  "asks_every": 9, "arms_out_by_players": [1, 2, 3, 4], "gift_secs": 20, "same_kind_twice": false, "gifts_back": "everything given lies on the shelf afterwards",
+  "won": {"opens": ["shelf", "hook_five"], "gives": [["clapper", 1]], "clapper": "off its shelf, a big one that fits no bell here; its own small bell stays in its chest", "seen": "It sits down. It folds its arms, one after another. It holds out your hat.", "then": "from now on it rings once, softly, when somebody comes down, and keeps things for him: 24 places nobody steals from"},
+  "away": "with nobody in its room it goes back to sorting and dries its coats: 15 life a second, and the gifts of the last meeting are forgotten. Nobody wears it down by running up and down the stairs"
+ },
+ "holds": {"wick": "hook_five", "clapper": "attendant"},
+ "marks": ["drag marks from where the suitcase fell, across the meadow, to the foot of the stairs: seen from the dawn after the sinking until somebody has dug there"],
+ "without_it": "if this place is not finished in time: put [\"wick\", 1, 1, 1] back into things.json suitcase.gives and into mystery.json, and take 'dig' off the stair. Nothing else depends on it."
+}
