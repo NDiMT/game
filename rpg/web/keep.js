@@ -13,7 +13,7 @@
 			if (!window.claude || !claude.use) return;
 			var db = await late(claude.use("db"), 10000), user = await late(claude.use("user"), 10000); if (!db || !user) return;
 			var id = await late(user.id(), 10000); if (!id) return;
-			var d = db.doc("data/users/" + id + "/saves/main"), s = await late(d.get(), 10000);          // nothing is written before this was answered
+			var d = db.doc("data/users/" + id + "/main"), s = await late(d.get(), 10000);          // nothing is written before this was answered
 			if (s.exists) { var t = String((s.data() || {}).text || ""); if (age(t) > age(Keep.text)) Keep.text = t; }
 			doc = d; if (!Keep.where) Keep.where = "store";
 		} catch (e) { console.log("KEEP no store: " + (e && e.message)); } finally { Keep.ready = true; }
