@@ -1,0 +1,6 @@
+//@ fn=barrow box=-.75,-.05,-1.15,.75,1.05,1.35 cell=.033 tris=800 aoh=.1 crease=.78 edge=.05 dust=14
+// a wheelbarrow with somebody's whole house in it
+vec3 barrow(vec3 p){vec3 q=p-vec3(0.,.50,0.);q=rx(q,-.10);float w=.36+.28*(q.y+.2);float o=max(max(abs(q.x)-w,abs(q.z)-.55-.3*q.y),abs(q.y)-.20);float i_=max(max(abs(q.x)-w+.05,abs(q.z)-.50-.3*q.y),-q.y-.13);vec3 r=vec3(max(o,-i_)+.012*tri_(q.y*5.),ID(14),.1+.7*vnoise(p*vec3(9.,9.,2.)));
+ for(float s=-1.;s<2.;s+=2.){r=M3(r,vec3(stick(p,vec3(s*.12,.24,-.92),vec3(s*.26,.30,0.),vec3(s*.40,.62,1.28),.035,.030),ID(14),.5));r=M3(r,vec3(sdCone(p,vec3(s*.30,.34,.42),vec3(s*.36,-.03,.52),.036,.030),ID(14),.6));}
+ vec3 c=p-vec3(0.,.28,-.92);float l=length(c.yz);float wh=max(abs(l-.25)-.035,abs(c.x)-.035);float an=atan(c.y,c.z);wh=min(wh,max(max(abs(sin(an*3.))*l-.030,abs(c.x)-.022),l-.24));wh=min(wh,max(l-.06,abs(c.x)-.10));r=M3(r,vec3(wh,l>.265?ID(13):ID(24),.6));
+ r=M3(r,vec3(sdEll(q-vec3(.05,.22,.12),vec3(.34,.22,.36))-.03*fold(q.x*9.+q.z*5.),ID(18),.3+.6*vnoise(p*6.)));r=M3(r,vec3(max(abs(length(q.xy-vec2(.05,.22))-.0)-.38,abs(q.z-.14)-.03)+.0,ID(25),.4));r=M3(r,vec3(sdRBox(rz(q-vec3(-.12,.30,-.30),.25),vec3(.14,.20,.10),.03),ID(27),.3));r=M3(r,vec3(sdCone(q,vec3(.16,.2,-.28),vec3(.26,.50,-.40),.05,.07),ID(4),.4));return r;}

@@ -1,0 +1,5 @@
+//@ fn=bed box=-1.35,-.12,-.95,1.35,1.55,.95 cell=.032 tris=760 aoh=.1 crease=.76 edge=.05 dust=14
+// a seed bed made of a door somebody will miss
+vec3 bed(vec3 p){vec3 r;float d=sdEll(p-vec3(0.,.0,0.),vec3(1.15,.26,.72));d=max(d,max(abs(p.x)-1.05,abs(p.z)-.64));d-=.035*fold(p.z*9.5+.3);r=vec3(d+chis(p,5.)*.02,ID(38),vnoise(p*9.));
+ for(float s=-1.;s<2.;s+=2.){vec3 a=p-vec3(0.,.13,s*.68);a=rz(a,s*.05);r=M3(r,vec3(sdRBox(a,vec3(1.16,.13,.040),.015)+chis(a,5.)*.012,ID(14),.1+.7*vnoise(a*vec3(3.,14.,8.))));vec3 b=p-vec3(s*1.09,.13,0.);b=rx(b,-s*.06);r=M3(r,vec3(sdRBox(b,vec3(.040,.14,.72),.015)+chis(b,5.)*.012,ID(3),.3+.6*vnoise(b*vec3(8.,12.,3.))));for(float t=-1.;t<2.;t+=2.)r=M3(r,vec3(sdCone(p,vec3(s*1.10,-.1,t*.70),vec3(s*1.13,.40+.07*s*t,t*.72),.050,.035)+chis(p,6.)*.01,ID(14),.6));}
+ r=M3(r,vec3(stick(p,vec3(-.78,.1,-.35),vec3(-.70,.8,-.33),vec3(-.80,1.48,-.30),.026,.014),ID(14),.1));r=M3(r,vec3(stick(p,vec3(-.42,.1,-.42),vec3(-.52,.8,-.36),vec3(-.78,1.44,-.30),.026,.014),ID(14),.1));r=M3(r,vec3(stick(p,vec3(-.72,.1,.02),vec3(-.70,.7,-.15),vec3(-.78,1.44,-.28),.026,.014),ID(14),.2));return r;}

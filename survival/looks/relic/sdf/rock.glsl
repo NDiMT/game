@@ -1,0 +1,2 @@
+//@ fn=rock box=-.9,-.3,-.8,.9,.85,.8 cell=.05 tris=120 aoh=.12 crease=.75 edge=.1
+vec3 rock(vec3 q){float d=sdEll(q,vec3(.70,.58,.56));d=max(d,dot(q,normalize(vec3(.7,.6,.3)))-.46);d=max(d,dot(q,normalize(vec3(-.6,.5,.5)))-.44);d=max(d,dot(q,normalize(vec3(-.2,.5,-.8)))-.42);d=max(d,dot(q,normalize(vec3(.1,.35,.9)))-.42);d+=chis(q,2.)*.05-.03;float m=sst(.18,.34,q.y+.25*vnoise(q*4.));return vec3(d,m>.5?ID(12):ID(11),vnoise(q*5.));}
