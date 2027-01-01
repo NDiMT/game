@@ -1,0 +1,26 @@
+{
+ "note": "A stranger stands on the platform, the crew walks up; choices are two or three signs on the ground, all stand on one (alone: step on it). The price and gain are pictures on the sign. does: coins cogs hull hearts ammo[id,loads] ammo_any[kinds,loads] trinket[rank or any] gulp[columns, + = nearer] mount_taken[mount,fights] next_fight{} friend[id] odds[[share, does, says], ...]. A price nobody can pay greys the sign.",
+ "encounters": {
+  "cow": {"name": "The Cow", "who": "a very large cow, lying across the track", "look": "brown and white, curlers, chews slower the longer you wait", "says": "The cow has all day.",
+   "choices": [
+    {"text": "Wait", "does": [["gulp", 1], ["hull", 25]], "says": "You nap. It was lovely. It is closer.", "shows": "gulp nearer, hull +25"},
+    {"text": "Pay her 12", "cost": 12, "does": [["trinket", "any"]], "says": "She was sitting on something.", "shows": "-12 coins, trinket"},
+    {"text": "Push", "does": [["odds", [[0.5, [["coins", 15]], "She likes you. She tips."], [0.5, [["hull", -10]], "She does not like you."]]]], "says": "", "shows": "coin or hoof"}]},
+  "piano": {"name": "The Piano", "who": "a grand piano with a suitcase", "look": "black, chipped, lid as a mouth, sheet music hat", "says": "I go to the city. I pay well. I am heavy.",
+   "choices": [
+    {"text": "Bring it along", "does": [["mount_taken", "l1", 2], ["after", 2, [["coins", 35]]]], "says": "It plays when you fire.", "shows": "one mount gone for 2 fights, then +35"},
+    {"text": "Ask for a tune", "does": [["hull", 12], ["hearts", 5]], "says": "Everyone cried. Even the boiler.", "shows": "hull +12"},
+    {"text": "Firewood?", "does": [["ammo", "hotcoal", 6]], "says": "One last chord. In C.", "shows": "hot coals +6"}]},
+  "small_gulp": {"name": "Something Small", "who": "a baby Gulp, as big as a bathtub", "look": "round, lilac, one tooth, sucks on the buffer", "says": "It has its mother's tooth.",
+   "choices": [
+    {"text": "Feed it 15", "cost": 15, "does": [["friend", "small_gulp"]], "says": "It follows. Act natural.", "shows": "a friend comes along"},
+    {"text": "Pat it", "does": [["hull", -8], ["cogs", 6]], "says": "Teething. It coughs up cogs.", "shows": "hull -8, cogs +6"},
+    {"text": "Call mother", "does": [["gulp", 1], ["trinket", "any"]], "says": "She comes. She says thanks.", "shows": "gulp nearer, trinket"}]},
+  "inspectors": {"name": "Ticket Inspectors", "who": "two herons with one hat", "look": "grey, damp, share a clipboard", "says": "Tickets. For you, and for the train.",
+   "choices": [
+    {"text": "Pay 18", "cost": 18, "does": [["trinket", "any"], ["hull", 10]], "says": "A receipt! How rare.", "shows": "-18 coins, trinket, hull +10"},
+    {"text": "Hide in the coal", "does": [["odds", [[0.6, [["ammo", "hotcoal", 4]], "They left. You found coal."], [0.4, [["coins_share", -0.5]], "They sneezed you out."]]]], "says": "", "shows": "coal or half the purse"},
+    {"text": "What train?", "does": [["next_fight", {"foes": 1.2, "loot": 2}]], "says": "They wrote that down. All of it.", "shows": "next fight harder, loot twice"}]}
+ },
+ "friends": {"small_gulp": {"name": "Small Gulp", "when": "hull under 30 in a fight", "once": true, "does": "swallows every foe that is not a boss (a boss loses 12%), burps, sleeps", "rides": "bobs along behind the tail"}}
+}

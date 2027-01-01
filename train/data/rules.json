@@ -1,0 +1,22 @@
+{
+ "note": "Numbers of the crew, the hull, boiler, fire, falling off and the helper. Seconds, metres, points of 100 hull. Lists of four are for 1, 2, 3, 4 players.",
+ "crew": {"hearts": 5, "run": 5.2, "carry_run": 4.7, "radius": 0.38, "reach": 1.15, "after_hit_safe": 1.2, "heart_back_after_fight": 5, "pass": "press take in front of a friend with empty hands: he has it"},
+ "shovel": {"time": 0.38, "again": 0.5, "reach": 1.5, "arc": 150, "harm": 10, "shove": 3.5, "bat_window": 0.32, "bat_harm": 20, "flames_out": 1, "gun_fix_hits": 2},
+ "hands": {"take": 0.25, "load": 0.45, "seat": 0.15, "lift_gun": 0.6, "set_gun": 0.5, "mend": 1.3, "coal": 0.55, "wind_helper": 0.5, "uncouple": 1.6, "hook": 0.2, "haul": 1.0},
+ "holding": ["mend", "uncouple", "haul"],
+ "hull": {"full": 100, "hole_gives_back": 0.6, "holes_most": 10, "after_fight_back": 6, "open_holes_after_fight": "closed by themselves, nothing given back"},
+ "wagon": {"broken_at": 24, "note": "unmended harm on an extra wagon; at broken_at its use stops and two fires start; mend it below and it works again", "dropped_harm": 60, "dropped_radius": 10, "dropped_after": 1.1},
+ "fire": {"hull_every": 4.0, "hull_harm": 2, "spreads_every": 8.0, "most": 6, "hurts_crew_every": 1.2, "size": 0.9, "swings_to_put_out": 1},
+ "boiler": {"start": 45, "full": 100, "burns_per_s": 1.1, "shovelful": 18, "cold_below": 20, "hot_from": 62, "red_from": 90, "blows_after_red_s": 5.0, "blow_harm": 8, "blow_fires": 2, "blow_leaves": 35,
+  "gun_pause": {"cold": 1.2, "warm": 1.0, "hot": 0.75, "red": 0.65}, "speed_of_land": {"cold": 0.7, "warm": 1.0, "hot": 1.25, "red": 1.45}},
+ "fall": {"handcar_s": [5, 9, 9, 9], "haul_from_s": 2.0, "hearts_back": 3, "note": "no hearts left: he is thrown off, comes pumping after the train on a handcar and climbs aboard at the tail after handcar_s. From haul_from_s on a friend at the tail can hook him in (haul). If all are off, the helper gun goes on alone."},
+ "lost": {"when": "hull 0", "then": "the Gulp closes over the train, burps, spits the crew out at the depot; cogs are kept, all else is gone", "secs": 5},
+ "helper": {"name": "Mr Spare", "comes": [1, 0, 0, 0], "harm": 5, "pause": 1.0, "reach": 16, "hits": 0.8, "wound_s": 24, "start_wound": 24, "sees_ring_s": 5, "turns_to_any_side": true, "stands_on": "l2"},
+ "guns_at_start": [1, 2, 2, 2], "more_guns": {"3": {"gift": "a third gun waits at the first stop after the first fight"}, "4": {"gift": "third gun at the start, fourth after the first hard fight or in the shop"}},
+ "guns_most": 4,
+ "ammo": {"special_places": 3, "loads_most": 9, "amount": [0.7, 1, 1.3, 1.6], "start": [["hotcoal", 4]]},
+ "shelf": {"places": 8, "same_twice": "becomes 15 coins"},
+ "scale": {"foes": [0.6, 1.0, 1.35, 1.7], "life": [0.85, 1.0, 1.05, 1.1], "boss_life": [0.5, 1.0, 1.4, 1.8], "foe_pause": [1.3, 1.0, 0.95, 0.9], "harm": [0.9, 1.0, 1.0, 1.0], "life_per_column": 0.05, "aboard_most": [2, 4, 5, 6], "foes_most": [7, 11, 14, 16]},
+ "harm_to_crew": {"ram": 1, "fork": 1, "egg": 1, "fire": 1, "gate": 1, "bale": 1, "reel": 2, "straw": 1, "beam": 1, "gnaw": 0, "zap": 0, "boiler": 1},
+ "gulp": {"columns_behind": 3, "moves_per_stop": 1, "in_the_gulp": "the line under you is being eaten: fight in_the_gulp, no loot; win and you are spat one column ahead of it"}
+}

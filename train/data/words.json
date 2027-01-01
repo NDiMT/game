@@ -1,0 +1,12 @@
+{
+ "note": "All other words the player sees. Buttons at most 9 letters.",
+ "title": "MIND THE GULP", "under": "A co-op train, 1 to 4",
+ "buttons": {"none": "", "take": "TAKE", "load": "LOAD", "seat": "GUN", "leave_seat": "", "lift_gun": "LIFT", "set_gun": "SET", "coal": "COAL", "mend": "MEND", "wind_helper": "WIND", "fix_gun": "WHACK", "uncouple": "UNHOOK", "hook": "HOOK", "haul": "HAUL", "ready": "READY", "swing": "SHOVEL"},
+ "menu": {"alone": "Alone", "host": "Play together", "join": "I have a code", "go": "Go", "again": "Again", "home": "Depot", "ready": "Ready", "sound": "Sound"},
+ "warn": {"tunnel": "TUNNEL!", "bridge": "BRIDGE", "curve": "HOLD ON!", "beam": "DUCK! Stand still", "points": "Shoot the signal", "bale": "AHEAD!", "red": "TOO HOT!", "cold": "Coal!", "gun_out": "Whack the gun!", "off": "Pumping back...", "low": "HULL!"},
+ "first": {"move": "Left thumb: run", "take": "Take a load", "load": "Load the gun", "aim": "Drag, let go", "swing": "Shovel it off", "mend": "Hold to mend", "coal": "Feed the boiler", "map": "Pick a track"},
+ "harm_by": {"ram": "Bumpkin", "gnaw": "Burr", "fork": "a fork", "egg": "an egg", "fire": "fire", "gate": "Gatecrasher", "bale": "a bale", "zap": "sparks", "beam": "a beam", "boiler": "your own boiler", "reel": "Aunt Thresher", "straw": "Aunt Thresher", "gulp": "the Gulp"},
+ "swallowed": ["Swallowed. Spat out. Coal tastes awful.", "The Gulp burps. You are home.", "Chewed twice. No refunds.", "It kept one shoe."],
+ "won": ["The fields are tidy. Ish.", "Next stop: somewhere worse."],
+ "gulp": {"3": "", "2": "It is coming.", "1": "It is right behind you.", "0": "It is here."}
+}

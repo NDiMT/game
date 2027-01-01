@@ -22,3 +22,6 @@ Plays on a phone in landscape in a browser page, online with a friend by code. L
 Two thumbs, learnt in ten seconds: stick left; right one big button that does the sensible thing where one stands (take, load, mount, mend, shovel coal), and a second for the shovel swing. At a gun: drag to aim, release to fire. Nothing else in a fight.
 ## Quality
 Small and finished beats large and half. The feel of loading and firing a gun comes before everything: weight, recoil, smoke, boom, a thing that flies to pieces. Never unclear why one was hurt.
+
+## Picture: chosen by the player ("2")
+DRAWN: a hand-drawn adventure cartoon in real 3D. Bold lively ink lines of changing thickness, painted flat colour in two or three steps of light, drawn smoke and explosions, wonky proportions. Own line, own palette.

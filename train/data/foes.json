@@ -1,0 +1,38 @@
+{
+ "note": "lane: see train.lanes. sign = seconds of warning before the blow, always with a ring or line on the place it will hit. pause = from the end of one blow to the next sign. harm = points of hull; what it does to crew: rules.harm_to_crew. hole: leaves one where it hit. from: sides it can come from (l r back front air).",
+ "foes": {
+  "bumpkin": {"name": "Bumpkin", "idea": "runs along and butts", "life": 20, "lane": "mid", "blows_from": "near", "from": ["l", "r", "back"], "pace": 3.0, "sign": 0.9, "pause": 3.6, "harm": 5, "how": "ram", "hole": true, "size": 1.2, "coins": [0, 1],
+   "look": "an angry pumpkin on bare feet with a straw hat, seeds fly out of the grin", "see": "stops chewing, cheeks go red, head down; ring on the plank", "beat": "shoot it. A butt that is shovelled at the rail is thrown back."},
+  "burr": {"name": "Burr", "idea": "jumps aboard and gnaws", "life": 14, "lane": "near", "from": ["l", "r", "back"], "pace": 4.5, "sign": 0.9, "pause": 2.6, "harm": 4, "how": "gnaw", "hole": true, "aboard": true, "leap_after": 2.2, "size": 0.7, "coins": [0, 1],
+   "look": "a prickly seed ball, two buck teeth, much too happy", "see": "rolls up, spins; ring on the deck where it lands", "beat": "two swings of the shovel, or shoot it before the jump"},
+  "stilter": {"name": "Stilter", "idea": "throws forks you can bat back", "life": 36, "lane": "far", "from": ["l", "r"], "pace": 2.4, "sign": 1.1, "pause": 4.0, "harm": 7, "how": "fork", "flight": 1.0, "hole": true, "bat": true, "size": 3.2, "coins": [1, 2],
+   "look": "scarecrow on very long stilts, coat flapping, bucket on the head, a quiver of hay forks", "see": "arm goes back, fork glints; ring on the deck", "beat": "Long Nose, or stand in the ring and swing"},
+  "pufferhen": {"name": "Pufferhen", "idea": "drops eggs that burn", "life": 26, "lane": "air", "from": ["air"], "pace": 1.6, "sign": 1.2, "pause": 5.0, "harm": 2, "how": "egg", "flight": 0.9, "hole": false, "fire": 1, "bat": true, "size": 1.5, "coins": [1, 1],
+   "look": "a hen blown up like a balloon, tiny feet paddling, very surprised", "see": "swells and goes red, its shadow shrinks to a ring", "beat": "any gun; it whizzes off like a balloon. Eggs can be batted."},
+  "lightfinger": {"name": "Lightfinger", "idea": "steals coins; shoot it and get double", "life": 32, "lane": "tail", "from": ["back"], "pace": 3.5, "sign": 1.5, "pause": 1.0, "harm": 0, "how": "steal", "steals": 2, "steals_most": 12, "pays_back": 2.0, "stays": 9.0, "size": 1.3, "coins": [3, 3],
+   "look": "a stoat in a striped jersey on a pump trolley, with a fishing rod; sack with a coin on it", "see": "rod swings, a line to your purse", "beat": "gun at the tail, or swat it at the tail rail"},
+  "gatecrasher": {"name": "Gatecrasher", "idea": "its gate stops shots until it opens it to charge", "life": 62, "lane": "mid", "blows_from": "near", "from": ["l", "r"], "pace": 2.6, "sign": 1.4, "pause": 4.5, "harm": 12, "how": "gate", "hole": true, "shield": {"front_arc": 110, "open_from_sign": true, "open_after": 2.4, "passes": ["burning", "bolt", "burst", "bat"]}, "size": 2.0, "coins": [2, 3],
+   "look": "a bull who wears the farm gate he came through, sign NO ENTRY", "see": "gate swings open, snorts twice, paws; wide ring", "beat": "fire when the gate is open, or from nose, tail or Hatstand past it; fire and lightning do not mind gates"},
+  "bale": {"name": "Runaway Bale", "idea": "rolls down the track at your nose", "life": 48, "lane": "track", "from": ["front"], "pace": 0, "sign": 9.0, "pause": 0, "harm": 16, "how": "bale", "hole": true, "once": true, "fire_times": 2.0, "size": 2.6, "coins": [1, 2],
+   "look": "round hay bale as high as the boiler with a face pressed into it, screaming", "see": "arrow and rumble from ahead for nine seconds", "beat": "a gun at the nose; burns like hay"},
+  "bellwether": {"name": "Bellwether", "idea": "its bell drives the others mad: shoot it first", "life": 40, "lane": "far", "from": ["l", "r"], "pace": 2.0, "sign": 1.2, "pause": 6.0, "harm": 0, "how": "bell", "drives": {"radius": 30, "secs": 4.0, "pace": 1.3, "pause": 0.5}, "size": 1.7, "coins": [2, 2],
+   "look": "a sheep in a bandmaster's coat, a bell as big as itself", "see": "lifts the bell; gold lines run to everybody it will wake", "beat": "shoot it first; a hit during the sign spoils the ring"},
+  "wirewalker": {"name": "Wirewalker", "idea": "puts a gun out of order", "life": 28, "lane": "wire", "from": ["l", "r"], "pace": 2.2, "sign": 1.3, "pause": 6.0, "harm": 0, "how": "zap", "gun_out": 10.0, "size": 1.4, "coins": [1, 2],
+   "look": "a spidery bundle of insulators and wire walking hand over hand on the telegraph line", "see": "blue sparks run from it to the gun it means", "beat": "shoot it; whack the sparking gun twice and it works again"}
+ },
+ "gold": {"note": "one in a hard fight: golden, bigger, pays", "life": 2.2, "size": 1.35, "coins": 8, "harm": 1.25},
+ "bosses": {
+  "aunt_thresher": {"name": "Aunt Thresher", "title": "She only wants to tidy up.", "life": 800, "coins": [25, 25], "cogs": 12, "size": 7.0,
+   "look": "a combine harvester gone wild: red, rusty, apron of barley, curlers in the chimney, the reel is her mouth, a nest of Bumpkins in the hopper",
+   "soft": {"what": "radiator in her side, glows orange with a fan", "open_after_blow": 3.0, "times": 1.6, "closed_times": 0.8},
+   "parts": [
+    {"until": 0.66, "lane": "mid", "side": "r", "blows": ["reel", "straw", "straw"], "pause": 2.4},
+    {"until": 0.33, "lane": "mid", "side": "l", "blows": ["straw", "spill", "reel"], "pause": 2.2, "comes_by": "falls back behind the tail, crosses the track, comes up on the other side: carry your guns"},
+    {"until": 0.0, "lane": "track", "side": "front", "blows": ["straw", "reel", "spill"], "pause": 2.0, "comes_by": "overtakes, climbs on the rails ahead and drives backwards, reel against your nose"}],
+   "blows": {
+    "reel": {"sign": 1.5, "harm": 11, "how": "reel", "hole": true, "see": "reel lifts and howls, a red strip on the deck edge where it comes down", "beat": "leave the strip; ten shots in the radiator while it is down"},
+    "straw": {"sign": 1.2, "harm": 6, "how": "straw", "flight": 1.1, "hole": true, "bat": true, "shots": 2, "see": "chimney coughs, two rings on the deck", "beat": "bat them back into her face"},
+    "spill": {"sign": 1.2, "harm": 0, "how": "spill", "foes": [["bumpkin", 2], ["burr", 1]], "see": "hopper lid rattles"}},
+   "end": "misses the bend, goes off the bridge waving, her hat comes down a moment later"}
+ }
+}
