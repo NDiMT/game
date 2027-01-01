@@ -38,8 +38,11 @@ var _of := {}                                                   # chunk -> {id o
 var _due: Array = []                                            # [clock, id], sorted: what changes by itself next
 var _lights := {}
 
-static func chunk_at(x: float, z: float) -> int: return clampi(int((x + HALF) / C), 0, SIDE - 1) + clampi(int((z + HALF) / C), 0, SIDE - 1) * SIDE
-static func middle(c: int) -> Vector2: return Vector2((c % SIDE + 0.5) * C - HALF, (c / SIDE + 0.5) * C - HALF)
+## Two squares of 16 x 16 chunks: the island (0..255), and beside it at x + 400 what lies below ground (256..511)
+static func chunk_at(x: float, z: float) -> int:
+	var o := 0; if x >= HALF: o = SIDE * SIDE; x -= 2.0 * HALF
+	return o + clampi(int((x + HALF) / C), 0, SIDE - 1) + clampi(int((z + HALF) / C), 0, SIDE - 1) * SIDE
+static func middle(c: int) -> Vector2: var q := c % (SIDE * SIDE); return Vector2((q % SIDE + 0.5) * C - HALF + (0.0 if c < SIDE * SIDE else 2.0 * HALF), (q / SIDE + 0.5) * C - HALF)
 func setup(data_: RefCounted, time_: RefCounted, country: Node) -> void: data = data_; time = time_; describe = country.things_of; height = country.height_at
 
 # ------------------------------------------------------------------ reading
@@ -49,7 +52,7 @@ func get_(i: int) -> Thing:
 func chunk(c: int) -> Array:
 	if _chunks.has(c): return _chunks[c]
 	var o := []; _chunks[c] = o
-	if c < 0 or c >= SIDE * SIDE: return o
+	if c < 0 or c >= SIDE * SIDE * 2: return o
 	var i := c << 12
 	for w: Array in describe.call(c):                                # an empty kind keeps its number: nothing stands there, on this machine or on any
 		var l: Variant = log_.get(i)
@@ -70,7 +73,8 @@ func _leave(t: Thing) -> void:
 	_lights.erase(t.id)
 func near(p: Vector3, r: float, filter := Callable()) -> Array:
 	var px := p.x + HALF; var pz := p.z + HALF
-	for cz in range(clampi(int((pz - r) / C), 0, SIDE - 1), clampi(int((pz + r) / C), 0, SIDE - 1) + 1): for cx in range(clampi(int((px - r) / C), 0, SIDE - 1), clampi(int((px + r) / C), 0, SIDE - 1) + 1): if not _chunks.has(cx + cz * SIDE): chunk(cx + cz * SIDE)
+	var qx := px if p.x < HALF else px - 2.0 * HALF; var side := 0 if p.x < HALF else SIDE * SIDE
+	for cz in range(clampi(int((pz - r) / C), 0, SIDE - 1), clampi(int((pz + r) / C), 0, SIDE - 1) + 1): for cx in range(clampi(int((qx - r) / C), 0, SIDE - 1), clampi(int((qx + r) / C), 0, SIDE - 1) + 1): if not _chunks.has(side + cx + cz * SIDE): chunk(side + cx + cz * SIDE)
 	var o := []
 	for z in range(int(maxf(pz - r, 0.0) / CELL), int(maxf(pz + r, 0.0) / CELL) + 1):
 		for x in range(int(maxf(px - r, 0.0) / CELL), int(maxf(px + r, 0.0) / CELL) + 1):

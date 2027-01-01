@@ -4,9 +4,9 @@
 //   kept:   only programs with which something was drawn (and the tiny one with which the engine's outer script turns the picture over: it asks for it at once and would wait behind all others). Each .gdshader gets a constant with its name while this runs, so it is known whose a program is; the line is taken out again.
 //   form:   {build, d: deflated {lines, texts: [[first line, how many, ...]], programs: [{h: number of the engine's text (web/shaders.js hash), n: "beasts/flesh", i: 1 as MultiMesh, p: pass, g: 0 title | 2 after it, x: how many at once, v f: texts, tf}]}}
 //   The texts are shortened: conditions of the preprocessor carried out, comments and functions nobody calls left out. Each pair is made here in both forms and must have the same uniforms, blocks and inputs, else the long one is kept.
-import fs from "node:fs";import path from "node:path";import os from "node:os";import zlib from "node:zlib";import crypto from "node:crypto";import {serve,browser,root} from "./lib.mjs";import {fold,unfold} from "./pack.mjs";
+import fs from "node:fs";import path from "node:path";import os from "node:os";import zlib from "node:zlib";import crypto from "node:crypto";import {serve,browser,root} from "./lib.mjs";import {fold,unfold,parts} from "./pack.mjs";
 const walk=(d,l=[])=>{for(const f of fs.readdirSync(path.join(root,d),{withFileTypes:true})){const p=d+"/"+f.name;if(f.isDirectory()){if(!/tools|bake|sdf/.test(f.name))walk(p,l);}else if(/\.gdshader(inc)?$/.test(p))l.push(p);}return l;};
-export function key(){const h=crypto.createHash("sha1");for(const f of [...["picture","country","people","creatures","mystery","folk","face","sound"].flatMap(d=>walk(d)).sort(),"picture/picture.gd","project.godot","tools/shaders.mjs","web/shaders.js"])h.update(f).update(fs.readFileSync(path.join(root,f)));return h.digest("hex").slice(0,16);}
+export function key(){const h=crypto.createHash("sha1");for(const f of [...parts.flatMap(d=>walk(d)).sort(),"picture/picture.gd","project.godot","tools/shaders.mjs","web/shaders.js"])h.update(f).update(fs.readFileSync(path.join(root,f)));return h.digest("hex").slice(0,16);}
 export const at=path.join(root,"web/glsl.json");
 export const fresh=()=>fs.existsSync(at)&&JSON.parse(fs.readFileSync(at,"utf8")).build===key();
 /* ---- shorter */
@@ -45,7 +45,8 @@ async function main(){
     console.log(`  ${hash.slice(0,40)}: ${made} programs asked for, ${l.length} drawn with, ${all.size} different so far`);await c.close();}
   await run("new=1&do="+encodeURIComponent(TOUR),true);await run("new=1&day=24&do="+encodeURIComponent("wait 1; hour 12; wait 1; say TOURED"),false);
   const late=[...all.values()].filter(q=>q.g===2);if(late.length)console.log("  drawn for the first time AFTER the title (picture.gd warm_begin() should draw them):",late.map(q=>(q.n||"engine")+(/#define USE_INSTANCING/.test(q.f)?" many":" one")).join(", "));
-  for(const n of mine)if(![...all.values()].some(q=>q.n===n))wrong.push(n+" was never drawn");
+  const code=parts.flatMap(function f(d){return fs.readdirSync(path.join(root,d),{withFileTypes:true}).flatMap(x=>x.isDirectory()?f(d+"/"+x.name):/\.gd$/.test(x.name)?[fs.readFileSync(path.join(root,d,x.name),"utf8")]:[]);}).join("\n"),idle=n=>{const k=n.split("/").pop();return !code.includes(k+".gdshader\"")&&!(n.startsWith("picture/")&&code.includes('"'+k+'"'));};   // a shader that no script names yet: somebody is still at it
+  for(const n of mine)if(![...all.values()].some(q=>q.n===n))idle(n)?console.log("  (nobody uses "+n+" yet)"):wrong.push(n+" was never drawn");
   for(const n of mine){const k=[...all.values()].filter(q=>q.n===n).length;if(k>1)console.log("  "+n+" is "+k+" programs: it is drawn in more than one way");}
   const src=fs.readFileSync(path.join(root,"web/shaders.js"),"utf8"),pg=await b.newPage();await pg.goto(s.url+"/keep.js");await pg.evaluate(src);
   if(wrong.length){await b.close();s.close();fs.rmSync(tmp,{recursive:true});throw Error("the list would not be whole, web/glsl.json stays as it was:\n  "+wrong.join("\n  "));}

@@ -1,32 +1,29 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>NIGHT FERRY</title>
-<meta name="claude:search" content="NIGHT FERRY, a co-op survival game in warm hand-made 3D for one to four players, on a phone in landscape or with mouse and keyboard. You wake on a shore that should not be there. Gather, build, cook, keep a fire through the night, and find out why the moon has fingers.">
+<html lang="en"><head><meta charset="utf-8"><title>ALL HANDS BELOW</title>
+<meta name="claude:search" content="ALL HANDS BELOW, a co-op survival game in warm sculpted 3D for one to four players, on a phone in landscape or with mouse and keyboard. Four strangers from a night ferry wake in a beautiful country that is slightly wrong. Gather, build, cook, learn, trade, fight with care and keep a fire through the dark. Every night something counts you, gently, and it is always one short.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
-/* The first picture stands before anything is loaded: a lamp over dark water, and no ferry. It is drawn here, in a few lines of SVG; the light comes up as far as the loading has come. INTERFACE may put a better one in its place; keep #word, #ember and #room. */
-html,body{margin:0;height:100%;background:#0e1830;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* The first picture stands before anything is loaded: the country at dusk, a fire, five stools and nobody. Drawn here in a few lines of SVG in the colours of the game, so that the title comes out of it without a jump; it lights up as far as the loading has come. Keep #word, #ember and #room. */
+html,body{margin:0;height:100%;background:#241636;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* The game is always lying down: a phone held upright gets it turned by a quarter (body.turned), a tall window a lying piece in its middle. The script below sets the size. */
-#stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#0e1830;container-type:size}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#241636;container-type:size}
 .turned #stage{transform-origin:0 0;transform:translateX(var(--w)) rotate(90deg)}
 canvas{display:block;outline:none;touch-action:none}
-#wait{position:absolute;inset:0;background:#0e1830;color:#ffe6bf;font:600 16px/1.4 Georgia,"Times New Roman",serif;text-align:center;transition:opacity .5s;overflow:hidden}
+#wait{position:absolute;inset:0;background:#241636;color:#ffe6bf;font:600 16px/1.4 Georgia,"Times New Roman",serif;text-align:center;transition:opacity .5s;overflow:hidden}
 #wait>*{position:absolute}
-#room{inset:0;width:100%;height:100%;opacity:.35;transition:opacity .6s}
+#room{inset:0;width:100%;height:100%;opacity:.55;transition:opacity .6s}
 #lamp{transform-box:fill-box;transform-origin:50% 50%;animation:flame 2.6s ease-in-out infinite}
 @keyframes flame{0%,100%{opacity:.75;transform:scale(1)}30%{opacity:.95;transform:scale(1.04)}55%{opacity:.8;transform:scale(.98)}80%{opacity:1;transform:scale(1.05)}}
 #name{left:0;right:0;top:13%;font:700 min(13cqh,9cqw)/1 Georgia,"Times New Roman",serif;letter-spacing:.09em;text-shadow:0 .05em .5em #0008}
-#foot{left:50%;bottom:max(11%,env(safe-area-inset-bottom));width:min(64cqw,380px);transform:translateX(-50%)}
+#foot{left:50%;bottom:max(5%,env(safe-area-inset-bottom));width:min(64cqw,380px);transform:translateX(-50%)}
 #word{padding-bottom:10px;text-shadow:0 1px 6px #000a;font-variant-numeric:tabular-nums}
-#rail{position:relative;height:6px;border-radius:3px;background:#ffe6bf26;overflow:hidden}
+#rail{position:relative;height:6px;border-radius:3px;background:#ffe6bf33;overflow:hidden}
 #ember{height:100%;border-radius:3px;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(90deg,#e2682e,#ffcf7a);transition:transform 7s cubic-bezier(.06,.55,.3,1)}   /* it goes on by itself while the engine starts and nothing else can */
-claude-share{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;z-index:3;--claude-color:#ffe6bf;--claude-background:#1a2444}
+claude-share{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;z-index:3;--claude-color:#ffe6bf;--claude-background:#3a2450}
 </style></head>
 <body><div id="stage"><claude-share></claude-share><canvas id="canvas"></canvas>
-<div id="wait"><svg id="room" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16244a"/><stop offset=".62" stop-color="#46427c"/><stop offset=".63" stop-color="#1d2c50"/><stop offset="1" stop-color="#0a1122"/></linearGradient><radialGradient id="b"><stop offset="0" stop-color="#ffd58a"/><stop offset=".12" stop-color="#ff9c4a" stop-opacity=".75"/><stop offset="1" stop-color="#e2682e" stop-opacity="0"/></radialGradient></defs>
-<rect width="844" height="390" fill="url(#a)"/><g fill="#cfe0ff"><circle cx="96" cy="58" r="1.4"/><circle cx="214" cy="118" r="1"/><circle cx="330" cy="30" r="1.1"/><circle cx="612" cy="36" r="1.4"/><circle cx="748" cy="96" r="1.1"/><circle cx="520" cy="134" r=".9"/><circle cx="40" cy="160" r="1"/></g>
-<circle id="lamp" cx="422" cy="214" r="112" fill="url(#b)"/><g stroke="#0c1226" stroke-width="5" stroke-linecap="round" fill="none"><path d="M300 292H548M330 292V330M392 292V338M454 292V338M516 292V330M422 292V214M422 200V206"/></g><path d="M414 206h16l-3 17h-10z" fill="#ffe2a0"/>
-<g stroke="#ff9c4a" stroke-linecap="round" stroke-width="2.4" opacity=".55"><path d="M404 318H440M396 332H446M408 346H434M400 360H450"/></g><g stroke="#8fa6d8" stroke-linecap="round" stroke-width="1.5" opacity=".3"><path d="M90 268H170M620 276H716M200 320H262M600 340H690M60 356H130"/></g></svg>
-<div id="name">NIGHT FERRY</div><div id="foot"><div id="word">You had a ticket.</div><div id="rail"><div id="ember"></div></div></div></div></div>
+<div id="wait"><svg id="room" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2=".28"><stop offset="0" stop-color="#d8719c"/><stop offset=".38" stop-color="#ffb36b"/><stop offset=".6" stop-color="#e07a9c"/><stop offset=".8" stop-color="#6e5bb0"/><stop offset="1" stop-color="#1f6f8c"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8405e"/><stop offset=".48" stop-color="#e2785e"/><stop offset=".75" stop-color="#8a4a90"/><stop offset="1" stop-color="#2c3c70"/></linearGradient><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1440" stop-opacity="0"/><stop offset="1" stop-color="#2a1440" stop-opacity=".72"/></linearGradient><radialGradient id="b"><stop offset="0" stop-color="#fff0b8"/><stop offset=".14" stop-color="#ffb24a" stop-opacity=".8"/><stop offset=".5" stop-color="#ff7a3c" stop-opacity=".25"/><stop offset="1" stop-color="#ff7a3c" stop-opacity="0"/></radialGradient></defs><rect width="844" height="390" fill="url(#a)"/><g fill="#fff" opacity=".13"><path d="M0 96Q220 74 470 92T844 70V76Q600 100 420 99T0 106Z"/><path d="M0 142Q260 128 520 146T844 128V135Q640 156 430 153T0 152Z"/></g><path d="M0 214Q120 176 268 204T520 190T844 212V390H0Z" fill="#c8657e" opacity=".75"/><path d="M0 250Q170 212 372 236T844 226V390H0Z" fill="url(#g)"/><path d="M640 232C636 190 641 150 639 108C626 96 626 70 640 66C654 70 654 96 643 108C645 150 644 190 648 232Z" fill="#7a5a9c" opacity=".8" transform="rotate(7 640 232)"/><g transform="translate(150 262) scale(1.12)"><path d="M-6 0C-8-30-4-46-5-64H6C4-44 8-30 8 0Z" fill="#4a2438"/><path d="M0-56C-34-60-40-104-16-142C-6-128-2-108 0-56Z" fill="#5c8a3c"/><path d="M0-56C36-58 42-106 20-140C8-126 2-104 0-56Z" fill="#5c8a3c"/><path d="M0-54C-24-76-20-126 2-156C22-126 24-78 0-54Z" fill="#8fb648"/><path d="M0-54C-24-76-20-126 2-156C4-120 2-84 0-54Z" fill="#fff" opacity=".10"/></g><g transform="translate(262 244) scale(0.5)"><path d="M-6 0C-8-30-4-46-5-64H6C4-44 8-30 8 0Z" fill="#5c2c40"/><path d="M0-56C-34-60-40-104-16-142C-6-128-2-108 0-56Z" fill="#7f9a4a"/><path d="M0-56C36-58 42-106 20-140C8-126 2-104 0-56Z" fill="#7f9a4a"/><path d="M0-54C-24-76-20-126 2-156C22-126 24-78 0-54Z" fill="#b0bc58"/><path d="M0-54C-24-76-20-126 2-156C4-120 2-84 0-54Z" fill="#fff" opacity=".10"/></g><g transform="translate(716 252) scale(0.66)"><path d="M-6 0C-8-30-4-46-5-64H6C4-44 8-30 8 0Z" fill="#2c2450"/><path d="M0-56C-34-60-40-104-16-142C-6-128-2-108 0-56Z" fill="#3c6a78"/><path d="M0-56C36-58 42-106 20-140C8-126 2-104 0-56Z" fill="#3c6a78"/><path d="M0-54C-24-76-20-126 2-156C22-126 24-78 0-54Z" fill="#4f8a86"/><path d="M0-54C-24-76-20-126 2-156C4-120 2-84 0-54Z" fill="#fff" opacity=".10"/></g><path d="M330 390C352 330 470 312 452 268C446 254 420 248 424 240C452 248 486 256 490 276C496 314 470 340 500 390Z" fill="#f6b6a0" opacity=".55"/><rect y="230" width="844" height="160" fill="url(#k)"/><g transform="translate(0 -30)"><circle id="lamp" cx="422" cy="286" r="128" fill="url(#b)"/><path d="M422 262C434 276 440 286 434 298C430 306 414 306 410 298C404 286 418 280 422 262Z" fill="#fff2b4"/><g fill="#4a3460"><ellipse cx="398" cy="304" rx="9" ry="6"/><ellipse cx="412" cy="309" rx="9" ry="6"/><ellipse cx="430" cy="309" rx="10" ry="6"/><ellipse cx="446" cy="303" rx="9" ry="6"/></g><g fill="#3a2444"><path d="M338 300h26l3 5h-5l2 17h-4l-3-16h-12l-3 16h-4l2-17h-5z"/><path d="M480 300h26l3 5h-5l2 17h-4l-3-16h-12l-3 16h-4l2-17h-5z"/><path d="M364 326h28l3 5h-5l2 19h-4l-3-18h-14l-3 18h-4l2-19h-5z"/><path d="M452 326h28l3 5h-5l2 19h-4l-3-18h-14l-3 18h-4l2-19h-5z"/><path d="M408 336h30l3 5h-5l2 21h-4l-3-20h-16l-3 20h-4l2-21h-5z"/></g></g><path d="M40 372q4 -31 -7 -48q20 13 18 44q4 -40 20 -59q4 35 -4 62q15 -26 29 -35q-2 22 -13 37z" fill="#4a2048"/><path d="M213 386q4 -27 -6 -42q17 11 15 38q4 -34 17 -51q4 30 -4 53q13 -23 25 -30q-2 19 -11 32z" fill="#5c2450"/><path d="M591 384q4 -29 -6 -46q19 13 17 42q4 -38 19 -57q4 34 -4 59q15 -25 27 -34q-2 21 -13 36z" fill="#3a2258"/><path d="M748 370q5 -34 -7 -53q22 14 19 48q5 -43 22 -65q5 38 -5 67q17 -29 31 -38q-2 24 -14 41z" fill="#1e2450"/><path d="M292 330q2 -13 -3 -20q8 5 7 18q2 -16 8 -24q2 14 -2 25q6 -11 12 -14q-1 9 -5 15z" fill="#a85058"/><path d="M558 318q2 -13 -3 -20q8 5 7 18q2 -16 8 -24q2 14 -2 25q6 -11 12 -14q-1 9 -5 15z" fill="#6c4684"/></svg>
+<div id="name">ALL HANDS BELOW</div><div id="foot"><div id="word">You had a ticket.</div><div id="rail"><div id="ember"></div></div></div></div></div>
 <script>
 "use strict";
 /* Lying down and the whole screen, always.
@@ -65,11 +62,12 @@ window.Net=(function(){
   function drop(){gen++;offs.forEach(function(f){try{f();}catch(e){}});offs=[];if(room)room.leave().catch(function(){});room=null;}
   function text(p){return p.presence&&typeof p.presence.d==="string"&&p.presence.d.length<4096?p.presence.d:"";}
   N.step=function(k,t){window.__show(.55+.45*k,t);};                       // main.gd: how far the first pictures are, while the page still lies over them
+  N.edges=function(){var d=document.createElement("div");d.style.cssText="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";document.body.appendChild(d);var s=getComputedStyle(d),r=[s.paddingLeft,s.paddingTop,s.paddingRight,s.paddingBottom].map(parseFloat);d.remove();return (window.Lie&&window.Lie.turned?[r[1],r[2],r[3],r[0]]:r).join(",");};      // what a notch takes away: left, top, right, bottom of the picture
   N.up=function(){var w=document.getElementById("wait");w.style.opacity=0;w.style.pointerEvents="none";setTimeout(function(){w.remove();},480);document.getElementById("canvas").focus();window.__up=true;};
   N.open=function(code,create,cb){
     drop();var g=gen,up=false,began=Date.now();
     var fail=function(w){if(g!==gen)return;drop();cb("fail",w);};
-    ask().then(function(){if(!api||!api.join)throw {code:"none"};return api.join("ferry-"+String(code).toLowerCase());}).then(function(r){
+    ask().then(function(){if(!api||!api.join)throw {code:"none"};return api.join("hands-"+String(code).toLowerCase());}).then(function(r){
       if(g!==gen){r.leave();return;}
       room=r;
       var others=function(){return r.peers().filter(function(p){return !p.sameTab&&p.kind!=="agent";});};
@@ -89,6 +87,7 @@ window.Net=(function(){
 })();
 </script>
 <script src="keep.js"></script>
+<script src="mesh.js"></script>
 <script src="shaders.js"></script>
 <script src="index.js"></script>
 <script>
@@ -96,26 +95,26 @@ window.Net=(function(){
   var SIZE={wasm:0,game:0};/*SIZES*/                                       // tools/web.mjs writes the sizes in: servers often do not tell them
   var $=function(i){return document.getElementById(i);},got={wasm:0,game:0},last=-1;
   var said="You had a ticket.";
-  window.__show=show;function show(k,t){k=Math.max(last,Math.min(1,k));if((k===last&&(!t||t===said))||!$("word"))return;last=k;said=t||said;$("ember").style.transform="scaleX("+Math.min(1,k+(k<.9?.06:.02)).toFixed(3)+")";$("room").style.opacity=(.35+.65*k).toFixed(2);$("word").textContent=said+"  "+Math.floor(k*100)+"%";}
+  window.__show=show;function show(k,t){k=Math.max(last,Math.min(1,k));if((k===last&&(!t||t===said))||!$("word"))return;last=k;said=t||said;$("ember").style.transform="scaleX("+Math.min(1,k+(k<.9?.06:.02)).toFixed(3)+")";$("room").style.opacity=(.55+.45*k).toFixed(2);$("word").textContent=said+"  "+Math.floor(k*100)+"%";}
   function moved(){show((got.wasm+got.game)/(SIZE.wasm+SIZE.game)*.5);}
   function bad(m){var w=$("wait");if(!w){w=document.createElement("div");w.id="wait";w.innerHTML='<div id="foot"><div id="word"></div></div>';$("stage").appendChild(w);}$("word").textContent=m;w.style.opacity=1;
     w.style.pointerEvents="auto";w.addEventListener("click",function(){location.reload();});}
   document.addEventListener("contextmenu",function(e){e.preventDefault();});
   ["touchstart","touchmove","gesturestart"].forEach(function(t){document.addEventListener(t,function(e){if(e.cancelable&&!window.__bad&&!(e.target.closest&&e.target.closest("claude-share")))e.preventDefault();},{passive:false});});
-  $("canvas").addEventListener("webglcontextlost",function(){window.__bad=true;bad("The lamp went out. Tap to light it again");});
+  $("canvas").addEventListener("webglcontextlost",function(){window.__bad=true;bad("The fire went out. Tap to light it again");});
   async function game(){                                                    // the project: read piece by piece, so that the bar tells the truth
     var r=await fetch("game.json");if(!r.ok||!r.body)throw Error("game.json "+r.status);var rd=r.body.getReader(),l=[];
     for(;;){var x=await rd.read();if(x.done)break;l.push(x.value);got.game+=x.value.length;moved();}
     var g=JSON.parse(await new Blob(l).text()),all=new Uint8Array(await new Response(new Blob([bytes(g.d)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()),at=0;
-    return g.files.map(function(f){at+=f[1];return [f[0],all.subarray(at-f[1],at)];});}                       // tools/pack.mjs fold(): all files one behind the other
+    return g.files.map(function(f){at+=f[1];var b=all.subarray(at-f[1],at);return [f[0],f[2]?__unfold(b):b];});}                       // tools/pack.mjs fold(): all files one behind the other
   function bytes(t){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t);var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
   (async function(){
-    if(!Engine.isWebGLAvailable(2)){bad("This browser cannot draw the sea (WebGL 2 is missing)");return;}
+    if(!Engine.isWebGLAvailable(2)){bad("This browser cannot draw this game (WebGL 2 is missing)");return;}
     show(0);if(window.__glsl)__glsl.start($("canvas"),"glsl.json");                // the driver gets its work now, the engine its canvas later (web/shaders.js)
     var T=window.__times={from:performance.now()},e=new Engine({executable:"index",canvas:$("canvas"),canvasResizePolicy:2,focusCanvas:true,args:[],fileSizes:{"index.wasm":SIZE.wasm},onProgress:function(a){got.wasm=Math.min(a,SIZE.wasm);moved();}});
     var both=await Promise.all([game(),e.init("index")]);T.loaded=performance.now();show(.51);
     both[0].forEach(function(f){e.copyToFS("/"+f[0],f[1]);});both=null;
     show(.53);await new Promise(function(k){requestAnimationFrame(function(){setTimeout(k,0);});});T.start=performance.now();await e.start({args:[]});T.running=performance.now();
-  })().catch(function(x){console.error("start",x);window.__bad=true;bad("The ferry did not come. Tap to try again");});
+  })().catch(function(x){console.error("start",x);window.__bad=true;bad("The matches are damp. Tap to try again");});
 })();
 </script></body></html>

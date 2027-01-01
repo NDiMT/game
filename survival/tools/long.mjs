@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+// The long tests, each without a window.   node tools/long.mjs alone|go|rounds|seeds|all [days=5] [seeds=1,2,3] [n=50] [args=who=tuva&day=2]
+//   alone   the bot lives so many days by itself for each seed: still going, nothing printed as an error, no piece of work over 4 ms, memory and objects do not grow after the second day
+//   go      it plays a day and a half, is put away in the middle, and another run goes on with that save: same land, same pockets, same skills, same hour; then it lives a day more
+//   rounds  into a world and out again, 6 times: memory and objects stay
+//   seeds   tests/seeds_test.gd: n worlds, everything there and everything can be walked to
+//   by four over a bad line, five days:  node tools/coop.mjs via=relay n=4 days=5 quick=8 loss=0.05 lag=80      (5 minutes)
+import {spawn} from "node:child_process";import fs from "node:fs";import os from "node:os";import path from "node:path";import {root} from "./lib.mjs";
+const a=process.argv.slice(2),what=a.find(x=>!x.includes("="))||"all",o=Object.fromEntries(a.filter(x=>x.includes("=")).map(x=>x.split(/=(.*)/s).slice(0,2))),seeds=(o.seeds||"1,2").split(","),days=+(o.days||5),extra=o.args?o.args.split("&"):[];
+let bad=0;const say=(ok,...t)=>{if(!ok)bad++;console.log(ok?"ok ":"BAD",...t);};
+function run(args,env={},secs=170){return new Promise(k=>{const c=spawn("godot",["--headless","--path",root,...args],{detached:true,env:{...process.env,...env}});let b="";c.stdout.on("data",d=>b+=d);c.stderr.on("data",d=>b+=d);const t=setTimeout(()=>{b+="\nTOO LONG\n";try{process.kill(-c.pid,"SIGKILL");}catch{}},secs*1000);c.on("close",()=>{clearTimeout(t);k(b.split("\n"));});});}
+const game=(l,env)=>run(["--fixed-fps","30","--","blank=1","mute=1","info=1","beat=10",...l,...extra],env);
+const errors=l=>[...new Set(l.filter(x=>/SCRIPT ERROR|^ERROR|TOO LONG|Invalid|HEAL/.test(x)&&!/leaked|resources still in use/.test(x)).map((x,i)=>x.slice(0,160)+" "+((l[l.indexOf(x)+1]||"").trim().slice(0,110))))];
+const beliefs=l=>l.filter(x=>x.startsWith("BELIEF ")).map(x=>JSON.parse(x.slice(7))),heavy=l=>l.filter(x=>x.startsWith("HEAVY")).map(x=>({all:+x.match(/all ([\d.]+)/)[1],mem:+(x.match(/mem ([\d.]+)/)||[])[1],obj:+(x.match(/objects (\d+)/)||[])[1],part:JSON.parse(x.match(/\{.*?\}/)[0])}));
+const worst=h=>{const w={};for(const q of h)for(const k in q.part)w[k]=Math.max(w[k]||0,q.part[k]);return Object.entries(w).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>k+" "+v).join(", ");};
+async function alone(){for(const s of seeds){const t=Date.now(),l=await game(["dry=1","bot=day","days="+days,"seed="+s]),b=beliefs(l),h=heavy(l),e=errors(l),z=b.at(-1),n=h.length;
+  say(z&&z.day>=days&&!e.length,`alone, seed ${s}: day ${z?.day}, ${((Date.now()-t)/1000).toFixed(0)} s, did ${l.find(x=>x.startsWith("LIVED"))?.slice(0,420)}`);e.slice(0,6).forEach(x=>console.log("     ",x));
+  if(n>9){const over=h.filter(q=>q.all>4).length,m=h[Math.floor(n*.4)],y=h.at(-1);say(over<=n*.02,`   longest piece of a frame ${Math.max(...h.map(q=>q.all))} ms, over 4 ms in ${over} of ${n} looks; worst: ${worst(h)}`);say(y.mem<m.mem*1.12+1&&y.obj<m.obj*1.25+300,`   memory ${m.mem} -> ${y.mem} MB, objects ${m.obj} -> ${y.obj}, log ${z.log} changes, ${z.facts} facts`);}}}
+async function go(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),"keep-")),env={XDG_DATA_HOME:dir};const a1=await game(["bot=day","seed="+seeds[0],"new=1","until=760"],env),x=beliefs(a1).at(-1),l=await game(["bot=day","go=1","days=3"],env),y=beliefs(l)[0],z=beliefs(l).at(-1),e=[...errors(a1),...errors(l)];fs.rmSync(dir,{recursive:true,force:true});
+  if(!x||!y)return say(false,"go: nothing kept",a1.slice(-5),l.slice(-5));const J=JSON.stringify,same=["land","has","skills","pack","meters"].filter(k=>J(x[k])!==J(y[k]));
+  say(!same.length&&Math.abs(x.clock-y.clock)<2,`put away at ${x.clock} and gone on with at ${y.clock}: ${same.length?"NOT the same: "+same.map(k=>k+" "+J(x[k])+" | "+J(y[k])).join("; "):"same land, pockets, skills, pack, meters"}`);say(z.day>=3&&!e.length,`   and lived on to day ${z.day}`);e.slice(0,6).forEach(q=>console.log("     ",q));}
+async function rounds(){const l=await game(["dry=1","bot=day","new=1","rounds=7"]),h=heavy(l).filter(q=>q.mem),e=errors(l);const k=l.filter(x=>x.startsWith("HEAVY")&&l[l.indexOf(x)+2]?.startsWith("ROUND")).map(x=>[+x.match(/mem ([\d.]+)/)[1],+x.match(/objects (\d+)/)[1]]);
+  say(k.length>=6&&!e.length&&k.at(-1)[0]<k[1][0]*1.1+1&&k.at(-1)[1]<k[1][1]*1.1+100,`seven worlds one after the other: MB ${k.map(q=>q[0]).join(" ")}, objects ${k.map(q=>q[1]).join(" ")}`);e.slice(0,6).forEach(q=>console.log("     ",q));}
+async function seedsT(){const l=await run(["-s","tests/seeds_test.gd","--","n="+(o.n||50)]);l.filter(x=>/^(ok|BAD|    |SEEDS|SCRIPT|ERROR)/.test(x)).slice(0,60).forEach(x=>console.log(x));if(!l.some(x=>/^SEEDS bad 0/.test(x)))bad++;}
+const T={alone,go,rounds,seeds:seedsT};for(const k of what==="all"?["seeds","go","rounds","alone"]:[what])await T[k]();console.log("LONG bad",bad);process.exit(bad?1:0);

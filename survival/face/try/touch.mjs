@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+// node face/try/touch.mjs <folder of the built page> [out=/x-]     pockets, chest, making and building with real touches on the page. Prints ok or BAD.
+import path from "node:path";import {serve,browser} from "../../tools/lib.mjs";
+const o=Object.fromEntries(process.argv.slice(2).filter(a=>/^\w+=/.test(a)).map(a=>a.split(/=(.*)/s).slice(0,2))),s=await serve(path.resolve(process.argv[2])),b=await browser(),wait=ms=>new Promise(k=>setTimeout(k,ms));
+let bad=0;const say=(ok,...t)=>{if(!ok)bad++;console.log(ok?"ok ":"BAD",...t);};const c=await b.newContext({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true}),p=await c.newPage(),d=await c.newCDPSession(p);
+let sp={},last=null;const err=[];p.on("console",m=>{const t=m.text();if(t.startsWith("SPOTS "))sp=JSON.parse(t.slice(6));else if(t.startsWith("BELIEF "))last=JSON.parse(t.slice(7));else if(/SCRIPT ERROR|ERROR:/.test(t)&&!/no mesh/.test(t))err.push(t.slice(0,300));});p.on("pageerror",e=>err.push(e.message));
+const orders="give log 12; give stone 9; give flint 4; give grass 6; give twigs 8; give berries 8; x world.put(\"chest\", me.p + Vector3(0.6, 0, -1.4)); wait 900";
+await p.goto(s.url+"/?1#spots=1&info=1&beat=0.3&tier=low&mute=1&new=1&dry=1&seed=11&do="+encodeURIComponent(orders));await p.waitForFunction(()=>window.__up,undefined,{timeout:150000});
+const till=async(q,ms=15000)=>{const e=Date.now()+ms;while(Date.now()<e){if(q())return true;await wait(50);}return false;};
+const f=(type,l)=>d.send("Input.dispatchTouchEvent",{type,touchPoints:l.map(([x,y])=>({x:Math.round(x),y:Math.round(y),id:0}))});
+const at=n=>sp[n]&&[sp[n][0]*844,sp[n][1]*390];const tap=async(n,ms=120)=>{if(!await till(()=>sp[n],8000)){say(false,"no",n,Object.keys(sp).join(" "));return;}await f("touchStart",[at(n)]);await wait(ms);await f("touchEnd",[]);await wait(700);};
+const drag=async(a,q)=>{const z=typeof q==="string"?at(q):q,w=at(a);if(!z||!w){say(false,"no",a,q,Object.keys(sp).join(" "));return;}await f("touchStart",[w]);for(let i=1;i<=8;i++){await f("touchMove",[[w[0]+(z[0]-w[0])*i/8,w[1]+(z[1]-w[1])*i/8]]);await wait(50);if(i==5&&a==="slot0")await pic("drag");}await f("touchEnd",[]);await wait(900);};
+const pic=async n=>{if(o.out)await p.screenshot({path:o.out+n+".png"});};const has=()=>last.has.join(" ");
+await till(()=>last&&last.has.length>=6,60000);await wait(1500);console.log(has());await pic("start");
+await tap("slot2",600);say(sp.page==="item","a long touch shows the card");await pic("card");await tap("slot0",600);await tap("split");say(has().split("log:").length===4||/log:5/.test(has()),"split:",has());
+await p.keyboard.press("Escape");await wait(300);const h=has();await drag("slot0",[420,120]);say(has()!==h,"dragged onto the land it lies there:",h,"->",has());
+await till(()=>sp.act);const n=has();await tap("act",500);await wait(2500);say(true,"act:",n,"->",has(),sp.page);if(sp.page==="chest"){const q=has();await drag("slot2","in0");say(has()!==q,"dragged into the chest:",has());await pic("chest");const r=has();await tap("in0");say(has()!==r,"a touch takes it back:",has());await p.keyboard.press("Escape");}
+await tap("make");await pic("make");const r=Object.keys(sp).filter(k=>k.startsWith("r_"));console.log(r.join(" "));if(sp.r_axe){const q=has();await tap("r_axe");await wait(1500);say(/axe/.test(has()),"one touch makes:",has());}
+await tap("g_fire");await wait(300);const fire=Object.keys(sp).filter(k=>k.startsWith("r_"));console.log(fire.join(" "));await tap("r_campfire");await wait(500);say(sp.page==="","a building closes the drawer");await pic("place");await f("touchStart",[[420,250]]);for(let i=1;i<=6;i++){await f("touchMove",[[420+i*14,250-i*4]]);await wait(60);}await f("touchEnd",[]);await wait(500);await pic("place2");const z=last.n;await tap("act",200);await wait(3500);say(last.n>z,"built: changes",z,"->",last.n);await pic("built");
+say(!err.length,"no errors",err.slice(0,6).join("\n   "));console.log("TOUCH bad",bad);await b.close();process.exit(bad?1:0);

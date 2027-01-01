@@ -1,4 +1,0 @@
-//@ fn=prop box=-.55,-.1,-.45,.55,2.95,.45 cell=.030 tris=240 aoh=.08 crease=.78 edge=.05 dust=12
-// a forked pole for the washing line
-vec3 prop(vec3 p){float d=stick(p,vec3(.10,-.1,.0),vec3(-.14,1.1,.06),vec3(.0,2.2,0.),.070,.050);d=smin(d,stick(p,vec3(0.,2.15,0.),vec3(.06,2.4,0.),vec3(.30,2.82,.05),.045,.022),.03);d=smin(d,stick(p,vec3(0.,2.12,0.),vec3(-.12,2.35,0.),vec3(-.24,2.60,-.05),.042,.024),.03);d=smin(d,stick(p,vec3(-.06,1.25,.02),vec3(-.2,1.35,.05),vec3(-.34,1.62,.12),.034,.016),.03);vec3 r=vec3(d+chis(p,6.)*.014,ID(14),.1+.8*vnoise(p*vec3(13.,3.,13.)));r=M3(r,vec3(sdEll(p-vec3(0.,2.21,0.),vec3(.075,.05,.075)),ID(25),tri_(p.y*22.)));
- for(float i=0.;i<4.;i++){float a=i*1.57+.5;r=M3(r,vec3(sdEll(p-vec3(.1+sin(a)*.14,.02,cos(a)*.14),vec3(.11,.09,.10))+chis(p,5.)*.02,ID(11),vnoise(p*8.)));}return r;}

@@ -28,6 +28,7 @@ const SEATS := 4
 const EVERY := 50                                              # ms between messages
 const SOONEST := 34                                            # when something happened
 const SILENT := 7000                                           # ms without a word: gone
+const LARGE := 1100                                             # bytes of one event; longer ones go in pieces
 const LONG := 45000                                            # the longest one waits for somebody who is known to be there but busy (a slow phone building its first room)
 const EMPTY := 6000                                            # so long nobody at all behind the door: there is nobody
 
@@ -92,8 +93,21 @@ func someone() -> bool:                                         # those who only
 
 func tell(kind: String, args: Array = [], to := "") -> void:
 	if to == HOST and host != "": to = host
-	if to != me and not (to == "" and peers.is_empty()): _out.append([_n, to, kind, args]); _n += 1; _soon = true
+	if to != me and not (to == "" and peers.is_empty()):
+		var b := Pack.encode(args); _soon = true
+		if b.size() <= LARGE: _out.append([_n, to, kind, args]); _n += 1
+		else:                                                      # too long for one message (a full pack, a player's whole record): in pieces, put together again by _heard
+			var all := ceili(b.size() / float(LARGE)); largest = maxi(largest, b.size()); for i in all: _out.append([_n, to, "~", [kind, i, all, b.slice(i * LARGE, mini((i + 1) * LARGE, b.size()))]]); _n += 1
 	if to == "" or to == me: event.emit(me, kind, args)
+var _pieces := {}                                              # from -> [kind, bytes so far, next piece]
+var largest := 0                                               # the longest event so far, for the tests
+func _heard(from: String, kind: String, a: Array) -> void:
+	if kind != "~": event.emit(from, kind, a); return
+	if a.size() != 4 or not a[3] is PackedByteArray or not a[1] is int: return
+	if a[1] == 0: _pieces[from] = [Pack.text(a[0]), PackedByteArray(), 0]
+	var q: Array = _pieces.get(from, []); if q.is_empty() or q[2] != a[1] or q[1].size() > 200000: return
+	q[1].append_array(a[3]); q[2] += 1; if q[2] < Pack.whole(a[2]): return
+	_pieces.erase(from); var x: Variant = Pack.decode(q[1]); if x is Array: event.emit(from, q[0], x)
 
 func poll(dt: float) -> void:
 	if _t == null: return
@@ -134,7 +148,7 @@ func _meet(id: String) -> Dictionary:
 
 func _gone(id: String) -> void:
 	if not peers.has(id): return
-	peers.erase(id); parcel.gone(id)
+	peers.erase(id); parcel.gone(id); _pieces.erase(id)
 	var sat := seats.has(id)
 	seats.erase(id)
 	if id == host:                                                 # the next one in line decides now
@@ -154,7 +168,7 @@ func _take() -> void:
 	if not seats.has(me): seats.append(me)
 	seats = seats.filter(func(s): return s == me or peers.has(s))
 	for e in _out:
-		if e[1] != "" and e[1] != me and not peers.has(e[1]): e[1] = me; event.emit(me, e[2], e[3])   # what the old one never answered
+		if e[1] != "" and e[1] != me and not peers.has(e[1]): e[1] = me; _heard(me, e[2], e[3])   # what the old one never answered
 	decides.emit(me); changed.emit()
 
 # ------------------------------------------------------------------ messages
@@ -229,7 +243,7 @@ func _read(id: String, b: PackedByteArray) -> void:
 		if not e is Array or e.size() < 4 or not e[0] is int or not e[2] is String or not e[3] is Array: continue
 		if p.got >= 0 and e[0] <= p.got: continue
 		p.got = e[0]                                                   # the list has no holes: a jump only means that I was away
-		if (e[1] == "" or e[1] == me) and status == "in": event.emit(id, e[2], e[3])
+		if (e[1] == "" or e[1] == me) and status == "in": _heard(id, e[2], e[3])
 		if not peers.has(id): return
 
 func shown(id: String) -> float: return now() - peers[id].off - peers[id].delay if peers.has(id) else float(now())

@@ -1,3 +1,0 @@
-#!/bin/sh
-# tools/shot.sh WxH name=value ...   e.g. tools/shot.sh 1688x780 pic=dusk shot=/x.png
-cd "$(dirname "$0")/.."; size=$1; shift; rm -f /tmp/claude-0/s/055610348836/scratchpad/survival/err.$$; timeout -k 2 ${TIME:-58} xvfb-run -a -s "-screen 0 2600x1400x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution $size main.tscn -- "$@" 2>&1 | grep -v "V-Sync\|set_use_vsync\|OpenGL API\|^Godot Engine\|^$" | tee /tmp/claude-0/s/055610348836/scratchpad/survival/err.$$ | head -14; if grep -q "ERROR" /tmp/claude-0/s/055610348836/scratchpad/survival/err.$$; then for a in "$@"; do case $a in shot=*) rm -f "${a#shot=}";; esac; done; fi; rm -f /tmp/claude-0/s/055610348836/scratchpad/survival/err.$$

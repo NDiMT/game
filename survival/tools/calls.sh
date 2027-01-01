@@ -1,8 +1,8 @@
 #!/bin/sh
 # tools/calls.sh [part ...]   the exact calls of every part as they stand in the code now (what ARCHITECTURE.md explains), e.g. tools/calls.sh country people
 cd "$(dirname "$0")/.." || exit 1
-[ $# -eq 0 ] && set -- core/world core/data core/clock core/mesh core/input country picture people creatures face sound mystery folk play/game play/me play/fight play/pockets play/host play/eye net/link save/keep
-for k; do f=$k.gd; [ -f "$f" ] || f=$k/$k.gd; echo "== $f"; python3 - "$f" <<'P'
+[ $# -eq 0 ] && set -- core/world core/data core/clock core/mesh core/input country picture people creatures face sound mystery folk making ruin core/game play/me play/fight play/pockets play/host core/eye net/link save/keep
+for k; do f=$k.gd; [ -f "$f" ] || f=$k/$k.gd; [ -f "$f" ] || { echo "== no $k"; continue; }; echo "== $f"; python3 - "$f" <<'P'
 import re,sys
 for l in open(sys.argv[1]):
     m=re.match(r'^\t?(static )?func ([a-z]\w*)\(',l)

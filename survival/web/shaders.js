@@ -89,7 +89,7 @@ window.__glsl=(function(){
   var count=new WeakSet(),loose=[];
   function first(q){asked.push(q.h);if(q.e.strange){T.unknown.push([Math.round(performance.now()),q.h]);var t=q.full();learn(q.h,t[0],t[1],q.tf);}else later();q.full=null;q.s=[];}      // drawn with for the first time: that is what is worth knowing next time
   /* ---- what the machine remembers: programs it was asked for and did not know (a driver with other limits gets other texts), and the order of the asking */
-  function store(way,f){return new Promise(function(ok){try{var r=indexedDB.open("night-ferry-glsl",1);r.onupgradeneeded=function(){r.result.createObjectStore("s");};r.onerror=function(){ok(null);};r.onsuccess=function(){try{var d=r.result,t=d.transaction("s",way),q=f(t.objectStore("s"));t.oncomplete=function(){ok(q&&q.result);d.close();};t.onerror=t.onabort=function(){ok(null);d.close();};}catch(e){ok(null);}};}catch(e){ok(null);}});}
+  function store(way,f){return new Promise(function(ok){try{var r=indexedDB.open("all-hands-glsl",1);r.onupgradeneeded=function(){r.result.createObjectStore("s");};r.onerror=function(){ok(null);};r.onsuccess=function(){try{var d=r.result,t=d.transaction("s",way),q=f(t.objectStore("s"));t.oncomplete=function(){ok(q&&q.result);d.close();};t.onerror=t.onabort=function(){ok(null);d.close();};}catch(e){ok(null);}};}catch(e){ok(null);}});}
   var due=0;
   function learn(h,a,b,tf){if(learnt.length<80&&!learnt.some(function(x){return x.h===h;}))learnt.push({h:h,v:a,f:b,tf:tf});later();}
   function later(){clearTimeout(due);due=setTimeout(function(){store("readwrite",function(s){return s.put({build:build,learnt:learnt,order:asked.filter(function(h,i){return asked.indexOf(h)===i;}).slice(0,400)},"k");});},4000);}
@@ -97,7 +97,7 @@ window.__glsl=(function(){
   function of(k){if(!k)return list;if(k[0]==="@"){var n=+k.slice(1);return list.filter(function(e){return e.g<=n;});}return names.get(k)||[];}
   function open(e){return e.state<2;}                                       // still on its way
   G.known=function(k){return of(k).length>0;};
-  G.ready=function(k){return !!G.off||(G.sure&&!of(k).some(open));};
+  G.ready=function(k){if(G.off)return true;var l=of(k).filter(open);if(l.length&&G.sure&&!G.parallel&&gl&&!gl.isContextLost()){var e=l[0];if(e.state===0)begin(e);if(e.state===1)end(e);l=l.filter(open);}return G.sure&&!l.length;};      // a browser that cannot do it beside: whoever waits here makes one each time he asks
   G.left=function(k){return G.off?0:of(k).filter(open).length+(k?0:loose.filter(open).length);};
   G.count=function(k){return of(k).length;};
   G.want=function(k){var l=of(k).filter(function(e){return e.state===0;});if(l.length)list=l.concat(list.filter(function(e){return l.indexOf(e)<0;}));};

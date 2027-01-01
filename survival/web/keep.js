@@ -3,7 +3,7 @@
 //   Keep.ready  the store has answered or will not    names() -> keys, one a line    text(k)    put(k, t)    drop(k)    where  "page" "store" "both" ""
 // (Not get(): in GDScript that is Object.get and never reaches the page.)
 (function () {
-	var P = "night-ferry/", kept = {}, col = null, page = false, next = {}, busy = false, told = 0;
+	var P = "all-hands-below/", kept = {}, col = null, page = false, next = {}, busy = false, told = 0;
 	var Keep = window.Keep = { ready: false, where: "", names: function () { return Object.keys(kept).filter(function (k) { return kept[k]; }).join("\n"); }, text: function (k) { return kept[k] || ""; }, put: put, drop: function (k) { put(k, ""); } };
 	try { localStorage.setItem(P + "try", "1"); localStorage.removeItem(P + "try"); page = true; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(P) === 0) kept[k.slice(P.length)] = localStorage.getItem(k) || ""; } } catch (e) { page = false; }
 	addEventListener("storage", function (e) { if (e.key && e.key.indexOf(P) === 0) { var k = e.key.slice(P.length); if (k !== "settings" && (!e.newValue || age(e.newValue) >= age(kept[k]))) kept[k] = e.newValue || ""; } });      // another tab has played on

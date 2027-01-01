@@ -1,100 +1,160 @@
 extends Node
-## STAND-IN of FRAME, for PEOPLE to fill. The calls stay; what is behind them is theirs. The game (play/me.gd, play/friend.gd) tells each figure every frame where it is; everything else is the figure's own affair.
-##   setup(data, picture, country)    make(who) -> Figure    drop(figure)    tick(dt)    who: id of people.json
+## The people: one draw each, bones in one small float texture, everything they do by people/figure.gd.
+##   setup(data, picture, country)    make(who) -> Figure    drop(figure)    tick(dt)    who: id of people.json (or another body: bodies())
 ## Figure:  p (feet), yaw (0 looks to +z), speed m/s    act(name, secs, at := null)  one of ACTS; the blow or the grab happens at HIT of secs, at: what it is done to (Vector3)    stop() ends an act
-##   hold(item or "")    wear({"off" "head" "body" "hands" "feet" "pack": item or ""})    look(at: Vector3 or null)    mood(name: "" "cold" "hungry" "afraid" "hurt" "tired")    lie(bool)    ghost(bool)    hurt(dx, dz)    hand() -> Vector3 where things fly to and from    head() -> Vector3    flame() -> Vector3 or null of a torch in the hand
+##   hold(item or "")    wear({"off" "head" "body" "hands" "feet" "pack": item or ""})    look(at: Vector3 or null)    mood(name: "" "cold" "hungry" "afraid" "hurt" "tired")    lie(bool)    ghost(bool)    hurt(dx, dz)
+##   mind(0..1)  what is left of it (below 0.35 he is more and more under water)    burden("light" "laden" "groaning")    say(secs)  mouth and hands speak so long
+##   hand() -> Vector3 where things fly to and from    head() mouth() -> Vector3    flame() -> Vector3 or null of a torch in the hand    tool, tool2  Transform3D of what is in the right, left hand
+## A strike: act("hit", secs): the blow of the family of what he holds, every second one from the other side; after "raise" (held) "hit" is the heavy blow and lands at once.
+## Pictures:  portrait(who, wear := {}, hold := "") -> Texture2D  head and shoulders, drawn once      page() -> Page  a live figure for the pages of the interface (people/page.gd)      draw both with picture.icon() as material
 const M := preload("res://core/mesh.gd")
-const Looks := preload("res://country/looks.gd")
-const ACTS := ["", "pick", "chop", "mine", "dig", "hit", "build", "craft", "eat", "give", "feed", "knock", "open", "plant", "wake", "sit", "cheer", "throw", "raise", "guard", "step", "stagger", "lift"]     # append only: the number goes over the line
+const Figure := preload("res://people/figure.gd")
+const Parts := preload("res://people/parts.gd")
+const Gear := preload("res://people/gear.gd")
+const Page := preload("res://people/page.gd")
+const ACTS := ["", "pick", "chop", "mine", "dig", "hit", "build", "craft", "eat", "give", "feed", "knock", "open", "plant", "wake", "sit", "cheer", "throw", "raise", "guard", "step", "stagger", "lift", "catch", "wave", "kneel", "heavy", "push", "brace"]     # append only: the number goes over the line
 const HIT := 0.45
-const COATS := {"odile": ["6a3a9a", "2a2040", "f4d0b0", "2a2040", 1.1, 0.8], "barnaby": ["2f58b4", "7a5a3c", "f0c098", "22387f", 0.96, 1.25], "tuva": ["d8323a", "4a3a50", "f0c0a0", "c8703c", 0.98, 1.3], "lucian": ["e0a83c", "5a4a3c", "f4d4b8", "4a3040", 1.12, 0.78]}      # coat, legs, skin, hat, tall, wide
-class Figure extends RefCounted:
-	var who := "odile"
-	var p := Vector3.ZERO
-	var yaw := 0.0
-	var speed := 0.0
-	var item := ""
-	var worn := {}
-	var looks: Variant = null
-	var feels := ""
-	var lies := false
-	var dead := false
-	var name := ""                                              # of the act
-	var secs := 1.0
-	var t := 0.0
-	var at: Variant = null
-	var walk := 0.0
-	var jolt := Vector3.ZERO
-	var held: MultiMeshInstance3D
-	var held_of := ""
-	var see := true
-	var _hand := Vector3.ZERO
-	func act(n: String, s := 0.5, a: Variant = null) -> void: name = n; secs = maxf(s, 0.05); t = 0.0; at = a
-	func stop() -> void: name = ""
-	func hold(k: String) -> void: item = k
-	func wear(w: Dictionary) -> void: worn = w
-	func look(a: Variant) -> void: looks = a
-	func mood(m: String) -> void: feels = m
-	func lie(on: bool) -> void: lies = on
-	func ghost(on: bool) -> void: dead = on
-	func hurt(dx: float, dz: float) -> void: jolt = Vector3(dx, 0, dz) * 0.3
-	func hand() -> Vector3: return _hand if _hand else p + Vector3.UP
-	func head() -> Vector3: return p + Vector3.UP * 1.75
-	func flame() -> Variant: return hand() + Vector3.UP * 0.7 if item == "torch" else null
+const ROWS := 32
 var data: RefCounted
 var pic: Node
+var land: Object
 var all: Array = []
-var _node: MultiMeshInstance3D
-var _ghosts: MultiMeshInstance3D
-func setup(data_: RefCounted, picture_: Node, _country: Node) -> void:
-	data = data_; pic = picture_; if _node or pic == null: return
-	var ball := M.of("figure", [["ball", Vector3.ZERO, Vector3.ZERO, 1.0, "ffffff", {"through": 0.25, "polish": 0.3, "dark": 0.3}]]); _node = pic.put(ball, PackedFloat32Array(), "thing", true); _ghosts = pic.put(ball, PackedFloat32Array(), "ghost")
-func make(who: String) -> Figure: var f := Figure.new(); f.who = who if COATS.has(who) else "odile"; all.append(f); return f
+var joints := {}
+var mats := {}                                                  # body ghost cast
+var _node := {}                                                 # figure -> its nodes
+var _im := PackedFloat32Array()
+var _tex: ImageTexture
+var _slow := 0.0
+var _free: Array = range(ROWS)
+var _faces := {}
+var _done := 0
+func setup(data_: RefCounted, picture_: Node, country_: Node) -> void:
+	data = data_; pic = picture_; land = country_; if joints.is_empty(): joints = JSON.parse_string(FileAccess.get_file_as_string("res://people/body/joints.json")).who
+	if pic == null or _tex: return
+	_im.resize(ROWS * Figure.BONES * 12); _tex = ImageTexture.create_from_image(_image())
+	for k: String in ["body", "ghost", "cast"]: mats[k] = ShaderMaterial.new(); mats[k].shader = load({"body": "res://people/figure.gdshader", "ghost": "res://people/shade.gdshader", "cast": "res://creatures/beast_cast.gdshader"}[k]); mats[k].set_shader_parameter("bones", _tex)
+	mats.ghost.render_priority = 5
+func _image() -> Image: return Image.create_from_data(Figure.BONES * 3, ROWS, false, Image.FORMAT_RGBAF, _im.to_byte_array())
+func bodies() -> Array: return joints.keys()
+func make(who: String) -> Figure:
+	var f := Figure.new(); var w := who if joints.has(who) else "odile"; f.setup(w, joints[w], _free.pop_front() if _free else 0); f.land = land if land and land.has_method("height_at") else null; f.family_of = _family; all.append(f); return f
+func _family(k: String) -> String: return str(data.item(k).get("family", "axe")) if k != "" and data else "fists"
 func drop(f: Figure) -> void:
-	all.erase(f); if f.held: pic.drop(f.held); f.held = null
+	if not all.has(f): return
+	all.erase(f); _free.push_front(f.row); for q: int in f.rows: _free.push_back(q)
+	f.rows = []; _clear(f); if f.faint: drop(f.faint); f.faint = null
+func _clear(f: Figure) -> void:
+	if not _node.has(f): return
+	for k: String in _node[f]:
+		var n: Variant = _node[f][k]; if not n is Node: continue
+		if k.begins_with("tool") and f.page == null: pic.drop(n)
+		else: n.queue_free()
+	_node.erase(f)
+func _inst(mesh: Mesh, mat: Material, layer := 1, row := 0, to: Node = null) -> MultiMeshInstance3D:
+	var i := MultiMeshInstance3D.new(); i.multimesh = M.many(mesh, M.one(Transform3D(), Color.WHITE, Color(row, 0, 0, 0))); i.material_override = mat; i.layers = layer; i.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (to if to else pic.world).add_child(i); return i
+## what he has on, as one mesh: [fine, coarse]
+func outfit(f: Figure, absent := false, only := -1) -> Array:
+	var b := "body/" + f.who; var w: Dictionary = f.worn if not absent else {}; var l := [[b, 0, null]]; var key := f.who + ("!" if absent else ""); var k: Dictionary = joints[f.who]
+	for s: String in ["head", "body", "hands", "feet", "pack"]:
+		var i: String = w.get(s, ""); var q := "gear/worn/" + i; if s == "body" and i != "": q += "_" + f.who
+		if i != "" and not Parts.has(q): i = ""
+		if i != "":
+			key += "|" + i; if s == "body": l.append([q, 0, null])
+			else: for n in (k.fit[s] as Array).size(): var e: Array = k.fit[s][n]; l.append([q, n, Transform3D(Basis.from_scale(Vector3.ONE * e[3]), Vector3(e[0], e[1], e[2]))])
+			if s == "pack": l.append([b, 6, null])
+		elif s == "head" and not absent: l.append([b, 1, null])
+		elif s == "hands": l.append([b, 2, null])
+		elif s == "feet": l.append([b, 4 if absent else 3, null])
+		elif s == "body": l.append([b, 5, null])
+	return Parts.together(key, l, false, only)
 func tick(dt: float) -> void:
 	if pic == null: return
-	var b := PackedFloat32Array(); var g := PackedFloat32Array()
-	for f: Figure in all:
-		f.t += dt; if f.name != "" and f.t > f.secs and f.name != "sit": f.name = ""
-		f.walk += f.speed * dt * 2.9; f.jolt = f.jolt.lerp(Vector3.ZERO, minf(1.0, dt * 8.0))
-		if not f.see: if f.held: f.held.visible = false
-		if f.see: (g if f.dead else b).append_array(_pose(f))
-	pic.set_buf(_node, b); pic.set_buf(_ghosts, g); _node.visible = not b.is_empty(); _ghosts.visible = not g.is_empty()
-func _pose(f: Figure) -> PackedFloat32Array:
-	var c: Array = COATS[f.who]; var o := PackedFloat32Array(); var w: float = f.walk; var go := clampf(f.speed / 4.5, 0.0, 1.0); var x := Transform3D(Basis(Vector3.UP, f.yaw), f.p + f.jolt); var tall: float = c[4]; var wide: float = c[5]
-	if f.lies: x = x * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.25, 0.8))
-	var q := clampf(f.t / f.secs, 0.0, 1.0) if f.name != "" else 0.0; var swing := 0.0; var bend := 0.10 * go;
-	match f.name:
-		"chop", "mine", "dig", "hit", "knock", "throw": swing = lerpf(0.0, -1.9, smoothstep(0.0, 0.28, q)) if q < 0.3 else lerpf(-1.9, 0.9, smoothstep(0.3, HIT, q)) if q < HIT + 0.05 else lerpf(0.9, 0.0, smoothstep(0.5, 1.0, q)); bend += swing * 0.22
-		"pick", "plant", "feed", "give", "open", "wake": var k := sin(q * PI); bend += 0.75 * k; swing = 0.8 * k
-		"craft", "build": swing = -0.7 + 0.7 * absf(sin(f.t * 11.0)); bend += 0.3
-		"eat": swing = -1.5
-		"sit": x.origin.y -= 0.42
-		"cheer", "lift": swing = -2.8
-		"raise": swing = -2.2; bend -= 0.25
-		"guard": swing = -1.1; bend += 0.12
-		"step": bend += 0.5
-		"stagger": bend -= 0.5 * sin(q * PI); swing = 0.7
-	var bob := absf(sin(w)) * 0.07 * go + 0.012 * sin(f.t * 2.2); var hip := Vector3(0, 0.62 * tall + bob, 0); var up := Basis(Vector3.RIGHT, bend); var at := func(v: Vector3) -> Vector3: return hip + up * v
-	var coat := Color(c[0]); var legs := Color(c[1]); var skin := Color(c[2]); var hat := Color(c[3]); var part := func(p: Vector3, r: Basis, s: Vector3, k: Color) -> void: var e := x * Transform3D(r * Basis.from_scale(s), p); var l := k.srgb_to_linear(); o.append_array(M.one(e, Color(sqrt(l.r), sqrt(l.g), sqrt(l.b), 1.0), Color(0.5 if f.dead else 0.0, 0, 0, 0)))
-	for s: float in [-1.0, 1.0]:
-		var a: float = sin(w + (PI if s > 0 else 0.0)) * 0.75 * go; if f.name == "sit": a = -1.4
-		var r := Basis(Vector3.RIGHT, a); part.call(hip + Vector3(s * 0.14 * wide, 0, 0) + r * Vector3(0, -0.28 * tall, 0), r, Vector3(0.2, 0.62 * tall, 0.22), legs); part.call(hip + Vector3(s * 0.14 * wide, 0, 0) + r * Vector3(0, -0.56 * tall, 0.07), r, Vector3(0.22, 0.16, 0.36), legs.darkened(0.3))
-	part.call(at.call(Vector3(0, 0.22, 0)), up, Vector3(0.56 * wide, 0.78, 0.46 * wide), coat); part.call(at.call(Vector3(0, -0.02, 0)), up, Vector3(0.62 * wide, 0.42, 0.52 * wide), coat.darkened(0.12))
-	if f.worn.get("body", "") != "": part.call(at.call(Vector3(0, 0.26, 0)), up, Vector3(0.64 * wide, 0.7, 0.54 * wide), Color("d9b04a") if f.worn.body == "thatch_coat" else Color("7c8698") if f.worn.body == "slate_vest" else Color("a5643c"))
-	if f.worn.get("pack", "") != "": part.call(at.call(Vector3(0, 0.34, -0.36 * wide)), up, Vector3(0.52, 0.66, 0.36), Color("c8a04a") if f.worn.pack == "basket" else Color("8a4e34"))
-	var hy := Basis(Vector3.UP, 0.0); if f.looks is Vector3: var d: Vector3 = x.basis.inverse() * (f.looks - x.origin); hy = Basis(Vector3.UP, clampf(atan2(d.x, d.z), -1.1, 1.1))
-	var head: Vector3 = at.call(Vector3(0, 0.82, 0.04)); var hr := up.slerp(Basis(), 0.6) * hy; part.call(head, hr, Vector3(0.46, 0.5, 0.46), skin)
-	for s: float in [-1.0, 1.0]: part.call(head + hr * Vector3(s * 0.09, 0.03, 0.215), hr, Vector3(0.06, 0.09 if fmod(f.t + f.p.x, 3.7) > 0.12 else 0.015, 0.05), Color("201428"))
-	part.call(head + hr * Vector3(0, -0.04, 0.25), hr, Vector3(0.08, 0.08, 0.13), skin.darkened(0.08)); part.call(head + hr * Vector3(0, 0.20, -0.03), hr, Vector3(0.52, 0.28, 0.52), hat); part.call(head + hr * Vector3(0, 0.15, 0.05), hr, Vector3(0.66, 0.07, 0.68), hat.darkened(0.1))
-	for s: float in [-1.0, 1.0]:
-		var right := s < 0.0; var a := -sin(w + (PI if s > 0 else 0.0)) * 0.7 * go + (swing if right else swing * 0.55); if right and f.item != "" and swing == 0.0: a = a * 0.3 - 0.5
-		var sh: Vector3 = at.call(Vector3(s * 0.27 * wide, 0.46, 0)); var r := up * Basis(Vector3.RIGHT, a); part.call(sh + r * Vector3(s * 0.03, -0.22, 0), r, Vector3(0.17, 0.5, 0.17), coat.lightened(0.06)); var hp: Vector3 = sh + r * Vector3(s * 0.03, -0.46, 0.02); part.call(hp, r, Vector3(0.17, 0.17, 0.17), skin)
-		if right: f._hand = x * hp; _hold(f, x * Transform3D(r * Basis(Vector3.RIGHT, 1.35), hp))
-	return o
-func _hold(f: Figure, x: Transform3D) -> void:
-	if f.held_of != f.item:
-		if f.held: pic.drop(f.held); f.held = null
-		f.held_of = f.item; if f.item != "": var q := Looks.item(f.item); f.held = pic.put(q.mesh, M.one(Transform3D()), "thing", true); f.held.multimesh.set_instance_color(0, q.tint); f.held.set_meta("size", q.size)
-	if f.held: pic.show_(f.held, not f.dead); var z: float = f.held.get_meta("size"); f.held.multimesh.set_instance_transform(0, x * Transform3D(Basis.from_scale(Vector3.ONE * z), Vector3(0, -0.25 * z, 0)))
+	_slow -= dt; var look_ := _slow < 0.0; if look_: _slow = 0.4
+	Figure.eye = pic.cam.position; var any := false; var w := Figure.BONES * 12
+	for f: Figure in all.duplicate():
+		if not all.has(f): continue                                 # a body dropped further up in this very round: must not get nodes again
+		f.tick(dt); if look_: _around(f)
+		if f.page and not f.page.on:
+			f.page.left -= 1; if f.page.left < 0: continue
+			if f.page.left == 1: f.page.once()
+		if f.dead and f.faint == null and f._time > 1.5 and not f.page: _fall(f)
+		elif not f.dead and f.faint: _rise(f)
+		var n: Dictionary = _nodes(f); var on: bool = f.see and (f.page != null or f._was == Vector3.INF or pic.cam.is_position_in_frustum(f.p + Vector3.UP) or _near_edge(f.p))
+		if not on:
+			if n.shown: _show(n, false, f)
+			continue
+		f.pose(dt); any = true; var at := f.row * w; for i in w: _im[at + i] = f.out[i]
+		_dress(f, n); if not n.shown: _show(n, true, f)
+	if any: _tex.update(_image())
+func _near_edge(p: Vector3) -> bool:
+	if pic.cam.position.distance_squared_to(p) < 60.0: return true
+	if pic.cam.is_position_behind(p): return false
+	var q: Vector2 = pic.cam.unproject_position(p + Vector3.UP * 0.9); return Rect2(Vector2.ZERO, pic.size).grow(90.0).has_point(q)
+func _nodes(f: Figure) -> Dictionary:
+	var to: Node = f.page.view if f.page else null
+	if not _node.has(f): _node[f] = {"body": _inst(ArrayMesh.new(), mats.body, 1, f.row, to), "cast": null if to else _inst(ArrayMesh.new(), mats.cast, 2, f.row), "ghost": _inst(ArrayMesh.new(), mats.ghost, 1, f.row, to), "tool": null, "tool2": null, "toolf": null, "of": "", "of2": "", "shown": false, "late": false, "state": ""}; f.changed = true
+	return _node[f]
+func _show(n: Dictionary, on: bool, f: Figure) -> void:
+	n.shown = on; n.body.visible = on and not f.dead; if n.cast: n.cast.visible = on and not f.dead
+	n.ghost.visible = on and f.dead
+	for k: String in ["tool", "tool2", "toolf"]: if n[k]: n[k].visible = on and not f.dead; if n[k].has_meta("twin"): n[k].get_meta("twin").visible = on and not f.dead
+func _dress(f: Figure, n: Dictionary) -> void:
+	var far: float = 0.0 if f.page else f.p.distance_to(pic.cam.position); var st := "%s%d" % [f.dead, 1 if far > 25.0 else 0]
+	if n.late:                                                      # the coarse one, for the sun and for afar, a frame after the fine one
+		n.late = false; var c: Mesh = outfit(f, f.dead, 1)[1]
+		if n.cast and not f.dead: n.cast.multimesh.mesh = c
+		if far > 25.0: (n.ghost if f.dead else n.body).multimesh.mesh = c
+	if f.changed or n.state != st:
+		f.changed = false; n.state = st; n.late = true; if far <= 25.0 or not n.body.multimesh.mesh.get_surface_count(): (n.ghost if f.dead else n.body).multimesh.mesh = outfit(f, f.dead, 0)[0]
+		_tool(f, n, "tool", "of", f.item + ("_lit" if f.item == "torch" else "")); _tool(f, n, "tool2", "of2", f.worn.get("off", "")); _burn(f, n); _show(n, n.shown, f)
+	n.body.multimesh.set_instance_custom_data(0, Color(f.row, f.glow, f.deep, 1.0 if f.page else 0.0)); n.ghost.multimesh.set_instance_custom_data(0, Color(f.row, f._gone * f.fading, 0, 0))
+	if f.page: _page_tools(f, n); return
+	if n.tool: n.tool.multimesh.set_instance_transform(0, f.tool); _twin(n.tool, f.tool)
+	if n.toolf: var s := 0.30 + 0.02 * sin(f._time * 9.0); var bx := Basis(Vector3.RIGHT, 0.0); var wind := f._vel * -0.07; bx.y = (Vector3.UP + wind.limit_length(0.6)).normalized(); bx.x = bx.y.cross(Vector3.BACK).normalized(); bx.z = bx.x.cross(bx.y); n.toolf.multimesh.set_instance_transform(0, Transform3D(bx.scaled(Vector3.ONE * s), f.flame_at - bx.y * 0.10))
+	if n.tool2: n.tool2.multimesh.set_instance_transform(0, f.tool2); _twin(n.tool2, f.tool2)
+func _burn(f: Figure, n: Dictionary) -> void:                   # the flame of a torch: COUNTRY's
+	var on := f.item == "torch" and f.page == null and M.has("country/mesh/flame")
+	if on == (n.toolf != null): return
+	if on: n.toolf = pic.put(M.get_("country/mesh/flame"), M.one(Transform3D()), "thing")
+	else: pic.drop(n.toolf); n.toolf = null
+func _twin(i: MultiMeshInstance3D, x: Transform3D) -> void:
+	if i.has_meta("twin"): var c: MultiMeshInstance3D = i.get_meta("twin"); if c.multimesh != i.multimesh: c.multimesh.set_instance_transform(0, x)
+func _tool(f: Figure, n: Dictionary, k: String, of: String, item: String) -> void:
+	if n[of] == item: return
+	if n[k]: (n[k].queue_free() if f.page else pic.drop(n[k])); n[k] = null
+	n[of] = item; if item == "": return
+	var q := Gear.item(item); if q.is_empty(): q = load("res://country/looks.gd").item(item.trim_suffix("_lit"))
+	if f.page:
+		if f.rows.size() < 2 and _free.size() > 1: f.rows = [_free.pop_back(), _free.pop_back()]
+		if f.rows: n[k] = _inst(q.mesh, mats.body, 1, 0, f.page.view); n[k].multimesh.set_instance_custom_data(0, Color(f.rows[0 if k == "tool" else 1], 0, 0, 1))
+		return
+	n[k] = pic.put(q.mesh, M.one(Transform3D(), q.tint), "thing", true, q.coarse if q.coarse != q.mesh else null)
+func _page_tools(f: Figure, n: Dictionary) -> void:             # there a thing in the hand is a body with one bone
+	for i in 2:
+		if n[["tool", "tool2"][i]] == null: continue
+		var x: Transform3D = [f.tool, f.tool2][i]; var at: int = f.rows[i] * Figure.BONES * 12; for j in 3: _im[at + j * 4] = x.basis.x[j]; _im[at + j * 4 + 1] = x.basis.y[j]; _im[at + j * 4 + 2] = x.basis.z[j]; _im[at + j * 4 + 3] = x.origin[j]
+func page(size := Vector2i(300, 420)) -> RefCounted: var g := Page.new(); g.setup(self, size); return g
+## head and shoulders, drawn once: kept for good
+func portrait(who: String, size := 160) -> Texture2D:
+	if pic == null: return null
+	if not _faces.has(who): var g := Page.new(); g.setup(self, Vector2i(size, size)); g.near = true; g.set_who(who); g.fig.yaw = 0.45; _faces[who] = g; g.fig._blink = 99.0
+	return _faces[who].tex
+## under the title: read all bodies, one a frame; then one of each shader before the camera
+func prepare() -> bool:
+	if pic == null or _done >= joints.size() * 2: return true
+	var w: String = joints.keys()[_done / 2]; if _done % 2 == 0: Parts.read("body/" + w)
+	else: var f := Figure.new(); f.setup(w, joints[w], 0); outfit(f)
+	_done += 1; return _done >= joints.size() * 2
+func warm(_pic: Node) -> Array:
+	if pic == null: return []
+	var f := Figure.new(); f.setup("odile", joints.odile, 0); var m: Mesh = outfit(f)[1]; for w: String in joints: portrait(w)
+	return [_inst(m, mats.body), _inst(m, mats.ghost), _inst(m, mats.cast, 2)]
+## what is near by: a fire to hold one's hands to, something to look at
+func _around(f: Figure) -> void:
+	var w: Object = land.world if land and "world" in land else null; f.world = w; f.warm_at = null; if w == null or f.page: return
+	var best := 2.6; for o: Object in w.lights(): var d: float = o.p.distance_to(f.p); if d < best and o.kind in ["campfire", "firepit", "late_camp:lit"]: best = d; f.warm_at = o.p
+func _fall(f: Figure) -> void:                                  # he goes about as an Absent: his body stays where he fell
+	var b := make(f.who); b.p = f.p; b.yaw = f.yaw + 0.9 * (1.0 if sin(f.yaw + 0.01) >= 0.0 else -1.0) * absf(cos(f.yaw)); b.hold(f.item); b.wear(f.worn); b.act("down", 1.0); f.faint = b
+func _rise(f: Figure) -> void:
+	var b: Figure = f.faint; f.faint = null; if b.p.distance_to(f.p) < 3.0: f._o = b._o.duplicate(); f.act("getup", 0.9)
+	drop(b)

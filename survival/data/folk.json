@@ -104,7 +104,7 @@
    }
   },
   "mark": {
-   "greet": [["fact:struck_mark", "struck"], ["nofact:met_mark", "first"], ["word:longgrass", "sworn"], ["", "hello"]],
+   "greet": [["fact:struck_mark", "struck"], ["fact:hat_back", "back", "once"], ["nofact:met_mark", "first"], ["word:longgrass", "sworn"], ["", "hello"]],
    "nodes": {
     "first": {"say": [["mark", "One fathom. Soft bottom. Talks."], ["mark", "That is you done. Next."]], "does": ["fact:met_mark"], "choices": [{"text": "What are you measuring?", "to": "what"}, {"text": "Heard anything?", "to": "news"}, {"text": "Mind your step.", "does": ["close"]}]},
     "what": {"say": [["mark", "How far down. Everywhere the same, and then something beats."], ["mark", "Once I let the line go up. I do not care to say what it touched."]], "choices": [{"text": "Heard anything?", "to": "news"}, {"text": "Teach me something.", "to": "teach"}, {"text": "Mind your step.", "does": ["close"]}]},
@@ -115,6 +115,7 @@
     "teach": {"say": [["mark", "The Long Grass. Two lessons for brass. The rest for something better."]], "choices": [{"teach": "soft_foot"}, {"teach": "trapwright"}, {"text": "Something better?", "to": "word", "if": ["skill:soft_foot", "noword"]}, {"teach": "hare_turn", "if": ["word:longgrass"]}, {"text": "Mind your step.", "does": ["close"]}]},
     "word": {"say": [["mark", "One sentence. Yours, used, in good order. I run out of things to call."], ["mark", "After that, iron will hang on you like a debt."]], "choices": [{"text": "You have my word.", "does": ["swear:longgrass"], "to": "given"}, {"text": "No.", "does": ["close"]}]},
     "given": {"say": [["mark", "Hm. Firm. Good bottom to it. And it floats."]], "choices": [{"text": "Mind your step.", "does": ["close"]}]},
+    "back": {"say": [["mark", "...forty fathoms, and then a draught. Where was I."], ["mark", "You opened that cupboard. I counted your steps. Obliged. Do not tell the hat."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Heard anything?", "to": "news"}, {"text": "Mind your step.", "does": ["close"]}]},
     "sworn": {"say": [["mark", "Did not hear you. Good. Once more, and I will pretend again."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Heard anything?", "to": "news"}, {"text": "Mind your step.", "does": ["close"]}]},
     "struck": {"say": [["mark", "Two pounds. Left hand. Poor aim."]], "choices": [{"text": "Sorry.", "does": ["close"]}]}
    }
