@@ -1,7 +1,7 @@
 # BRIEF (02.01.2027). Wins over every other file in this folder.
 The player saw the first concept (cutting and sewing shadows, a giant who carries the day) and threw it out. In their words (translated): "What stupidity is this with the shadows, I didn't ask for anything like that. I want it more within the framework of Don't Starve. The graphics are nice."
 
-**So: no shadow cutting, no shadows as things, no giant who is the day, no invented signature mechanic that has to be explained.** Everything in `old/` is dead. What lives: the picture (look 1, `looks/stitch`: a hand-made world of felt, wool, tweed, wood, iron and buttons under beautiful coloured light), TECH.md, co-op for 1 to 4, a lot of mystery.
+**So: no shadow cutting, no shadows as things, no giant who is the day, no invented signature mechanic that has to be explained.** Everything in `old/` is dead. What lives: the picture (**look 3, `looks/ember`, chosen by the player**: smooth, sculpted modern 3D in strong luminous colour; light shines through leaves, grass and petals), TECH.md, co-op for 1 to 4, a lot of mystery.
 
 ## The game
 A co-op wilderness survival game in the classic form. Somebody who has played Don't Starve Together picks it up and knows within a minute what to do; somebody who has not learns it by dying.
@@ -18,8 +18,11 @@ A co-op wilderness survival game in the classic form. Somebody who has played Do
 ## Not a copy
 The genre's framework is free to use; its contents are not. No names, creatures, characters, items' names, jokes, art, icons, interface drawings, sounds or recipes of Don't Starve. Own animals, own dishes, own characters, own workshop machines, own nightmares. No two-colour ink look, no paper cut-outs.
 
-## Picture
-Look 1 stays as it was shown, minus cut shadows and shadow animals: felt fields with white seams, knitted stones, wool grass, wooden and iron things, big warm light at dusk, teal nights that are never black, fires that one wants to sit at. Faces: one button eye and one sewn eye, mended by different hands. More variety between lands than the first picture had. Raised camera that can be turned.
+## Picture: look 3, chosen by the player ("3")
+`looks/ember` as it was shown, minus cut shadows, shadow animals, washing line and giant. Few large confident shapes with one long curve and one clean crease, fine bevels that catch light; waxy translucent plants that glow when lit from behind, satin stone and plaster, dark brushed metal, warm wood; no painted texture noise, colour comes from gradient, gloss and light. Gold mornings, clear fresh days, coral, rose and lilac dusk, teal and deep blue nights that are never black, fires that one wants to sit at. Three ordered hues and one accent in a picture.
+- **Its danger: looking like any cheerful cartoon phone game.** So: uncanny scale and quiet strangeness in the scenery, crooked silhouettes, characters with sly adult faces (never babies or mascots), a little melancholy under the sweetness, designed creatures. No plastic shine, no neon everywhere, no empty smooth ground, nothing that looks like a toy advert. Pink ground was only one dusk: each land has its own colours and by day the grass may be green.
+- Nothing in the world is made of cloth, yarn or buttons. The characters are people of this world, not rag dolls.
+- Raised camera that can be turned.
 
 ## Quality
 Small and finished beats large and half. The hands come first: walking, picking, chopping, hitting must feel good on a phone within ten seconds. No rule pages, no text walls, no freezing, no long loading, never too dark to see, no exploits that make it pointless.
