@@ -1,4 +1,25 @@
-# PLAN: from grey skeleton to the first round (CLOSE, 2 January 2027)
+# PLAN for the next round (DIRECTOR, 2 January 2027)
+Order of what counts: BRIEF > VISION > this. The game stands whole: title, depot, ten columns, stops, boss, 1 to 4 players, the page in `build/web`.
+
+## Measured at the end of this round
+- Bots at skill .5, runs won: alone 3 of 7, two 6 of 12, three 3 of 4, four 3 of 7; winners 6.8 to 15.7 min of game time. Small numbers: PLAY's 79 runs before (21/30, 8/15, 8/15, 12/19) weigh more. Lost most often in long_bridge, gate_lane, market_day and at the boss. Ram is 29 to 42% of all harm.
+- Lazy play (alone, skill .7, 3 runs each): standing still or coaling only 1 to 4 cogs, guns only 4 to 5, mending only 8 to 20, shovel only 12 to 20, all lost; a win brings 44 to 64. One gun alone: 3 of 3 won at .7, none of 2 at .5.
+- Fullest fight, four players, tier high: 58,464 triangles and 71 draws for the eye, 30,961 and 35 more in the sun's picture; 12 programs. Tier low saves hardly any triangles (56,244), only redraws of the sun's picture.
+
+## What to do next, the worst first
+1. **A real phone in the hand.** Nobody has seen speed, heat, size of the pixels, thumbs or sound there. Before anything new.
+2. **People instead of bots**: three first-timers, no help. Is TAKE, LOAD, AIM clear in the first 30 s? Is a run too long or too hard? Balance only after that.
+3. **Four at one gun** still stand in a heap, the gunner half hidden. Two guns far apart from the first fight on, or the gunner drawn in front with a light rim.
+4. **The boss on the near side** pushes the train under the bars: hats and the roof hide behind her life bar. Camera 1 m further for that act, or her bar at the lower edge.
+5. **Mr Spare** is pale and reads as washing; give him one strong colour. Gaskell's back is one white area.
+6. **Ropes** (washing line, lanterns) break into dashes: .07 thick in train/make and land/make, or drawn as a row of pixels.
+7. **Tier low**: models at half the triangles, not 10 to 15% less.
+8. Single frames with a piece of 4 to 8 ms of script in the page when the machine is busy (train, land, eye): find out which part, spread it.
+9. `crew.talk` is there and nobody calls it: the crew should comment on what happens.
+10. A second land and boss only when 1 to 4 are done.
+
+---
+# History. PLAN: from grey skeleton to the first round (CLOSE, 2 January 2027)
 Order of what counts: BRIEF > VISION > this. Picture: `looks/kit/LOOK.md`. Parts and calls: ARCHITECTURE.md.
 
 ## What the skeleton is like (bots alone, two and four players, own orders, the built page with real touches)

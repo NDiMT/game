@@ -53,7 +53,9 @@ func _swat(inp: Node) -> bool:
 func _press(inp: Node, b: String, wait: float) -> void: inp.press(b); _wait = wait * _rng.randf_range(0.7, 1.4)
 func _think() -> Dictionary:
 	var me: RefCounted = game.me; var S: RefCounted = game.S; var l: Array = []; var mates: Array = game.players.values().filter(func(q: Dictionary) -> bool: return q.p != me.p and not q.off)
+	var only: String = str(game.args.get("only", "")) if S.phase == "fight" else ""      # only=coal,swat: in a fight nothing but this (none: he stands still), to try what a lazy player gets
 	var add := func(p: Vector3, worth: float, job: String, more := {}) -> void:
+		if only and job not in only.split(","): return
 		var d: float = me._flat(p); for q: Dictionary in mates: if Vector2(q.p.x - p.x, q.p.z - p.z).length() < d and job not in ["swat", "load", "seat"]: worth *= 0.35
 		var o := {"p": p, "w": worth / (1.0 + d * 0.16), "job": job}; o.merge(more); l.append(o)
 	if me.gun >= 0:
@@ -67,7 +69,7 @@ func _think() -> Dictionary:
 	for h: Array in S.hooks: if h[2] > me.p.x - 1.0 and h[2] < me.p.x + 5.0: add.call(Vector3(h[2] - 0.5, 1.2, h[3] * 1.45), 1.8, "hook")
 	for t: Dictionary in game.foes.throws: if t.flight - t.t > 0.3: add.call(t.b, 2.2 * skill, "bat")
 	for i: int in S.guns.size():
-		var g: Array = S.guns[i]; if g[1] < 0: continue
+		var g: Array = S.guns[i]; if g[1] < 0 or (i > 0 and game.args.has("onegun")): continue
 		var n: String = game.data.id("mounts", g[1]); var need := _need(n); var taken: bool = game.players.values().any(func(q: Dictionary) -> bool: return q.at == i); var p: Vector3 = game.deck.mounts[n].p
 		if g[3] > 0.0: add.call(p, 2.6, "whack"); continue
 		if me.held and g[2].size() < 2: add.call(p, 2.4 + need, "load")

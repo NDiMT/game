@@ -78,6 +78,7 @@ func _spot(p: Vector2) -> String:
 	return o
 func _point(i: int, phase: int, p: Vector2) -> void:
 	if phase == 0:
+		if _f.has(i): _point(i, 2, _f[i].get("at", p))            # the browser kept the end of this finger to itself
 		var q := {"what": "", "from": p, "at": p, "t": Time.get_ticks_msec(), "far": 0.0}; _f[i] = q
 		if face and face.touch(i, 0, p): q.what = "face"; return
 		if not on: return
@@ -86,7 +87,10 @@ func _point(i: int, phase: int, p: Vector2) -> void:
 		else:
 			var n := _spot(p); if n != "" and not held(n): q.what = n; press(n)
 		return
-	if not _f.has(i): return
+	if not _f.has(i):
+		if phase == 2: return
+		_f[i] = {"what": "", "from": p, "at": p, "t": 0, "far": 0.0}      # it lay on the glass before a page closed: it counts from here on
+	if phase == 1 and _f[i].what == "" and on and stick.is_empty() and p.x < DisplayServer.window_get_size().x * LEFT and (face == null or face.page == ""): _f[i].what = "stick"; stick = [_f[i].at, p]
 	var f: Dictionary = _f[i]; f.at = p; f.far = maxf(f.far, p.distance_to(f.from)); var u := unit()
 	if f.what == "face": face.touch(i, phase, p)
 	if phase == 2:

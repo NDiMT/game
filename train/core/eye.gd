@@ -20,15 +20,16 @@ func punch(k: float) -> void: _inv += k * 30.0
 func jump() -> void: at = Vector3.INF
 func look(p: Vector3, secs: float, far_ := 17.0) -> void: _show = {"p": p, "t": secs, "far": far_}
 func tick(dt: float, g: Node) -> void:
-	var d: RefCounted = g.deck; var mid: float = (d.tail() + d.nose()) * 0.5; var half: float = (d.nose() - d.tail()) * 0.5; var me: RefCounted = g.me; var title: bool = g.state != "play"; var to := Vector3(0.5, 1.2, 1.0) if title else Vector3(lerpf(me.p.x, mid, 0.5), 1.2, 1.7 + me.p.z * 0.3); var z := 14.2 if title else 15.6
+	var d: RefCounted = g.deck; var mid: float = (d.tail() + d.nose()) * 0.5; var half: float = (d.nose() - d.tail()) * 0.5; var me: RefCounted = g.me; var title: bool = g.state != "play"; var to := Vector3(0.5, 1.2, 1.0) if title else Vector3(lerpf(me.p.x, mid, 0.5), 1.2, 1.3 + me.p.z * 0.3); var z := 14.2 if title else 15.6
 	if not title:
 		to.x = clampf(to.x, me.p.x - 6.0, me.p.x + 6.0); if half > 9.0: z += (half - 9.0) * 0.45
 		var lean := Vector3.ZERO
 		if me.at >= 0: lean = Vector3(cos(me.aim) * 2.4, 0, sin(me.aim) * (3.0 if sin(me.aim) < 0.0 else 2.2))
 		else:                                                   # towards the side where more of them are
-			var n := 0.0; for f: Object in g.foes.all: if not f.dead and not f.aboard(): lean += Vector3(clampf(f.p.x - to.x, -8, 8) * 0.06, 0, clampf(f.p.z, -8, 8) * 0.16); n += 1.0
-			if n > 0.0: lean = (lean / maxf(1.0, n * 0.7)).limit_length(1.6); lean.z = clampf(lean.z, -1.2, 0.9)
-		for f: Object in g.foes.all: if f.boss and not f.dead: z += 3.2; lean.z += 1.9 if f.side == 1 else -2.0 if f.side == -1 else 0.0; lean.x += 2.5 if f.side == 2 else 0.0
+			var n := 0.0; for f: Object in g.foes.all: if not f.dead and not f.aboard(): lean += Vector3(clampf(f.p.x - to.x, -8, 8) * 0.06, 0, clampf(f.p.z, -8, 8) * (0.16 if f.p.z > 0.0 else 0.34)); n += 1.0
+			if n > 0.0: lean = (lean / maxf(1.0, n * 0.7)).limit_length(2.6); lean.x = clampf(lean.x, -1.6, 1.6); lean.z = clampf(lean.z, -2.5, 0.9)      # the far side needs more: there the bars hang over their heads
+		for f: Object in g.foes.all: if f.boss and not f.dead: z += 3.2; lean.z += 1.9 if f.side == 1 else -3.2 if f.side == -1 else 0.0; lean.x += 2.5 if f.side == 2 else 0.0
+		if g.foes.all.any(func(f: Object) -> bool: return not f.dead and f.def.get("lane", "") == "tail" and f.p.x > d.tail() - 9.0): to.x = maxf(minf(to.x, d.tail() + 5.2), me.p.x - 8.0); lean.x = minf(lean.x, 0.0)      # whoever robs me from behind is to be seen doing it
 		if g.deck.platform: lean = Vector3(0, 0, 1.6); to.x = me.p.x * 0.7; z = 15.0
 		if me.off > 0.0: to.x = d.tail() + 1.0
 		_lean = _lean.lerp(lean, 1.0 - exp(-dt * (4.0 if me.at >= 0 else 1.6)))

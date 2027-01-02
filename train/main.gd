@@ -71,6 +71,7 @@ func _uncover() -> void:                                         # the first pic
 	_cover += 1; if _cover > 100: print("UP after ms ", Time.get_ticks_msec()); _begin()
 func _warm_bits() -> void: for i in 3: game.fx.muzzle(Vector3(0, 1.5, 0), Vector3.RIGHT, data.ammo("doorknob"), false)
 func _begin() -> void:
+	game.fx._stars.clear(); game.fx._light.clear()      # what was fired for warming is not seen
 	face.title(); if args.has("title"): return
 	if args.has("join"): game.join(args.join, face.who); face.open("wait")
 	elif args.has("host"): game.open_(face.who); face.open("wait"); print("DOOR ", game.link.code)

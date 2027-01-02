@@ -64,7 +64,7 @@ func _act(q: Dictionary, f: Soul, dt: float) -> void:
 # ------------------------------------------------------------------ one of them
 func _one(q: Dictionary, f: Soul, dt: float, mine: bool) -> void:
 	var b: Dictionary = K[q.who]; var s := minf(dt, 0.02); _act(q, f, dt); var go: bool = q.speed > 0.6 and q.at < 0 and not q.off
-	f.breath += dt; f.w += dt * q.speed * b.pace * (1.0 if not go or q.speed > 2.5 else 1.25); f.talk = maxf(0.0, f.talk - dt); f.idle = f.idle + dt if f.act == "idle" and not go and q.held.is_empty() and q.gun < 0 else 0.0; f.out = maxf(0.0, f.out - dt)
+	f.breath += dt; f.w += dt * q.speed * b.pace * (1.0 if not go or q.speed > 2.5 else 1.25); f.talk = maxf(0.0, f.talk - dt); f.idle = f.idle + dt * (1.0 if game.state == "play" else 0.45) if f.act == "idle" and not go and q.held.is_empty() and q.gun < 0 else 0.0; f.out = maxf(0.0, f.out - dt)
 	# which way he looks: who walks away from the eye shows his profile, not only his hat
 	f.yaw = lerp_angle(f.yaw, q.yaw, 1.0 - exp(-dt * 20.0)); var off_ := sin(f.yaw); if absf(off_) > 0.3: f.side = signf(off_)
 	var far := smoothstep(0.15, 0.85, -cos(f.yaw)); var work: bool = f.act in ["aim", "fire", "swing", "coal", "load", "mend", "lift", "wind", "haul"]; var yaw: float = f.yaw - (f.side * 0.55 if f.act == "coal" else 0.0 if work else far * f.side * 0.42)
@@ -116,6 +116,7 @@ func _look(q: Dictionary, f: Soul, _b: Dictionary, yaw: float, far: float, work:
 		var best := 13.0; var to := Vector3.ZERO; for g: Object in game.foes.all: if not g.dead: var l: float = (g.at() - q.p).length(); if l < best: best = l; to = g.at() - q.p
 		if best < 13.0: var a := rad_to_deg(angle_difference(yaw, atan2(to.x, to.z))); if absf(a) < 120.0: want += clampf(a, -58.0, 58.0) * (0.75 if f.act != "run" else 0.3); eye.x += clampf(a / 70.0, -1.0, 1.0)
 	if f.act not in ["fall_off", "knocked", "dazed", "handcar"] and f.hop >= 1.0: want += (-sin(yaw) * 30.0 - far * f.side * 34.0) * (0.35 if work else 1.0)
+	if game.state != "play": d[M.NOD] -= 15.0; want *= 0.5; eye = eye * 0.5 + Vector2(0, 0.35)      # on the title they look at whoever holds the phone
 	f.look = lerpf(f.look, clampf(want, -84.0, 84.0), 1.0 - exp(-dt * 16.0)); d[M.LOOK] = f.look; f.eyes = f.eyes.lerp(eye.limit_length(1.0), 1.0 - exp(-dt * 24.0))
 	f.blink -= dt; if f.blink < 0.0: f.blink = randf_range(1.6, 4.6) if randf() > 0.2 else 0.24
 	if f.blink < 0.11 and d[M.LID] > -0.7: d[M.LID] = 1.0

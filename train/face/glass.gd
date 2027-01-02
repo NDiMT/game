@@ -80,12 +80,12 @@ func _train() -> void:
 	if not fight: return
 	var me: RefCounted = game.me; var ouch: bool = f.hurt[1] > 0.0; for i in int(data.d.rules.crew.hearts): pen.pic("heart" if i < me.hearts else "heart0", Vector2(x + 14 + i * 22, 75), 21.0 + (3.0 * sin(pen.t * 20.0) if ouch and i == me.hearts else 0.0))
 	if ouch: var a := clampf(f.hurt[1] * 3.0, 0.0, 1.0); pen.pic(HARM.get(f.hurt[0], "v_bang"), Vector2(x + 140, 76), 34.0 + 12.0 * maxf(0.0, f.hurt[1] - 1.5), Color(1, 1, 1, a), pen.live(3.0, 5.0)); pen.say(str(W.harm_by.get(f.hurt[0], "")), Vector2(x + 161, 77), 16, Color(CREAM, a), 0.0)
-	var y := 108.0
+	var y := 112.0
 	for id: String in game.players:                              # the others: face and hearts
 		if id == game.link.me: continue
-		var q: Dictionary = game.players[id]; pen.pic(q.who, Vector2(x + 13, y), 30); if q.off: pen.pic("v_haul", Vector2(x + 43, y), 24, Color.WHITE, pen.live(5.0, 6.0))
-		else: for i in int(data.d.rules.crew.hearts): pen.pic("heart" if i < q.hearts else "heart0", Vector2(x + 36 + i * 12, y), 11)
-		y += 30.0
+		var q: Dictionary = game.players[id]; var all := int(data.d.rules.crew.hearts); pen.pic(q.who, Vector2(x + 17, y), 40, Color.WHITE if not q.off else Color(0.5, 0.45, 0.6)); if q.off: pen.pic("v_haul", Vector2(x + 51, y), 28, Color.WHITE, pen.live(5.0, 6.0))
+		elif q.hearts < all: pen.pic("heart", Vector2(x + 48, y + 3), 20.0 + (3.0 * sin(pen.t * 14.0) if q.hearts < 2 else 0.0)); pen.say(str(q.hearts), Vector2(x + 48, y + 3), 15, CREAM)      # how many are left, only once one is gone
+		y += 40.0
 func _purse(w: Vector2) -> void:
 	var x: float = w.x - f.safe - 60.0; var s := str(_coins); var l: float = pen.wide(s, 21.0); pen.say(s, Vector2(x, 31), 21.0 + 7.0 * _bump, GOLD if _bump > 0.3 else CREAM, 1.0); pen.pic("cog" if S.phase == "home" else "coin", Vector2(x - l - 19.0, 30), 29.0 + 7.0 * _bump)
 	if f.btn.has("pause"): f.pill("pause")
@@ -93,10 +93,10 @@ func _top(w: Vector2) -> void:                                    # the middle o
 	var c := w.x * 0.5; var busy: bool = f.note[1] > 0.0
 	if S.phase == "fight":
 		if boss: var k := clampf((boss.hp - boss.soft) / boss.life, 0.0, 1.0); pen.part("bar", Rect2(c - 130, 12, 290, 26)); pen.part("fill", Rect2(c - 104, 17, maxf(11.0, 258.0 * k), 15), RED); pen.pic("aunt", Vector2(c - 132, 27), 52, Color.WHITE, pen.live(4.0, 2.0))
-		elif not busy:                                            # the line through this fight: a sleeper for every wave, she is on it
-			var n: int = maxi(1, data.d.fights.fights[data.id("fights", S.fight[0])].waves.size() + (1 if S.fight[3] else 0)); var l := 30.0 * n; var x0 := c - l * 0.5; pen.along("crayon", Vector2(x0 - 8, 25), Vector2(x0 + l + 4, 25), 7.0, INK)
-			for i in n: var p := Vector2(x0 + 30.0 * (i + 0.5), 25); pen.pic("stick_knob", p, 13, GOLD if i < S.fight[2] else Color(Pen.PALE, 0.9))
-			var k: float = clampf(S.fight[2], 0, n); _rail = lerpf(_rail, k, 0.06) if absf(_rail - k) < 2.0 else k; pen.pic("start", Vector2(x0 + l + 16, 17), 28); pen.pic("engine", Vector2(x0 + 30.0 * (_rail - 0.5) + 2.0, 19), 27, Color.WHITE, pen.live(6.0))
+		else:                                                     # the line through this fight: a sleeper for every wave, she is on it
+			var n: int = maxi(1, data.d.fights.fights[data.id("fights", S.fight[0])].waves.size() + (1 if S.fight[3] else 0)); var z := 22.0; var l: float = z * n; var x0: float = w.x - f.safe - 156.0 - l; pen.along("crayon", Vector2(x0 - 6, 31), Vector2(x0 + l + 4, 31), 6.0, INK)      # beside the purse: in the middle stand the foes of the far side
+			for i in n: var p := Vector2(x0 + z * (i + 0.5), 31); pen.pic("stick_knob", p, 11, GOLD if i < S.fight[2] else Color(Pen.PALE, 0.9))
+			var k: float = clampf(S.fight[2], 0, n); _rail = lerpf(_rail, k, 0.06) if absf(_rail - k) < 2.0 else k; pen.pic("start", Vector2(x0 + l + 13, 24), 24); pen.pic("engine", Vector2(x0 + z * (_rail - 0.5) + 2.0, 25), 24, Color.WHITE, pen.live(6.0))
 	if busy: return
 	if f.shown[3] > 0.0: _card(w, f.shown[0], f.shown[1], f.shown[2]); return
 	var t: Array = game.me.target.get("stand", []); if t and t[1] not in ["go", "crew", "sign", "shed"]:

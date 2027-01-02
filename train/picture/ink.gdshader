@@ -12,7 +12,9 @@ void fragment(){
 		for (int i = 0; i < 4; i++) { ivec3 o = at(p + D[i], top); int w = who(o); if (w == 1 || w == me) continue; int r = rank(w); if (r > best) { best = r; b = o; whose = w; } }
 		if (whose != me) { bool one = whose >= 128 && me >= 128 && whose >> 4 == me >> 4; if (!(one && (me & 15) == 0 || whose < 2)) { vec3 theirs = raw(b);
 			// round a whole thing: ink. Between two parts of one body, between two things of the train, round what belongs to the land: a darker tone of its own, or the small ones would be nothing but ink
-			c = one ? mix(theirs * .48, ink, .45) : whose < 32 ? mix(theirs * .55, ink, .25) : whose < 96 && me > 31 && me < 96 ? mix(theirs * .45, ink, .45) : ink; } } }
+			// Inside a body and among the things of the train a line stands only where the two colours are about as light as each other: light against dark needs none, and faces stay whole
+			const vec3 L = vec3(.3, .55, .15); float apart = abs(dot(theirs, L) - dot(c, L)); bool train = whose > 31 && whose < 96 && me > 31 && me < 96;
+			if (one) { if (apart < .13) c = theirs * .60; } else if (train) { if (apart < .17) c = mix(theirs * .50, ink, .35); } else c = whose < 32 ? mix(theirs * .62, ink, .15) : ink; } } }
 	if (hurt > .01) { vec2 q = (vec2(p) + .5) / vec2(top + 1) * 2. - 1.; float e = dot(q * q, vec2(.62, .5)) + (texture(wash, (vec2(p) + .5) / vec2(top + 1) * vec2(1.6, .8)).g - .5) * .5; if (e > 1.22 - .55 * hurt) { c = mix(c, vec3(.95, .12, .12), .8); me = 1; } }
 	// the palette. A pattern of two tones lies only on the train and on smoke and sticks to them: on the land that flies past and on whoever moves it would crawl
 	ivec3 k = ivec3(c * 31. + .5); int row = me == 1 || me > 95 && me < 128 ? 64 : me > 127 ? 32 : 0; vec3 q = texelFetch(lut, ivec2(k.r + 32 * k.b, k.g + row), 0).rgb; ivec2 m = ivec2((p.x + eye.x) & 1, (p.y + eye.y) & 1); float t = q.z;

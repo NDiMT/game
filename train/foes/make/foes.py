@@ -7,17 +7,19 @@ def pumpkin(m,seg=16,col=ORA):
     a=-np.linspace(0,2*np.pi,seg,endpoint=False); ys=np.array([-.54,-.36,.0,.36,.52]); P=[]
     for y in ys: r=prad(a,y) if abs(y)<.5 else .24*(1+.1*(np.abs(np.cos(a*4))-.6)); P.append(np.stack([np.cos(a)*r,np.full(seg,y),np.sin(a)*r],-1))
     m.skin(np.array(P),col,ink=1.4)
-    for i in range(8):           # the drawn ribs
-        t=-(i+.5)/8*2*np.pi; yy=np.linspace(-.38,.44,4); r=prad(t,yy); m.stroke(np.c_[np.cos(t)*r,yy,np.sin(t)*r],np.c_[np.full(4,np.cos(t)),np.zeros(4),np.full(4,np.sin(t))],.045,lift=.02,taper=(.1,.1))
 def onp(x,y,lift=.02): "a point of the face: x sideways, y up"; a=np.pi/2-x/.60; r=prad(a,y)+lift; return np.array([np.cos(a)*r,y,np.sin(a)*r]),np.array([np.cos(a),0,np.sin(a)])
 def face(m,glow='#ffe04a'):
-    for s in(-1,1):           # cut eyes, cross
-        for k,(c,l) in enumerate(((INK,.03),(glow,.055))):
-            f=1-.26*k; poly=np.array([(.08,.08),(.42,.34),(.46,.12),(.36,-.02),(.17,-.02)]); cen=poly.mean(0); q=(poly-cen)*f+cen; q[:,0]*=s; q=q if area(q)>0 else q[::-1]; V,N=zip(*[onp(x,y,l) for x,y in q]); m.raw(V,ears(q),N,[0,0],c,3 if k==0 else 2,1-k,alpha=0 if k==0 else 1)
-        V,N=onp(s*.29,.10,.07); m.dot(V,N,.055,INK,seg=6)
-    x=np.linspace(-.50,.50,11); up=-.08+.16*(x/.5)**2+np.where(np.arange(11)%2,.06,-.06); lo=-.36+.30*(x/.5)**2+np.where(np.arange(11)%2,-.05,.055); lo=np.minimum(lo,up-.01)
-    for k,(c,l,g) in enumerate(((INK,.03,.05),(glow,.05,0))):
-        U=np.array([onp(a,b+g,l)[0] for a,b in zip(x,up)]); L=np.array([onp(a,b-g,l)[0] for a,b in zip(x,lo)]); N=np.array([onp(a,b)[1] for a,b in zip(x,up)]); i=np.arange(10); m.raw(np.r_[U,L],np.r_[np.c_[i+11,i+12,i],np.c_[i+12,i+1,i]],np.r_[N,N],[0,0],c,3 if k==0 else 2,1-k,alpha=0 if k==0 else 1)
+    "few pixels, so: two large angry eyes and one wide grin, each one flat colour with ink round it"
+    def patch(poly,l,c,ink):
+        P=[onp(x,y,l) for x,y in poly]; C_=onp(*np.mean(poly,0),l+.01); V=[C_[0]]+[p[0] for p in P]; N=[C_[1]]+[p[1] for p in P]; n=len(P); i=np.arange(n); F=np.c_[0*i,i+1,(i+1)%n+1]
+        if area(np.array(poly))<0: F=F[:,::-1]
+        m.raw(V,F,N,[0,0],c,3 if ink else 2,1 if ink else 0,alpha=0 if ink else 1)
+    for s in(-1,1):
+        a=np.linspace(-np.pi*1.02,.10,9); E=lambda r,l=0: [(s*(.265+r*np.cos(t)*1.08),.155+min(r*np.sin(t),0)*1.05+max(r*np.cos(t)+r*.9,0)*.34+l) for t in a]      # round below, cut off slantwise above: cross
+        patch(E(.235,.03),.03,INK,True); patch(E(.170),.055,'#fff6d8',False); V,N=onp(s*.215,.115,.075); m.dot(V,N,.082,INK,seg=7)
+    x=np.linspace(-.47,.47,9); k=np.arange(9)%2; up=-.15+.17*(x/.5)**2+np.where(k,.045,-.045); lo=np.minimum(-.40+.36*(x/.5)**2+np.where(k,-.03,.03),up-.02)
+    for k,(c,l,g) in enumerate(((INK,.03,.055),(glow,.05,0))):
+        U=np.array([onp(a,b+g,l)[0] for a,b in zip(x,up)]); L=np.array([onp(a,b-g,l)[0] for a,b in zip(x,lo)]); N=np.array([onp(a,b)[1] for a,b in zip(x,up)]); i=np.arange(8); m.raw(np.r_[U,L],np.r_[np.c_[i+9,i+10,i],np.c_[i+10,i+1,i]],np.r_[N,N],[0,0],c,3 if k==0 else 2,1-k,alpha=0 if k==0 else 1)
 def strawhat(m):
     m.lathe([(.60,-.04),(.50,.04),(.33,.08),(.30,.34),(.05,.44)],'#ffdf7a',12,ink=1.4,warp=lambda P:P+np.stack([0*P[...,0],.10*np.sin(np.arctan2(P[...,2],P[...,0])*3)*np.hypot(P[...,0],P[...,2]),0*P[...,0]],-1)); m.lathe([(.345,.09),(.325,.20)],'#d23a5e',12,ink=0,cap=(False,False),warp=lambda P:P*[1.03,1,1.03])
     m.dot([0,-.05,0],[0,-1,0],.34,INK,seg=9)
