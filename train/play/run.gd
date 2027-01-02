@@ -6,7 +6,17 @@ extends RefCounted
 static var _maps := {}
 static func map_(data: RefCounted, seed_: int) -> Array:
 	if _maps.has(seed_): return _maps[seed_]
-	var rng := RandomNumberGenerator.new(); rng.seed = hash([seed_, "map"]); var m: Dictionary = data.d.map; var o: Array = []; var cols: Array = []; var seen := []; var encs: Array = data.d.encounters.encounters.keys(); _mix(encs, rng)
+	var rng := RandomNumberGenerator.new(); rng.seed = hash([seed_, "map"]); var o: Array = []; for i in 60: o = _throw(data, rng); if _lawful(o): break
+	_maps[seed_] = o; return o
+static func _lawful(o: Array) -> bool:                           # every way has at least four fights before her and never more than two stops in a row without one
+	var way := {0: [0, 0]}; for i in o.size():                     # stop -> [fewest fights so far, most stops in a row without one]
+		if not way.has(i): return false
+		for k: int in o[i].to:
+			var f: bool = o[k].kind in ["fight", "hard"]; var q := [way[i][0] + (1 if f else 0), 0 if f or o[k].kind == "boss" else way[i][1] + 1]; if q[1] > 2: return false
+			way[k] = [mini(way[k][0], q[0]), maxi(way[k][1], q[1])] if way.has(k) else q
+	return way[o.size() - 1][0] >= 4
+static func _throw(data: RefCounted, rng: RandomNumberGenerator) -> Array:
+	var m: Dictionary = data.d.map; var o: Array = []; var cols: Array = []; var seen := []; var encs: Array = data.d.encounters.encounters.keys(); _mix(encs, rng)
 	for c: Dictionary in m.columns:
 		var k: Array = c.stops.duplicate(); _mix(k, rng); var l := []; var had := []
 		for r in k.size():
@@ -27,7 +37,7 @@ static func map_(data: RefCounted, seed_: int) -> Array:
 				var r := rng.randf(); if r < 0.38 and o[a[j]].to.size() < 2: o[a[j]].to.append(b[j + 1])
 				elif r < 0.75: o[a[j + 1]].to.push_front(b[j])
 		if m.loops_in.has(float(i)) and a.size() > 1: var j := rng.randi() % (a.size() - 1); o[a[j]].loop = a[j + 1]; o[a[j + 1]].loop = a[j]
-	_maps[seed_] = o; return o
+	return o
 static func _mix(l: Array, rng: RandomNumberGenerator) -> void: for i in range(l.size() - 1, 0, -1): var j := rng.randi() % (i + 1); var x: Variant = l[i]; l[i] = l[j]; l[j] = x
 static func _pick(l: Array, w: Array, rng: RandomNumberGenerator) -> Variant:
 	var s := 0.0; for x: float in w: s += x
@@ -85,11 +95,17 @@ static func stranger(h: RefCounted, n: String) -> void:
 	h.S.stands = []; var c: Array = h.data.d.encounters.encounters[n].choices; var l := []; for i in c.size(): l.append(["sign", i, 1, int(c[i].get("cost", 0))])
 	_lay(h, l); _go(h)
 static func depot(h: RefCounted) -> void:
-	h.S.stands = []; var l := []; var d: Dictionary = h.data.d.depot.unlocks; var i := 0
-	for u: String in d:                                          # a row along the back of the platform
-		h.S.stands.append([1000 + i, "unlock", -8.6 + 1.05 * i, 5.9 if i % 2 else 4.6, h.data.no("unlocks", u), 1, int(d[u].price), 0]); i += 1
-	h.S.stands.append([990, "crew", 8.6, 3.2, 0, 1, 0, 0]); _go(h)
-	if h.game.keep.best.won > 0: h.S.stands.append([991, "express", 7.2, 3.2, 0, 1 if h.fast else 0, 0, 0])
+	h.S.stands = []; for c: Array in CORNERS: _offer(h, c)
+	h.S.stands.append([990, "crew", 8.4, 3.2, 0, 1, 0, 0]); _go(h)
+	if h.game.keep.best.won > 0: h.S.stands.append([991, "express", 6.9, 3.2, 0, 1 if h.fast else 0, 0, 0])
+const CORNERS := [[-6.0, "larder shed", "gun rack"], [-1.5, "curio cupboard", "ticket window"], [3.0, "yard", "engine shed"]]      # three things at a time: of each corner the cheapest that nobody here has
+static func _offer(h: RefCounted, c: Array) -> void:
+	var d: Dictionary = h.data.d.depot.unlocks; var best := ""; for u: String in d: if d[u].place in c and not h.S.unlocked(u) and (not d[u].has("needs") or h.S.unlocked(d[u].needs)) and (best == "" or int(d[u].price) < int(d[best].price)): best = u
+	if best != "": h.S.stands.append([1000 + d.keys().find(best), "unlock", c[0], 4.6, h.data.no("unlocks", best), 1, int(d[best].price), 0])
+static var _wait := 0.0
+static func offers(h: RefCounted, dt: float) -> void:            # bought, or somebody came who has it: gone, and a little later the next one of that corner lies there
+	for s: Array in h.S.stands.duplicate(): if s[1] == "unlock" and h.S.unlocks.has(s[4]): h.S.stands.erase(s); _wait = 1.5
+	if _wait > 0.0: _wait -= dt; if _wait <= 0.0: for c: Array in CORNERS: if not h.S.stands.any(func(s: Array) -> bool: return s[1] == "unlock" and s[2] == c[0]): _offer(h, c)
 static func _go(h: RefCounted) -> void: h.S.stands.append([999, "go", 1.25, 1.25, 0, 1, 0, 0])
 ## Somebody pressed on a stand. false: not to be had
 static func press(h: RefCounted, who: String, id: int) -> bool:

@@ -13,6 +13,10 @@ var _was := Vector3.ZERO
 var _aimed := 0.0
 var _last := ""
 var _long := 0.0
+var _again := 0.0
+var _way := Vector3.ZERO
+var _way_to := Vector3.INF
+var _way_t := 0.0
 func setup(g: Node, a: Dictionary) -> void:
 	game = g; _rng.seed = int(a.get("botseed", "1")); skill = float(a.get("skill", "0.7")); game.happened.connect(_heard)
 func _heard(w: String, x: Variant) -> void:
@@ -32,7 +36,8 @@ func drive(inp: Node, dt: float) -> void:
 	if me._hold > 0.0 or me.progress > 0.0: inp.press("act"); return
 	if _wait > 0.0: spent.wait = spent.get("wait", 0.0) + dt; return
 	if S.feat and game.data.id("features", S.feat[0]) == "beam": var x: float = S.feat[1] - game.dist - me.p.x; if x > -0.5 and x < 7.0 and _rng.randf() < 0.9: return
-	_job = _think(); spent[_job.get("job", "nothing")] = spent.get(_job.get("job", "nothing"), 0.0) + dt; if _job.is_empty(): return
+	_again -= dt; if _again <= 0.0 or _job.is_empty(): _job = _think(); _again = 0.12      # nobody thinks sixty times a second
+	spent[_job.get("job", "nothing")] = spent.get(_job.get("job", "nothing"), 0.0) + dt; if _job.is_empty(): return
 	if _job.job == _last: _long += dt
 	else: _last = _job.job; _long = 0.0
 	if _long > 3.0 and game.args.has("why"): _long = 0.0; print("BOT long at ", _job, " me ", me.p, " target ", me.target, " held ", me.held, " gun ", me.gun)
@@ -70,7 +75,8 @@ func _think() -> Dictionary:
 		elif g[2].is_empty() and me.held.is_empty() and need == 0.0:
 			for m: String in game.deck.mounts: if not S.used().has(m) and _need(m) > 1.0 and not S.guns.any(func(q: Array) -> bool: return q != g and q[1] >= 0 and signf(game.deck.mounts[game.data.id("mounts", q[1])].p.z) == signf(game.deck.mounts[m].p.z)): add.call(p, 1.2 + _need(m) * 0.5, "lift"); break
 	if me.held.size() < me.carries():
-		add.call(Vector3(clampf(me.p.x, -5.1, -2.1), 1.2, signf(me.p.z + 0.01) * 0.75), 1.5, "take"); for k in S.stock.size(): if S.stock[k][1] > 0: add.call(me.special(k) + Vector3(0, 0, signf(me.p.z + 0.01) * 0.8 if k < 2 else 0.0), 1.9, "take")
+		for b: String in ["bin", "bin2"]: add.call(game.deck.place(b).p + Vector3(0, 0, signf(me.p.z + 0.01) * 0.75), 1.5, "take")
+		for k in S.stock.size(): if S.stock[k][1] > 0: add.call(me.special(k) + Vector3(0, 0, signf(me.p.z + 0.01) * 0.8 if k < 2 else 0.7), 1.9, "take")
 	if me._coaled + 1.2 < game.time and S.boiler < 50.0: add.call(game.deck.place("firebox").p, 0.5, "coal")
 	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.w > b.w); return l[0] if l else {}
 func _need(n: String) -> float:                                  # how many a gun on that mount could hit
@@ -81,11 +87,12 @@ func _need(n: String) -> float:                                  # how many a gu
 	return minf(s, 4.0)
 func _to(inp: Node, p: Vector3, dt: float, job: Dictionary) -> void:
 	var me: RefCounted = game.me; var d: Vector3 = p - me.p; d.y = 0.0; var near: bool = me.target and me.target.get("job", "") in {"load": ["load"], "seat": ["seat"], "take": ["take"], "mend": ["mend"], "coal": ["coal"], "lift": ["lift_gun"], "set": ["set_gun"], "hook": ["hook"], "wind": ["wind_helper"], "stand": ["take", "ready"], "go": ["ready"]}.get(job.job, [])
-	if near and (job.job != "take" or d.length() < 1.3) and (job.job != "set" or d.length() < 1.0) and (job.job not in ["stand", "go"] or d.length() < 1.0): inp.press("act"); _wait = _rng.randf_range(0.10, 0.34) * (1.5 - skill); return
+	if near and (job.job != "take" or d.length() < 1.3) and (job.job != "set" or d.length() < 1.0) and (job.job not in ["stand", "go"] or d.length() < 1.0): inp.press("act"); _again = 0.0; _wait = _rng.randf_range(0.10, 0.34) * (1.5 - skill); return
 	if d.length() < (0.9 if job.job in ["swat", "whack"] else 0.2):
 		if job.job == "whack": _press(inp, "swing", 0.4)
 		return
-	d = game.deck.way(me.p, p) - me.p; d.y = 0.0
+	_way_t -= dt; if _way_t <= 0.0 or p.distance_to(_way_to) > 0.3 or me.p.distance_to(_way) < 0.25: _way = game.deck.way(me.p, p); _way_to = p; _way_t = 0.2      # the dear part of a bot
+	d = _way - me.p; d.y = 0.0
 	_stuck = _stuck + dt if me.p.distance_to(_was) < 0.02 else 0.0; _was = me.p; if _stuck > 0.5: d = Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)); if _stuck > 0.9: _stuck = 0.0
 	inp.move = Vector2(d.x, -d.z).normalized()
 func _gun(inp: Node, dt: float) -> void:

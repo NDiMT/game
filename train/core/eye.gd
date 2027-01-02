@@ -1,7 +1,7 @@
 extends RefCounted
 ## The camera: never turns, follows me and leans to where I aim and to where it happens. Everything is seen from +z, above.
 ##   nudge(v) a push that swings back     punch(k) nearer for a blink     shake 0..1     jump()     look(place, secs, far) show something
-const PITCH := 40.0
+const PITCH := 38.0                                              # with FOV 38 the upper edge looks 19 degrees down: over the field that rolls away (picture.gd g_roll) a sixth of the picture is horizon and sky
 const FOV := 38.0
 var at := Vector3(0, 1.2, 0)
 var far := 17.0
@@ -17,14 +17,14 @@ func punch(k: float) -> void: _inv += k * 30.0
 func jump() -> void: at = Vector3.INF
 func look(p: Vector3, secs: float, far_ := 17.0) -> void: _show = {"p": p, "t": secs, "far": far_}
 func tick(dt: float, g: Node) -> void:
-	var d: RefCounted = g.deck; var mid: float = (d.tail() + d.nose()) * 0.5; var half: float = (d.nose() - d.tail()) * 0.5; var me: RefCounted = g.me; var title: bool = g.state != "play"; var to := Vector3(0.5, 1.2, 1.0) if title else Vector3(lerpf(me.p.x, mid, 0.5), 1.2, 2.1 + me.p.z * 0.3); var z := 17.5 if title else 15.9
+	var d: RefCounted = g.deck; var mid: float = (d.tail() + d.nose()) * 0.5; var half: float = (d.nose() - d.tail()) * 0.5; var me: RefCounted = g.me; var title: bool = g.state != "play"; var to := Vector3(0.5, 1.2, 1.0) if title else Vector3(lerpf(me.p.x, mid, 0.5), 1.2, 1.7 + me.p.z * 0.3); var z := 17.5 if title else 17.0
 	if not title:
 		to.x = clampf(to.x, me.p.x - 6.0, me.p.x + 6.0); if half > 9.0: z += (half - 9.0) * 0.28
 		var lean := Vector3.ZERO
 		if me.at >= 0: lean = Vector3(cos(me.aim) * 2.4, 0, sin(me.aim) * (3.0 if sin(me.aim) < 0.0 else 2.2))
 		else:                                                   # towards the side where more of them are
 			var n := 0.0; for f: Object in g.foes.all: if not f.dead and not f.aboard(): lean += Vector3(clampf(f.p.x - to.x, -8, 8) * 0.06, 0, clampf(f.p.z, -8, 8) * 0.16); n += 1.0
-			if n > 0.0: lean = (lean / maxf(1.0, n * 0.7)).limit_length(1.6)
+			if n > 0.0: lean = (lean / maxf(1.0, n * 0.7)).limit_length(1.6); lean.z = clampf(lean.z, -1.2, 0.9)
 		for f: Object in g.foes.all: if f.boss and not f.dead: z += 3.2; lean.z += 1.9 if f.side > 0 else -0.6
 		if g.deck.platform: lean = Vector3(0, 0, 1.6); to.x = me.p.x * 0.7; z = 14.8
 		if me.off > 0.0: to.x = d.tail() + 1.0

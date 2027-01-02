@@ -31,7 +31,9 @@ func tick(dt: float) -> void:
 	if S.spare and n > 1 and S.phase in ["map", "home"]: S.spare = []
 	_guns(dt)
 	match S.phase:
-		"home": S.speed = 0.0; if S.stands.is_empty(): Run.depot(self)
+		"home":
+			S.speed = 0.0; if S.stands.is_empty(): Run.depot(self)
+			else: Run.offers(self, dt)
 		"map": _speed(10.0, dt); _vote()
 		"fight": _speed(_cruise(), dt); _fight(dt)
 		"loot":
@@ -91,6 +93,9 @@ func travel(to: int) -> void:
 	for e: Variant in S.run.slice(8): if e is Array and e[0] == "after": e[1] -= 1; if e[1] <= 0: Run.do_(self, e[2], ""); S.run.erase(e)
 	if S.run[6] > 0 and n.kind in ["fight", "hard", "boss"]: S.run[6] -= 1
 	match n.kind:
+		"fight" when S.run[4] == 1 and game.keep.best.runs == 0 and not game.keep.dry:
+			S.run.append("first"); S.boiler = float(data.d.rules.first_runs.boiler); begin("first_furrow")
+			if S.spare: S.spare[0] = 0.0                                # the first boom is the player's own: Mr Spare wakes with the third wave
 		"fight", "hard", "boss": begin("in_the_gulp" if n.c <= S.run[3] and n.kind != "boss" else n.fight, n.kind == "hard")
 		_:
 			enter("stop"); S.plat = S.dist + 46.0
@@ -98,7 +103,15 @@ func travel(to: int) -> void:
 				"shop": Run.shop(self)
 				"shed": Run.shed(self)
 				_: Run.stranger(self, n.enc)
-func begin(f: String, hard := false) -> void: S.fight = [data.no("fights", f), 0.0, 0, 1 if hard else 0, 0.0, 0.0, rng.randf_range(10, 16), 0]; enter("fight"); if f == "in_the_gulp": S.run[3] -= 2
+func begin(f: String, hard := false) -> void: S.fight = [data.no("fights", f), 0.0, 0, 1 if hard else 0, 0.0, 0.0, rng.randf_range(10, 16), 0, 1.0, 0]; enter("fight"); if f == "in_the_gulp": S.run[3] -= 2
+func again() -> void:                                            # a run taken out of the page's store: it goes on where it stood, never earlier. In a fight the last wave comes once more, the hull is as hurt as it was
+	_id = 3000 + rng.randi() % 9000 * 10; _ready.clear(); _queue.clear(); _land.clear(); S.speed = minf(S.speed, 10.0); var n: int = game.count(); if n > 1: S.spare = []
+	elif S.spare.is_empty(): S.spare = [float(data.d.rules.helper.start_wound), -PI / 2]
+	match S.phase:
+		"fight": S.feat = []; S.fight[2] = maxi(0, int(S.fight[2]) - 1); S.fight[4] = 0.0; S.fight[5] = 0.0
+		"stop": S.dist = S.plat; S.speed = 0.0
+		"loot": S.t = 0.0
+		_: enter("map")
 func lost() -> void:
 	if S.phase in ["over", "home"] or god: return
 	game.foes.clear(); _queue.clear(); _land.clear(); S.feat = []; enter("over")
@@ -108,23 +121,31 @@ func _fight(dt: float) -> void:
 	if quiet: _queue.clear(); return
 	for q: Array in _queue.duplicate():
 		q[0] -= dt; if q[0] > 0.0 or (on_bridge and q[2] in ["l", "r"] and q[1] != "wirewalker"): continue
-		_queue.erase(q); if game.foes.alive() < int(data.by(data.d.rules.scale.foes_most, game.count())): game.foes.spawn(q[1], q[2], q[3])
+		_queue.erase(q); if game.foes.alive() >= int(data.by(data.d.rules.scale.foes_most, game.count())): continue
+		var b: Object = game.foes.spawn(q[1], q[2], q[3]); if first() and F[2] <= 1: b.pause += float(data.d.rules.first_runs.first_foe_waits_s)
 	if F[1] < float(d.start_calm): return
-	var waves: Array = f.waves + ([d.hard.extra_wave] if F[3] else []); var there: int = game.foes.alive() + _queue.size()
+	var waves := waves_(f); var there: int = game.foes.alive() + _queue.size()
 	if f.has("boss"):
-		if F[2] == 0: F[2] = 1; F[4] = 0.0; game.foes.spawn(f.boss, "r")
+		if F[2] == 0: F[2] = 1; F[4] = 0.0; var b: Object = game.foes.spawn(f.boss, "r"); b.hp = maxf(1.0, b.life * float(F[8]))
+		for b: Object in game.foes.all: if b.boss: F[8] = clampf(b.hp / b.life, 0.0, 1.0)
 	elif F[2] < waves.size():
-		var w: Array = waves[F[2]]; if F[2] == 0 or there <= int(w[0]) or F[4] >= float(w[1]): _wave(w, F[3] == 1 and F[2] == 2); F[2] += 1; F[4] = 0.0
+		var w: Array = waves[F[2]]; if F[2] == 0 or F[4] >= float(w[1]) or there <= (0 if first() else maxi(int(w[0]), int(data.by(data.d.rules.scale.next_at, game.count())))) and F[4] > float(d.least_gap): _wave(w, F[3] == 1 and F[2] == 2); F[2] += 1; F[4] = 0.0
 		return
+	elif F[4] > float(d.stragglers_s): for q: Object in game.foes.all.duplicate(): if not q.boss and not q.dead: game.foes.off(q, "fell")      # one left alive on purpose is no mine of gold, and nobody who is stuck somewhere holds up the train
 	if there == 0 and F[4] > 1.0: F[5] += dt
 	else: F[5] = 0.0
 	if F[5] > float(d.end_calm): _won(f)
+func first() -> bool: return S.run.size() > 8 and S.run[4] == 1 and S.run.slice(8).has("first")      # the very first fight of a player's life
+func waves_(f: Dictionary) -> Array: return f.first if first() and f.has("first") else f.waves + ([data.d.fights.hard.extra_wave] if S.fight[3] else [])
 func _wave(w: Array, gold: bool) -> void:
 	var x := "l" if rng.randf() < 0.5 else "r"; var n: int = game.count(); var m: float = data.by(data.d.rules.scale.foes, n) * (float(data.d.fights.hard.foes) if S.fight[3] else 1.0) * (float(data.d.depot.express.foes) if express() else 1.0); var at := 0.2
 	for e: Variant in S.run.slice(8): if e is Array and e[0] == "next": m *= float(e[1].get("foes", 1.0))
+	if first() and S.fight[2] == 2 and S.spare: S.spare[0] = float(data.d.rules.helper.wound_s)
 	for g: Array in w[2]:
-		var side: String = {"x": x, "o": "r" if x == "l" else "l"}.get(g[2], g[2])
-		for i in maxi(1, roundi(float(g[1]) * m)): _queue.append([at, g[0], side, gold]); gold = false; at += 0.55
+		var side: String = {"x": x, "o": "r" if x == "l" else "l"}.get(g[2], g[2]); var many := int(g[1]) if first() else maxi(mini(2, int(g[1])) if S.fight[2] else 1, roundi(float(g[1]) * m))
+		for i in many:                                               # in pairs, and every third of them from the other side
+			var at_side := side; if i % 3 == 2 and S.fight[2] and not first() and side in ["l", "r"]: at_side = "r" if side == "l" else "l"
+			_queue.append([at, g[0], at_side, gold]); gold = false; at += 0.15 if i % 2 == 0 and i < many - 1 else 1.3
 func _won(f: Dictionary) -> void:
 	var n: Dictionary = Run.map_(data, S.run[0])[S.run[1]]; S.feat = []; for e: Variant in S.run.slice(8): if e is Array and e[0] == "next": S.run.erase(e)
 	game.happen("won", data.id("fights", S.fight[0])); S.hull = minf(S.full, S.hull + float(data.d.rules.hull.after_fight_back) + S.cars.reduce(func(a: float, c: Array) -> float: return a + float(data.d.train.wagons[data.id("wagons", c[0])].get("does", {}).get("hull_after_fight", 0.0)), 0.0)); S.cogs += int(data.d.depot.cogs.get(n.kind, 2)); say("hearts", [9])
@@ -151,7 +172,7 @@ func _features(f: Dictionary, F: Array) -> void:
 func points(f: Object) -> void: for i in 3: S.hooks.append([id(), "coins", game.deck.nose() + 5.0 + i * 2.4, f.side, rng.randi_range(3, 4)])
 func _drift(dt: float) -> void:
 	for h: Array in S.hooks.duplicate(): h[2] -= float(data.d.fights.hook.drift) * dt; if h[2] < game.deck.tail() - 9.0: S.hooks.erase(h)
-	if S.phase != "fight" or on_bridge: return
+	if S.phase != "fight" or on_bridge or S.fight[2] >= waves_(data.d.fights.fights[data.id("fights", S.fight[0])]).size() and S.fight[4] > 15.0 and S.fight[8] >= 1.0: return
 	S.fight[6] -= dt; if S.fight[6] > 0.0 or S.hooks.size() > 2: return
 	var q: Dictionary = data.d.fights.hook; S.fight[6] = rng.randf_range(q.every[0], q.every[1]); var g: Array = q.gives[0 if rng.randf() < 0.45 else 1 if rng.randf() < 0.7 else 2]; S.hooks.append([id(), g[0], game.deck.nose() + 7.0, 1 if rng.randf() < 0.6 else -1, int(g[1])])
 # ------------------------------------------------------------------ hurts
@@ -165,7 +186,8 @@ func _hull(harm: float, p: Vector3, hole: bool, how: String) -> void:
 	if c >= 2 and c < S.cars.size() and S.cars[c][1] < float(data.d.rules.wagon.broken_at): S.cars[c][1] += harm; if S.cars[c][1] >= float(data.d.rules.wagon.broken_at): say("broken", [c]); for i in 2: _fire_at(Vector3(game.deck.cars[c].mid + rng.randf_range(-2, 2), 0, rng.randf_range(-1, 1)))
 	if S.hull <= 0.0: S.hull = 0.0; lost()
 var harmed := {}                                                # for the tests: what took the hull
-func _ease() -> float: var l: Array = data.d.rules.first_runs.harm; var n: int = game.keep.best.runs; return float(l[n]) if n < l.size() and not game.keep.dry else 1.0      # the host's own first runs, nobody is told
+func _ease() -> float: var l: Array = data.d.rules.first_runs.harm; var n: int = mini(game.keep.best.runs, _newest); return float(l[n]) if n < l.size() and not game.keep.dry else 1.0      # the first runs of whoever is newest here, nobody is told
+var _newest := 999
 func express() -> bool: return S.run.size() > 8 and S.run.slice(8).has("express")
 func _hole(p: Vector3, harm: float) -> void:
 	if S.holes.size() >= int(data.d.rules.hull.holes_most): return
@@ -236,7 +258,8 @@ func heard(who: String, verb: String, a: Array) -> void:
 			for i in a.slice(3, 9): var f: Object = game.foes.get_(int(i)); if f: game.foes.hurt(int(i), clampf(float(a[0]), 0.0, 80.0), Vector3(a[1], 0, a[2]), [], who, "swat")
 		"bat": _land = _land.filter(func(q: Dictionary) -> bool: return q.id != int(a[0]))
 		"stand": if not Run.press(self, who, int(a[0])): game.say("no", ["stand", a], who)
-		"hello": for u: Variant in a: if u is int and not S.unlocks.has(u) and u < data.ids.unlocks.size(): S.unlocks.append(u)
+		"hello": for u: Variant in a: if u is String: _newest = mini(_newest, int(u))
+		elif u is int and not S.unlocks.has(u) and u < data.ids.unlocks.size(): S.unlocks.append(u)
 		"spill": if int(a[0]) < S.guns.size() and S.guns[int(a[0])][1] < 0: _lost[int(a[0])] = 9.0
 		"hook": coins_(0, Vector3.ZERO)
 		"haul": game.say("fx", ["haul", a[0]])
@@ -253,7 +276,7 @@ func _hit(who: String, q: Array) -> void:                       # [foe, harm, x,
 	var fl := int(q[5]); game.foes.hurt(int(q[0]), clampf(float(q[1]), 0.0, 400.0), Vector3(q[2], 0, q[3]), l, who, "bat" if fl & 8 else "shot")
 	if fl & 2: var b: Dictionary = data.ammo("thunderjar").bolt; bolt(p, float(b.harm), int(b.jumps), float(b.radius), int(q[0]), who)
 	if fl & 4: var b: Dictionary = data.ammo("pincushion").burst; burst(p, float(b.harm), float(b.radius), int(b.most), int(q[0]), who)
-	if fl & 1: for d: Array in S.does("hit"): if d[0].do == "coin": S.coins += 1
+	if fl & 1: for d: Array in S.does("hit"): if d[0].do == "coin" and S.fight.size() > 9 and S.fight[9] < int(d[0].get("most_per_fight", 10)): S.coins += 1; S.fight[9] += 1
 func uncouple(c: int) -> void:
 	if c < 2 or c >= S.cars.size(): return
 	var x: float = game.deck.cars[c].mid; for i in S.guns.size(): if S.guns[i][1] >= 0 and game.deck.mounts.get(data.id("mounts", S.guns[i][1]), {"car": 0}).car >= c: S.guns[i][1] = -1; _lost[i] = 9.0

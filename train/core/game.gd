@@ -42,7 +42,6 @@ var _stop := 0.0
 var _pending: Array = []                                        # [number of the event, verb, args]
 var _last: Variant = null
 var _phase := "home"
-var _paid := 0
 func setup() -> void:
 	S.data = data; S.car_of = deck.car_at; host = preload("res://play/host.gd").new(self); me = preload("res://play/me.gd").new(self); link.event.connect(_heard); link.seated.connect(_seated); link.left.connect(_left); link.decides.connect(_decides); link.changed.connect(func() -> void: happen("link", link.status)); link.state_fn = _mine
 	_scene(); _stage()
@@ -60,14 +59,16 @@ func mount_p(no: int) -> Vector3: return deck.mounts.get(data.id("mounts", no), 
 func gun_p(i: int) -> Vector3: return mount_p(S.guns[i][1]) if i < S.guns.size() and S.guns[i][1] >= 0 else Vector3(0, -50, 0)
 func crew_p() -> Array: return players.values().filter(func(q: Dictionary) -> bool: return not q.off).map(func(q: Dictionary) -> Vector3: return q.p)
 # ------------------------------------------------------------------ coming and going
-func alone(who: String) -> void: _new(who); link.open(preload("res://net/offline.gd").new(), "", true)
+func alone(who: String) -> void:
+	_new(who); link.open(preload("res://net/offline.gd").new(), "", true)
+	if keep.best.runs == 0 and not keep.dry: host.start(); host.travel(1)      # whoever has never played is on the rolling train at once; the depot and the map come after his first fight
 func open_(who: String) -> String:
 	var c := ""; for i in 4: c += LETTERS[randi() % LETTERS.length()]
 	_new(who); link.open(_line(), args.get("host", c) if str(args.get("host", "1")).length() == 4 else c, true); state = "wait"; return link.code
 func join(code: String, who: String) -> void: _new(who); link.open(_line(), code.to_upper(), false); state = "wait"
 func go_on(who: String) -> void:
 	var a: Array = keep.run(); if a.is_empty() or not S.unpack(a): alone(who); return
-	_new(who, false); link.open(preload("res://net/offline.gd").new(), "", true); host.enter("map")
+	_new(who, false); host.again(); _phase = S.phase; link.open(preload("res://net/offline.gd").new(), "", true); happen("phase", S.phase)
 func can_play_together() -> bool: return _line() != null
 func _line() -> RefCounted:
 	var t: RefCounted = null; var R := preload("res://net/room.gd"); var url: String = args.get("relay", ProjectSettings.get_setting("game/relay", ""))
@@ -76,7 +77,7 @@ func _line() -> RefCounted:
 	else: t = preload("res://net/relay.gd").new(); t.url = "ws://127.0.0.1:1"
 	return preload("res://net/fault.gd").new(t, float(args.get("lag", "0")), float(args.get("jitter", "0")), float(args.get("loss", "0"))) if args.has("lag") or args.has("loss") else t
 func _new(who: String, scene := true) -> void:
-	link.close(); players.clear(); _pending.clear(); _last = null; foes.clear(); shells.clear(); S.unlocks = keep.unlocks.map(func(u: String) -> int: return data.no("unlocks", u)).filter(func(n: int) -> bool: return n >= 0); _paid = 0
+	link.close(); players.clear(); _pending.clear(); _last = null; foes.clear(); shells.clear(); S.unlocks = keep.unlocks.map(func(u: String) -> int: return data.no("unlocks", u)).filter(func(n: int) -> bool: return n >= 0)
 	if scene: _scene(); host.enter("home")
 	me.begin(who); state = "play"; _phase = S.phase; happen("begin", who)
 func leave() -> void:
@@ -92,7 +93,7 @@ func _decides(id: String) -> void:
 	if id == link.me:
 		if players.size() > 1 or _last != null: host.took_over()
 		_pending.clear()
-	else: ask("hello", keep.unlocks.map(func(u: String) -> int: return data.no("unlocks", u)))
+	else: ask("hello", keep.unlocks.map(func(u: String) -> int: return data.no("unlocks", u)) + [str(keep.best.runs)])
 	_last = null
 # ------------------------------------------------------------------ what is done to the train
 var tally := {"asked": {}, "no": {}, "got": {}}                 # for tools/coop.mjs: what I asked, what was refused, what I as the host got from whom
@@ -105,6 +106,7 @@ func _do(who: String, verb: String, a: Array) -> bool:
 	if verb == "hook": for h: Array in S.hooks: if h[0] == int(a[0]): hook = h
 	if not S.apply(who, verb, a): return false
 	host.heard(who, verb, a); if hook: host.got_hook(hook[1], hook[4], who)
+	if verb == "stand" and S.phase in ["loot", "stop"]: _store()
 	return true
 func _heard(from: String, kind: String, a: Array) -> void:
 	match kind:
@@ -158,10 +160,18 @@ func tick(dt: float) -> void:
 			host.tick(wq); foes.think(wq); dist = S.dist
 		else: _listen()
 		speed = S.speed; if S.phase != _phase: var was := _phase; _phase = S.phase; _phased(was)
+		if S.phase == "fight" and time - _stored > 4.0: _store()
 		t = _ms("host", t); rebuild(); _friends(w); me.tick(w, q); t = _ms("me", t)
 	elif state != "play": speed = S.speed; dist = S.dist; for y: Dictionary in players.values(): y.act_t = fmod(y.act_t + w, 3.2); y.act = "wave" if y.who == face.who else "idle"
 	foes.pose(q); shells.tick(q); t = _ms("foes", t); crew.pose(q); t = _ms("crew", t); train.pose(q); t = _ms("train", t); land.tick(q); t = _ms("land", t); fx.tick(q); t = _ms("fx", t); eye.tick(w, self); picture.flush(); t = _ms("eye", t)
 func _phased(was: String) -> void:
 	me.phase(S.phase, was); happen("phase", S.phase)
-	if S.phase in ["over", "won"] and S.run and _paid != S.run[0]: _paid = S.run[0]; keep.best.runs += 1; keep.best.won += 1 if S.phase == "won" else 0; keep.best.far = maxi(keep.best.far, host.column()); S.cogs = maxi(int(S.cogs * (float(data.d.depot.express.cogs) if host.express() else 1.0)), int(data.d.depot.cogs.at_least_first_run) if keep.best.runs <= 1 else 0); keep.earn(S.cogs); keep.keep_run([])
-	elif S.phase == "map" and S.run: keep.keep_run(S.pack())
+	if S.phase in ["over", "won"] and S.run: _pay()
+	_store()
+func _pay() -> void:                                             # the cogs of this run, once, in whatever page of his it ended
+	if not keep.dry: keep.open()
+	if int(keep.best.get("paid", 0)) == int(S.run[0]): return
+	keep.best.paid = S.run[0]; keep.best.runs += 1; keep.best.far = maxi(keep.best.far, host.column()); if S.phase == "won": keep.best.won += 1
+	var n := int(S.cogs * (float(data.d.depot.express.cogs) if host.express() else 1.0)); S.cogs = maxi(n, int(data.d.depot.cogs.at_least_first_run)) if keep.best.runs <= 1 else n; keep.earn(S.cogs); keep.keep_run([])
+var _stored := 0.0
+func _store() -> void: if S.run and S.phase in ["map", "fight", "loot", "stop"]: _stored = time; keep.keep_run(S.pack())      # so a page that is closed comes back to where it was, and closing it undoes nothing

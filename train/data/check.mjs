@@ -54,7 +54,7 @@ for (const k in E.encounters) { const e = E.encounters[k]; text(e.says, 52, k); 
 // 10 depot: everything of this round can be had, nothing twice
 { const S = D.at_first, got = {guns: [...S.guns], ammo: [...S.ammo], trinkets: [...S.trinkets], wagons: ['engine', 'larder', ...S.wagons], crew: [...S.crew]}; for (const k in D.unlocks) { const u = D.unlocks[k]; num(u, ['price'], k); text(u.line, 40, k); if (u.needs) known('unlocks', u.needs, k); for (const d of u.does) if (got[d[0]]) { no(!got[d[0]].includes(d[1]), `${k}: ${d[1]} is there already`); got[d[0]].push(d[1]) } } for (const k in got) same(I[k], got[k], 'to be had: ' + k); console.log(`depot: ${K(D.unlocks).length} things for ${K(D.unlocks).reduce((s, k) => s + D.unlocks[k].price, 0)} cogs`); no(Math.min(...K(D.unlocks).map(k => D.unlocks[k].price)) <= D.cogs.at_least_first_run, 'the first run buys nothing') }
 // 11 words
-for (const k in X.buttons) { if (X.buttons[k]) text(X.buttons[k], 9, 'button ' + k); if (k != 'swing') known('jobs', k, 'button') } for (const g of ['warn', 'first']) for (const k in X[g]) text(X[g][k], 22, g + '.' + k)
+for (const k in X.buttons) { if (X.buttons[k]) text(X.buttons[k], 9, 'button ' + k); if (!['swing', 'aim', 'fire'].includes(k)) known('jobs', k, 'button') } for (const g of ['warn', 'first']) for (const k in X[g]) text(X[g][k], 22, g + '.' + k)
 // 12 nothing out of a friend's game
 { const all = JSON.stringify([I, T, A, TR, C, F, W, M, E, D, X]).toLowerCase(); for (const w of ['ship of fools', 'hink', 'todd', 'gillie', 'shelbie', 'kraken', 'cannonball', 'aquapocalypse', 'archipelago', 'vallan', 'pinniped']) no(!all.includes(w), 'word of Ship of Fools: ' + w) }
 console.log('bad ' + bad)

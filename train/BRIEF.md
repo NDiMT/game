@@ -25,3 +25,10 @@ Small and finished beats large and half. The feel of loading and firing a gun co
 
 ## Picture: chosen by the player ("2")
 DRAWN: a hand-drawn adventure cartoon in real 3D. Bold lively ink lines of changing thickness, painted flat colour in two or three steps of light, drawn smoke and explosions, wonky proportions. Own line, own palette.
+
+## PIXEL 3D: the player's newest choice ("2", 2 January, 02:05 UTC), wins over what stands above about the picture
+Shown the drawn scene and the same scene as pixel 3D, the player took **pixel 3D**. Targets: /tmp/claude-0/s/055610348836/scratchpad/train/CLOSE/golden.png, close.png, night.png, move.png (now the pixel ones; the old ones are drawn_*.png). The quick test that made them: looks/pixel/*.txt.
+- Everything of the drawn look stays: shapes, ink line, flat steps of light, colours, bursts, poses. It is now drawn on a small glass: about 563 x 260 for the whole width, enlarged without blur; no smoothing, line exactly one pixel, no hatching, few colours with a light ordered dither. FINE pixels: this player once found coarse ones too much. Never go coarser.
+- So: bigger simple shapes, eyes and faces large (an eye at least 4 pixels wide in play), no detail under 2 pixels, strong outline against the background. Crew 1.15 to 1.25 times larger or the camera nearer.
+- Interface: the same pixel size or whole fractions of it for frames and pictures; words stay readable at 844x390.
+- PIXEL owns picture/, core/eye.gd, core/mesh.gd from now on. **The director does not close the round before SEAMS.md says "PIXEL DONE"**, and judges against the pixel targets.

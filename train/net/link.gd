@@ -56,7 +56,8 @@ var _soon := false
 var _polled := 0
 var _waited := 0                                               # ms of looking, only while this machine itself is awake
 
-func now() -> int: return Time.get_ticks_msec()
+static var clock := -1                                          # tests (play/tests/bench.gd): the time in ms when several machines live in one process
+func now() -> int: return Time.get_ticks_msec() if clock < 0 else clock
 func is_host() -> bool: return host == me and status == "in"
 
 func open(transport: RefCounted, code_: String, create: bool) -> void:
@@ -250,6 +251,7 @@ func shown(id: String) -> float: return now() - peers[id].off - peers[id].delay 
 func when(id: String, t: float) -> float: return t + peers[id].off + peers[id].delay if peers.has(id) else t
 func delay(id: String) -> float: return peers[id].delay if peers.has(id) else 0.0
 func newest(id: String) -> Variant: return peers[id].snaps[-1][1] if peers.has(id) and peers[id].snaps else null
+func age() -> int: return roundi(now() - peers[host].off - peers[host].snaps[-1][0]) if peers.has(host) and peers[host].snaps else 0      # ms since the host was as I know him now: what I believe is what he believed then, never anything else
 func around(id: String) -> Array:
 	if not peers.has(id) or peers[id].snaps.is_empty(): return []
 	var s: Array = peers[id].snaps; var t := shown(id)

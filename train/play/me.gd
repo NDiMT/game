@@ -49,6 +49,7 @@ var _push := Vector3.ZERO
 var _burnt := 0.0
 var _was_feat := 99.0
 var _hold := 0.0
+var _beside := 1.0                                              # on which side of the gun I stand
 func _init(g: Node) -> void: game = g; data = g.data; S = g.S; R = data.d.rules
 func is_(k: String, or_: Variant = 1.0) -> Variant: return data.who(who).is.get(k, or_)
 func begin(w: String) -> void: who = w; p = Vector3(0.7 + randf() * 0.5, 1.2, 1.1); v = Vector3.ZERO; held = []; gun = -1; at = -1; hearts = int(R.crew.hearts); off = 0.0; _busy = 0.0; _do = Callable(); target = {}; _rest.clear(); act_("idle"); game.eye.jump()
@@ -85,6 +86,9 @@ func _walk(dt: float, inp: Node) -> void:
 	var run := float(R.crew.run) * float(is_("run")) * (float(is_("carry_run")) * float(R.crew.carry_run) / float(R.crew.run) if held else 1.0) * (0.62 if gun >= 0 else 1.0) * (0.75 if _swing >= 0.0 else 1.0)
 	var want := Vector3(m.x, 0, -m.y) * run; v = v.lerp(want, 1.0 - exp(-dt * (16.0 if want.length() > v.length() else 20.0))); var to := p + (v + _push) * dt; _push *= exp(-dt * 9.0)
 	if S.feat and data.id("features", S.feat[0]) == "curve": var k: float = (game.dist + 2.0 - S.feat[1]) / (S.feat[2] - S.feat[1]); if k > 0.0 and k < 1.0 and at < 0: to.z += S.feat[3] * float(data.d.fights.features.curve.slide) * sin(k * PI) * dt
+	for id: String in game.players:                              # two bodies are not in one place: each gives way a little
+		var q: Dictionary = game.players[id]; if id == game.link.me or q.off: continue
+		var o: Vector3 = to - q.p; o.y = 0.0; var l := o.length(); if l < 0.9: to += (o / l if l > 0.02 else Vector3(1 if id < game.link.me else -1, 0, 0.3)) * (0.9 - l) * minf(1.0, dt * 7.0)
 	p = game.deck.walk(to, float(R.crew.radius)); p.y = Deck.Y
 	if want.length() > 0.4 and _swing < 0.0: yaw = lerp_angle(yaw, atan2(want.x, want.z), 1.0 - exp(-dt * 18.0))
 	if at < 0 and _busy <= 0.0 and _hold == 0.0 and progress == 0.0 and _swing < 0.0 and act_t > 0.25: var a := "run" if v.length() > 0.7 else "idle"; if act != a: act = a
@@ -110,9 +114,9 @@ func find() -> Dictionary:
 	for s: Array in S.stands: if s[7] == 0 and (s[1] != "go" or at_stop): add.call("ready" if s[1] == "go" else "take", Vector3(s[2], p.y, s[3]), 1.25, 0.0 if s[1] != "go" else 0.3, {"stand": s})
 	if held.size() < carries():
 		for q: Dictionary in d.places:
-			if q.what == "bin": add.call("take", Vector3(clampf(p.x, q.p.x - 1.5, q.p.x + 1.5), p.y, 0), 1.55, 0.35, {"ammo": data.no("ammo", "doorknob")})
+			if str(q.what).begins_with("bin"): add.call("take", q.p, 1.4, 0.0, {"ammo": data.no("ammo", "doorknob")})
 			elif str(q.what).begins_with("special"):
-				var k := int(str(q.what).right(1)) - 1; if k < S.stock.size() and S.stock[k][1] > 0: add.call("take", special(k), 1.15, -0.35, {"ammo": S.stock[k][0], "place": k})
+				var k := int(str(q.what).right(1)) - 1; if k < S.stock.size() and S.stock[k][1] > 0: add.call("take", q.p, 1.3, 0.0, {"ammo": S.stock[k][0], "place": k})
 			elif q.what == "nest" and S.cars.size() > q.car and S.cars[q.car][3] > 0: add.call("take", q.p, 1.3, 0.0, {"nest": q.car})
 	for q: Dictionary in d.places: if q.what == "bun" and S.cars.size() > q.car and S.cars[q.car][3] > 0 and hearts < int(R.crew.hearts): add.call("take", q.p, 1.3, 0.0, {"bun": q.car})
 	if S.phase == "fight":
@@ -123,7 +127,7 @@ func find() -> Dictionary:
 	if held: for id: String in game.players: var q: Dictionary = game.players[id]; if id != game.link.me and not q.off and q.held.is_empty() and q.gun < 0: add.call("load", q.p, 1.0, 0.0, {"friend": id})
 	return best[0]
 
-func special(k: int) -> Vector3: return [Vector3(-2.3, 1.2, 0), Vector3(-4.9, 1.2, 0), Vector3(-3.6, 1.2, -1.5)][k]
+func special(k: int) -> Vector3: return game.deck.place("special%d" % (k + 1)).p
 func mount(i: int) -> Dictionary: return game.deck.mounts.get(data.id("mounts", S.guns[i][1]), game.deck.mounts.tail)
 func label() -> String:
 	if target.is_empty(): return ""
@@ -191,7 +195,7 @@ func _holding(dt: float, inp: Node) -> void:                    # mending, unhoo
 # ------------------------------------------------------------------ at the gun
 func _catch_gun(i: int) -> void:
 	if i >= S.guns.size() or S.guns[i][1] < 0 or game.players.values().any(func(x: Dictionary) -> bool: return x.at == i and x.seat != game.link.seats.find(game.link.me)): return
-	at = i; var m := mount(i); drawn = false; _want = false; _fresh = game.input.held("act"); aim = game.train.angle(i) if absf(angle_difference(game.train.angle(i), m.mid)) < m.half else m.mid; act_("aim"); v = Vector3.ZERO
+	at = i; var m := mount(i); drawn = false; _beside = 1.0 if (p - m.p).dot(Deck.dir(m.mid + PI / 2)) >= 0.0 else -1.0; _want = false; _fresh = game.input.held("act"); aim = game.train.angle(i) if absf(angle_difference(game.train.angle(i), m.mid)) < m.half else m.mid; act_("aim"); v = Vector3.ZERO
 func leave_gun() -> void: at = -1; _want = false; game.input.aim_from = Vector2.ZERO; act_("idle")
 func arc(i: int, a: float) -> float: var m := mount(i); return m.mid + clampf(angle_difference(m.mid, a), -m.half, m.half)
 func spec() -> Dictionary: return data.gun(data.id("guns", S.guns[at][0]))
@@ -202,7 +206,7 @@ func _gunning(dt: float, inp: Node) -> void:
 	if S.guns[at][2].is_empty(): _empty = 1.2; leave_gun(); return
 	if inp.held("act") and inp.dragged and inp.drag.length() > 6.0: drawn = true; aim = lerp_angle(aim, _helped(arc(at, atan2(inp.drag.y / 0.78, inp.drag.x))), 1.0 - exp(-dt * 34.0) if dt > 0.0 else 1.0)
 	elif not _want: var f: Object = nearest(at); if f: aim = lerp_angle(aim, arc(at, _lead(mz, f)), 1.0 - exp(-dt * 22.0))
-	yaw = PI / 2 - aim; var b := mz - Deck.dir(aim) * 0.95; b = game.deck.walk(b, 0.3); p = p.lerp(Vector3(b.x, Deck.Y, b.z), 1.0 - exp(-dt * 22.0)); p += _push * dt
+	yaw = PI / 2 - aim; var b := mz - Deck.dir(aim) * 0.8 + Deck.dir(aim + PI / 2) * 0.62 * _beside; b = game.deck.walk(b, 0.3); p = p.lerp(Vector3(b.x, Deck.Y, b.z), 1.0 - exp(-dt * 22.0)); p += _push * dt
 	var up: bool = inp.released("act"); if up and _fresh and not drawn: _fresh = false; return      # the press that took the gun is not a shot, unless one drew with it
 	if up: _fresh = false; _want = true; if not drawn: var f: Object = nearest(at); if f: aim = arc(at, _lead(mz, f))
 	if _want and game.time >= _rest.get(at, 0.0): _want = false; fire()
@@ -221,7 +225,7 @@ func _helped(a: float) -> float:                                # a thumb is not
 		if f.dead or f.aboard() or _flat(f.at()) > float(spec().reach) + 2.0: continue
 		var q := _lead(from, f); var l := absf(angle_difference(a, q)); if l < best: best = l; o = lerp_angle(a, q, 0.85)
 	return o
-func mark() -> Array: var from: Vector3 = mount(at).p + Deck.dir(aim) * 1.3 + Vector3(0, 0.55, 0); return [from, from + Deck.dir(aim) * float(spec().reach)]
+func mark() -> Array: var z: Array = spec().muzzle; var from: Vector3 = mount(at).p + Deck.dir(aim) * float(z[0]) + Vector3(0, float(z[1]), 0); return [from, from + Deck.dir(aim) * float(spec().reach)]
 func fire() -> void:
 	var g: Array = S.guns[at]; var l: Array = g[2][0].duplicate(); var first: bool = l[1] >= S.shots_of(at); var hot: String = S.heat(); var mods: Dictionary = game.shells.mods(l[0], first, hot); var i := at
 	if not game.ask("fire", [i]): return
@@ -301,7 +305,7 @@ func refused(verb: String, a: Array) -> void:                   # somebody was q
 		"lift": gun = -1
 		"set": gun = int(a[0])
 		"stand": snd("no"); game.happen("poor", [])
-func given(n: int, _from: String) -> void: held.append(n); snd("take"); act_("take")
+func given(n: int, _from: String) -> void: held.append(n); held = held.slice(-maxi(2, carries())); snd("take"); act_("take")
 # ------------------------------------------------------------------ what travels of me
 func pack() -> Array: return [p.x, p.z, yaw, v.length(), (1 if off > 0.0 else 0) | (2 if safe > 0.0 else 0), data.no("acts", act), actn, held.slice(0, 2), hearts, gun, at, aim, data.no("crew", who), p.y]
 func show_(q: Dictionary) -> void:

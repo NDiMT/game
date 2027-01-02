@@ -1,13 +1,13 @@
 {
  "note": "1 unit = 1 m, y up, the train lies along x with its nose at +x; side l = -z (top of the picture), r = +z. Deck height 1.2 over the rails. x = 0 is the coupling behind the engine. Walkable: box of the deck minus solid. All decks are on one height, gaps are bridged by a plate 1.4 wide.",
  "deck": 1.2, "width": 3.8, "gap": 0.7, "wagons_most": 2, "rail_high": 0.35, "track_gauge": 1.9,
- "lanes": {"near": 1.6, "mid": 5.0, "far": 9.0, "air": 4.0, "note": "metres from the edge of the deck; air = height over it"},
+ "lanes": {"near": 1.6, "mid": 4.2, "far": 5.2, "far_side": 5.2, "air": 4.0, "note": "metres from the edge of the deck (1.9 from the middle); air = height over it; further out than 5 he is out of the picture on either side (near one sees to z 6.8, 9 while aiming there)"},
  "wagons": {
   "engine": {"name": "The Dumpling", "x": [0.35, 8.35], "solid": [{"what": "boiler", "x": [2.9, 6.6], "z": [-0.75, 0.75], "high": 1.7}, {"what": "firebox", "x": [2.3, 2.9], "z": [-0.6, 0.6], "high": 1.2}], "walk_beside_boiler": 1.1, "roof": "cab has four posts and a striped awning that fades when somebody stands below it",
     "places": {"firebox": [1.95, 0], "coal": [1.3, -1.3]}, "mounts": {"nose": {"at": [7.6, 0], "arc": [0, 85]}}, "can_be_lost": false,
     "look": "fat, round, cream and tomato red, brass belly band, a face by accident: two lamps and a cowcatcher like an underbite; boiler breathes in and out with the steam"},
-  "larder": {"name": "Larder", "x": [-7.35, -0.35], "solid": [{"what": "bins", "x": [-5.1, -2.1], "z": [-0.35, 0.35], "high": 0.8}],
-    "places": {"bin": [-3.6, 0], "special1": [-2.5, 0], "special2": [-4.7, 0], "special3": [-3.6, -1.5], "shelf": [-0.7, 0]},
+  "larder": {"name": "Larder", "x": [-7.35, -0.35], "solid": [{"what": "chest", "x": [-3.2, -2.05], "z": [-0.35, 0.35], "high": 0.8}, {"what": "chest", "x": [-5.45, -4.3], "z": [-0.35, 0.35], "high": 0.8}],
+    "places": {"bin": [-2.35, 0], "bin2": [-5.15, 0], "special1": [-2.9, 0], "special2": [-4.6, 0], "special3": [-3.75, -1.5], "shelf": [-0.7, 0]}, "chests": "two, so that four hands are not in one heap and one can cross between them: doorknobs at the outer end, a special crate at the inner end",
     "mounts": {"l1": {"at": [-1.5, -1.5], "arc": [-90, 75]}, "r1": {"at": [-1.5, 1.5], "arc": [90, 75]}, "l2": {"at": [-6.0, -1.5], "arc": [-90, 75]}, "r2": {"at": [-6.0, 1.5], "arc": [90, 75]}}, "can_be_lost": false,
     "look": "open blue flat wagon; big bin of doorknobs in the middle, a crate with a picture for every other kind, trinkets dangle from a washing line over the shelf"},
   "turret": {"name": "Hatstand", "length": 6.0, "price": 55, "solid": [], "places": {}, "mounts": {"top": {"mid": [0, 0], "arc": [0, 180], "high": 0.5}}, "gives": [["gun", "longnose"]], "does": {"hull": 25}, "can_be_lost": true, "line": "A gun that looks all round.",
@@ -20,7 +20,7 @@
  "tail": {"from_end": 0.7, "z": 0, "arc": [180, 85], "note": "the mount tail is always on the last wagon; when that wagon is dropped, gun and gunner jump to the new last one"},
  "more_hull": "every extra wagon brings does.hull: full hull and hull both rise by it when it is coupled on; when it is lost the full hull falls back",
  "couple": "extra wagons are hung on at the end, first bought first; uncouple at a coupling behind the larder: that wagon and all behind it roll off and blow up; guns on them are thrown to free mounts",
- "start_guns": ["r1", "l1", "l2", "r2"],
+ "start_guns": ["r1", "l2", "l1", "r2"],
  "upgrades_seen": {"hull_1": "riveted iron plates on both sides", "hull_2": "a knight's visor over the lamps and a proud belly of copper", "shelf_1": "a second washing line", "coal_1": "a coal chute with a boot print", "helper_1": "Mr Spare gets a bow tie and a bigger gun", "hot": "chimney glows, smoke goes white and fast", "red": "boiler swells, rivets dance, whistle screams", "hurt_50": "one lamp hangs out", "hurt_25": "smoke from the belly, the face looks worried"},
  "view": {"fov": 38, "pitch": 50, "wide": 25, "far": 17, "follows": "my crew member, leaning half way to the middle of the train, never leaving mid lane on the side I aim at"}
 }

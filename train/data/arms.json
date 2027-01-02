@@ -1,8 +1,8 @@
 {
  "note": "Guns: a load fills `shots` shots; a gun holds `holds` loads in a row (kinds may differ and come out in order). pause times boiler.gun_pause. Harm of one shot = ammo.harm * gun.times * (each pellet). Aim: drag, a dotted line to where it lands, release = fire; holding the drag fires nothing. Leave the seat with the stick.",
  "guns": {
-  "longnose": {"name": "Long Nose", "line": "Far and straight.", "price": 50, "shots": 3, "holds": 2, "pause": 0.6, "times": 1.0, "pellets": 1, "spread": 0, "speed": 30, "reach": 24, "shove": 0.3, "recoil": 0.35, "help_aim_deg": 7, "look": "brass trumpet snout on a wooden cradle, sneezes: squashes short, then shoots long, soot ring rolls off", "sound": "deep bonk, then clink of the case"},
-  "widemouth": {"name": "Wide Mouth", "line": "Near, wide, rude.", "price": 50, "shots": 2, "holds": 2, "pause": 1.0, "times": 0.52, "pellets": 4, "spread": 38, "speed": 24, "reach": 11, "shove": 1.6, "recoil": 0.7, "help_aim_deg": 10, "look": "a bell-mouthed soup pot of a gun with a lower lip, burps a cloud", "sound": "belch and a shower of cutlery"}
+  "longnose": {"name": "Long Nose", "line": "Far and straight.", "price": 50, "shots": 3, "holds": 2, "pause": 0.6, "times": 1.0, "pellets": 1, "spread": 0, "speed": 30, "reach": 24, "shove": 0.3, "recoil": 0.35, "help_aim_deg": 7, "muzzle": [2.0, 1.15], "look": "brass trumpet snout on a wooden cradle, sneezes: squashes short, then shoots long, soot ring rolls off", "sound": "deep bonk, then clink of the case"},
+  "widemouth": {"name": "Wide Mouth", "line": "Near, wide, rude.", "price": 50, "shots": 2, "holds": 2, "pause": 1.0, "times": 0.52, "pellets": 4, "spread": 38, "speed": 24, "reach": 11, "shove": 1.6, "recoil": 0.7, "help_aim_deg": 10, "muzzle": [1.6, 1.15], "look": "a bell-mouthed soup pot of a gun with a lower lip, burps a cloud", "sound": "belch and a shower of cutlery"}
  },
  "ammo": {
   "doorknob": {"name": "Doorknobs", "line": "Endless. Nobody asks whose.", "harm": 12, "endless": true, "colour": "#d9b25a", "look": "brass doorknobs, spin and glint"},

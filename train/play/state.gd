@@ -82,7 +82,7 @@ func apply(_who: String, verb: String, a: Array) -> bool:
 			if i < 0 or i >= guns.size() or guns[i][2].is_empty(): return false
 			guns[i][2][0][1] -= 1; shots += 1; boost = maxi(0, boost - 1); if guns[i][2][0][1] <= 0: guns[i][2].pop_front()
 			return true
-		"coal": boiler = minf(float(data.d.rules.boiler.full), boiler + float(a[0])); return true      # [how much]
+		"coal": boiler = minf(float(data.d.rules.boiler.full), boiler + clampf(float(a[0]), 0.0, 60.0)); return true      # [how much]
 		"mend":                                                 # [hole]
 			for h: Array in holes: if h[0] == i: hull = minf(full, hull + h[3] * float(data.d.rules.hull.hole_gives_back)); _heal(h[1], h[3]); holes.erase(h); return true
 			return false

@@ -1,19 +1,25 @@
 extends Node
-## Everything between the things and the glass (from survival/picture, FRAME; the look itself belongs to LAND later).
+## Everything between the things and the glass: the DRAWN look (rules and colours: looks/kit/LOOK.md; how to add a model, a pose, a puff: ARCHITECTURE.md "Drawn").
 ##   world  Node3D: every 3D node lives here      cam  the camera (core/eye.gd moves it through see())      hud  Control over everything, size in pixels of the window
-##   material(name)   one for all: "thing" "land" (the same, moving with the line) "ground" "bits" "puff" "spark". Everything is a MultiMesh with colours and custom data
-##   draw(mesh, transform, colour, custom, casts := true)      for whatever moves: call it anew every frame, at any time before flush(); all copies of a mesh are one draw. About 2 us a copy (native)
-##   put(mesh, buffer, material, casts, coarse) -> node      for what stays: change it with set_buf(node, buffer), hide with show_(node, on), free with drop(node)
-##   burst(mesh, kind "bits"|"puff"|"spark", list)      see fx/fx.gd: born once, the rest happens in the shader
-##   land(o)  dist speed bend cut(Vector4) night wind      day(hour, grey, deep)   sun, sky, colours; deep 0..1 inside a tunnel      fires(list)  [[Vector3, reach], ...] nearest first, 8 count: lamps and fires, light up what is round them
-##   see(place, yaw, pitch, far, fov)    on_glass(Vector3) -> pixels (counts the curve in)    ground_ray(pixels) -> [from, direction]    at_height(pixels, y) -> Vector3
-##   hurt fade (0..1)  picture() -> Image  tier 0 high 1 middle 2 low  set_tier(t)  stats()
-## Globals of the shaders: g_shade g_sun (towards the light) g_sunc g_sunc2 g_sky g_sky2 g_fog g_fog2 (near the sun, far from it) g_dn g_air(start, density) g_box g_eye g_pool g_poolbox g_time g_night g_wind g_dist g_speed g_bend g_cut
+## ONE PROGRAM draws all that is solid (toon), one casts shadows, one draws all that has no body (puff). So nothing new has to be warmed when a model is added.
+##   material(name)   "thing" "land" (goes by with the line) "ground" "bits" (pieces that fly) "puff"
+##   draw(mesh, transform, colour, custom, casts := true)      whatever moves: call it anew every frame, at any time before flush(); all copies of a mesh are one draw. colour multiplies the paint (ink stays ink). custom: x own number (moves the brush), y flash 0..1, z > 0 burning < 0 frozen
+##   figure(mesh, fig, transform, colour, custom, casts)       the same for a body with bones: fig = Fig.new() (picture/fig.gd) whose bones were set this frame
+##   put(mesh, buffer, material, casts, coarse) -> node      what stays: change it with set_buf(node, buffer), hide with show_(node, on), free with drop(node)       stand(x, y, z, size, turn, colour, lap, pace) -> 20 numbers for put(.., "land"): comes round again after `lap` metres
+##   air(p, size, kind, colour, seed, age 0..1, turn)   one drawn puff for this frame only       dab(p, along, width, colour, seed, kind 3 7 8)  a stroke along a line, for this frame       kinds: SMOKE STAR RING STREAK FIRE STORM FORCE WIND BEAM
+##   born(p, v, kind, size, life, colour, pull, drag, wind, turn, late)      a puff that lives by itself; kind BANG = fire that becomes smoke      piece(p, v, size, life, colour, pull, drag, floor, stretch)   a splinter that hops and lies
+##   bill(p, size, roll, near) -> Transform3D   a flat drawing turned to the eye       wedge(p, d, long, wide) -> Transform3D   flat along d
+##   land(o)  dist speed bend cut(Vector4 from, to, kind)      day(hour, grey, deep)   light, sky, colours; deep 0..1 inside a tunnel      region("haywire" "cold" "lastly")      fires(list)  [[Vector3, reach, Color], ...] at most 4: lamps and fires, warm pools of light
+##   see(place, yaw, pitch, far, fov)    on_glass(Vector3) -> pixels (curve and rolling land counted in)    ground_ray(pixels) -> [from, direction]    at_height(pixels, y) -> Vector3
+##   hurt fade (0..1)  picture() -> Image  tier 0 high 1 middle 2 low  set_tier(t)  stats()    smoke gulp  the colours of the hour for smoke and for the Gulp
+## Globals of the shaders: g_sun (towards the light) g_lit g_shd g_haze g_haze2 g_air(start, full, strength) g_ink g_lamp0..3 g_lampc0..3 g_box g_roll g_time g_hand g_dist g_speed g_bend g_cut
+enum {SMOKE, STAR, RING, STREAK, FIRE, STORM, FORCE, WIND, BEAM, BANG}
 const Mesh_ := preload("res://core/mesh.gd")
-const SHADERS := ["thing", "ground", "bits", "spark", "cast"]
-const WEAK := ["thing", "ground"]
-const WIDE := [1266.0, 844.0, 600.0]
-const POOL := 24.0
+const WIDE := [1266.0, 844.0, 640.0]
+const ROWS := 64                                                # figures in one picture
+const TEXELS := 80
+const PUFFS := 220
+const BITS := 160
 signal tiered(t: int)
 var world: Node3D
 var cam: Camera3D
@@ -27,68 +33,61 @@ var fade := 0.0
 var t := 0.0
 var bend := 0.0
 var sun := Vector3.UP
+var night := 0.0
+var smoke := Color("#ffe9cc")
+var gulp := Color("#4f3080")
 var mats := {}
-var _full := {}
+var brush: ImageTexture
+var wash: ImageTexture
 var _v3: SubViewport
 var _vs: SubViewport
-var _vp: SubViewport
-var _pool: ShaderMaterial
-var _g: Array[SubViewport] = []
 var _out: ColorRect
-var _cam2: Camera3D
+var _sky: ShaderMaterial
 var _dt := 0.016
 var _slow := 0.0
 var _easy := 0.0
 var _wait := 20.0
 var _tick := 0
+var _dist := 0.0
 
 static func G(k: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(k, v)
-static func L(h: String, g := 1.0) -> Vector3: var c := Color(h).srgb_to_linear(); return Vector3(-log(1.0 - c.r * 0.97), -log(1.0 - c.g * 0.97), -log(1.0 - c.b * 0.97)) / 1.25 * g      # the light the last pass turns into this colour
-static func lin(h: String) -> Vector3: var c := Color(h).srgb_to_linear(); return Vector3(c.r, c.g, c.b)
+static func col3(h: String) -> Vector3: var c := Color(h); return Vector3(c.r, c.g, c.b)
 static var _known := false
 static func globals() -> void:
 	if _known: return
-	_known = true; var rs := RenderingServer; var im := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8); im.fill(Color.WHITE)
-	for k: String in ["g_shade", "g_pool"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_SAMPLER2D, ImageTexture.create_from_image(im))
-	for k: String in ["g_sun", "g_sunc", "g_sunc2", "g_sky", "g_sky2", "g_dn", "g_fog", "g_fog2", "g_eye"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC3, Vector3.UP)
-	for k: String in ["g_box", "g_poolbox", "g_cut"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
-	rs.global_shader_parameter_add("g_air", rs.GLOBAL_VAR_TYPE_VEC2, Vector2(30, 0.01))
-	for k: String in ["g_time", "g_night", "g_wind", "g_dist", "g_speed", "g_bend"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	_known = true; var rs := RenderingServer
+	for k: String in ["g_sun", "g_lit", "g_shd", "g_haze", "g_haze2", "g_ink", "g_lampc0", "g_lampc1", "g_lampc2", "g_lampc3"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC3, Vector3.UP)
+	for k: String in ["g_box", "g_roll", "g_cut", "g_air", "g_lamp0", "g_lamp1", "g_lamp2", "g_lamp3"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
+	for k: String in ["g_time", "g_hand", "g_dist", "g_speed", "g_bend"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 
 func setup(a: Dictionary) -> void:                              # a: tier= info= wide=
-	globals()
+	globals(); G("g_roll", Vector4(-7.5, 0.05, 0, 0)); G("g_lamp0", Vector4.ZERO)
 	_v3 = SubViewport.new(); _v3.own_world_3d = true; _v3.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _v3.positional_shadow_atlas_size = 0; add_child(_v3); world = Node3D.new(); _v3.add_child(world)
 	_vs = SubViewport.new(); _vs.size = Vector2i(1024, 1024); _vs.render_target_update_mode = SubViewport.UPDATE_ONCE; _vs.positional_shadow_atlas_size = 0; _v3.add_child(_vs)
-	cam = Camera3D.new(); cam.near = 0.5; cam.far = 130.0; cam.cull_mask = 1; cam.environment = _env(Color.BLACK); world.add_child(cam)
-	_cam2 = Camera3D.new(); _cam2.cull_mask = 2; _cam2.projection = Camera3D.PROJECTION_ORTHOGONAL; _cam2.size = 420; _cam2.far = 900; _cam2.position = Vector3(0, 400, 0); _cam2.rotation.x = -PI / 2; _cam2.environment = _env(Color.WHITE); _vs.add_child(_cam2); G("g_shade", _vs.get_texture())
-	_vp = SubViewport.new(); _vp.size = Vector2i(192, 192); _vp.disable_3d = true; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _v3.add_child(_vp); _pool = ShaderMaterial.new(); _pool.shader = load("res://picture/pool.gdshader"); var pr := ColorRect.new(); pr.size = Vector2(192, 192); pr.material = _pool; _vp.add_child(pr); G("g_pool", _vp.get_texture())
-	for k: String in SHADERS: mats[k] = ShaderMaterial.new(); mats[k].shader = load("res://picture/%s.gdshader" % k); if k in WEAK: _full[k] = [mats[k].shader, load("res://picture/%s_weak.gdshader" % k)]
-	mats.land = ShaderMaterial.new(); mats.land.shader = mats.thing.shader; mats.land.set_shader_parameter("moving", 1.0); mats.land_cast = ShaderMaterial.new(); mats.land_cast.shader = mats.cast.shader; mats.land_cast.set_shader_parameter("moving", 1.0); mats.puff = mats.bits; mats.spark.render_priority = 10; mats.ground.set_shader_parameter("noise", _noise())
-	var src: Texture2D = _v3.get_texture()
-	for i in 3:
-		var v := SubViewport.new(); v.disable_3d = true; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(v); var r := ColorRect.new(); var m := ShaderMaterial.new(); m.shader = load("res://picture/glow.gdshader"); r.material = m; v.add_child(r); m.set_shader_parameter("src", src); m.set_shader_parameter("cut", 2.4 if i == 0 else 0.0); src = v.get_texture(); _g.append(v)
-	_out = ColorRect.new(); var f := ShaderMaterial.new(); f.shader = load("res://picture/final.gdshader"); f.set_shader_parameter("src", _v3.get_texture()); f.set_shader_parameter("glow", src); _out.material = f; _out.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_out)
-	hud = Control.new(); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hud)
+	cam = Camera3D.new(); cam.near = 1.0; cam.far = 400.0; cam.cull_mask = 1; cam.environment = _env(Color.BLACK); world.add_child(cam)
+	var c2 := Camera3D.new(); c2.cull_mask = 2; c2.fov = 120; c2.position = Vector3(0, 30, 30); c2.rotation.x = -PI / 4; c2.environment = _env(Color.WHITE); _vs.add_child(c2)
+	var im := Image.create_from_data(128, 128, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes("res://picture/mesh/brush.bin")); im.generate_mipmaps(); brush = ImageTexture.create_from_image(im)
+	im = Image.create_from_data(128, 128, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://picture/mesh/wash.bin")); im.generate_mipmaps(); wash = ImageTexture.create_from_image(im)
+	_rows.resize(ROWS * TEXELS * 16); _bones = ImageTexture.create_from_image(Image.create_from_data(TEXELS, ROWS, false, Image.FORMAT_RGBAF, _rows))
+	for k: String in ["thing", "ground", "land", "bits", "cast", "land_cast"]:
+		var m := ShaderMaterial.new(); m.shader = preload("res://picture/cast.gdshader") if k.ends_with("cast") else preload("res://picture/toon.gdshader"); m.set_shader_parameter("bones", _bones); m.set_shader_parameter("way", 1 if k.begins_with("land") else 2 if k == "bits" else 0); mats[k] = m
+		if not k.ends_with("cast"): m.set_shader_parameter("brush", brush); m.set_shader_parameter("shade", _vs.get_texture())
+	mats.puff = ShaderMaterial.new(); mats.puff.shader = preload("res://picture/puff.gdshader"); mats.puff.set_shader_parameter("wash", wash)
+	var q := QuadMesh.new(); q.size = Vector2.ONE; var s := MeshInstance3D.new(); s.mesh = q; _sky = ShaderMaterial.new(); _sky.shader = preload("res://picture/sky.gdshader"); _sky.set_shader_parameter("wash", wash); _sky.render_priority = -100; s.material_override = _sky; s.custom_aabb = AABB(Vector3.ONE * -800, Vector3.ONE * 1600); world.add_child(s)
+	var gone := PackedFloat32Array(); var one := Mesh_.one(Transform3D(Basis(Vector3(0.0, -99.0, 0.001), Vector3.ZERO, Vector3.ZERO), Vector3.ZERO), Color(1, 1, 1, 0)); for i in PUFFS: gone.append_array(one)
+	_born = put(q, gone, "puff").multimesh; _posed = put(q, PackedFloat32Array(), "puff")
+	gone.clear(); for i in BITS: gone.append_array(one)
+	_bits = put(Mesh_.of("splinter", [["box", Vector3.ZERO, Vector3(8, 12, 5), Vector3(1.0, 0.62, 0.34), "ffffff"]]), gone, "bits").multimesh
+	_out = ColorRect.new(); var f := ShaderMaterial.new(); f.shader = preload("res://picture/final.gdshader"); f.set_shader_parameter("src", _v3.get_texture()); f.set_shader_parameter("wash", wash); _out.material = f; _out.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_out)
+	hud = Control.new(); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hud); region("haywire")
 	own = not a.has("tier") and not a.has("shot"); tier = maxi(0, ["high", "middle", "low"].find(str(a.get("tier", "middle")).replace("mid", "middle").replace("dledle", "dle"))); get_window().size_changed.connect(_fit); set_tier(tier)
-func _noise() -> ImageTexture:                                  # three soft noises that repeat: the ground's plates, its relief, its fine grain
-	var l: Array[Image] = []
-	for q: Array in [[11, 0.022], [23, 0.030], [37, 0.016]]:
-		var n := FastNoiseLite.new(); n.seed = q[0]; n.frequency = q[1]; n.fractal_octaves = 2; l.append(n.get_seamless_image(128, 128, false, false, 0.25, true))
-	var o := PackedFloat32Array(); o.resize(128 * 128 * 3)
-	for c in 3:                                                 # eight bits make steps: smoothed as numbers, over the edge too
-		var w := Image.create_empty(192, 192, false, Image.FORMAT_L8); l[c].convert(Image.FORMAT_L8); for j in [-96, 32, 160]: for i in [-96, 32, 160]: w.blit_rect(l[c], Rect2i(0, 0, 128, 128), Vector2i(i, j))
-		w.convert(Image.FORMAT_RF); w.resize(64, 64, Image.INTERPOLATE_BILINEAR); w.resize(192, 192, Image.INTERPOLATE_CUBIC); var q := w.get_region(Rect2i(32, 32, 128, 128)).get_data().to_float32_array()
-		for i in 128 * 128: o[i * 3 + c] = q[i]
-	var im := Image.create_from_data(128, 128, false, Image.FORMAT_RGBF, o.to_byte_array()); im.convert(Image.FORMAT_RGBH); im.generate_mipmaps(); return ImageTexture.create_from_image(im)
-func quad() -> Mesh: var q := QuadMesh.new(); q.size = Vector2(2, 2); return q
-func _env(c: Color) -> Environment: var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = c; e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; return e
+func _env(c: Color) -> Environment: var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = c; return e
 func _fit() -> void:
-	var w := Vector2(get_window().size); var k := minf(1.0, WIDE[tier] / maxf(w.x, 1.0)); size = Vector2i(maxi(64, roundi(w.x * k)), maxi(32, roundi(w.y * k))); _v3.size = size; _v3.msaa_3d = [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED][tier]
-	for i in 3: _g[i].size = Vector2i(maxi(16, size.x / 4), maxi(8, size.y / 4)); _g[i].get_child(0).size = _g[i].size; _g[i].get_child(0).material.set_shader_parameter("step_", [Vector2(0.5 / size.x, 0.5 / size.y), Vector2(4.0 / size.x, 0), Vector2(0, 4.0 / size.y)][i])
+	var w := Vector2(get_window().size); var k := minf(1.0, WIDE[tier] / maxf(w.x, 1.0)); size = Vector2i(maxi(64, roundi(w.x * k)), maxi(32, roundi(w.y * k))); _v3.size = size; _v3.msaa_3d = [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_2X][tier]
 	_out.size = w; hud.size = w; hud.position = Vector2.ZERO
-func set_tier(n: int) -> void:
-	tier = clampi(n, 0, 2); _fit(); for k: String in _full: if mats[k].shader != _full[k][1 if tier == 2 else 0]: mats[k].shader = _full[k][1 if tier == 2 else 0]
-	mats.land.shader = mats.thing.shader; tiered.emit(tier)
+func set_tier(n: int) -> void:                                   # low: 640 wide, no hatching, the sun's picture every third frame
+	tier = clampi(n, 0, 2); _fit(); for k: String in ["thing", "ground", "land", "bits"]: mats[k].set_shader_parameter("hatching", 0.0 if tier == 2 else 1.0)
+	tiered.emit(tier)
 
 # ------------------------------------------------------------------ things in the picture
 func material(n: String) -> ShaderMaterial: return mats[n]
@@ -98,23 +97,57 @@ class Batch:
 	var n := 0
 	var was := 0
 var _now := {}                                                  # mesh -> Batch
-func draw(m: Mesh, x: Transform3D, c := Color.WHITE, k := Color(0, 0, 0, 0), casts := true) -> void:
-	var q: Batch = _now.get(m); if q == null: q = Batch.new(); q.node = put(m, PackedFloat32Array(), "thing", casts); _now[m] = q
-	var b := x.basis; var o := x.origin; q.n += 1; q.buf.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, c.r, c.g, c.b, c.a, k.r, k.g, k.b, k.a]))
+func draw(m: Mesh, x: Transform3D, c := Color.WHITE, k := Color(0, 0, 0, 0), casts := true) -> void: _add(m, x, c, k.r, k.g, k.b, 0.0, casts)
+func _add(m: Mesh, x: Transform3D, c: Color, k0: float, k1: float, k2: float, k3: float, casts: bool) -> void:
+	var q: Batch = _now.get(m); if q == null: q = Batch.new(); q.node = put(m, PackedFloat32Array(), "thing", casts, m.get_meta("solid") if m.has_meta("solid") else null); _now[m] = q
+	var b := x.basis; var o := x.origin; q.n += 1; q.buf.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, c.r, c.g, c.b, 1.0, k0, k1, k2, k3]))
+var _rows := PackedByteArray()
+var _bones: ImageTexture
+var _fig := PackedFloat32Array()
+var _figs := 0
+func figure(m: Mesh, f: RefCounted, x: Transform3D, c := Color.WHITE, k := Color(0, 0, 0, 0), casts := true) -> void:
+	if _figs >= ROWS: return
+	_figs += 1; _fig.append_array(f.row); _add(m, x, c, k.r if k.r != 0.0 else f.own, k.g, k.b, _figs, casts)
+var _air := PackedFloat32Array()
+var _posed: MultiMeshInstance3D
+var _born: MultiMesh
+var _bits: MultiMesh
+var _ib := 0
+var _ip := 0
+func airs(buf: PackedFloat32Array) -> void: _air.append_array(buf)      # many at once, kept by whoever made them: twelve new pictures a second are enough
+func air(p: Vector3, s: float, kind: int, c: Color, seed_ := 0.0, age := 0.0, turn := 0.0) -> void: _air.append_array(PackedFloat32Array([s, 0, 0, p.x, 0, s, 0, p.y, 0, 0, s, p.z, c.r, c.g, c.b, 1.0, kind, seed_, age, turn]))
+func dab(p: Vector3, along: Vector3, w: float, c: Color, seed_ := 0.0, kind := STREAK) -> void: _air.append_array(PackedFloat32Array([along.x, 0, 0, p.x, along.y, w, 0, p.y, along.z, 0, 1, p.z, c.r, c.g, c.b, 1.0, kind, seed_, 0, 0]))
+func born(p: Vector3, v: Vector3, kind: int, s: float, life: float, c := Color.WHITE, pull := 0.0, drag := 3.0, wind := 0.6, turn := 0.0, late := 0.0) -> void:
+	_born.set_instance_transform(_ip, Transform3D(Basis(Vector3(s, t, life), v, Vector3(pull, drag, wind)), p)); _born.set_instance_color(_ip, Color(c.r, c.g, c.b, 0.0)); _born.set_instance_custom_data(_ip, Color(kind, randf(), turn, late)); _ip = (_ip + 1) % PUFFS
+func piece(p: Vector3, v: Vector3, s: float, life: float, c: Color, pull := 17.0, drag := 0.5, floor_ := 0.0, stretch := 1.0) -> void:
+	_bits.set_instance_transform(_ib, Transform3D(Basis(Vector3(s, t, life), v, Vector3(pull, drag, floor_)), p)); _bits.set_instance_color(_ib, Color(c.r, c.g, c.b, 1.0)); _bits.set_instance_custom_data(_ib, Color(randf(), 0.0, stretch, 0.0)); _ib = (_ib + 1) % BITS
+func bill(p: Vector3, s: float, roll := 0.0, near := 0.0) -> Transform3D: var b := cam.transform.basis; return Transform3D(b * Basis(Vector3.BACK, roll) * Basis.from_scale(Vector3.ONE * s), p + b.z * near)
+func wedge(p: Vector3, d: Vector3, l: float, w: float) -> Transform3D: var e := (cam.position - p).normalized(); var x := d.normalized(); var y := e.cross(x).normalized(); return Transform3D(Basis(x * l, y * w, x.cross(y)), p)
 func flush() -> void:                                            # the game calls it once a frame, when everything has been drawn
 	for q: Batch in _now.values():
 		if q.n == 0:
 			if q.was: show_(q.node, false); q.was = 0
 			continue
-		var room := maxi(4, nearest_po2(q.n)); q.buf.resize(room * 20); var mm := q.node.multimesh
-		if mm.instance_count != room: mm.instance_count = room
-		mm.buffer = q.buf; mm.visible_instance_count = q.n; if q.was == 0: show_(q.node, true)
+		var room := maxi(1, nearest_po2(q.n)); q.buf.resize(room * 20); var l := [q.node]; var tw: Variant = _twin(q.node); if tw != null and tw.multimesh != q.node.multimesh: l.append(tw)
+		for n: MultiMeshInstance3D in l:
+			var mm := n.multimesh; if mm.instance_count != room: mm.instance_count = room
+			mm.buffer = q.buf; mm.visible_instance_count = q.n
+		if q.was == 0: show_(q.node, true)
 		q.was = q.n; q.n = 0; q.buf.clear()
+	if _figs:
+		var b := _fig.to_byte_array(); b.resize(_rows.size()); _bones.update(Image.create_from_data(TEXELS, ROWS, false, Image.FORMAT_RGBAF, b)); _fig.clear(); _figs = 0
+	var k := _air.size() / 20
+	if k:
+		var room := maxi(16, nearest_po2(k)); _air.resize(room * 20); var mm := _posed.multimesh; if mm.instance_count != room: mm.instance_count = room
+		mm.buffer = _air; mm.visible_instance_count = k; _air.clear()
+	_posed.visible = k > 0
 func put(mesh: Mesh, buf: PackedFloat32Array, mat := "thing", casts := false, coarse: Mesh = null) -> MultiMeshInstance3D:
 	var i := MultiMeshInstance3D.new(); i.multimesh = Mesh_.many(mesh, buf); i.material_override = mats[mat]; i.custom_aabb = AABB(Vector3.ONE * -800, Vector3.ONE * 1600); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; world.add_child(i); i.visible = not buf.is_empty()
 	if casts:
+		if coarse == null and mesh.has_meta("solid"): coarse = mesh.get_meta("solid")
 		var c := MultiMeshInstance3D.new(); c.multimesh = i.multimesh if coarse == null else Mesh_.many(coarse, buf); c.material_override = mats.land_cast if mat == "land" else mats.cast; c.layers = 2; c.custom_aabb = i.custom_aabb; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; world.add_child(c); c.visible = i.visible; i.set_meta("twin", c)
 	return i
+static func stand(x: float, y: float, z: float, s := 1.0, turn := 0.0, c := Color.WHITE, lap := 56.0, pace := 1.0) -> PackedFloat32Array: return Mesh_.one(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(x, y, z)), c, Color(fposmod(x * 0.37 + z * 0.61, 1.0), lap, pace, 0.0))
 func _twin(i: Object) -> Variant: return i.get_meta("twin") if i.has_meta("twin") else null
 func set_buf(i: MultiMeshInstance3D, buf: PackedFloat32Array) -> void:
 	for n: MultiMeshInstance3D in [i, _twin(i)]:                # an empty one is hidden: the engine would still count and walk it
@@ -130,75 +163,68 @@ func drop(i: MultiMeshInstance3D) -> void:
 	var c: Variant = _twin(i); if c: c.queue_free()
 	i.queue_free()
 # ------------------------------------------------------------------ light
-# hour; sun near, strength, sun on the far side, strength; sky near, strength, sky far, strength; from below, strength; mist near, mist far, how far one sees
-const HOURS := [
-	[0.0, "#8CCCF0", 0.36, "#6070E0", 0.32, "#2E9AAC", 0.54, "#4450C4", 0.62, "#4A48A4", 0.40, "#207890", "#2C3A8C", 21],
-	[4.0, "#8CCCF0", 0.36, "#6070E0", 0.32, "#2E9AAC", 0.54, "#4450C4", 0.62, "#4A48A4", 0.40, "#207890", "#2C3A8C", 21],
-	[5.15, "#FFD490", 1.34, "#ECACC8", 0.80, "#D2C6EA", 0.68, "#88A4EC", 0.74, "#B49498", 0.42, "#FFE2AC", "#94A8DC", 20],
-	[7.6, "#FFDE9A", 1.44, "#F2CCD0", 0.94, "#C4D2F0", 0.56, "#8CACF4", 0.64, "#B2A080", 0.38, "#FBE8AC", "#A8C0EC", 23],
-	[10.0, "#FFEDC4", 1.48, "#F4E2EC", 1.02, "#B4CCF4", 0.50, "#88A8F8", 0.60, "#A8A070", 0.34, "#EEF0C4", "#A4C8F0", 25],
-	[15.0, "#FFE4B0", 1.48, "#F4D4DC", 1.00, "#B8C8F2", 0.50, "#8CA4F4", 0.60, "#AC9C70", 0.34, "#F6E6B4", "#ACC0F0", 25],
-	[17.8, "#FFCE80", 1.40, "#F4A8B0", 0.88, "#CDB8E4", 0.56, "#8C8CE4", 0.66, "#AC8494", 0.36, "#FFD890", "#B494D8", 23],
-	[19.2, "#FFC07A", 1.26, "#DC84C4", 0.70, "#C8A4E4", 0.62, "#6068E4", 0.84, "#9868AC", 0.40, "#FFC488", "#7C6CD4", 21],
-	[20.3, "#FFA684", 0.86, "#8C64D0", 0.48, "#A080DC", 0.62, "#4460D0", 0.72, "#6A54B4", 0.42, "#E090AC", "#4A56BC", 21],
-	[21.3, "#8CCCF0", 0.36, "#6070E0", 0.32, "#2E9AAC", 0.54, "#4450C4", 0.62, "#4A48A4", 0.40, "#207890", "#2C3A8C", 21],
-	[24.0, "#8CCCF0", 0.36, "#6070E0", 0.32, "#2E9AAC", 0.54, "#4450C4", 0.62, "#4A48A4", 0.40, "#207890", "#2C3A8C", 21]]
-var _rows: Array = []                                           # the same as light: [hour, sun, sun far, sky, sky far, below, mist, mist far, see]
-func _sky(h: float) -> Array:
-	if _rows.is_empty(): for r: Array in HOURS: _rows.append([r[0], L(r[1], r[2]), L(r[3], r[4]), L(r[5], r[6]), L(r[7], r[8]), L(r[9], r[10]), L(r[11], 0.92), L(r[12], 0.92), float(r[13])])
-	var i := 0
-	while i < _rows.size() - 2 and h >= _rows[i + 1][0]: i += 1
-	var a: Array = _rows[i]; var b: Array = _rows[i + 1]; var f := smoothstep(0.0, 1.0, (h - a[0]) / (b[0] - a[0])); var o := [h]
-	for k in range(1, 9): o.append(lerp(a[k], b[k], f))
-	return o
-var night := 0.0
+# colours as they are painted, nothing is bent behind them. sun: towards the light; air: haze begins, is full, how strong; c0..c3 the sky from the bottom up, d0..d2 the dark that turns in it; disc: the sun on the picture (x, y from below, size, strength)
+const GOLD := {"sun": Vector3(-0.46, 0.58, 0.62), "lit": Vector3(1.08, 0.99, 0.80), "shd": Vector3(0.56, 0.48, 0.78), "haze": Vector3(1.0, 0.80, 0.62), "haze2": Vector3(0.58, 0.42, 0.68), "air": Vector4(24, 62, 0.62, 0), "ink": Vector3(0.105, 0.05, 0.165),
+	"c0": "#ffe49a", "c1": "#ffc877", "c2": "#fb9d6e", "c3": "#e2738a", "d0": "#2f1c52", "d1": "#4b2c70", "d2": "#87478a", "sunc": "#fff6cc", "disc": Vector4(0.60, 0.075, 0.036, 1.0), "smoke": "#ffe9cc", "gulp": "#4f3080"}
+const EVENING := {"sun": Vector3(-0.60, 0.46, 0.60), "lit": Vector3(1.06, 0.84, 0.70), "shd": Vector3(0.44, 0.36, 0.72), "haze": Vector3(1.0, 0.62, 0.50), "haze2": Vector3(0.46, 0.30, 0.62), "air": Vector4(24, 60, 0.66, 0), "ink": Vector3(0.09, 0.04, 0.155),
+	"c0": "#ffd08a", "c1": "#fb9168", "c2": "#dd5f7c", "c3": "#7c4a92", "d0": "#281650", "d1": "#43286c", "d2": "#6f3a86", "sunc": "#ffe6a8", "disc": Vector4(0.64, 0.055, 0.042, 1.0), "smoke": "#fbd2b4", "gulp": "#462a7a"}
+const NIGHT := {"sun": Vector3(0.30, 0.80, 0.52), "lit": Vector3(0.50, 0.67, 0.99), "shd": Vector3(0.27, 0.32, 0.66), "haze": Vector3(0.27, 0.45, 0.66), "haze2": Vector3(0.19, 0.17, 0.42), "air": Vector4(24, 62, 0.66, 0), "ink": Vector3(0.055, 0.035, 0.13),
+	"c0": "#62a6bd", "c1": "#4583ab", "c2": "#3c5f9c", "c3": "#37427f", "d0": "#1d1846", "d1": "#2c2760", "d2": "#45408c", "sunc": "#f2f6df", "disc": Vector4(0.62, 0.05, 0.030, 1.0), "smoke": "#9fb4e0", "gulp": "#37308a"}
+const REGIONS := {                                               # the ground's five paints, and what a region does to the light of its day
+	"haywire": {"ground0": "#b3bf5c", "ground1": "#cccc6e", "ground2": "#85ab5c", "bed": "#c29180", "gold": "#f2ba47"},
+	"cold": {"ground0": "#e9eef8", "ground1": "#f6f8fc", "ground2": "#c3d2ee", "bed": "#a9a3c6", "gold": "#d3def4", "lit": Vector3(0.98, 0.97, 1.0), "shd": Vector3(0.46, 0.52, 0.86)},
+	"lastly": {"ground0": "#ecd6a6", "ground1": "#f6e6bc", "ground2": "#d9b98e", "bed": "#c9a58a", "gold": "#8fd0cc", "lit": Vector3(1.0, 0.95, 0.90), "shd": Vector3(0.48, 0.46, 0.74)}}
+const HOURS := [[0.0, 2], [4.6, 2], [6.2, 1], [7.2, 0], [15.5, 0], [18.6, 1], [19.6, 1], [20.7, 2], [24.0, 2]]
+var _reg := {}
+var _said := Vector3.INF
+func region(n: String) -> void:
+	_said = Vector3.INF; _reg = REGIONS.get(n, REGIONS.haywire); for k: String in ["ground0", "ground1", "ground2", "bed", "gold"]: mats.ground.set_shader_parameter(k, col3(_reg[k]))
 func land(o: Dictionary) -> void:                                # what moves: every frame
-	bend = o.get("bend", 0.0); G("g_dist", o.get("dist", 0.0)); G("g_speed", o.get("speed", 0.0)); G("g_bend", bend); G("g_cut", o.get("cut", Vector4.ZERO)); G("g_wind", o.get("wind", 0.3))
+	bend = o.get("bend", 0.0); _dist = o.get("dist", 0.0); G("g_dist", _dist); G("g_speed", o.get("speed", 0.0)); G("g_bend", bend); G("g_cut", o.get("cut", Vector4.ZERO))
 func day(h: float, grey := 0.0, deep := 0.0) -> void:
-	night = clampf(smoothstep(20.0, 21.5, h) + smoothstep(5.2, 4.0, h), 0.0, 1.0); var q := _sky(h); var day_ := clampf((h - 5.0) / 16.0, 0.0, 1.0); var s := sin(day_ * PI)
-	var d := Vector3(cos(day_ * PI) * 0.90, 0.35 + 0.95 * pow(s, 1.3), -0.48).normalized(); sun = d if night < 0.5 else Vector3(0.50, 0.95, -0.55).normalized()
-	var v := [q[1] * (1.0 - 0.72 * grey), q[2] * (1.0 - 0.72 * grey), q[3] * (1.0 + 0.2 * grey), q[4] * (1.0 + 0.2 * grey), q[5], q[6].lerp(q[3], grey * 0.6), q[7].lerp(q[4], grey * 0.6)]
-	if deep > 0.0: var u := [L("#7FB8E0", 0.16), L("#5A6AC8", 0.14), L("#5C4A9C", 0.40), L("#3C3A90", 0.38), L("#4E3A70", 0.30), L("#1C1440", 0.8), L("#141440", 0.8)]; for i in 7: v[i] = v[i].lerp(u[i], deep)
-	var names := ["g_sunc", "g_sunc2", "g_sky", "g_sky2", "g_dn", "g_fog", "g_fog2"]; for i in 7: G(names[i], v[i])
-	G("g_air", Vector2(lerpf(q[8] + 6.0, 26.0, deep), 0.021 + 0.012 * grey)); G("g_night", maxf(night, deep)); var fog: Vector3 = v[5].lerp(v[6], 0.5); cam.environment.background_color = Color(sqrt(fog.x / (1 + fog.x)), sqrt(fog.y / (1 + fog.y)), sqrt(fog.z / (1 + fog.z)))
-	_out.material.set_shader_parameter("sat", lerpf(1.14, 1.20, maxf(night, deep))); _out.material.set_shader_parameter("crisp", 0.36 * (1.0 - maxf(night, deep)))
-func fires(l: Array) -> void:                                   # all of them into one small picture of their light (pool.gdshader): what is drawn looks there once, however many burn
-	l = l.slice(0, 8)
-	if l.is_empty(): if _lit: _lit = false; G("g_poolbox", Vector4.ZERO); _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	if l.is_empty(): return
-	_lit = true; var b := Vector4(snappedf(focus.x, 0.25), snappedf(focus.z, 0.25), POOL, l[0][0].y - 0.6); var f: Array = []
-	for i in 8: f.append(Vector4(l[i][0].x, l[i][0].z + bend * l[i][0].x * l[i][0].x, l[i][1] * (1.0 + 0.030 * sin(t * 9.0 + i * 3.0) + 0.022 * sin(t * 14.3 + i)), 0.6) if i < l.size() else Vector4.ZERO)
-	_pool.set_shader_parameter("f", f); _pool.set_shader_parameter("box", Vector4(b.x, b.y, POOL, l.size())); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; G("g_poolbox", b)
-var _lit := false
+	h = fposmod(h, 24.0); var key := Vector3(snappedf(h, 0.01), grey, snappedf(deep, 0.02)); if key == _said: return
+	_said = key; var i := 0
+	while i < HOURS.size() - 2 and h >= HOURS[i + 1][0]: i += 1
+	var l := [GOLD, EVENING, NIGHT]; var a: Dictionary = l[HOURS[i][1]]; var b: Dictionary = l[HOURS[i + 1][1]]; var f := smoothstep(0.0, 1.0, (h - HOURS[i][0]) / (HOURS[i + 1][0] - HOURS[i][0])); night = (f if b == NIGHT else 0.0) if a != NIGHT else (1.0 - f if b != NIGHT else 1.0)
+	sun = (a.sun as Vector3).lerp(b.sun, f).normalized(); var lit: Vector3 = (a.lit as Vector3).lerp(b.lit, f); var shd: Vector3 = (a.shd as Vector3).lerp(b.shd, f)
+	if _reg.has("lit"): var k := (1.0 - night) * (1.0 - smoothstep(16.0, 18.6, h)); lit = lit.lerp(_reg.lit, k); shd = shd.lerp(_reg.shd, k)
+	lit = lit.lerp(Vector3(0.78, 0.80, 0.88), grey * (1.0 - night)).lerp(Vector3(0.40, 0.40, 0.62), deep); shd = shd.lerp(Vector3(0.22, 0.19, 0.42), deep)
+	G("g_lit", lit); G("g_shd", shd); for k: String in ["haze", "haze2", "ink"]: G("g_" + k, (a[k] as Vector3).lerp(b[k], f))
+	G("g_air", (a.air as Vector4).lerp(b.air, f)); for k: String in ["c0", "c1", "c2", "c3", "d0", "d1", "d2", "sunc"]: _sky.set_shader_parameter(k, col3(a[k]).lerp(col3(b[k]), f).lerp(Vector3(0.10, 0.06, 0.20), deep))
+	_sky.set_shader_parameter("sun", (a.disc as Vector4).lerp(b.disc, f)); _sky.set_shader_parameter("mouth", Vector2.ZERO); smoke = Color(a.smoke).lerp(Color(b.smoke), f).lerp(Color("#8f86b0"), deep * 0.6); gulp = Color(a.gulp).lerp(Color(b.gulp), f)
+func fires(l: Array) -> void:
+	for i in 4:
+		if i < l.size(): var q: Array = l[i]; var c: Color = q[2] if q.size() > 2 else Color(1.0, 0.74, 0.36); G("g_lamp%d" % i, Vector4(q[0].x, q[0].y, q[0].z, float(q[1]) * (0.95 + 0.05 * sin(floorf(t * 12.0) * 2.4 + i)))); G("g_lampc%d" % i, Vector3(c.r, c.g, c.b))
+		elif i < _lit: G("g_lamp%d" % i, Vector4(0, -50, 0, 0))
+	_lit = mini(l.size(), 4)
+var _lit := 4
 
 # ------------------------------------------------------------------ the eye
 func see(at: Vector3, yaw: float, pitch: float, far: float, fov := 38.0) -> void:
-	focus = at; cam.fov = fov; cam.position = at + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * far; cam.rotation = Vector3(-pitch, yaw, 0); G("g_eye", cam.position)
-	var every: int = [1, 2, 3][tier]; _tick += 1
-	if _tick % every == 0 or _tick < 9:                         # the sun's picture: the lower the tier, the less often; its box moves only with it
-		var mid := at + Vector3(-sin(yaw), 0, -cos(yaw)) * 4.0; var half: float = [19.0, 17.5, 17.0][tier]; var s := half / 512.0 * 8.0; G("g_box", Vector4(snappedf(mid.x, s), snappedf(mid.y, s), snappedf(mid.z, s), half)); G("g_sun", sun); _vs.render_target_update_mode = SubViewport.UPDATE_ONCE
+	focus = at; cam.fov = fov; cam.position = at + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * far; cam.rotation = Vector3(-pitch, yaw, 0)
+	var every: int = [1, 1, 3][tier]; _tick += 1
+	if _tick % every == 0 or _tick < 9:                         # the sun's picture: on a weak phone every third frame; its box moves only with it
+		var half := clampf(far * 0.92, 13.0, 20.0); var s := half / 512.0 * 8.0; G("g_box", Vector4(snappedf(at.x, s), snappedf(at.y, s), snappedf(at.z - 1.0, s), half)); G("g_sun", sun); _vs.render_target_update_mode = SubViewport.UPDATE_ONCE
 func ground_ray(p: Vector2) -> Array: var q := p * Vector2(size) / _out.size; return [cam.project_ray_origin(q), cam.project_ray_normal(q)]
 func at_height(p: Vector2, y: float) -> Vector3: var r := ground_ray(p); var d: Vector3 = r[1]; var q: Vector3 = r[0] + d * ((y - r[0].y) / minf(d.y, -0.01)); q.z -= bend * q.x * q.x; return q
-func on_glass(p: Vector3) -> Vector2: p.z += bend * p.x * p.x; return cam.unproject_position(p) * _out.size / Vector2(size)
+func on_glass(p: Vector3) -> Vector2: p.z += bend * p.x * p.x; var a := maxf(-7.5 - p.z, 0.0); p.y -= a * a * 0.05; return cam.unproject_position(p) * _out.size / Vector2(size)
 func picture() -> Image: return get_window().get_texture().get_image()
 func stats() -> Dictionary:
 	var q := func(v: SubViewport, k: int) -> int: return RenderingServer.viewport_get_render_info(v.get_viewport_rid(), 0, k)
 	return {"triangles": q.call(_v3, 1), "draws": q.call(_v3, 2), "sun_triangles": q.call(_vs, 1), "sun_draws": q.call(_vs, 2), "ms": snappedf(_dt * 1000.0, 0.1), "tier": tier, "size": [size.x, size.y]}
 func tick(dt: float) -> void:
-	G("g_time", t); _dt = lerpf(_dt, dt, 0.05); var m: ShaderMaterial = _out.material; m.set_shader_parameter("hurt", hurt); m.set_shader_parameter("fade", fade)
+	G("g_time", t); G("g_hand", floorf(t * 6.0)); _dt = lerpf(_dt, dt, 0.05); var m: ShaderMaterial = _out.material; m.set_shader_parameter("hurt", hurt); m.set_shader_parameter("fade", fade)
 	if own: _weigh(dt)
-func run(dt: float) -> void: t += dt                            # the clock of bits and sparks: the game moves it, so that a short stop holds them too
-func _weigh(dt: float) -> void:                                  # slower than 28 ms for 1.5 s: coarser; a long easy time: finer, and each try that fails makes the next wait longer
+func run(dt: float) -> void: t += dt                            # the clock of smoke and pieces: the game moves it, so that a short stop holds them too
+func _weigh(dt: float) -> void:                                  # slower than 30 ms for 1.5 s: coarser; a long easy time: finer, and each try that fails makes the next wait longer
 	if dt > 0.25: return
 	_slow = _slow + dt if _dt > 0.030 else 0.0; _easy = _easy + dt if _dt < 0.0175 else 0.0
 	if _slow > 1.5 and tier < 2: _slow = 0.0; _wait *= 2.0; set_tier(tier + 1)
 	elif _easy > _wait and tier > 0: _easy = 0.0; set_tier(tier - 1)
 ## Every shader drawn once, under the title's cover: main.gd calls warm_begin() and asks warm() each frame until it is true
 func warm_begin() -> void:
-	for k: String in ["thing", "land", "ground", "bits", "spark"]: var i := put(Mesh_.of("warm", [["ball", Vector3.ZERO, Vector3.ZERO, 0.001, "808080"]]), Mesh_.one(Transform3D(Basis(), Vector3.ZERO)), k, k == "thing"); i.add_to_group("warm")
-	for k: String in _full:                                     # the twin that is not in use
-		var m := ShaderMaterial.new(); m.shader = _full[k][0 if tier == 2 else 1]; var i := put(Mesh_.of("warm", []), Mesh_.one(Transform3D(Basis(), Vector3.ZERO)), k); i.material_override = m; i.add_to_group("warm")
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE; _warm = 3
+	for k: String in ["thing", "land", "ground", "bits"]: var i := put(Mesh_.of("warm", [["ball", Vector3.ZERO, Vector3.ZERO, 0.001, "808080"]]), Mesh_.one(Transform3D(Basis(), Vector3.ZERO), Color.WHITE, Color(0, 56, 1, 0) if k == "land" else Color(0, 0, 0, 0)), k, k in ["thing", "land"]); i.add_to_group("warm")
+	air(cam.position - cam.basis.z * 5.0, 0.01, SMOKE, Color.WHITE); _warm = 3
 var _warm := 0
 func warm() -> bool:
 	for i: Node in get_tree().get_nodes_in_group("warm"): if i is Node3D: i.position = cam.position - cam.basis.z * 3.0
