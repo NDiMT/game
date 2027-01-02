@@ -109,7 +109,7 @@ def second():
     "the second washing line, over the first (larder's measures)"
     m=M(328); m.on(0)
     for x in(-2.0,2.0): m.tube([[x,1.2,-1.74],[x,3.62,-1.78]],[.06,.045],RED,6,ink=1.0); m.ell(.10,BRASS,6,3,1,ink=.8,warp=lambda P,x=x:P+[x,3.68,-1.78])
-    m.tube([[-2.0,3.55,-1.78],[0,3.30,-1.78],[2.0,3.55,-1.78]],.022,CREAM,4,ink=.6,sub=3); return m.save('line2')
+    m.tube([[-2.0,3.55,-1.78],[0,3.30,-1.78],[2.0,3.55,-1.78]],.038,CREAM,4,ink=.6,sub=3); return m.save('line2')
 def onb(x,ad,r=1.02): a=np.radians(ad); return np.array([x-.1,2.02+r*np.sin(a),r*np.cos(a)]),np.array([0,np.sin(a),np.cos(a)])
 def iron():
     "riveted plates on both side boards"

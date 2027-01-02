@@ -16,7 +16,7 @@ def stones(m,x0,x1,w,k,n,col,ink=1.2):
         m.skin(P,c,ink=ink)
 def portal(name,s):
     "s: which way the open country lies (-1 we go in, +1 we come out). The mountain rises beside it"
-    m=M(21); m.on(0); rng=m.rng; stones(m,-.75,.75,7.2,1.25,13,STONE)
+    m=M(21); m.on(0); m.push(S(1,1,1.15)); rng=m.rng; stones(m,-.75,.75,7.2,1.25,13,STONE)
     for z in(-7.85,7.85): m.push(T(0,.55,z)).box((1.9,2.2,1.5),ST2,.08,wonk=.05,ink=1.3); m.pop()
     # key stone: a face that has swallowed a soot cloud
     m.push(T(0,7.35,0)).box((2.0,1.7,1.5),ST3,.1,wonk=.06,ink=1.4); m.pop()
@@ -28,7 +28,7 @@ def portal(name,s):
     return m.save(name)
 def tunwall():
     "8 m of the far wall, cut open towards us: big stones, a rib, a niche with a lamp in it, a floor of gravel"
-    m=M(22); m.on(0); rng=m.rng; W1='#7d6f9c'; W2='#6a5d8c'; W3='#8f80a8'
+    m=M(22); m.on(0); m.push(T(0,0,-1.3)); rng=m.rng; W1='#7d6f9c'; W2='#6a5d8c'; W3='#8f80a8'
     V=np.array([[[x,y,z] for x in(-4.02,4.02)] for y,z in((-.3,-7.1),(1.6,-7.25),(4.2,-6.9),(6.2,-5.6),(7.6,-3.6))]); m.skin(V,W1,ink=0,closed=False,out=(0,3,-20),black=.10)
     def zf(y): return np.interp(y,[-.3,1.6,4.2,6.2,7.6],[-7.1,-7.25,-6.9,-5.6,-3.6])
     for r,(y0,y1) in enumerate(((.0,1.0),(1.0,1.95),(1.95,2.9),(2.9,3.8),(3.8,4.7))):
@@ -39,13 +39,13 @@ def tunwall():
             x+=w
     for a,b in(((-.35,-7.0),(1.6,-7.05)),((1.6,-7.05),(4.2,-6.6)),((4.2,-6.6),(6.2,-5.2)),((6.2,-5.2),(7.6,-3.2))): m.beam([-3.6,a[0],a[1]],[-3.6,b[0],b[1]],.8,.5,W3,ink=1.2,up=(1,0,0)) if False else m.skin(np.array([[[x,y,z+d] for x,d in((-4.0,0),(-4.0,.42),(-3.2,.42),(-3.2,0))] for y,z in(a,b)]),W3,ink=1.1,closed=False,out=(-3.6,2,-20))
     # the lamp in its niche
-    m.push(T(.6,2.45,-7.05)).ext([(-.62,-.75),(.62,-.75),(.62,.35),(.3,.85),(-.3,.85),(-.62,.35)],.12,'#2b2050',ink=1.1,back=False); m.pop()
-    m.push(T(.6,2.05,-6.75)).lathe([(.20,0),(.27,.08),(.27,.62),(.12,.80)],'#ffe27a',7,kind=2,ink=1.1); m.pop(); m.push(T(.6,2.02,-6.75)).lathe([(.32,-.04),(.32,.05)],BRASS,7,1,ink=.8); m.lathe([(.32,.66),(.06,1.0)],BRASS,7,1,ink=.9); m.pop()
-    P=np.array([[[x,-.17,z] for z in(-7.2,-2.3)] for x in(-4.02,4.02)]); m.skin(P,'#8c7596',ink=0,closed=False,out=(0,-9,0)); P=np.array([[[x,-.17,z] for z in(2.3,14)] for x in(-4.02,4.02)]); m.skin(P,'#8c7596',ink=0,closed=False,out=(0,-9,0))
-    for x,z,w,d,c in((.6,5.2,2.9,1.7,'#a8848c'),(.6,5.2,1.9,1.0,'#cf9f8a'),(.6,-4.6,2.6,1.2,'#a8848c'),(.6,-5.0,1.6,.7,'#cf9f8a')): a=np.linspace(0,2*np.pi,11)[:-1]; r=1+.12*np.sin(a*3+x+z); V=np.c_[x+np.cos(a)*w*r,np.full(10,-.16+.004*(w<2)),z+np.sin(a)*d*r]; m.raw(V,ears(V[:,[0,2]])[:,::-1],np.tile([0,1.,0],(10,1)),V[:,[0,2]],c,0,0)
+    m.push(T(.6,1.95,-7.05)).ext([(-.62,-.75),(.62,-.75),(.62,.35),(.3,.85),(-.3,.85),(-.62,.35)],.12,'#2b2050',ink=1.1,back=False); m.pop()
+    m.push(T(.6,1.55,-6.75)).lathe([(.20,0),(.27,.08),(.27,.62),(.12,.80)],'#ffe27a',7,kind=2,ink=1.1); m.pop(); m.push(T(.6,1.52,-6.75)).lathe([(.32,-.04),(.32,.05)],BRASS,7,1,ink=.8); m.lathe([(.32,.66),(.06,1.0)],BRASS,7,1,ink=.9); m.pop()
+    m.pop(); P=np.array([[[x,-.17,z] for z in(-8.6,-2.3)] for x in(-4.02,4.02)]); m.skin(P,'#8c7596',ink=0,closed=False,out=(0,-9,0)); P=np.array([[[x,-.17,z] for z in(2.3,14)] for x in(-4.02,4.02)]); m.skin(P,'#8c7596',ink=0,closed=False,out=(0,-9,0))
+    for x,z,w,d,c in((.6,5.2,2.9,1.7,'#a8848c'),(.6,5.2,1.9,1.0,'#cf9f8a'),(.6,-5.4,2.6,1.3,'#a8848c'),(.6,-5.9,1.6,.8,'#cf9f8a')): a=np.linspace(0,2*np.pi,11)[:-1]; r=1+.12*np.sin(a*3+x+z); V=np.c_[x+np.cos(a)*w*r,np.full(10,-.16+.004*(w<2)),z+np.sin(a)*d*r]; m.raw(V,ears(V[:,[0,2]])[:,::-1],np.tile([0,1.,0],(10,1)),V[:,[0,2]],c,0,0)
     for i in range(22): x=rng.uniform(-3.8,2.8); z=rng.uniform(-6.4,-2.9) if i%4==0 else rng.uniform(2.9,9.5); m.stroke([[x,-.14,z],[x+rng.uniform(.5,1.8),-.14,z+.05]],[0,1,0],rng.uniform(.08,.2),col=['#a890ac','#6c5884','#b39aa8'][i%3],kind=0,black=0)
     for x,z,r in((-3,4.1,.22),(3.1,5.6,.3),(-1.9,7.4,.42),(1.9,3.3,.16)): m.push(T(x,-.14,z)).lathe([(r*1.2,-.1),(r,.4*r),(r*.5,r*.9)],ST3,6,ink=1.0,flat=True); m.pop()
-    for x,z,r in((-2.4,-6.3,.42),(-1.7,-6.1,.26),(2.9,7.7,.4)): m.push(T(x,-.1,z)).lathe([(r*1.2,-.1),(r,.4*r),(r*.5,r*.9)],ST2,6,ink=1.0,flat=True); m.pop()
+    for x,z,r in((-2.4,-7.9,.42),(-1.7,-7.7,.26),(2.9,7.7,.4)): m.push(T(x,-.1,z)).lathe([(r*1.2,-.1),(r,.4*r),(r*.5,r*.9)],ST2,6,ink=1.0,flat=True); m.pop()
     return m.save('tunwall',cone=(40,8,62))
 def cliff(name,s):
     "the edge of the gorge: the country ends here (x 0), the gorge lies on the side s"

@@ -9,7 +9,7 @@ def eyes(m,ex,ey,ez,r,skin,host=HEAD,out=.30,pup=.50,up=.10,white='#fffdf2'):
     "two balls that stand out of the head, a pupil each, and lids that can shut over them"
     for s in(-1,1):
         m.on(host); m.ell((r,r*1.08,r*.95),white,10,4,2,ink=1.0,warp=AT(s*ex,ey,ez))
-        d=nrm([s*out,up,1]); m.on(PUP); p=np.array([s*ex,0,0])+d*r*[1,1.08,.95]; m.dot(p,d,r*pup,INK,lift=.012,seg=9,sq=1.12); m.dot(p+[-r*.16,r*.22,0],d,r*pup*.36,'#ffffff',kind=2,lift=.022,seg=5,black=0)
+        d=nrm([s*out,up,1]); m.on(PUP); p=np.array([s*ex,0,0])+d*r*[1,1.08,.95]; m.dot(p,d,r*pup,INK,lift=.012,seg=9,sq=1.12); m.dot(p+[-r*.15,r*.20,0],d,max(r*pup*.36,.032),'#ffffff',kind=2,lift=.022,seg=5,black=0)      # smaller than that is no pixel
         m.on(LID); x=nrm(np.cross([0,1,0],d)); A=np.eye(4); A[:3,0]=-x; A[:3,1]=d; A[:3,2]=np.cross(-x,d); A[:3,3]=(s*ex,0,0)      # a half ball, its pole looks where the eye looks: shut
         with m.push(A): R_=r*1.16; m.lathe([(R_,0),(R_*.80,R_*.64),(.004,R_)],skin,9,ink=.9,cap=(False,False))
     m.on(host)
@@ -50,10 +50,10 @@ def gaskell():
         with m.push(T(s*.25,.24,-.06),R('z',-s*32)): m.ell((.095,.11,.055),DK,5,3,ink=1.0); m.dot([0,.0,.055],[0,0,1],.055,'#ff9fa8',kind=0,black=0,lift=.006,seg=6)
         for a,l in((-24,.26),):
             with m.push(T(s*.21,-.07,.03),R('z',s*(a-90) if s>0 else 90-a)): m.loft([[0,0,0],[0,l*.6,-.02],[0,l,-.06]],[[.08,.06],[.06,.04],[.005,.005]],WH,5,ink=1.0,cap=(False,False))
-    eyes(m,.142,.100,.262,.122,DK,out=.30,pup=.40); brow(m,BL,1,.10,.036,WH); brow(m,BR,-1,.10,.036,WH)
+    eyes(m,.176,.140,.265,.145,DK,out=.06,pup=.48,up=.42); brow(m,BL,1,.12,.042,WH); brow(m,BR,-1,.12,.042,WH)
     m.on(X0)             # reading glasses, far too small, half way down the snout
     for s in(-1,1):
-        with m.push(T(s*.062,0,0),R('x',78)): m.lathe([(.060,-.012),(.060,.012)],BRASS,6,1,ink=.9,cap=(False,False))
+        with m.push(T(s*.062,0,0),R('x',78)): m.lathe([(.070,-.014),(.070,.014)],BRASS,7,1,ink=0,cap=(True,True))
     m.on(JAW); m.loft([[0,0,-.04],[0,-.02,.10],[0,0,.24]],[[.12,.055],[.11,.055],[.04,.025]],WH,6,ink=1.1); m.loft([[0,.035,0],[0,.04,.10],[0,.035,.19]],[[.09,.02],[.08,.02],[.02,.01]],'#c62f3c',6,ink=0)
     m.on(HAT); m.lathe([(.26,0),(.285,.03),(.28,.07)],DK,10,ink=.9,cap=(False,False)); m.lathe([(.28,.06),(.35,.13),(.29,.22),(.05,.245)],'#d8442f',10,ink=1.4,warp=lambda P:P+np.stack([.35*np.maximum(P[...,1]-.06,0),0*P[...,1],-.25*np.maximum(P[...,1]-.06,0)],-1)); m.loft([[0,.02,.20],[0,.01,.32],[0,-.015,.41]],[[.21,.02],[.18,.02],[.07,.015]],DK,8,ink=1.0)
     return m.save('gaskell')
@@ -153,8 +153,8 @@ def tipple():
         m.loft([[s*.02,-.13,.54],[s*.17,-.12,.53],[s*.23,-.13,.49]],[[.03,.035],[.05,.085],[.05,.11]],RED,5,up=(0,0,1),ink=1.0)
     m.ell((.045,.05,.04),RED,6,3,ink=.8,warp=AT(0,-.13,.56))
     for s in(-1,1): m.ell((.06,.07,.07),'#ffd257',6,3,ink=.9,warp=AT(s*.43,.24,0))
-    eyes(m,.175,.235,.330,.130,CD,host=CHEST,out=.34,pup=.45)
-    with m.push(T(.20,.245,.385),R('y',20),R('x',84)): m.lathe([(.150,.0),(.172,.02),(.150,.04)],'#ffd257',10,0,ink=.9,cap=(False,False))       # one eye glass
+    eyes(m,.190,.245,.335,.165,CD,host=CHEST,out=.34,pup=.42)
+    with m.push(T(.212,.250,.380),R('y',20),R('x',84)): m.lathe([(.180,.0),(.212,.02),(.180,.04)],'#ffd257',10,0,ink=.9,cap=(False,False))       # one eye glass
     brow(m,BL,1,.11,.042); brow(m,BR,-1,.11,.042)
     m.on(CHEST)
     for s in(-1,1): m.tube([[s*.06,.035,.56],[s*.20,.02,.54],[s*.33,.10,.46]],[.05,.055,.008],INK,5,ink=0)       # a moustache that is mostly soot

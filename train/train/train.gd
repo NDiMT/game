@@ -44,7 +44,7 @@ func hit(p: Vector3) -> void:
 	_joltv.z -= signf(p.z) * 1.4; var c: int = game.deck.car_at(p.x); for n in _tilt.size(): _tilt[n].y += signf(p.z) * (0.5 if n == c else 0.12)
 func angle(i: int) -> float: return _gun(i).a
 func lean(p: Vector3) -> Transform3D: return _on(game.deck.car_at(p.x))
-func _on(c: int) -> Transform3D: var b := Basis(Vector3.RIGHT, _tilt[clampi(c, 0, 3)].x); var q := Vector3(0, 0.55, 0); return Transform3D(b, q - b * q + _jolt + Vector3(0, 0.02 * sin(game.dist * 2.1 + c) * minf(game.speed / 12.0, 1.0), 0))
+func _on(c: int) -> Transform3D: var b := Basis(Vector3.RIGHT, _tilt[clampi(c, 0, 3)].x); var q := Vector3(0, 0.55, 0); return Transform3D(b, q - b * q + game.picture.step(_jolt + Vector3(0, 0.05 if game.speed > 2.0 and fposmod(game.dist / 8.0 + c * 0.3, 1.0) < 0.12 else 0.0, 0)))
 func ammo_mesh(n: int, small := false) -> ArrayMesh: return Mesh_.get_(AMMO + game.data.id("ammo", n) + ("_low" if small or pic.tier == 2 else ""))
 func _m(k: String) -> ArrayMesh: return Mesh_.get_("train/mesh/" + k)
 func prepare() -> bool:
@@ -89,7 +89,7 @@ func pose(dt: float) -> void:
 	_watch(dt); _wheel += game.speed * dt / 0.56; var heat: String = S.heat(); _heat = move_toward(_heat, {"cold": 0.0, "warm": 0.33, "hot": 0.66, "red": 1.0}[heat], dt); var go: float = clampf(game.speed / 12.0, 0.0, 1.4); var chug := sin(_wheel * 2.0) * minf(go, 1.0)
 	for i: int in d.cars.size():
 		var c: Dictionary = d.cars[i]; var on := _on(i); if c.kind == "engine": _engine(on, c.mid, t, chug, heat)
-		else: _car(c.kind, on * Transform3D(Fig.R(0, 0, 0.25 * sin(game.dist * 0.9 + c.mid)) if go > 0.1 else Basis(), Vector3(c.mid, 0, 0)), i)
+		else: _car(c.kind, on * Transform3D(Basis(), Vector3(c.mid, 0, 0)), i)
 		if i: pic.draw(_m("plate"), Transform3D(Basis(Vector3.RIGHT, (_tilt[i].x + _tilt[i - 1].x) * 0.5), Vector3(c.x1 + 0.35, 0, 0) + _jolt))
 	for i in range(_gone.size() - 1, -1, -1):
 		var q: Array = _gone[i]; q[2] += dt; var a: float = q[2]; if a > 0.5: _gone.remove_at(i); continue
@@ -100,8 +100,8 @@ func pose(dt: float) -> void:
 func _engine(on: Transform3D, mid: float, t: float, chug: float, heat: String) -> void:
 	var f := _eng; var Z := Vector3.BACK; var S: RefCounted = game.S; var k: float = S.hull / maxf(S.full, 1.0) if S.phase not in ["home", "over"] else 1.0; f.bone(1, Transform3D(Basis(Z, -_wheel), Vector3(1.05, 0.56, 0.62))); f.bone(2, Transform3D(Basis(Z, -_wheel), Vector3(-0.85, 0.56, 0.62))); f.bone(3, Transform3D(Basis(Z, -_wheel * 1.8), Vector3(-2.9, 0.44, 0.62)))
 	var move: float = minf(1.0, game.speed * 0.1); var sad := 1.0 if k < 0.25 else 0.0; f.p(4, Vector3(1.05 + cos(-_wheel) * 0.24, 0.56 + sin(-_wheel) * 0.24, 0.62)); var sw := sin(t * 5.1) * 7.0 * move; f.bone(5, Transform3D(Fig.R(sw, -64, -14 + sw * 0.4 - 24.0 * sad), Vector3(2.50, 2.50 - 0.12 * sad, 0.42))); f.bone(6, Transform3D(Fig.R(0, 0, sin(t * 7.0) * 26.0 * move), Vector3(1.05, 3.85, 0.55)))
-	f.bone(7, AWAY if k < 0.5 else Transform3D()); var red: float = 0.022 * sin(t * 34.0) + 0.03 if heat == "red" else 0.008 * sin(t * 4.0) * _heat
-	var x := on * Transform3D(Fig.R(0, 0, 0.5 * chug) * Basis.from_scale(Vector3(1.0, 1.0 + red, 1.0 + red)), Vector3(mid, 0.025 * chug, 0)); pic.figure(_m("engine"), f, x, Color.WHITE.lerp(Color(1.0, 0.80, 0.72), clampf((_heat - 0.66) * 3.0, 0.0, 1.0)))
+	f.bone(7, AWAY if k < 0.5 else Transform3D()); var red: float = 0.022 * sin(t * 34.0) + 0.03 if heat == "red" else 0.0
+	var x := on * Transform3D(Basis.from_scale(Vector3(1.0, 1.0 + red, 1.0 + red)), Vector3(mid, 0, 0)); pic.figure(_m("engine"), f, x, Color.WHITE.lerp(Color(1.0, 0.80, 0.72), clampf((_heat - 0.66) * 3.0, 0.0, 1.0)))
 	if k < 0.5:                                                 # one eye hangs out of her face on its spring
 		var p := Vector3(4.55 + 0.05 * sin(t * 6.0), 0.55 + 0.10 * sin(t * 9.0) * move, 1.45); _lamp.p(0, Vector3(4.12, 1.12, 1.15)); _lamp.p(2, Vector3(4.75, 1.15, 1.35)); _lamp.bone(1, Transform3D(Fig.R(20.0 * sin(t * 7.0) * move, 0, -38), p)); pic.figure(_m("lamp"), _lamp, x)
 	if sad > 0.0 and fmod(t, 0.5) < 0.25: for i in 2: var a := fmod(t * 1.9 + i * 0.5, 1.0); pic.draw(Mesh_.get_("fx/mesh/drop"), pic.bill(x * Vector3(2.5 - 0.5 * i + (0.7 - 1.4 * i) * a, 3.2 + 0.7 * a - 1.6 * a * a, 0.9), 0.4, 0.4 - 0.8 * i), Color.WHITE, Color.BLACK, false)

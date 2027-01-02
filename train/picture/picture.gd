@@ -11,11 +11,15 @@ extends Node
 ##   bill(p, size, roll, near) -> Transform3D   a flat drawing turned to the eye       wedge(p, d, long, wide) -> Transform3D   flat along d
 ##   land(o)  dist speed bend cut(Vector4 from, to, kind)      day(hour, grey, deep)   light, sky, colours; deep 0..1 inside a tunnel      region("haywire" "cold" "lastly")      fires(list)  [[Vector3, reach, Color], ...] at most 4: lamps and fires, warm pools of light
 ##   see(place, yaw, pitch, far, fov)    on_glass(Vector3) -> pixels (curve and rolling land counted in)    ground_ray(pixels) -> [from, direction]    at_height(pixels, y) -> Vector3
+##   step(shift) -> Vector3  a wobble in whole pixels     px  so many pixels of the window is one of the picture     film(folder, n)  the small glass frame by frame
 ##   hurt fade (0..1)  picture() -> Image  tier 0 high 1 middle 2 low  set_tier(t)  stats()    smoke gulp  the colours of the hour for smoke and for the Gulp
 ## Globals of the shaders: g_sun (towards the light) g_lit g_shd g_haze g_haze2 g_air(start, full, strength) g_ink g_lamp0..3 g_lampc0..3 g_box g_roll g_time g_hand g_dist g_speed g_bend g_cut
 enum {SMOKE, STAR, RING, STREAK, FIRE, STORM, FORCE, WIND, BEAM, BANG}
 const Mesh_ := preload("res://core/mesh.gd")
-const WIDE := [1266.0, 844.0, 640.0]
+const Paint := preload("res://picture/paint.gd")
+const ROW := 240.0                                              # the small glass: as many whole enlargements as leave at least so many rows and COLUMNS of pixels; a phone gets 260 to 292 rows, a pixel of 1.3 to 1.5 points
+const COLUMN := 500.0
+const RIM := 1                                                  # so many pixels more on every side: the enlarged picture is pushed about by what the camera has left over
 const ROWS := 64                                                # figures in one picture
 const TEXELS := 80
 const PUFFS := 220
@@ -24,7 +28,9 @@ signal tiered(t: int)
 var world: Node3D
 var cam: Camera3D
 var hud: Control
-var size := Vector2i(844, 390)
+var size := Vector2i(563, 260)                                  # of the small glass, rim included
+var px := 1                                                     # a pixel of the picture is so many pixels of the window
+var left := Vector2.ZERO                                        # what the camera could not move in whole pixels (pixels of the window)
 var tier := 1
 var own := true
 var focus := Vector3.ZERO
@@ -40,8 +46,13 @@ var mats := {}
 var brush: ImageTexture
 var wash: ImageTexture
 var _v3: SubViewport
+var _vp: SubViewport
+var _ink: ShaderMaterial
+var _vl: SubViewport
+var _bake: ShaderMaterial
 var _vs: SubViewport
-var _out: ColorRect
+var _out: TextureRect
+var _page: ColorRect
 var _sky: ShaderMaterial
 var _dt := 0.016
 var _slow := 0.0
@@ -56,13 +67,13 @@ static var _known := false
 static func globals() -> void:
 	if _known: return
 	_known = true; var rs := RenderingServer
-	for k: String in ["g_sun", "g_lit", "g_shd", "g_haze", "g_haze2", "g_ink", "g_lampc0", "g_lampc1", "g_lampc2", "g_lampc3"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC3, Vector3.UP)
-	for k: String in ["g_box", "g_roll", "g_cut", "g_air", "g_lamp0", "g_lamp1", "g_lamp2", "g_lamp3"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
+	for k: String in ["g_sun", "g_lit", "g_shd", "g_haze", "g_haze2", "g_ink", "g_lampc0", "g_lampc1", "g_lampc2", "g_lampc3", "g_ahead"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC3, Vector3.UP)
+	for k: String in ["g_eye", "g_box", "g_roll", "g_cut", "g_air", "g_lamp0", "g_lamp1", "g_lamp2", "g_lamp3"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
 	for k: String in ["g_time", "g_hand", "g_dist", "g_speed", "g_bend"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 
 func setup(a: Dictionary) -> void:                              # a: tier= info= wide=
 	globals(); G("g_roll", Vector4(-7.5, 0.05, 0, 0)); G("g_lamp0", Vector4.ZERO)
-	_v3 = SubViewport.new(); _v3.own_world_3d = true; _v3.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _v3.positional_shadow_atlas_size = 0; add_child(_v3); world = Node3D.new(); _v3.add_child(world)
+	_v3 = SubViewport.new(); _v3.own_world_3d = true; _v3.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _v3.positional_shadow_atlas_size = 0; _vp = SubViewport.new(); _vp.disable_3d = true; _vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(_vp); _vp.add_child(_v3); world = Node3D.new(); _v3.add_child(world)
 	_vs = SubViewport.new(); _vs.size = Vector2i(1024, 1024); _vs.render_target_update_mode = SubViewport.UPDATE_ONCE; _vs.positional_shadow_atlas_size = 0; _v3.add_child(_vs)
 	cam = Camera3D.new(); cam.near = 1.0; cam.far = 400.0; cam.cull_mask = 1; cam.environment = _env(Color.BLACK); world.add_child(cam)
 	var c2 := Camera3D.new(); c2.cull_mask = 2; c2.fov = 120; c2.position = Vector3(0, 30, 30); c2.rotation.x = -PI / 4; c2.environment = _env(Color.WHITE); _vs.add_child(c2)
@@ -78,15 +89,17 @@ func setup(a: Dictionary) -> void:                              # a: tier= info=
 	_born = put(q, gone, "puff").multimesh; _posed = put(q, PackedFloat32Array(), "puff")
 	gone.clear(); for i in BITS: gone.append_array(one)
 	_bits = put(Mesh_.of("splinter", [["box", Vector3.ZERO, Vector3(8, 12, 5), Vector3(1.0, 0.62, 0.34), "ffffff"]]), gone, "bits").multimesh
-	_out = ColorRect.new(); var f := ShaderMaterial.new(); f.shader = preload("res://picture/final.gdshader"); f.set_shader_parameter("src", _v3.get_texture()); f.set_shader_parameter("wash", wash); _out.material = f; _out.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_out)
+	_vl = SubViewport.new(); _vl.disable_3d = true; _vl.size = Vector2i(1024, 96); _vl.render_target_update_mode = SubViewport.UPDATE_ONCE; _vp.add_child(_vl); var lut := ColorRect.new(); lut.size = _vl.size; _bake = ShaderMaterial.new(); _bake.shader = preload("res://picture/bake.gdshader"); lut.material = _bake; _vl.add_child(lut)
+	_ink = ShaderMaterial.new(); _ink.shader = preload("res://picture/ink.gdshader"); _ink.set_shader_parameter("src", _v3.get_texture()); _ink.set_shader_parameter("wash", wash); _ink.set_shader_parameter("lut", _vl.get_texture()); _page = ColorRect.new(); _page.material = _ink; _vp.add_child(_page)
+	_out = TextureRect.new(); _out.texture = _vp.get_texture(); _out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _out.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _out.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_out)
 	hud = Control.new(); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hud); region("haywire")
 	own = not a.has("tier") and not a.has("shot"); tier = maxi(0, ["high", "middle", "low"].find(str(a.get("tier", "middle")).replace("mid", "middle").replace("dledle", "dle"))); get_window().size_changed.connect(_fit); set_tier(tier)
 func _env(c: Color) -> Environment: var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = c; return e
 func _fit() -> void:
-	var w := Vector2(get_window().size); var k := minf(1.0, WIDE[tier] / maxf(w.x, 1.0)); size = Vector2i(maxi(64, roundi(w.x * k)), maxi(32, roundi(w.y * k))); _v3.size = size; _v3.msaa_3d = [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_2X][tier]
-	_out.size = w; hud.size = w; hud.position = Vector2.ZERO
-func set_tier(n: int) -> void:                                   # low: 640 wide, no hatching, the sun's picture every third frame
-	tier = clampi(n, 0, 2); _fit(); for k: String in ["thing", "ground", "land", "bits"]: mats[k].set_shader_parameter("hatching", 0.0 if tier == 2 else 1.0)
+	var w := Vector2(get_window().size); px = maxi(1, floori(minf(w.y / ROW, w.x / COLUMN))); size = Vector2i(maxi(64, ceili(w.x / px)), maxi(32, ceili(w.y / px))) + Vector2i.ONE * RIM * 2; _v3.size = size; _vp.size = size; _page.size = size; _v3.msaa_3d = Viewport.MSAA_DISABLED
+	_out.size = Vector2(size * px); hud.size = w; hud.position = Vector2.ZERO
+func set_tier(n: int) -> void:                                   # the glass is the same for all: what gets less is the sun's picture (every frame, every second, every third) and, in crew/ foes/ fx/, the lighter models and the number of pieces
+	tier = clampi(n, 0, 2); _fit()
 	tiered.emit(tier)
 
 # ------------------------------------------------------------------ things in the picture
@@ -177,8 +190,16 @@ const REGIONS := {                                               # the ground's 
 const HOURS := [[0.0, 2], [4.6, 2], [6.2, 1], [7.2, 0], [15.5, 0], [18.6, 1], [19.6, 1], [20.7, 2], [24.0, 2]]
 var _reg := {}
 var _said := Vector3.INF
+func _paints(a: int, b: int, f: float) -> void:                  # the palette between two hours
+	f = snappedf(f, 0.04); if a == b: f = 0.0
+	var k := Vector3(a, b, f); if k == _mixed: return
+	_mixed = k; var x: Array = Paint.table(_place, a); var y: Array = Paint.table(_place, b); var tone := PackedVector3Array(); var out := PackedVector3Array()
+	for i in 64: tone.append(Paint.lab((x[0][i] as Color).lerp(y[0][i], f))); var c := (x[1][i] as Color).lerp(y[1][i], f); out.append(Vector3(c.r, c.g, c.b))
+	_bake.set_shader_parameter("tone", tone); _ink.set_shader_parameter("paint", out); _vl.render_target_update_mode = SubViewport.UPDATE_ONCE
+var _mixed := Vector3.INF
+var _place := "haywire"
 func region(n: String) -> void:
-	_said = Vector3.INF; _reg = REGIONS.get(n, REGIONS.haywire); for k: String in ["ground0", "ground1", "ground2", "bed", "gold"]: mats.ground.set_shader_parameter(k, col3(_reg[k]))
+	_place = n; _mixed = Vector3.INF; _said = Vector3.INF; _reg = REGIONS.get(n, REGIONS.haywire); for k: String in ["ground0", "ground1", "ground2", "bed", "gold"]: mats.ground.set_shader_parameter(k, col3(_reg[k]))
 func land(o: Dictionary) -> void:                                # what moves: every frame
 	bend = o.get("bend", 0.0); _dist = o.get("dist", 0.0); G("g_dist", _dist); G("g_speed", o.get("speed", 0.0)); G("g_bend", bend); G("g_cut", o.get("cut", Vector4.ZERO))
 func day(h: float, grey := 0.0, deep := 0.0) -> void:
@@ -186,11 +207,12 @@ func day(h: float, grey := 0.0, deep := 0.0) -> void:
 	_said = key; var i := 0
 	while i < HOURS.size() - 2 and h >= HOURS[i + 1][0]: i += 1
 	var l := [GOLD, EVENING, NIGHT]; var a: Dictionary = l[HOURS[i][1]]; var b: Dictionary = l[HOURS[i + 1][1]]; var f := smoothstep(0.0, 1.0, (h - HOURS[i][0]) / (HOURS[i + 1][0] - HOURS[i][0])); night = (f if b == NIGHT else 0.0) if a != NIGHT else (1.0 - f if b != NIGHT else 1.0)
+	_paints(HOURS[i][1], HOURS[i + 1][1], f)
 	sun = (a.sun as Vector3).lerp(b.sun, f).normalized(); var lit: Vector3 = (a.lit as Vector3).lerp(b.lit, f); var shd: Vector3 = (a.shd as Vector3).lerp(b.shd, f)
 	if _reg.has("lit"): var k := (1.0 - night) * (1.0 - smoothstep(16.0, 18.6, h)); lit = lit.lerp(_reg.lit, k); shd = shd.lerp(_reg.shd, k)
 	lit = lit.lerp(Vector3(0.78, 0.80, 0.88), grey * (1.0 - night)).lerp(Vector3(0.40, 0.40, 0.62), deep); shd = shd.lerp(Vector3(0.22, 0.19, 0.42), deep)
 	G("g_lit", lit); G("g_shd", shd); for k: String in ["haze", "haze2", "ink"]: G("g_" + k, (a[k] as Vector3).lerp(b[k], f))
-	G("g_air", (a.air as Vector4).lerp(b.air, f)); for k: String in ["c0", "c1", "c2", "c3", "d0", "d1", "d2", "sunc"]: _sky.set_shader_parameter(k, col3(a[k]).lerp(col3(b[k]), f).lerp(Vector3(0.10, 0.06, 0.20), deep))
+	_ink.set_shader_parameter("ink", (a.ink as Vector3).lerp(b.ink, f)); G("g_air", (a.air as Vector4).lerp(b.air, f)); for k: String in ["c0", "c1", "c2", "c3", "d0", "d1", "d2", "sunc"]: _sky.set_shader_parameter(k, col3(a[k]).lerp(col3(b[k]), f).lerp(Vector3(0.10, 0.06, 0.20), deep))
 	_sky.set_shader_parameter("sun", (a.disc as Vector4).lerp(b.disc, f)); _sky.set_shader_parameter("mouth", Vector2.ZERO); smoke = Color(a.smoke).lerp(Color(b.smoke), f).lerp(Color("#8f86b0"), deep * 0.6); gulp = Color(a.gulp).lerp(Color(b.gulp), f)
 func fires(l: Array) -> void:
 	for i in 4:
@@ -201,20 +223,32 @@ var _lit := 4
 
 # ------------------------------------------------------------------ the eye
 func see(at: Vector3, yaw: float, pitch: float, far: float, fov := 38.0) -> void:
-	focus = at; cam.fov = fov; cam.position = at + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * far; cam.rotation = Vector3(-pitch, yaw, 0)
-	var every: int = [1, 1, 3][tier]; _tick += 1
+	focus = at; cam.fov = fov; cam.rotation = Vector3(-pitch, yaw, 0); var b := Basis.from_euler(cam.rotation); var m := 2.0 * far * tan(deg_to_rad(fov * 0.5)) / size.y; var u := Vector2(at.dot(b.x), at.dot(b.y)) / m; var v := u.round()      # the eye moves in whole pixels, the enlarged picture takes up the rest
+	cam.position = at + (b.x * (v.x - u.x) + b.y * (v.y - u.y)) * m + b.z * far; G("g_eye", Vector4(cam.position.x, cam.position.y, cam.position.z, m / far)); G("g_ahead", -b.z); _m = m; left = (Vector2(v.x - u.x, u.y - v.y) * px).round(); _ink.set_shader_parameter("eye", Vector2i(int(v.x) & 1, -int(v.y) & 1)); _eye = v; _out.position = left - Vector2.ONE * RIM * px
+	var every: int = [1, 2, 3][tier]; _tick += 1
 	if _tick % every == 0 or _tick < 9:                         # the sun's picture: on a weak phone every third frame; its box moves only with it
 		var half := clampf(far * 0.92, 13.0, 20.0); var s := half / 512.0 * 8.0; G("g_box", Vector4(snappedf(at.x, s), snappedf(at.y, s), snappedf(at.z - 1.0, s), half)); G("g_sun", sun); _vs.render_target_update_mode = SubViewport.UPDATE_ONCE
-func ground_ray(p: Vector2) -> Array: var q := p * Vector2(size) / _out.size; return [cam.project_ray_origin(q), cam.project_ray_normal(q)]
+## a small shift (a wobble, a hop) in whole pixels: nothing on the train may move by less, its edges would flicker
+func step(v: Vector3) -> Vector3: var k := Vector3(_m, _m / cos(cam.rotation.x), _m / maxf(0.1, -sin(cam.rotation.x))); return (v / k).round() * k
+var _m := 0.045
+func ground_ray(p: Vector2) -> Array: var q := (p - _out.position) / px; return [cam.project_ray_origin(q), cam.project_ray_normal(q)]
 func at_height(p: Vector2, y: float) -> Vector3: var r := ground_ray(p); var d: Vector3 = r[1]; var q: Vector3 = r[0] + d * ((y - r[0].y) / minf(d.y, -0.01)); q.z -= bend * q.x * q.x; return q
-func on_glass(p: Vector3) -> Vector2: p.z += bend * p.x * p.x; var a := maxf(-7.5 - p.z, 0.0); p.y -= a * a * 0.05; return cam.unproject_position(p) * _out.size / Vector2(size)
+func on_glass(p: Vector3) -> Vector2: p.z += bend * p.x * p.x; var a := maxf(-7.5 - p.z, 0.0); p.y -= a * a * 0.05; return cam.unproject_position(p) * px + _out.position
+## the small glass itself, frame by frame, for picture/tools/steady.py:  do="x pic.film('/tmp/x/', 40)" with STEP=60
+func film(to: String, n: int) -> void: _film = [to, n, 0]; DirAccess.make_dir_recursive_absolute(to)
+var _film := []
+var _eye := Vector2.ZERO
+func _filming() -> void:
+	if _film[2] > 0: _vp.get_texture().get_image().save_png("%s%03d_%d_%d.png" % [_film[0], _film[2], _eye.x, _eye.y])
+	_film[2] += 1; if _film[2] > _film[1]: _film = []
 func picture() -> Image: return get_window().get_texture().get_image()
 func stats() -> Dictionary:
 	var q := func(v: SubViewport, k: int) -> int: return RenderingServer.viewport_get_render_info(v.get_viewport_rid(), 0, k)
 	return {"triangles": q.call(_v3, 1), "draws": q.call(_v3, 2), "sun_triangles": q.call(_vs, 1), "sun_draws": q.call(_vs, 2), "ms": snappedf(_dt * 1000.0, 0.1), "tier": tier, "size": [size.x, size.y]}
 func tick(dt: float) -> void:
-	G("g_time", t); G("g_hand", floorf(t * 6.0)); _dt = lerpf(_dt, dt, 0.05); var m: ShaderMaterial = _out.material; m.set_shader_parameter("hurt", hurt); m.set_shader_parameter("fade", fade)
+	G("g_time", t); G("g_hand", floorf(t * 6.0)); _dt = lerpf(_dt, dt, 0.05); _ink.set_shader_parameter("hurt", hurt); _ink.set_shader_parameter("fade", fade)
 	if own: _weigh(dt)
+	if _film: _filming()
 func run(dt: float) -> void: t += dt                            # the clock of smoke and pieces: the game moves it, so that a short stop holds them too
 func _weigh(dt: float) -> void:                                  # slower than 30 ms for 1.5 s: coarser; a long easy time: finer, and each try that fails makes the next wait longer
 	if dt > 0.25: return

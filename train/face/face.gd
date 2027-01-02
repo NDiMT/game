@@ -41,9 +41,11 @@ var loud := 3
 var shaking := true
 func setup(g: Node) -> void:
 	game = g; S = g.S; W = g.data.d.words; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; pen = Pen.new(); glass = preload("res://face/glass.gd").new(self); way = preload("res://face/way.gd").new(self)
-	if game.pic: pen.setup(); get_parent().remove_child(self); game.pic.hud.add_child(self)
+	if game.pic: pen.setup(); get_parent().remove_child(self); game.pic.hud.add_child(self); _pixels()
 	else: pen.fat = pen._font("head"); pen.thin = pen._font("say")
 	game.happened.connect(_heard); _settings()
+func _pixels() -> void:                                          # pictures and frames in the same pixels as the world (face/pixel.gdshader); letters stay sharp
+	var m := ShaderMaterial.new(); m.shader = load("res://face/pixel.gdshader"); m.set_shader_parameter("one", Vector2.ONE / pen.tex.get_size()); m.set_shader_parameter("two", Vector2.ONE / pen.map.get_size()); material = m
 func _settings() -> void:
 	for k: Variant in game.keep.setting("known", []): known[str(k)] = true
 	loud = int(game.keep.setting("loud", 3)); shaking = bool(game.keep.setting("shaking", true)); _volume(); _ready_ = true
@@ -125,7 +127,8 @@ func _heard(k: String, a: Variant) -> void:
 			if S.phase == "loot" and not known.has("picked"): known["picked"] = true; game.keep.set_("known", known.keys())
 			var id := ""; var l: Array = glass.goods(str(a[0]), int(a[1]), 1); if l and a[0] in ["trinket", "gun", "wagon", "ammo"]: card(l[0], l[1], l[2], 2.4 if a[0] != "ammo" else 1.2)
 func _phased(p: String) -> void:
-	shown[3] = 0.0; speech = ["", 0.0]; since["phase"] = game.time
+	if p != "map": shown[3] = 0.0
+	speech = ["", 0.0]; since["phase"] = game.time
 	match p:
 		"home": if page == "": deeds.clear()
 		"map": if S.run and S.run[4] == 0: deeds.clear()
@@ -161,7 +164,7 @@ func _build() -> void:
 			if game.state == "play": _b("pause", Rect2(w.x - safe - 46, 8, 46, 44), func() -> void: open("pause"), "", "pill_cream", "pause"); if S.phase == "map" and S.run: way.build()
 # ------------------------------------------------------------------ a frame
 func _measure() -> void:
-	var z := Vector2(get_window().size); var unit: float = game.input.unit(); var fit := clampf(minf(z.y / unit / 390.0, z.x / unit / 693.0), 0.72, 2.2); u = unit * fit; z /= u
+	var z := Vector2(get_window().size); var unit: float = game.input.unit(); var fit := clampf(minf(z.y / unit / 390.0, z.x / unit / 693.0), 0.72, 2.2); u = unit * fit; z /= u; if material: (material as ShaderMaterial).set_shader_parameter("px", float(game.pic.px))
 	if z == w: return
 	w = z; safe = 12.0; var net: Variant = JavaScriptBridge.get_interface("Net") if OS.has_feature("web") else null
 	if net: var e: PackedStringArray = str(net.edges()).split(","); if e.size() == 4: safe = maxf(12.0, maxf(float(e[0]), float(e[2])) * unit / u * 0.86 + 4.0)
@@ -172,7 +175,7 @@ func tick(dt: float) -> void:
 	if page in ["", "title"] and _again < 0.0: _again = 0.1; _build()
 	if page == "title" and game.state == "play": close()
 	if game.state == "play": deeds.watch(game); _watch()
-	if game.state == "play" and S.phase == "map" and S.run and page == "": game.eye.look(Vector3((game.deck.tail() + game.deck.nose()) * 0.5, 1.2, -7.1), 0.1, 25.0)      # she runs along under the paper
+	if game.state == "play" and S.phase == "map" and S.run and page == "": game.eye.look(Vector3((game.deck.tail() + game.deck.nose()) * 0.5, 1.2, -6.9), 0.1, 26.0)      # she runs along under the paper
 	glass.tick(dt); if game.pic: queue_redraw()
 func _watch() -> void:                                            # says what is coming, once each time
 	if S.phase != "fight": _warned.clear(); return

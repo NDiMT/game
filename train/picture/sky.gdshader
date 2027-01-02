@@ -1,6 +1,7 @@
 shader_type spatial; render_mode unshaded, depth_draw_never, cull_disabled, skip_vertex_transform;
 // The sky: a few strong washes laid over each other with a wide brush; on the left something turns, and all the strokes run into it
-global uniform float g_time; uniform sampler2D wash : filter_linear_mipmap, repeat_enable; uniform float span = .17;      // span: how much of the picture is sky (share of its height)
+#include "res://picture/pen.gdshaderinc"
+uniform sampler2D wash : filter_linear_mipmap, repeat_enable; uniform float span = .17;      // span: how much of the picture is sky (share of its height)
 uniform vec3 c0; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3; uniform vec3 d0; uniform vec3 d1; uniform vec3 d2; uniform vec3 sunc; uniform vec4 sun = vec4(.80, .075, .060, 1.); uniform vec2 mouth = vec2(.02, .17); uniform float storm = 0.;
 void vertex(){ POSITION = vec4(VERTEX.xy * 2., -.99999, 1.); }
 float B(vec2 p){ return texture(wash, p).g; }
@@ -21,4 +22,4 @@ void fragment(){
 	float R = .50 + .26 * (f - .5) + storm * .12; float inn = R - L;
 	c = mix(c, d2, step(0., inn) ); c = mix(c, d1, step(.085 + .16 * (f - .5), inn)); c = mix(c, d0, step(.22 + .34 * (f - .5), inn)); c = mix(c, d0 * .62, step(.36 + .10 * (f - .5), inn));
 	c = mix(c, mix(c2, d2, .2), step(.0, inn) * step(inn, .018 + .02 * (t.r - .3)) * .8);
-	c *= 1. + (t.r - .5) * .07; ALBEDO = c; }
+	c *= 1. + (t.r - .5) * .07; ALBEDO = mark(c, 0); }

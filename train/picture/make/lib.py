@@ -263,6 +263,8 @@ class M:
         if down: keep&=~(np.where(lb,g[:,1],g[:,1])<-.9)
         f=f[keep]; paint=(k[f[:,0],0]<1.5); f=np.r_[f[paint],f[~paint]]; ns=int(paint.sum())
         u,inv=np.unique(f,return_inverse=True); f=inv.reshape(-1,3); v,n,uv,c,k,b=(x[u] for x in(v,n,uv,c,k,b))
+        from parts import parts,crumbs                    # which body each corner belongs to (the line is drawn from that), and away with the hulls
+        k=k.copy(); b_=np.round(b).clip(0,255).astype(int); k[:,0],stay=parts(name,v,k,c,b_,f,'/fx/' in HERE); stay&=crumbs(v,k,c,b_,f); ns=int(stay[:ns].sum()); f=f[stay]; u,inv=np.unique(f,return_inverse=True); f=inv.reshape(-1,3); v,n,uv,c,k,b=(x[u] for x in(v,n,uv,c,k,b))
         # Godot's front faces run clockwise
         f=f[:,::-1]; q=lambda a,d:(np.round(a*d)/d).astype('<f4').tobytes()
         if PLAIN: name+='_low'

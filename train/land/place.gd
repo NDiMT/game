@@ -32,9 +32,9 @@ func tick(_dt: float) -> Array:
 				if e < 52.0: at("portal_out", e)
 				var n := maxi(1, roundi((e - x) / 8.0)); var w := (e - x) / n
 				for i in n:
-					var c := x + (i + 0.5) * w; if absf(c) > 44.0: continue
+					var c := x + (i + 0.5) * w; if absf(c) > 30.0: continue
 					pic.draw(m("tunwall"), Transform3D(Basis.from_scale(Vector3(w / 8.0, 1, 1)), Vector3(c, 0, 0)), Color.WHITE, Color(0, 0, 0, 0), false); var far := absf(c + 0.6)
-					if far < 17.0: lamps.append([Vector3(c + 0.6, 2.7, -5.9), 9.5 * smoothstep(17.0, 10.0, far) * game.land.tunnel, WARM, far])
+					if far < 17.0: lamps.append([Vector3(c + 0.6, 2.2, -7.1), 9.5 * smoothstep(17.0, 10.0, far) * game.land.tunnel, WARM, far])
 			"bridge":
 				if x < 90.0 and e > -90.0: over = true; _gorge(true, x, e); cut = Vector4(q[1], q[2], -9.0, 0)
 				if x < 60.0: at("cliff_in", x, 0, 0, 0, 1, false)
@@ -44,7 +44,7 @@ func tick(_dt: float) -> Array:
 				for i in 7: var c := x + 12.0 + (e - x - 24.0) * (i + 0.5) / 7.0; if absf(c) < 40.0: for j in 3: pic.air(Vector3(c + j * 1.7, -8.0 + 0.5 * j, [5.0, -3.5, -9.0, 2.0, 7.0, -6.0, 0.0][i] - j * 0.6), 3.0 - 0.6 * j, pic.SMOKE, Color(pic.smoke).lerp(Color("#c9a8d8"), 0.35), game.land.rnd(i * 3 + j), 0.1, i)
 			"beam":
 				if absf(x) < 60.0: at("beam", x)
-				for s: float in [-16.0, -30.0]: if absf(x + s) < 50.0: at("ducksign", x + s, -0.2, -5.6, 0.0, 1.0)
-			"curve": for i in 6: var c := x + i * 9.0; if absf(c) < 50.0: at("curvesign", c, -0.2, -8.0, 0.0, 1.0)
+				for s: float in [-16.0, -30.0]: if absf(x + s) < 50.0: at("ducksign", x + s, -0.25, -8.7, 0.0, 1.0)
+			"curve": for i in 6: var c := x + i * 9.0; if absf(c) < 50.0: at("curvesign", c, -0.25, -8.8, 0.0, 1.0)
 	if not over and _left.visible: _gorge(false, 0.0, 0.0)
 	lamps.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3]); return lamps.slice(0, 3)

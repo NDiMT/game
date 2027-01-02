@@ -24,15 +24,14 @@ static func _make(a: Array, solid: int, flags: int) -> ArrayMesh:
 
 static func of(key: String, parts: Array) -> ArrayMesh:
 	if _all.has(key): return _all[key]
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); var ink := PackedInt32Array()
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); var no := hash(key) % 31
 	for p: Array in parts:
 		var a := _body(p[0]); var size: Vector3 = p[3] if p[3] is Vector3 else Vector3.ONE * p[3]; var x := Transform3D(Basis.from_euler(p[2] * (PI / 180.0)).scaled_local(size), p[1]); var nx := x.basis.inverse().transposed(); var o: Dictionary = p[5] if p.size() > 5 else {}; var at := v.size(); var col := Color(p[4]); var code: int = {2: 1, 4: 2, 6: 2}.get(int(o.get("code", 0)), 0); var round_ := maxf(size.x, size.z) * 1.6
 		for i in a[0].size(): var q: Vector3 = a[0][i]; v.append(x * q); n.append((nx * a[1][i]).normalized()); uv.append(Vector2(q.y * size.y + q.x * size.x * 0.3, (q.x + q.z) * round_)); uv2.append(Vector2(code, o.get("black", 0.0))); c.append(col)
 		for i: int in a[2]: ix.append(at + i)
 		if p[0] == "blade" or float(o.get("ink", 1.0)) <= 0.0 or size.length() < 0.16: continue
-		at = v.size(); for i in a[3].size(): v.append(x * a[3][i]); n.append((nx * a[4][i]).normalized()); uv.append(Vector2.ZERO); uv2.append(Vector2(3, 1)); c.append(Color(INK.r, INK.g, INK.b, 0.56 * float(o.get("ink", 1.0))))
-		for i: int in a[5]: ink.append(at + i)
-	var r := []; r.resize(Mesh.ARRAY_MAX); var s := ix.size(); ix.append_array(ink); r[Mesh.ARRAY_VERTEX] = v; r[Mesh.ARRAY_NORMAL] = n; r[Mesh.ARRAY_TEX_UV] = uv; r[Mesh.ARRAY_TEX_UV2] = uv2; r[Mesh.ARRAY_COLOR] = c; r[Mesh.ARRAY_INDEX] = ix
+		no += 1; for i in range(at, v.size()): uv2[i].x += 8.0 * (1 + no % 30)
+	var r := []; r.resize(Mesh.ARRAY_MAX); var s := ix.size(); r[Mesh.ARRAY_VERTEX] = v; r[Mesh.ARRAY_NORMAL] = n; r[Mesh.ARRAY_TEX_UV] = uv; r[Mesh.ARRAY_TEX_UV2] = uv2; r[Mesh.ARRAY_COLOR] = c; r[Mesh.ARRAY_INDEX] = ix
 	_all[key] = _make(r, s, 0) if v else ArrayMesh.new(); return _all[key]
 static var _bodies := {}
 static func _body(k: String) -> Array:                          # places, normals, indices; then the same skin turned inside out for its line: each corner once, with a smooth normal

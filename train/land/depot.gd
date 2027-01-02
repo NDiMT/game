@@ -55,7 +55,7 @@ func thing(u: String, x: Transform3D, c := Color.WHITE, casts := true) -> void:
 	match w[0]:
 		"gun": game.train.goods("gun", game.data.no("guns", "widemouth"), x * Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3.ZERO), c)
 		"canteen", "henhouse": game.train.goods("wagon", game.data.no("wagons", w[0]), x * Transform3D(Basis.from_scale(Vector3.ONE * 4.17), Vector3.ZERO), c)
-		_: pic.draw(m(w[0]), x, c, Color(0, 0, 0, 0), casts)
+		_: pic.draw(m(w[0]) if casts else m(w[0]).get_meta("solid", m(w[0])), x, c, Color(0, 0, 0, 0), casts)      # the grey shapes without their ink: half the triangles, and they stay behind
 func _home(p: float, dt: float, t: float, lamps: Array, me: Vector3) -> void:
 	var S: RefCounted = game.S; for h: Array in HOUSES: at(h[0], p + h[1], -0.2, h[2], h[3], h[4])
 	var n := 0; var i := 0

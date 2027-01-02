@@ -40,6 +40,7 @@ func draw() -> void:
 	_eat(r, g); var seats: Array = game.link.seats
 	for v: Array in S.votes: if v[1] < _m.size(): var id: String = seats[v[0]] if v[0] < seats.size() else game.link.me; var k: String = game.players[id].who if game.players.has(id) else f.who; pen.pic(k, at(_m[v[1]]) + Vector2(-26.0 + 24.0 * v[0], -30), 32, Color.WHITE, pen.live(v[0], 2.0))
 	pen.end(); if f.btn.has("pause"): f.pill("pause")
+	if f.shown[3] > 0.0: f.glass._card(f.w, f.shown[0], f.shown[1], f.shown[2], 0, "coin", r.end.y - 50.0); pen.end(); return      # what one has just won
 	var t := ""; var near := clampi(int(c0) - g, 0, 3); if S.votes.is_empty() and not f.known.has("vote"): t = f.W.first.map
 	elif g >= 0 or S.run[4] > 0: t = str(f.W.gulp.get(str(near), ""))
 	if t and f.note[1] <= 0.0: var l: float = pen.wide(t, 21.0); var y := r.end.y - 6.0; pen.part("swash", Rect2(f.w.x * 0.5 - l * 0.5 - 26, y - 17, l + 52, 36)); pen.say(t, Vector2(f.w.x * 0.5, y), 21, Pen.CREAM if near > 1 else Color("#d3b6fa"), 0.5, true, 0.0)

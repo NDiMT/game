@@ -105,9 +105,9 @@ func _top(w: Vector2) -> void:                                    # the middle o
 	elif S.phase == "home" and game.link.code and f.page == "" and game.count() < 2: f.ticket(Vector2(c, 36), W.pages.share)
 var boss: Object = null
 var _rail := 0.0
-func _card(w: Vector2, picture: String, name_: String, line: String, price := 0, in_ := "coin") -> void:
-	var l: float = maxf(pen.wide(name_, 20.0) + (54.0 if price else 0.0), pen.wide(line, 15.0, false)); var all := l + 78.0; var x := clampf(w.x * 0.5 - all * 0.5, f.safe + 202.0, w.x - f.safe - 150.0 - all); pen.part("card", Rect2(x, 6, all, 58)); pen.pic(picture, Vector2(x + 34, 35), 50, Color.WHITE, pen.live(7.0)); var y := 24.0 if line else 35.0
-	pen.say(name_, Vector2(x + 64, y), 20, INK, 0.0, true, 0.0); if line: pen.say(line, Vector2(x + 64, 46), 15, INK, 0.0, false, 0.0)
+func _card(w: Vector2, picture: String, name_: String, line: String, price := 0, in_ := "coin", top := 6.0) -> void:
+	var l: float = maxf(pen.wide(name_, 20.0) + (54.0 if price else 0.0), pen.wide(line, 15.0, false)); var all := l + 78.0; var x := clampf(w.x * 0.5 - all * 0.5, f.safe + 202.0, w.x - f.safe - 150.0 - all); pen.part("card", Rect2(x, top, all, 58)); pen.pic(picture, Vector2(x + 34, top + 29), 50, Color.WHITE, pen.live(7.0)); var y := top + (18.0 if line else 29.0)
+	pen.say(name_, Vector2(x + 64, y), 20, INK, 0.0, true, 0.0); if line: pen.say(line, Vector2(x + 64, top + 40), 15, INK, 0.0, false, 0.0)
 	if price: pen.pic(in_, Vector2(x + all - 50, y), 20); pen.say(str(price), Vector2(x + all - 36, y), 18, INK if price <= _coins else RED, 0.0, true, 0.0)
 # ------------------------------------------------------------------ thumbs
 func _learnt(d: String) -> bool: return f.known.has(d)
@@ -180,7 +180,7 @@ func _stands(w: Vector2) -> void:
 		if S.phase == "home" and not near: z = 46.0
 		if S.phase == "loot": p.y -= 34.0 * clampf(2.2 - game.me._flat(Vector3(s[2], 0, s[3])), 0.0, 1.0)      # makes room for who comes near
 		if S.phase == "loot" or s[5] == 2 and s[1] == "trinket": pen.pic("shine", p + Vector2(0, up), z * 1.9, Color(GOLD if s[5] != 2 or s[1] != "trinket" else Color.WHITE, 0.85), pen.t * 24.0)
-		var real: bool = S.phase != "loot"; if real: p = _on(Vector3(s[2] + off, 1.6, s[3])); z = 30.0      # the thing itself stands there
+		var real: bool = S.phase != "loot"; if real: p = _on(Vector3(s[2] + off, 1.6, s[3])) if s[1] != "unlock" else _on(Vector3(s[2] + off, 1.2, s[3] + 1.1)) - Vector2(0, 30); z = 30.0      # the thing itself stands there
 		else: pen.pic(g[0], p + Vector2(0, up), z, Color.WHITE, pen.live(s[0]) if near else 0.0)
 		if s[1] == "ammo" and s[5] > 1: pen.say("x%d" % s[5], p + Vector2(z * 0.45, z * 0.34 + up), 17, CREAM)
 		elif s[1] == "mend": pen.say("+%d" % s[5], p + Vector2(z * 0.45, z * 0.34 + up), 17, CREAM)
@@ -194,14 +194,15 @@ func _signs(l: Array, off: float, w: Vector2) -> void:      # boards with the wo
 	var o := []; var all := 0.0
 	for e: Array in l:
 		var s: Array = e[0]; var q: Dictionary = data.d.map.shed.choose_one[s[4]] if s[1] == "shed" else _stranger_().choices[s[4]]; var g := gives(q.does, int(q.get("cost", 0))); var wide := 0.0; for x: Array in g: wide += (34.0 if x[0] else 0.0) + (pen.wide(x[1], 16.0) + 5.0 if x[1] else 0.0)
-		var z := maxf(wide, pen.wide(q.text, 18.0)) + 26.0; var p := _on(Vector3(s[2] + off, 2.5, s[3])); o.append({"x": p.x, "y": p.y, "foot": p.x, "z": z, "wide": wide, "g": g, "text": q.text, "near": e[1], "can": int(q.get("cost", 0)) <= S.coins}); all += z + 6.0
+		var z := maxf(wide, pen.wide(q.text, 18.0)) + 26.0; var p := _on(Vector3(s[2] + off, 1.0, s[3])) + Vector2(0, 56); o.append({"board": _on(Vector3(s[2] + off, 2.74, s[3])), "x": p.x, "y": p.y, "foot": p.x, "z": z, "wide": wide, "g": g, "text": q.text, "near": e[1], "can": int(q.get("cost", 0)) <= S.coins}); all += z + 6.0
 	o.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.foot < b.foot)
 	for n in 12: for i in o.size() - 1: var gap: float = (o[i].z + o[i + 1].z) * 0.5 + 6.0 - (o[i + 1].x - o[i].x); if gap > 0.0: o[i].x -= gap * 0.5; o[i + 1].x += gap * 0.5
 	var left := INF; var right := -INF; for q: Dictionary in o: left = minf(left, q.x - q.z * 0.5); right = maxf(right, q.x + q.z * 0.5)
 	var push := maxf(0.0, f.safe - left) - maxf(0.0, right - w.x + f.safe)
 	for q: Dictionary in o:
-		var p := Vector2(q.x + push, q.y - (20.0 if q.near else 12.0)); var r := Rect2(p.x - q.z * 0.5, p.y - 34, q.z, 68); pen.pic("tail", Vector2(clampf(q.foot, r.position.x + 20, r.end.x - 20), r.end.y + 6), 22); pen.part("card_gold" if q.near else "card", r)
+		var p := Vector2(q.x + push, minf(q.y, w.y - 128.0) - (4.0 if q.near else 0.0)); var r := Rect2(p.x - q.z * 0.5, p.y - 34, q.z, 68); pen.pic("tail", Vector2(clampf(q.foot, r.position.x + 20, r.end.x - 20), r.position.y - 5), 22, Color.WHITE, 180.0); pen.part("card_gold" if q.near else "card", r)
 		pen.say(q.text, Vector2(p.x, p.y - 17), 18, INK if q.can else Color("#9a7a8a"), 0.5, true, 0.0); var x: float = p.x - q.wide * 0.5
+		var main: Array = q.g.filter(func(e: Array) -> bool: return e[0] != "" and not str(e[1]).begins_with("-")); pen.pic(main[0][0] if main else "unknown", q.board, 48 if q.near else 42)
 		for g: Array in q.g:
 			if g[0]: pen.pic(g[0], Vector2(x + 16, p.y + 12), 31); x += 34.0
 			if g[1]: pen.say(g[1], Vector2(x, p.y + 13), 16, INK if q.can or g[0] != "coin" else RED, 0.0, true, 0.0); x += pen.wide(g[1], 16.0) + 5.0
@@ -222,9 +223,9 @@ func _stranger() -> void:                                         # who lives he
 	if f.speech[1] > 0.0: says = f.speech[0]
 	elif S.phase == "stop" and k not in ["lint", "rivet"] and not S.stands.any(func(q: Array) -> bool: return q[1] == "sign" and not q[7]): says = ""
 	var talk: bool = says != "" and (f.speech[1] > 0.0 or S.phase != "stop" or k not in ["lint", "rivet"] or S.t < 9.0); if not talk and S.phase == "home": return
-	var at: Vector2 = f.w * 0.5 + Vector2(-134, 0); at.y = f.w.y - 52.0; var l: float = minf(pen.wide(says, 18.0), 226.0) if talk else 0.0; var two: bool = pen.wide(says, 18.0) > 226.0
-	if talk: var r := Rect2(at.x + 60, at.y - (34 if two else 24), l + 32, 60 if two else 42); pen.pic("tail", Vector2(r.position.x - 1, at.y + 2), 24, Color.WHITE, 62.0); pen.part("card", r); f.lines(says, Vector2(r.get_center().x, r.get_center().y - (11.0 if two else 0.0)), 18, 230.0, INK, 0.0, true)
-	pen.pic(k, at, 100.0 + (2.0 * sin(pen.t * 11.0) if f.speech[1] > 2.5 else 0.0), Color.WHITE, 1.2 * sin(pen.t * 1.7))
+	var at: Vector2 = f.w * 0.5 + Vector2(-134, 0); at.y = f.w.y - 46.0; var l: float = pen.wide(says, 18.0) if talk else 0.0; var two: bool = l > 226.0; if two: l = l * 0.5 + 26.0
+	if talk: var r := Rect2(at.x + 60, at.y - (34 if two else 24), l + 32, 60 if two else 42); pen.pic("tail", Vector2(r.position.x - 1, at.y + 2), 24, Color.WHITE, 62.0); pen.part("card", r); f.lines(says, Vector2(r.get_center().x, r.get_center().y - (11.0 if two else 0.0)), 18, l + 6.0, INK, 0.0, true)
+	pen.pic(k, at, 88.0 + (2.0 * sin(pen.t * 11.0) if f.speech[1] > 2.5 else 0.0), Color.WHITE, 1.2 * sin(pen.t * 1.7))
 # ------------------------------------------------------------------ over the world
 func _arrows(w: Vector2) -> void:                                 # who is out of the picture: his face on a point that shows where
 	if S.phase != "fight": return

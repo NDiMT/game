@@ -61,7 +61,7 @@ func crew_p() -> Array: return players.values().filter(func(q: Dictionary) -> bo
 # ------------------------------------------------------------------ coming and going
 func alone(who: String) -> void:
 	_new(who); link.open(preload("res://net/offline.gd").new(), "", true)
-	if keep.best.runs == 0 and not keep.dry: host.start(); host.travel(1)      # whoever has never played is on the rolling train at once; the depot and the map come after his first fight
+	if keep.best.runs == 0 and (not keep.dry or args.has("before")): host.start(); host.travel(1)      # whoever has never played is on the rolling train at once; the depot and the map come after his first fight
 func open_(who: String) -> String:
 	var c := ""; for i in 4: c += LETTERS[randi() % LETTERS.length()]
 	_new(who); link.open(_line(), args.get("host", c) if str(args.get("host", "1")).length() == 4 else c, true); state = "wait"; return link.code

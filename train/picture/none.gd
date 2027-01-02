@@ -13,6 +13,7 @@ func land(o: Dictionary) -> void: bend = o.get("bend", 0.0)
 func fires(_l: Array) -> void: pass
 func on_glass(_p: Vector3) -> Vector2: return Vector2.ZERO
 func at_height(_p: Vector2, _y: float) -> Vector3: return Vector3.ZERO
+func step(v: Vector3) -> Vector3: return v
 func stats() -> Dictionary: return {}
 func tick(_dt: float) -> void: pass
 func run(dt: float) -> void: t += dt

@@ -93,7 +93,7 @@ func travel(to: int) -> void:
 	for e: Variant in S.run.slice(8): if e is Array and e[0] == "after": e[1] -= 1; if e[1] <= 0: Run.do_(self, e[2], ""); S.run.erase(e)
 	if S.run[6] > 0 and n.kind in ["fight", "hard", "boss"]: S.run[6] -= 1
 	match n.kind:
-		"fight" when S.run[4] == 1 and game.keep.best.runs == 0 and not game.keep.dry:
+		"fight" when S.run[4] == 1 and game.keep.best.runs == 0 and (not game.keep.dry or game.args.has("before")):
 			S.run.append("first"); S.boiler = float(data.d.rules.first_runs.boiler); begin("first_furrow")
 			if S.spare: S.spare[0] = 0.0                                # the first boom is the player's own: Mr Spare wakes with the third wave
 		"fight", "hard", "boss": begin("in_the_gulp" if n.c <= S.run[3] and n.kind != "boss" else n.fight, n.kind == "hard")
