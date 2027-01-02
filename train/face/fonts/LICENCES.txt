@@ -1,0 +1,2 @@
+head.ttf.bin ("Gulp Brush") and say.ttf.bin ("Gulp Pen") are drawn for this game by face/make/letters.py: every stroke is in that file, no outline of any other typeface is used.
+Everything in face/art is painted by face/make/*.py in the same way.

@@ -1,0 +1,39 @@
+{
+ "src": [
+  "forms.glsl",
+  "haft.glsl",
+  "plates.glsl",
+  "odds.glsl"
+ ],
+ "all": {
+  "cell": 0.0014,
+  "aoh": 0.004,
+  "edge": 0.0036,
+  "crease": 0.9,
+  "soft": 0,
+  "share": [
+   0.3,
+   0.1
+  ],
+  "away": [
+   2.5,
+   9
+  ],
+  "dust": 20,
+  "ao": "horns_"
+ },
+ "parts": {
+  "horns": {
+   "fn": "horns_",
+   "box": [
+    -0.024,
+    -0.02,
+    -0.08,
+    0.024,
+    0.09,
+    0.08
+   ],
+   "tris": 600
+  }
+ }
+}

@@ -1,0 +1,47 @@
+{"talk":[
+{"id":"wenna_lamps", "who":"wenna", "start":"a", "nodes":[
+  {"id":"a", "mood":"tired", "act":"count", "if":"!flag:met_wenna", "else":"hub", "say":["Thirty one. That's the lamps. It's a thing that comes out the same.", "I'm glad it's you who got up. I don't know if I'm allowed to say so."], "do":["flag:met_wenna"], "to":"hub"},
+  {"id":"hub", "mood":"tired", "choices":[
+    {"say": "Wenna. I found Tam.", "to": "found", "if": "flag:tam_kept & !flag:tam_given", "once": true},
+    {"say": "A star went up tonight.", "to": "star", "if": "flag:tam_free", "once": true},
+    {"say": "About what Odo heard.", "to": "truth", "if": "quest:nails=3"},
+    {"say": "Can I do anything for you?", "to": "help", "if": "!quest:nails", "once": true},
+    {"say": "You were at my funeral.", "to": "funeral", "once": true},
+    {"say": "I'm sorry about Tam.", "to": "tam", "once": true},
+    {"say": "Do you know why I went in there?", "to": "why", "once": true},
+    {"say": "Good night, Wenna.", "to": "bye"}]},
+  {"id":"funeral", "mood":"sad", "say":["I go to all of them. I stay after, and I look up. In case."], "to":"hub"},
+  {"id":"tam", "mood":"sad", "say":["Nineteen nights. The mill pond. He was eight. He'd have told you eight and a half.", "I've a place picked out for him. Left of the Kettle, where it's warm."], "to":"hub"},
+  {"id":"why", "mood":"sad", "say":["You asked. In the Second Candle, Wednesday. Who'd come with you and open up.", "We all looked at our soup."], "do":["flag:wenna_soup"], "to":"hub"},
+  {"id":"help", "mood":"sad", "say":["Ask Odo Pell if he shut Tam's box right. He can't look at me.", "I keep thinking I heard a bell."], "do":["quest:nails=1"], "to":"hub"},
+  {"id":"truth", "mood":"afraid", "if":"!flag:odo_goes", "else":"odo_came", "say":["You've been to see him. Tell me quick, like a tooth."], "choices":[
+    {"say": "Tam rang. Odo heard it, and stopped the bell.", "to": "t1"},
+    {"say": "It was the wind. Tam never woke.", "to": "t2"}]},
+  {"id":"t1", "mood":"sad", "say":["I knew what I heard. I knew. Nobody would say.", "Thank you. Go away a minute, {name}. I have to do the lamps."], "do":["flag:wenna_truth", "like:wenna+1", "done:nails"]},
+  {"id":"t2", "mood":"calm", "say":["The wind. Yes. It gets into everything, up there.", "You've got a kind face. You look at the lamp when you use it."], "do":["flag:wenna_lie", "done:nails"]},
+  {"id":"odo_came", "mood":"sad", "say":["He came up here in his good hat and told me. He cried on a lamp.", "I hit him. Then I made him some tea. I'd do both again."], "do":["flag:wenna_truth", "like:wenna+1", "done:nails"], "to":"hub"},
+  {"id":"found", "mood":"afraid", "say":["Found him how? Found him where?"], "choices":[
+    {"say": "(Open your hands.)", "to": "give", "do": ["flag:tam_free", "flag:tam_given", "take:tam_star"]},
+    {"say": "I was wrong. It wasn't him.", "to": "notme"}]},
+  {"id":"give", "who":"none", "say":["It is warm. It looks at her for a moment. Then it goes up like a lark."], "do":["scene:tam_rises"]},
+  {"id":"notme", "mood":"sad", "say":["No. People keep thinking they've seen him. It's all right."], "do":["flag:tam_denied", "like:wenna-1"], "to":"hub"},
+  {"id":"star", "mood":"warm", "act":"wipe", "say":["Left of the Kettle. He went straight to it. I never told anyone that place.", "I'm not lighting the square tonight. You can see him better."], "do":["flag:lamps_out", "give:lamp_oil"], "to":"hub"},
+  {"id":"bye", "mood":"tired", "say":["Mind the third lamp. It drips."]}
+]},
+{"id":"wenna_end", "who":"wenna", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "if":"flag:tam_free", "else":"b", "say":["Left of the Kettle. Look. He winks. He never could sit still.", "I counted the lamps, and I lost count. I didn't mind."], "do":["flag:talked_wenna"], "choices":[
+    {"say": "I heard him. He was very loud.", "to": "name"},
+    {"say": "Good night, Wenna.", "to": "night"}]},
+  {"id":"name", "mood":"warm", "act":"wipe", "say":["Did he say eight, or eight and a half?"], "choices":[
+    {"say": "And a half.", "to": "half"},
+    {"say": "Eight.", "to": "eight"}]},
+  {"id":"eight", "mood":"wry", "say":["Then he was being good for company."]},
+  {"id":"half", "mood":"warm", "act":"laugh", "say":["That's him."]},
+  {"id":"night", "mood":"warm", "say":["It is. It's a good one."]},
+  {"id":"b", "mood":"sad", "say":["They're all looking up and pointing. I've looked. I've looked everywhere."], "do":["flag:talked_wenna"], "choices":[
+    {"say": "(Open your hands.)", "to": "late", "if": "has:tam_star", "do": ["take:tam_star", "flag:tam_free", "flag:tam_given"]},
+    {"say": "Keep looking, Wenna.", "to": "keep"}]},
+  {"id":"late", "who":"none", "say":["It is smaller than it was. It goes up all the same. She doesn't look at you."], "do":["flag:tam_late", "scene:tam_rises"]},
+  {"id":"keep", "mood":"sad", "say":["I will. It's what I do."]}
+]}
+]}

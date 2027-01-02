@@ -1,0 +1,12 @@
+// The Knight's spear: an ash shaft as long as he is, a leaf with a hard rib, two hooks, and a rag of his cloth.
+vec3 shaft(vec3 p){vec3 r=N3();float R=.0135+.0008*sin(p.y*90.);r=A(r,max(length(p.xz)-R,max(-.62-p.y,p.y-1.06))*.9,WOOD,.3);r=wrapd(r,p,-.110,.110,.0165,LEATHER);r=wrapd(r,p,.40,.52,.0155,LEATHER);r=ringy(r,p,.117,.0175,.003,IRON);r=ringy(r,p,-.117,.0175,.003,IRON);
+  r=A(r,sdCone(p,vec3(0.,-.62,0.),vec3(0.,-.74,0.),.0175,.0030),IRON,.2);r=ringy(r,p,-.615,.0175,.006,IRON);return r;}
+vec3 leaf(vec3 p){vec3 r=N3();float y=p.y,x=abs(p.x),z=abs(p.z);r=A(r,sdCone(p,vec3(0.,.955,0.),vec3(0.,1.13,0.),.0195,.0130),IRON,.2);r=ringy(r,p,.962,.0205,.006,IRON);r=ringy(r,p,1.105,.0165,.005,IRON);for(int i=0;i<2;i++)r=A(r,length(vec3(x-.0185,y-1.00-.05*float(i),p.z))-.0048,IRON,.1);
+  float t=clamp((y-1.12)/.36,0.,1.);float w=.046*pow(max(sin(pow(t,.62)*3.02),0.),.8)*(1.-.25*t)+.0015;float th=.0072*(1.-.55*t);float d=max(x-th*clamp(1.-z/w,0.,1.)-.0008,max(z-w,max(1.115-y,y-1.48)))*.62;r=A(r,d,IRON,.05);r=A(r,max(max(x-.0095*(1.-t*.7),z-.0045*(1.-t*.6)),max(1.11-y,y-1.43))*.7,RUNE,.0);
+  vec2 k=vec2(z-.020,y-1.075-.9*max(z-.03,0.));r=A(r,max(max(x-.0065*(1.-(z-.02)/.075),abs(k.y+.35*max(z-.055,0.)*-1.)-.0090*(1.-(z-.01)/.080)),max(-k.x,z-.088))*.7,IRON,.05);return r;}
+vec3 ragp(vec3 p){vec3 r=N3();vec3 q=p-vec3(0.,.0,0.);r=A(r,(length(vec2(length(p.xz)-.0195,p.y-.925))-.0100-.0025*sin(atan(p.x,p.z)*7.))*.8,CLOTH,.4);float d=rag(vec3((q.z-.030-.10*(.92-q.y)-.012*sin(q.y*21.))*1.,q.y,q.x*1.3-.010*sin(q.z*70.+q.y*9.)),.925,.600,.018,.046,.002,.010,3.3,.14);r=A(r,d*.6,CLOTH,.35+.4*smoothstep(.78,.62,p.y));return r;}
+vec3 p1(vec3 p){vec3 r=N3();for(int i=0;i<4;i++)r=ringy(r,p,.700+.045*float(i),.0165,.004,IRON);float x=abs(p.x);r=A(r,max(max(x-.0165,abs(p.z)-.0045),abs(p.y-.80)-.12)*.7,IRON,.1);return r;}
+vec3 p2(vec3 p){vec3 r=N3();r=ringy(r,p,.985,.0225,.0035,GOLD);r=ringy(r,p,1.085,.0195,.0035,GOLD);float x=abs(p.x),z=abs(p.z);r=A(r,length(vec3(x-.0165,p.y-1.035,p.z)*vec3(1.4,1.,1.))-.0095,GEM,0.);r=A(r,max(abs(length(vec2(p.y-1.035,p.z))-.0110)-.0024,abs(x-.0175)-.0032),GOLD,.1);
+  r=A(r,max(length(vec2(x-.0070,z-.017-.004*sin(p.y*120.)))-.0020,abs(p.y-1.215)-.065),GOLD,.1);r=ringy(r,p,.0,.0185,.003,GOLD);r=ringy(r,p,-.60,.0205,.004,GOLD);return r;}
+vec3 p3(vec3 p){vec3 r=N3();vec3 e=vec3(p.x,p.y,abs(p.z));for(int i=0;i<3;i++){float f=float(i);vec3 a=vec3(0.,1.150+f*.075,.036-.006*f);r=A(r,sdCone(e*vec3(1.3,1.,1.),a,a+vec3(0.,.036,.024),.0065,.0008),i==1?GLOW:BLACK,0.);}return r;}
+vec3 all_(vec3 p){return AU(shaft(p),leaf(p));}

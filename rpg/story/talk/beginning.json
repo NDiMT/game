@@ -1,0 +1,59 @@
+{"talk":[
+{"id":"first_words", "who":"odo", "start":"a", "nodes":[
+  {"id":"a", "mood":"afraid", "say":["Oh.", "This is most irregular. I have already blotted it."], "choices":[
+    {"say": "Am I late?", "to": "late", "do": ["flag:said_late"]},
+    {"say": "Who nailed this?", "to": "nails", "do": ["flag:said_nails"]},
+    {"say": "(Climb out. Say nothing.)", "to": "quiet", "do": ["flag:said_nothing"]}]},
+  {"id":"late", "who":"josse", "act":"laugh", "say":["Ha. Sorry. Sorry, everyone."], "to":"dean"},
+  {"id":"nails", "who":"nettie", "mood":"wry", "say":["Me. You're welcome."], "to":"dean"},
+  {"id":"quiet", "who":"tobit", "mood":"afraid", "say":["It's looking at me. Why is it looking at me?"], "to":"dean"},
+  {"id":"dean", "who":"dean", "mood":"calm", "say":["Nobody touch {him}. Go home, my dears. Bar your doors."], "choices":[
+    {"say": "I live here.", "to": "here"},
+    {"say": "Dean, what happened to me?", "to": "what"},
+    {"say": "My feet are cold. Who has my boots?", "to": "boots"}]},
+  {"id":"here", "who":"dean", "mood":"calm", "say":["You did, my dear."], "to":"soup"},
+  {"id":"what", "who":"dean", "mood":"sad", "say":["You died. We were all very sorry. Do try to rest."], "to":"soup"},
+  {"id":"boots", "who":"josse", "mood":"afraid", "say":["Do we have to give the things back? Nobody told me that."], "to":"soup"},
+  {"id":"soup", "who":"nettie", "mood":"wry", "say":["They'll all run now. Watch. Mr Ganney first."]}
+]},
+{"id":"nettie_grave", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "act":"listen", "say":["Don't move. I'm going to listen to you."], "choices":[
+    {"say": "Listen to what?", "to": "b"},
+    {"say": "Aren't you afraid of me?", "to": "fear"}]},
+  {"id":"fear", "mood":"wry", "say":["I dig graves, {name}. You're the first one who helped."], "to":"b"},
+  {"id":"b", "mood":"calm", "act":"listen", "say":["There's a heart. There wasn't one on Thursday, I checked.", "It's too quick for you. It goes like a bird's."], "choices":[
+    {"say": "Whose is it, then?", "to": "whose"},
+    {"say": "How did I die?", "to": "how"}]},
+  {"id":"whose", "mood":"calm", "say":["How should I know? You're the one it's in."], "to":"star"},
+  {"id":"how", "mood":"calm", "say":["They found you inside the cathedral door. Not a mark on you."], "to":"star"},
+  {"id":"star", "mood":"calm", "act":"point", "look":"0,24", "say":["I saw your star go up, over that roof. The first in forty nights.", "Then something had it back down. In there. Where the sky is black."], "choices":[
+    {"say": "Stars don't come down.", "to": "lunt"},
+    {"say": "What had it back down?", "to": "lunt"}]},
+  {"id":"lunt", "who":"none", "look":"lunt", "say":["Three knocks. They come from the next grave along."], "choices":[
+    {"say": "Is that usual?", "to": "usual"},
+    {"say": "Who is that?", "to": "usual"}]},
+  {"id":"usual", "mood":"afraid", "say":["That's Gaffer Lunt. We put him in on Tuesday.", "He's only ever knocked before. Here. They buried you with this."], "do":["flag:heard_heart", "give:grave_goods", "fight:lunt"]}
+]},
+{"id":"nettie_star", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"sad", "look":"lunt", "say":["He sold eggs. He always put one extra in.", "Did you see which way he was going?"], "choices":[
+    {"say": "Towards me.", "to": "me"},
+    {"say": "Towards the cathedral.", "to": "cath"},
+    {"say": "(Close his eyes.)", "to": "eyes", "do": ["flag:closed_lunt", "like:nettie+1"]}]},
+  {"id":"me", "mood":"sad", "act":"shake", "say":["You were in between. They all go that way."], "to":"box"},
+  {"id":"cath", "mood":"sad", "act":"nod", "say":["They all do."], "to":"box"},
+  {"id":"eyes", "who":"none", "say":["The lids are cold. They stay down, after the second try."], "to":"box"},
+  {"id":"box", "mood":"calm", "say":["I dug up the last three to see. They'd turned round in the box.", "Look up. You keep tilting your head like somebody's talking."], "do":["scene:look_up"]}
+]},
+{"id":"nettie_after_star", "who":"nettie", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "say":["Well? Did one of them talk to you?"], "choices":[
+    {"say": "One of them lent me something.", "to": "lent"},
+    {"say": "They're dead, Nettie.", "to": "dead"}]},
+  {"id":"lent", "mood":"warm", "act":"laugh", "say":["Lent! They never even say good evening to me."], "to":"path"},
+  {"id":"dead", "mood":"wry", "say":["So are you. It's in the book."], "to":"path"},
+  {"id":"path", "mood":"wry", "act":"point", "look":"risers", "say":["Two more by the path, look. They're helping each other out."], "choices":[
+    {"say": "That's very polite of them.", "to": "go"},
+    {"say": "Will they hit me?", "to": "hit"}]},
+  {"id":"hit", "mood":"calm", "say":["Only if you're in the way. You're in the way a lot."], "to":"go"},
+  {"id":"go", "mood":"calm", "act":"point", "say":["Mr Pell has the book. Mr Ganney has the cathedral key.", "I'll be on the shop roof. I count from there."], "do":["flag:first_star", "quest:main=2", "time:night", "open:to_town"]}
+]}
+]}

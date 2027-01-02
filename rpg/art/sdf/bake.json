@@ -1,0 +1,29 @@
+{
+"skull": {"src": ["hero_head.glsl"], "parts": {
+  "head": {"fn": "hd_head", "box": [-1.0, -1.0, -1.15, 1.0, 1.2, 1.1], "cell": 0.05, "tris": 2600, "scale": 0.165, "at": [0, -0.55, -0.1]},
+  "jaw": {"fn": "hd_jaw", "box": [-0.75, -1.15, -0.4, 0.75, 0.1, 1.0], "cell": 0.045, "tris": 1100, "scale": 0.165, "at": [0, -0.3, -0.05]}}},
+"kit": {"src": ["bones.glsl", "kit.glsl"], "all": {"box": [-1.56, -0.03, -0.06, 1.56, 3.1, 0.72], "cell": 0.045, "tris": 1500, "share": 0.25, "away": 6.5}, "parts": {
+  "wall_plain": {"fn": "wall_plain", "tris": 420},
+  "wall_arch": {"fn": "wall_arch", "tris": 4200, "cell": 0.027, "share": 0.2, "away": 4.5},
+  "wall_shelves": {"fn": "wall_shelves", "tris": 5200, "cell": 0.027, "share": 0.2, "away": 4.5},
+  "pier": {"fn": "pier", "box": [-0.72, -0.03, -0.72, 0.72, 3.15, 0.72], "tris": 110, "share": 0, "cell": 0.04},
+  "doorway": {"fn": "doorway", "share": 0.2, "away": 4.5, "box": [-1.56, -0.03, -0.62, 1.56, 3.1, 0.62], "tris": 6400, "cell": 0.027},
+  "leaf": {"fn": "leaf", "box": [-0.92, -0.04, -0.42, 0.92, 2.6, 0.42], "tris": 1700, "cell": 0.027, "away": 5},
+  "bars": {"fn": "bars", "box": [-0.92, -0.04, -0.42, 0.92, 2.6, 0.42], "tris": 1500, "cell": 0.03},
+  "torch": {"fn": "torch", "box": [-0.36, 1.2, 0.2, 0.36, 2.2, 0.95], "tris": 700, "cell": 0.026}}},
+"props": {"src": ["bones.glsl", "props.glsl"], "all": {"share": 0.25, "away": 7}, "parts": {
+  "candles": {"fn": "candles", "box": [-0.45, -0.04, -0.35, 0.45, 0.6, 0.4], "cell": 0.022, "tris": 420},
+  "bones": {"fn": "bones", "box": [-0.85, -0.04, -0.65, 0.85, 0.55, 0.65], "cell": 0.024, "tris": 1500},
+  "coffin": {"fn": "coffin", "box": [-0.7, -0.04, -1.25, 1.05, 1.05, 1.35], "cell": 0.034, "tris": 1200},
+  "urn": {"fn": "urn", "box": [-0.5, -0.04, -0.42, 0.5, 0.85, 0.42], "cell": 0.027, "tris": 700},
+  "pillar": {"fn": "pillar", "box": [-0.85, -0.04, -0.85, 0.85, 3.3, 0.85], "cell": 0.028, "tris": 2800, "share": 0.32, "away": 8.5},
+  "shrine": {"fn": "shrine", "box": [-1.2, -0.04, -1.15, 1.2, 2.2, 1.1], "cell": 0.04, "tris": 2600},
+  "chest": {"fn": "chest_box", "box": [-0.6, -0.04, -0.42, 0.6, 0.6, 0.55], "cell": 0.026, "tris": 1300},
+  "chest_lid": {"fn": "chest_lid", "box": [-0.6, -0.06, -0.12, 0.6, 0.42, 0.72], "cell": 0.026, "tris": 700},
+  "wheel": {"fn": "wheel", "box": [-1.05, -0.1, -1.05, 1.05, 2.6, 1.05], "cell": 0.036, "tris": 1500},
+  "stall": {"fn": "stall", "box": [-1.06, -0.02, -0.5, 1.06, 1.42, 0.52], "cell": 0.021, "tris": 2400},
+  "cover": {"fn": "cover", "box": [-0.95, -0.04, -0.5, 0.95, 1.15, 0.5], "cell": 0.03, "tris": 2600, "away": 5},
+  "keg": {"fn": "keg", "box": [-0.42, -0.04, -0.42, 0.42, 1.1, 0.5], "cell": 0.024, "tris": 1300},
+  "spikes": {"fn": "spikes", "box": [-0.8, -0.08, -0.8, 0.8, 0.12, 0.8], "cell": 0.028, "tris": 900},
+  "spike": {"fn": "spike", "box": [-0.5, -0.04, -0.5, 0.5, 0.85, 0.5], "cell": 0.024, "tris": 500}}}
+}

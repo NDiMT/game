@@ -1,0 +1,11 @@
+// The skull that stays on the floor, 1.08 of life; what each class still wears on it is a bone of its own (knight ranger mage cleric). Origin on the ground under it.
+#define SQ(p) ((p-vec3(0.,.126,.0))/1.08)
+vec3 s_skull(vec3 p){vec3 r=skull(SQ(p));r.x*=1.08;return r;}
+vec3 s_jaw(vec3 p){vec3 r=jaw(SQ(p));r.x*=1.08;return r;}
+vec3 s_knight(vec3 p){vec3 q=SQ(p);vec3 r=N3();float l=length(q*vec3(1.05,1.,.90)-vec3(0.,.012,-.014))-.0980,a=atan(q.x,q.z);float edge=q.y-.034-.20*q.x-.010*abs(fract(a*2.7)-.5)-.05*smoothstep(.0,-.08,q.z)*-1.;r=A(r,max(max(l,-(l+.005)),-edge)*.75,IRON,.35);r=A(r,max(max(l-.0045,-l-.002),abs(edge-.006)-.0065)*.75,GOLD,.3);
+  vec3 t=q-vec3(-.02,.09,-.07);float x=t.x+.02*sin(t.z*20.);r=A(r,max(max(abs(t.y+.55*max(-t.z,0.)+t.z*t.z*2.-.012*abs(sin(x*90.)))-.007,abs(x)-.030),max(t.z-.02,-.15-t.z-.05*abs(fract(x*40.)-.5)))*.55,CLOTH,.4);return r;}
+vec3 s_ranger(vec3 p){vec3 q=SQ(p);vec3 r=N3();float a=atan(q.x,q.z);float l=length((q-vec3(0.,.010,-.018))*vec3(.98,.92,.86))-.0960-.004*abs(sin(a*6.+q.y*30.));float op=max(abs(q.x)-.066+.3*max(q.y-.03,0.),-q.z);float d=max(max(max(l,-(l+.006)),-op*1.),max(-.080-q.y-.03*sin(a*5.),q.y-.12));d=max(d,-(q.y*.2-q.z+.075-.16)*0.-1.);r=A(r,max(d,q.z-.055+.5*abs(q.x))*.6,CLOTH,.5);return r;}
+vec3 s_mage(vec3 p){vec3 q=SQ(p);vec3 r=N3();float a=atan(q.x,q.z);float l=length(q.xz*vec2(1.10,.92)-vec2(0.,-.016))-.0830-.0035*abs(sin(a*5.));float d=max(max(l,-(l+.006)),max(.024-q.y+.10*q.z,q.y-.085-.035*abs(fract(a*1.9)-.5)*2.));r=A(r,d*.7,CLOTH,.5+.4*smoothstep(.06,.10,q.y));r=A(r,max(max(l-.005,-l-.002),abs(q.y-.036+.10*q.z)-.0085)*.7,BRAID,.1);return r;}
+vec3 s_cleric(vec3 p){vec3 q=SQ(p);vec3 r=N3();vec3 k=q-vec3(0.,.012,-.075);float R=length(k.xy),a=atan(k.x,k.y);float gap=abs(a+1.9)-.55;r=A(r,max(max(abs(R-.132)-.0080,abs(k.z)-.0060),-gap)*.8,GOLD,.2);float st=.3927,i=floor(a/st+.5),da=(a-i*st)*R;float w=.0105*(1.-(R-.138)/.075);r=A(r,max(max(max(abs(da)-w,abs(k.z)-.0052),max(.134-R,R-(mod(i,2.)<.5?.196:.166))),-gap)*.7,GOLD,.15);
+  float l=length(q*vec3(1.05,1.,.90)-vec3(0.,.012,-.014))-.0940;r=A(r,max(max(l,-(l+.004)),abs(q.y-.030)-.0075)*.75,GOLD,.2);return r;}
+vec3 body_(vec3 p){vec3 a=s_skull(p),b=s_jaw(p);return a.x<b.x?a:b;}

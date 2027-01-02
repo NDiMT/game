@@ -1,0 +1,90 @@
+{"constellations":[
+{"id":"blade", "name":"The Scythe", "figure":"a long curve and a short handle; harvesters, soldiers, one barber", "stars":[
+  {"n": 1, "name": "Big Ansgar", "line": "Mowed the hill farms in a day. The cut was often still going at supper."},
+  {"n": 2, "name": "Ilsa Venn", "line": "Never went round anybody in her life. Ask the bishop."},
+  {"n": 3, "name": "Maud Tolley", "line": "Barber. Knew when to stop. It was always one stroke later."},
+  {"n": 4, "name": "Jory Lamb", "line": "Butcher. Nine pins on Sundays. He saw no great difference."},
+  {"n": 5, "name": "Tomas Reed", "line": "Taught fencing in a very small room. One learnt to turn."},
+  {"n": 6, "name": "Widow Karrow", "line": "Took his sword down from over the stove once. It was a full evening."},
+  {"n": 7, "name": "The Steeple Man", "line": "Fell off the cathedral twice. Landed on somebody both times."},
+  {"n": 8, "name": "Old Pike", "line": "Always had one more thing to say. Usually the same thing."},
+  {"n": 9, "name": "Two Hand Sal", "line": "Carried no shield. Said it was one hand not working."}
+]},
+{"id":"shield", "name":"The Door", "figure":"two posts, a lintel and a lit step; people who stood in the way", "stars":[
+  {"n": 1, "name": "Edda Stone", "line": "Mason. Never sanded a corner. People learnt."},
+  {"n": 2, "name": "Hob the Gate", "line": "Whatever came over the wall went back over the wall. Even letters."},
+  {"n": 3, "name": "Berta Holm", "line": "Got through the harvest crowd with a tray, eight mugs, and no detours."},
+  {"n": 4, "name": "Mother Quill", "line": "Raised nine. Could take a stick out of any hand in the house."},
+  {"n": 5, "name": "Sister Anneke", "line": "Kept a list of who had hit whom. Read it out at weddings."},
+  {"n": 6, "name": "Private Osk", "line": "Was told to stand there. Nobody ever told him to stop."},
+  {"n": 7, "name": "Ludo Marsh", "line": "Threw a table at a wedding. Then the chairs, for each guest one."},
+  {"n": 8, "name": "The Twins Aberle", "line": "One slammed the door, one shouted. The whole street sat down."},
+  {"n": 9, "name": "Grandfather Yew", "line": "Doctors gave him a week. He gave it back."}
+]},
+{"id":"bow", "name":"The Heron", "figure":"one long neck, one leg, no hurry; hunters, fowlers, a postman", "stars":[
+  {"n": 1, "name": "Wick Fowler", "line": "Bought the cheapest arrows. Three geese a shot. Told nobody why."},
+  {"n": 2, "name": "Post Emil", "line": "Delivered to the hill farms by arrow. Pinned it to the door, always."},
+  {"n": 3, "name": "Sorrel Pine", "line": "Left every party early. You knew it by the arrows."},
+  {"n": 4, "name": "Kestrel Annie", "line": "Could not stop at one. Said the arm was warm now anyway."},
+  {"n": 5, "name": "Netta Webb", "line": "Set snares. Kept spiders. Got on with one of the two."},
+  {"n": 6, "name": "Greta Longeye", "line": "Said there would be rain on that man, and there was."},
+  {"n": 7, "name": "Hannes Farrow", "line": "Crossed names off a list. When it was empty he gave up the bow."},
+  {"n": 8, "name": "Little Marten", "line": "Poached from the King. Always threw a stone the other way first."},
+  {"n": 9, "name": "Dame Isolt Reay", "line": "Shot at the moon, for spite. Kept the servants indoors after."}
+]},
+{"id":"fire", "name":"The Hearth", "figure":"a ring of nine with a gap in it for the smoke; bakers, burners, one schoolroom", "stars":[
+  {"n": 1, "name": "Tinder Jen", "line": "Burnt down one barn. It was the right barn."},
+  {"n": 2, "name": "Nan Ember", "line": "Carried a coal over the pass in her shoe. It was for soup."},
+  {"n": 3, "name": "Miss Prudence Ashby", "line": "Chemistry. First the windows went in. Then they went out."},
+  {"n": 4, "name": "Stammering Rolf", "line": "Said everything three times. The third time it caught."},
+  {"n": 5, "name": "Baker Oluf", "line": "Warmed his hands on other people's disasters. Kindly meant."},
+  {"n": 6, "name": "Gunner Holt", "line": "Lit a pipe at forty paces. Its owner ran, and lit the hedge."},
+  {"n": 7, "name": "The Lampblack Boys", "line": "Six brothers, one chimney, one bang."},
+  {"n": 8, "name": "Sabine Crow", "line": "Said nobody ever counted the small ones. She counted on that."},
+  {"n": 9, "name": "Father Brand", "line": "Preached hell twice each Sunday, in case you slept through one."}
+]},
+{"id":"frost", "name":"The Winter Hare", "figure":"ears back, mid leap, over a white field; shepherds, a skater, an ice cutter", "stars":[
+  {"n": 1, "name": "Skadi Moor", "line": "Cut ice in shirtsleeves. It snowed a little wherever she stood."},
+  {"n": 2, "name": "Pieter Vane", "line": "Skated to a dance and back. The road was no use to anyone after."},
+  {"n": 3, "name": "Glazier Knut", "line": "Dropped one pane on another for thirty years. Called it a method."},
+  {"n": 4, "name": "Cold Agatha", "line": "Could stop a room with one look. It need not be her room."},
+  {"n": 5, "name": "Runa Birk", "line": "Caught a snowball in the air and would not give it back."},
+  {"n": 6, "name": "Shepherd Lorn", "line": "Stood so still in the snow that they built one next to him."},
+  {"n": 7, "name": "Milla Frey", "line": "Kept the milk, the meat, and once a bishop, till the roads opened."},
+  {"n": 8, "name": "Old Sleet", "line": "Nobody shook his hand twice."},
+  {"n": 9, "name": "The Girl on the Pond", "line": "Heard it crack. Lay down flat. Told the others how."}
+]},
+{"id":"light", "name":"The Lamplighter", "figure":"a tall figure with a pole, and a string of lamps behind; nurses, bell ringers, one liar", "stars":[
+  {"n": 1, "name": "Agnes Orrin", "line": "The bell is named after her. She ended prayers the same way."},
+  {"n": 2, "name": "Hulda Wax", "line": "Made candles. One always felt a little better in her shop."},
+  {"n": 3, "name": "Midwife Sunniva", "line": "Could be at your bed before you had sent for her."},
+  {"n": 4, "name": "Beadle Fenn", "line": "Passed the plate twice if you looked well."},
+  {"n": 5, "name": "Saint Orrin", "line": "No saint. Things did miss him, though. A roof. A bull."},
+  {"n": 6, "name": "Doctor Amsel", "line": "Told them the truth, sat down, and let it work."},
+  {"n": 7, "name": "Nurse Odile", "line": "Sat up with the dying till they were done. Some said thank you."},
+  {"n": 8, "name": "Blind Jorun", "line": "Left her lamp on all night. It was for you, she said, not me."},
+  {"n": 9, "name": "Teodor Bright", "line": "Walked in front of every funeral. Someone has to know the way."}
+]},
+{"id":"shadow", "name":"The Cat on the Wall", "figure":"a curved back and a tail that hangs down on our side; thieves, lovers, a shy man", "stars":[
+  {"n": 1, "name": "Mouse Tarrant", "line": "Robbed every house in the street. Dusted some."},
+  {"n": 2, "name": "Vesna Dark", "line": "Knew where each stair creaked. In other people's houses."},
+  {"n": 3, "name": "Lady Merle", "line": "Poisoned one husband. The other two were coincidences."},
+  {"n": 4, "name": "Pennyfeather", "line": "Stole the first candle. He was standing next to you when you asked."},
+  {"n": 5, "name": "Quiet Moss", "line": "So shy that three people have hung a coat on him."},
+  {"n": 6, "name": "Tam o' Drains", "line": "Went in at the river and came out at the altar. Dry."},
+  {"n": 7, "name": "Uncle Nobody", "line": "Was dead for the tax man nine springs running."},
+  {"n": 8, "name": "Ines Lark", "line": "They still say in the inn what she did, and then they go home early."},
+  {"n": 9, "name": "The Boy Who Hid", "line": "Best at the game. We only found him by the giggling."}
+]},
+{"id":"craft", "name":"The Kettle", "figure":"a round belly, a spout, a wisp of steam; tinkers, cooks, a clockmaker", "stars":[
+  {"n": 1, "name": "Peddler Zeno", "line": "Showed you the good one last. If he liked your shoes."},
+  {"n": 2, "name": "Aunt Clementine", "line": "Told everybody you were a doctor. They still ask after you."},
+  {"n": 3, "name": "Grandmother Ume", "line": "Her soup came back to you, hours later, on the stairs."},
+  {"n": 4, "name": "Hesper's Grandfather", "line": "Welded a bell's tongue. Said the second heat is where it wakes up."},
+  {"n": 5, "name": "Tinker Rosamund", "line": "Threw a bottle at her husband. It cured the lodger."},
+  {"n": 6, "name": "Herb Mattie", "line": "Stirred everything with the bread knife. Remember the bread knife?"},
+  {"n": 7, "name": "Sela Thread", "line": "Sewed the shrouds with pockets. Unpicked the old ones first."},
+  {"n": 8, "name": "Cooper Dag", "line": "Paid his way out of three duels, a flood and a wedding."},
+  {"n": 9, "name": "Joiner Pell", "line": "Odo's father. Made one perfect chair. Nobody was allowed to sit in it."}
+]}
+]}

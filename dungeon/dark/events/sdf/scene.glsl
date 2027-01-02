@@ -1,0 +1,42 @@
+// What the encounters are made of: a well that wants, a bed of gold, a stake with a ring, a link, and what lies about.
+float ringS(vec3 p,float R,float r,float h,float n,float off,float g){float a=atan(p.x,p.z)+off,s=6.28318/n,l=(mod(a+s*.5,s)-s*.5)*R;float d=max(max(length(p.xz)-R,r-length(p.xz)),abs(p.y)-h);return smax(d,g-abs(abs(l)-s*.5*R),.012);}
+vec3 well(vec3 p){vec3 k=N3();float r=length(p.xz),a=atan(p.x,p.z),y=p.y;float c=.010*chips(p,9.)+.02*chips(p,3.);
+  // three courses of heavy stones, each a little out of line, on a step
+  k=A(k,(ringS(p-vec3(0.,.07,0.),1.42,.7,.07,11.,.2,.012)-.004+c)*.7,STONE,.6);
+  for(int j=0;j<3;j++){float f=float(j);float R=1.10-.03*f+.018*sin(a*3.+f*2.);k=A(k,(ringS(p-vec3(0.,.27+.235*f,0.),R,.80,.112,9.,f*.35+.1,.012)-.004+c)*.7,STONE,.55-.15*f);}
+  // the lip: a wide worn ring, notched where the rope ran and where hands have held on
+  float lip=max(max(r-1.19,.755-r),abs(y-.93)-.065);for(int j=0;j<5;j++){float b=float(j)*1.21+.6;vec2 e=vec2(sin(b),cos(b));lip=smax(lip,-(length(vec3(dot(p.xz,vec2(e.y,-e.x)),y-1.00,min(dot(p.xz,e)-.7,0.)))-.045),.03);}k=A(k,(lip-.01+c)*.7,STONE,.35);
+  // it goes down
+  k=A(k,max(max(abs(r-.82)-.05,-y-.02),y-.95)+.012*chips(p,6.),STONE,.95);
+  // faces under the lip, mouths open
+  {float s=6.28318/6.,b=mod(a+s*.5,s)-s*.5;vec3 q=vec3(sin(b)*r,y-.62,cos(b)*r-1.075);float h=sdEll(q,vec3(.115,.165,.085));vec3 e=vec3(abs(q.x)-.045,q.y-.035,q.z-.075);h=smax(h,-(length(e*vec3(1.,1.2,1.))-.030),.02);h=smax(h,-sdEll(q-vec3(0.,-.075,.08),vec3(.040,.055,.05)),.015);h=smin(h,sdCone(q,vec3(0.,.03,.08),vec3(0.,-.018,.105),.012,.018),.02);k=A(k,h*.8,STONE,.15);}
+  // three places to give: a bowl with a thorn, a dish of coins, an open hand. angles 0.62, -0.62, PI
+  for(int j=0;j<3;j++){float b=j==0?.62:j==1?-.62:3.14159;vec3 q=p;float cs=cos(b),sn=sin(b);q=vec3(p.x*cs-p.z*sn,p.y-.98,p.x*sn+p.z*cs-1.16);
+    k=A(k,smax(sdBox(q-vec3(0.,-.42,-.02),vec3(.17,.40,.12))-.012+c,(q.z-.10)-(q.y+.5)*.28,.03)*.8,STONE,.5);
+    if(j==0){float s=max(sdEll(q-vec3(0.,.06,.06),vec3(.20,.12,.20)),q.y-.075);s=max(s,-sdEll(q-vec3(0.,.085,.06),vec3(.170,.095,.170)));k=A(k,s,IRON,.85);k=A(k,sdCone(q,vec3(0.,.0,.06),vec3(.02,.30,.05),.020,.003),IRON,.1);k=A(k,max(length(q.xz-vec2(0.,.06))-.155,abs(q.y-.022)-.006),CLOTH,.2);}
+    if(j==1){float s=max(length(q.xz-vec2(0.,.06))-.215-.012*cos(atan(q.x,q.z-.06)*10.),abs(q.y-.03-.35*dot(q.xz-vec2(0.,.06),q.xz-vec2(0.,.06)))-.012);k=A(k,s*.8,GOLD,.3);for(int i=0;i<9;i++){float t=float(i)*2.4;vec3 o=q-vec3(cos(t)*.042*sqrt(float(i)),.052+.012*float(9-i)*.6,.06+sin(t)*.042*sqrt(float(i)));o.yz=rot(.25*sin(t*3.))*o.yz;k=A(k,sdCyl(o,.034,.006)-.002,GOLD,.05);}}
+    if(j==2){vec3 h=q-vec3(0.,.09,.05);float s=sdRBox(h,vec3(.095,.032,.10),.03);s=smin(s,sdCone(h,vec3(0.,-.01,-.06),vec3(0.,-.16,-.10),.055,.075),.05);for(int i=0;i<4;i++){float x=(float(i)-1.5)*.052;vec3 a0=vec3(x,.0,.09),a1=vec3(x*1.35,.035,.175-abs(float(i)-1.4)*.012),a2=vec3(x*1.40,.105,.215-abs(float(i)-1.4)*.02);s=smin(s,min(sdCaps(h,a0,a1,.021),sdCaps(h,a1,a2,.018)),.018);}s=smin(s,min(sdCaps(h,vec3(.08,.0,-.01),vec3(.155,.035,.05),.024),sdCaps(h,vec3(.155,.035,.05),vec3(.165,.10,.09),.019)),.02);k=A(k,s+.003*chips(p,22.),BONE,.4);}}
+  return k;}
+vec3 coins(vec3 p,float R,float H,float cut){vec3 k=N3();float r=length(p.xz);float base=H*exp(-r*r/(R*R)*2.6)-.02*step(R,r)-.6*max(r-R,0.)+.05*(vnoise(p*3.1)-.5)*smoothstep(R,R*.6,r);
+  vec3 q=p*vec3(17.,26.,17.);q.xz+=floor(q.y)*vec2(.37,.61);vec3 i=floor(q),f=fract(q)-.5;float t=h31(i);vec3 e=f/vec3(17.,26.,17.);e.y+=e.x*(t-.5)*.5;float co=max(length(e.xz)-.026,abs(e.y)-.008);
+  float s=p.y-base;float d=max(s+.004,-p.y+cut);d=min(d,max(max(co,abs(s)-.030),-p.y+cut));k=A(k,d*.55,GOLD,.18+.35*t);return k;}
+vec3 hoard(vec3 p){vec3 k=coins(p,1.55,.62,0.);
+  // what sticks out of it: a crownless helm, two hilts, a shield, a small chest that has burst, bones of those who took too much
+  {vec3 q=p-vec3(1.02,.22,.62);q.xy=rot(.5)*q.xy;float s=max(sdEll(q,vec3(.15,.19,.17)),-(length(q)-.14));s=max(s,-max(abs(q.y-.01)-.014,max(.05-q.z,abs(q.x)-.11)));k=A(k,s,IRON,.4);k=A(k,max(abs(q.x)-.012,max(length(q.zy)-.185,-q.z)),GOLD,.2);}
+  {vec3 a=vec3(-1.02,.0,.55),b=vec3(-1.22,.72,.42);k=A(k,sdCaps(p,a,mix(a,b,.62),.018),IRON,.3);vec3 m=mix(a,b,.64);k=A(k,sdCaps(p,m+vec3(-.04,0.,.15),m+vec3(.04,0.,-.15),.020),GOLD,.1);k=A(k,sdCaps(p,m,b,.022),LEATHER,.3);k=A(k,length(p-b)-.036,GOLD,.1);}
+  {vec3 q=p-vec3(-.70,.24,.98);q.yz=rot(-.95)*q.yz;q.xz=rot(.3)*q.xz;float s=max(sdEll(q,vec3(.34,.09,.40)),-sdEll(q-vec3(0.,-.03,0.),vec3(.33,.08,.39)));k=A(k,s,IRON,.7);k=A(k,length((q-vec3(0.,.085,0.))*vec3(1.,1.6,1.))-.07,GOLD,.2);k=A(k,max(abs(length(q.xz*vec2(1.,.85))-.325)-.018,abs(q.y)-.035),GOLD,.3);}
+  {vec3 q=p-vec3(.55,.20,1.12);q.xz=rot(-.5)*q.xz;q.xy=rot(.22)*q.xy;float s=max(sdRBox(q,vec3(.25,.15,.16),.012),-sdBox(q-vec3(0.,.05,0.),vec3(.22,.13,.13)));k=A(k,s,WOOD,.5);k=A(k,max(sdRBox(q,vec3(.258,.155,.168),.012),-min(min(.255-abs(q.x),99.),abs(abs(q.x)-.12)-.02)*-1.),IRON,.4);}
+  k=A(k,skullSd(turn(p-vec3(.10,.20,1.28),.4),1.),BONE,.3);k=A(k,boneSd(p,vec3(.30,.10,1.40),vec3(.66,.13,1.34),.022),BONE,.3);k=A(k,skullSd(turn(p-vec3(-1.30,.13,.10),-1.2),1.),BONE,.4);
+  return k;}
+vec3 pile(vec3 p){vec3 k=coins(p,.30,.19,0.);return k;}
+vec3 cup(vec3 p){vec3 k=N3();float r=length(p.xz),y=p.y,a=atan(p.x,p.z);float R=y<.03?.085:y<.17?mix(.075,.018,smoothstep(.03,.075,y)):mix(.030,.092,smoothstep(.165,.25,y));float d=max(max(r-R-.003*cos(a*8.)*smoothstep(.2,.25,y),-y),y-.345);d=max(d,-max(r-.082,.225-y));d=min(d,length(vec2(r-.016,y-.12))-.016);k=A(k,d*.7,GOLD,.12);k=A(k,length(vec2(r-.092,y-.335))-.008,GOLD,0.);
+  float s=.7854,b=mod(a+s*.5,s)-s*.5;k=A(k,length(vec3(sin(b)*r,(y-.285),cos(b)*r-.092))-.013,mod(floor(a/s+.5),2.)==0.?CLOTH:BONE,.1);k=A(k,max(r-.081,abs(y-.300)-.004),CLOTH,.3);return k;}
+vec3 idol(vec3 p){vec3 k=N3();vec3 q=vec3(abs(p.x),p.yz);float w=sdRBox(p-vec3(0.,.035,0.),vec3(.11,.035,.09),.01);k=A(k,w,STONE,.4);float d=sdCone(p,vec3(0.,.08,0.),vec3(0.,.29,.0),.080,.050);d=smin(d,sdEll(p-vec3(0.,.385,.0),vec3(.052,.070,.058)),.03);d=smin(d,sdCaps(q,vec3(.055,.29,0.),vec3(.082,.19,.045),.020),.02);d=smin(d,sdCaps(q,vec3(.082,.19,.045),vec3(.018,.215,.085),.017),.015);d=smin(d,sdEll(q-vec3(.055,.09,.05),vec3(.045,.035,.065)),.03);d=smax(d,-(length(q-vec3(.021,.392,.052))-.013),.006);d+=.0025*sin(p.y*130.)*smoothstep(.30,.27,p.y);k=A(k,d*.85,GOLD,.2);
+  k=A(k,length(p-vec3(0.,.225,.098))-.026,EYE,.0);for(int i=0;i<5;i++){float a=(float(i)-2.)*.42;k=A(k,sdCone(p,vec3(sin(a)*.045,.43,0.),vec3(sin(a)*.085,.43+cos(a)*.075,0.),.011,.004),GOLD,.0);}return k;}
+vec3 stake(vec3 p){vec3 k=N3();float c=.012*chips(p,8.)+.02*chips(p,3.);k=A(k,(sdRBox(p-vec3(0.,.10,0.),vec3(.30,.10,.30),.02)+c)*.8,STONE,.6);float t=clamp((p.y-.2)/1.5,0.,1.);float w=mix(.19,.145,t);vec2 q=abs(p.xz);float d=max(max(max(q.x,q.y)-w,(q.x+q.y)*.7071-w*1.22),abs(p.y-.92)-.74);d=smax(d,-(abs(p.y-1.36)-.012),.01);d=max(d,p.y-1.60-.12*chips(p,5.)-p.x*.2);k=A(k,(d+c)*.8,STONE,.35);
+  k=A(k,max(max(q.x,q.y)-.168,abs(p.y-1.18)-.055)-.004,IRON,.75);for(int i=0;i<2;i++){float y=1.18;k=A(k,length(vec3(q.x-.10,p.y-y,q.y-.172))-.018,IRON,.2);}
+  k=A(k,length(vec2(length(vec2(p.x-.215,p.y-1.12))-.075,p.z))-.017,IRON,.5);k=A(k,sdCaps(p,vec3(.14,1.19,0.),vec3(.225,1.19,0.),.024),IRON,.4);k=A(k,skullSd(turn(p-vec3(0.,1.70,0.),0.),1.05),BONE,.4);return k;}
+vec3 link(vec3 p){vec3 q=p;q.y-=clamp(q.y,-.045,.045);return vec3(length(vec2(length(q.xy)-.036,q.z))-.0125,IRON,.55);}
+vec3 cuff(vec3 p){vec3 k=N3();float r=length(p.xz);k=A(k,max(abs(r-.066)-.012,abs(p.y)-.042)-.003,IRON,.6);k=A(k,max(abs(r-.074)-.012,abs(abs(p.y)-.036)-.008),IRON,.2);k=A(k,sdRBox(p-vec3(0.,0.,-.085),vec3(.022,.036,.018),.004),IRON,.3);k=A(k,length(vec2(length(p.zy-vec2(.105,0.))-.030,p.x))-.009,IRON,.3);return k;}
+vec3 crownlet(vec3 p){vec3 k=N3();p.y-=.02;float r=length(p.xz),a=atan(p.x,p.z),s=6.28318/8.,i=floor(a/s+.5),b=mod(a+s*.5,s)-s*.5,H=mod(i,2.)==0.?.21:.13;float top=.055+(H-.055)*pow(max(0.,1.-abs(b)/(s*.5)),1.6);float R=.150+.05*p.y;k=A(k,max(max(abs(r-R)-.010,-p.y),p.y-top)*.7,GOLD,.12);k=A(k,length(vec2(r-R-.006,p.y-.010))-.012,GOLD,.0);k=A(k,length(vec2(r-R-.006,p.y-.058))-.008,GOLD,.0);
+  vec3 q=vec3(sin(b)*r,p.y-.034,cos(b)*r-R-.012);k=A(k,length(q*vec3(1.,1.2,1.))-.017,mod(i,2.)==0.?CLOTH:BONE,.0);q=vec3(sin(b)*r,p.y-H-.012,cos(b)*r-R-.01);k=A(k,length(q)-.015,GOLD,.0);k=A(k,max(r-R+.012,abs(p.y-.05)-.045-.03*cos(r*9.)),CLOTH,.4);return k;}

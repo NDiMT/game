@@ -1,0 +1,1 @@
+{"src": ["kit.glsl", "walls.glsl"], "all": {"aoh": 0.03, "edge": 0.010, "crease": 0.8}, "parts": {"a": {"fn": "drowned2", "box": [-0.8, -1.65, -0.03, 0.8, 1.65, 0.23], "cell": 0.0105, "tris": 5200, "share": 0.25, "away": 8}}}

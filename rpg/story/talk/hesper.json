@@ -1,0 +1,60 @@
+{"talk":[
+{"id":"hesper_smithy", "who":"hesper", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "act":"turn", "if":"!flag:met_hesper", "else":"hub", "say":["Huh. They said. I thought they were drunk.", "Stand by the fire. Breathe out.", "Good. That's a live one's breath."], "do":["flag:met_hesper"], "to":"hub"},
+  {"id":"hub", "mood":"calm", "choices":[
+    {"say": "What have you got on the wall?", "to": "shop"},
+    {"say": "I have a bell's tongue here.", "to": "tongue", "if": "has:agnes_tongue & quest:tongue=3"},
+    {"say": "I'm going under the cathedral.", "to": "under", "once": true},
+    {"say": "Who buys nails that long?", "to": "nails", "once": true},
+    {"say": "You don't seem afraid of me.", "to": "afraid", "once": true},
+    {"say": "(Hold the hot bar for her.)", "to": "bar", "need": "skill:fire>=12", "once": true},
+    {"say": "Do you know a bell called Agnes?", "to": "agnes", "if": "quest:tongue & !has:agnes_tongue", "once": true},
+    {"say": "Keep your fire in, Hesper.", "to": "bye"}]},
+  {"id":"shop", "mood":"calm", "say":["Take one down. Swing it. Don't hit my cat."], "do":["shop:hesper"]},
+  {"id":"nails", "mood":"stern", "say":["The Dean. Twice the length you need for wood.", "Didn't ask. Knew. That's worse."], "do":["flag:long_nails"], "to":"hub"},
+  {"id":"afraid", "mood":"tired", "say":["Col's been knocking on his lid for thirty nights. I'm past afraid.", "I keep the hammer going so I needn't hear."], "choices":[
+    {"say": "I'm sorry.", "to": "sorry", "do": ["like:hesper+1"]},
+    {"say": "Do you ever knock back?", "to": "back", "do": ["like:hesper+1"]}]},
+  {"id":"sorry", "mood":"calm", "act":"shrug", "say":["He was a loud man. He'd be pleased."], "do":["flag:hesper_col"], "to":"hub"},
+  {"id":"back", "mood":"sad", "say":["What would I say? Dinner's cold?"], "do":["flag:hesper_col"], "to":"hub"},
+  {"id":"bar", "mood":"calm", "act":"nod", "say":["Didn't flinch. Huh. Take that. It's what I have for breakfast."], "do":["like:hesper+1", "give:green_flask", "skill:fire+1"], "to":"hub"},
+  {"id":"under", "mood":"calm", "act":"give", "say":["Then you'll want these. It isn't kindness. It's advertising.", "Tell them who made it, whoever's down there."], "do":["give:red_flask*2", "like:hesper+1"], "to":"hub"},
+  {"id":"agnes", "mood":"calm", "say":["Cracked her tongue once, my grandfather. Welded it here. Took nine men.", "Whoever's got it hasn't gone far with it."], "to":"hub"},
+  {"id":"tongue", "mood":"calm", "say":["Give it here. There's a frame over the well, no bell in it since the war.", "I've a bell that never sold. Wrong note. Want them hung together?"], "choices":[
+    {"say": "Hang them. The town should have a bell.", "to": "hang"},
+    {"say": "I'd sooner hit things with it.", "to": "hit"},
+    {"say": "Let me think.", "to": "hub"}]},
+  {"id":"hang", "mood":"warm", "act":"nod", "say":["Hour's work. It'll sound like a bucket. It'll carry, though."], "do":["take:agnes_tongue", "flag:bell_hung", "gear:3", "done:tongue"], "to":"hub"},
+  {"id":"hit", "mood":"wry", "say":["It's a tongue the size of a leg. Fine. I'll put a grip on it."], "do":["take:agnes_tongue", "give:agnes_mace", "flag:bell_mace", "done:tongue"], "to":"hub"},
+  {"id":"bye", "mood":"calm", "say":["It doesn't go out. That's the whole trade."]}
+]},
+{"id":"hesper_door", "who":"hesper", "start":"a", "nodes":[
+  {"id":"a", "mood":"afraid", "say":["Don't lift that latch yet. How do I look?"], "choices":[
+    {"say": "Like a smith.", "to": "smith"},
+    {"say": "Tired.", "to": "smith"}]},
+  {"id":"smith", "mood":"sad", "say":["He'll do. Col? Boots off, you great lump. Boots off, and come in."], "do":["flag:hesper_let_in"]}
+]},
+{"id":"hesper_forge", "who":"hesper", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "act":"turn", "say":["You took your time. This is a good forge. Somebody let it go out."], "choices":[
+    {"say": "How did you get down here?", "to": "how"},
+    {"say": "Did you come alone?", "to": "how"}]},
+  {"id":"how", "mood":"sad", "if":"flag:doors_open", "else":"barred", "say":["Col walked down, so I walked with him. He held the lamp.", "He's sat over there. He's no trouble."], "to":"work"},
+  {"id":"barred", "mood":"tired", "say":["Col lay down in the street. He was still pointing at this place.", "I thought I'd see what he wanted me to see."], "to":"work"},
+  {"id":"work", "mood":"calm", "say":["Kneel at the fire. I'll see to your edge."], "do":["gear:3", "rest", "flag:forge_lit"], "choices":[
+    {"say": "He's through there, isn't he. The King.", "to": "king"},
+    {"say": "Thank you, Hesper.", "to": "thanks"}]},
+  {"id":"king", "mood":"calm", "say":["Something's breathing. It breathes in a lot more than out.", "Hit where it's thin. That's all I know about anything."]},
+  {"id":"thanks", "mood":"wry", "say":["Tell them who made it."]}
+]},
+{"id":"hesper_end", "who":"hesper", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "if":"flag:hesper_let_in", "else":"b", "say":["He ate nothing and he said nothing. It was very like him.", "Went up about four. I saw which one. I'm calling it Lump."], "do":["flag:talked_hesper"], "choices":[
+    {"say": "It suits him.", "to": "suits"},
+    {"say": "Will you keep the fire in?", "to": "fire"}]},
+  {"id":"suits", "mood":"warm", "act":"laugh", "say":["It's the big one that leans."]},
+  {"id":"fire", "mood":"calm", "say":["It doesn't go out. Hammer can have a rest, though."]},
+  {"id":"b", "mood":"sad", "say":["I buried him again this morning. Short nails, this time."], "do":["flag:talked_hesper"], "choices":[
+    {"say": "Did he go up?", "to": "up"},
+    {"say": "I'm sorry.", "to": "up"}]},
+  {"id":"up", "mood":"calm", "say":["Something did. I waved. You feel a fool, waving."]}
+]}
+]}

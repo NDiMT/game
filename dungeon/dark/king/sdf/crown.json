@@ -1,0 +1,8 @@
+{"all":{"ao":"c_all","paint":"c_paint","share":0.35},
+"bones":{"ring":["",0,0,0,0,0.2,0],"fire":["ring",0,0.3,0,0,0.5,0]},
+"parts":{
+"iron":{"fn":"c_iron","box":[-0.40,-0.09,-0.42,0.40,0.26,0.42],"tris":760,"cell":0.0088,"bones":["ring"]},
+"wax":{"fn":"c_wax","box":[-0.42,-0.08,-0.44,0.42,0.42,0.44],"tris":380,"cell":0.0088,"bones":["ring"]},
+"fire":{"fn":"c_fire","box":[-0.40,0.18,-0.42,0.40,0.56,0.42],"tris":170,"cell":0.0088,"bones":["fire"],"paint":"c_firep","ao":"c_fire"},
+"horn":{"fn":"c_horn","box":[-1.0,-0.14,-0.28,1.0,0.92,0.22],"tris":700,"cell":0.0100,"bones":["ring"],"ao":"c_horn"},
+"chain":{"fn":"c_chain","box":[-0.62,-0.02,-0.22,0.96,0.46,0.22],"tris":210,"cell":0.0070,"bones":["ring"],"ao":"c_chain","share":0}}}

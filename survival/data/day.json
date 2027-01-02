@@ -1,0 +1,34 @@
+{
+ "note": "Seconds. A day is 480. The clock starts at dawn of day 1. Meters change per second unless it says otherwise.",
+ "order": ["dawn", "day", "dusk", "night"],
+ "hours": {"dawn": 24, "day": 261, "dusk": 75, "night": 120},
+ "length": 480,
+ "deep_nights": {"first": 3, "every": 3, "fuel_burns": 1.4, "sign": "at dusk every flame leans the same way"},
+ "meters": {
+  "most": 100, "start": {"hunger": 85, "health": 100, "mind": 90},
+  "hunger_per_sec": -0.2, "hunger_work_extra": -0.03,
+  "starving_health_per_sec": -0.5,
+  "mind_per_sec": {"dawn": 0.1, "day": 0.0, "dusk": -0.05, "night_by_light": -0.1, "dark": -1.2, "friend_within_6m": 0.02, "ghost_near": -0.08},
+  "rot_food_speed_in_chest": 0.8
+ },
+ "warn": {"hunger": 30, "health": 35, "mind": 50, "dusk_sound": 75, "fire_low_secs": 20},
+ "low_mind": [
+  {"below": 65, "does": "the ripple of light that runs over the ground at dawn stays all day; colours turn a little to green"},
+  {"below": 45, "does": "small bubbles leave your mouth; plants sway together, slowly, without wind; the list of friends shows five names"},
+  {"below": 25, "does": "silver fish swim between the trees and bite: 4 health each 6 s while you stand still", "bite": 4, "every": 6},
+  {"below": 10, "does": "the lights of the hand are seen at dusk too, and firelight protects to only 0.6 of its circle", "light_factor": 0.6}
+ ],
+ "fire": {"light_grows": "circle = light[0] + (light[1]-light[0]) * fuel/most", "dark_grace": 5.0},
+ "fall": {
+  "note": "who falls and what then: data/defeat.json. Nobody is dead for good, no world ends.",
+  "friend": "one becomes an Absent for up to 60 s beside oneself: sees hidden things, blows on a fire (+6 s, once in 20 s), shakes 1 berry loose from a picked bush (once in 60 s), cannot carry",
+  "ways_back": ["a friend's two hands: health 15", "smelling salts from a friend: health 50", "salts in the own pocket when alone, once", "else the first outcome in defeat.json that fits"]
+ },
+ "seasons": [
+  {"id": "still", "name": "Still", "days": 12, "parts": [0.05, 0.545, 0.155, 0.25], "temper": 0.1, "rain": 0.15, "dry_first_days": 3},
+  {"id": "frost", "name": "Frost", "days": 10, "parts": [0.05, 0.37, 0.24, 0.34], "temper": 0.9, "rain": 0.35, "cold": true},
+  {"id": "spate", "name": "Spate", "days": 12, "parts": [0.05, 0.53, 0.18, 0.24], "temper": 0.15, "rain": 0.7},
+  {"id": "bloom", "name": "Bloom", "days": 10, "parts": [0.05, 0.65, 0.16, 0.14], "temper": -0.6, "rain": 0.08}
+ ],
+ "demo": {"days": 5, "goal": "anchor", "then": "go on living", "first_possible_night": 3, "usual_night": 4}
+}

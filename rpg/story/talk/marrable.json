@@ -1,0 +1,49 @@
+{"talk":[
+{"id":"marrable_bench", "who":"marrable", "start":"a", "nodes":[
+  {"id":"a", "mood":"calm", "if":"!flag:met_marrable", "else":"hub", "say":["Evening, {name}. Cold for it. You've got mud on you."], "choices":[
+    {"say": "I was buried today, Mr Marrable.", "to": "buried"},
+    {"say": "Evening. Yes. It's mud.", "to": "mud"}]},
+  {"id":"buried", "mood":"warm", "act":"laugh", "say":["Married! Well, about time. Who's the unlucky one?"], "do":["flag:met_marrable", "flag:married"], "to":"hub"},
+  {"id":"mud", "mood":"calm", "act":"nod", "say":["Good honest stuff, mud. I'm in no hurry for it."], "do":["flag:met_marrable"], "to":"hub"},
+  {"id":"hub", "mood":"calm", "choices":[
+    {"say": "I found her tongue.", "to": "found", "if": "has:agnes_tongue & quest:tongue=2", "once": true},
+    {"say": "That's my spoon.", "to": "spoon", "if": "quest:estate & !flag:got_spoon", "once": true},
+    {"say": "You rang the big bell, once.", "to": "bell", "if": "!quest:tongue", "once": true},
+    {"say": "About that blanket, Mr Marrable.", "to": "tongue", "if": "part:2 & !quest:tongue & said:marrable_bench.tongue1", "once": true},
+    {"say": "I've been in the cloister.", "to": "cloister", "if": "quest:tongue=1 & place:cloister & !has:agnes_tongue", "once": true},
+    {"say": "Is that good soup?", "to": "soup", "once": true},
+    {"say": "What is a bell for, Mr Marrable?", "to": "for", "if": "quest:tongue", "once": true},
+    {"say": "Good night, Mr Marrable.", "to": "bye"}]},
+  {"id":"spoon", "mood":"warm", "say":["Is it? It's a loan, then. It came with somebody's funeral."], "choices":[
+    {"say": "Keep it. It suits you.", "to": "keep", "do": ["like:marrable+1"]},
+    {"say": "I'd like it back.", "to": "back", "do": ["give:my_spoon"]}]},
+  {"id":"keep", "mood":"warm", "say":["There. That's a proper wedding present, that is."], "do":["flag:got_spoon", "give:marrable_ring"], "to":"settle"},
+  {"id":"back", "mood":"calm", "act":"give", "say":["Fair's fair. I'll drink from the side. My mother did."], "do":["flag:got_spoon"], "to":"settle"},
+  {"id":"settle", "who":"none", "if":"flag:coat_done & flag:got_boots", "else":"hub", "do":["quest:estate=2"], "to":"hub"},
+  {"id":"soup", "mood":"calm", "say":["It's Wednesday's. It's got better. Most things do if you leave them be."], "to":"hub"},
+  {"id":"bell", "mood":"sad", "say":["Agnes. Fifty two years. I went deaf for her and I don't regret it.", "Not a word out of her in forty nights. I thought it was me."], "choices":[
+    {"say": "They have let her down onto the floor in there.", "to": "tongue", "if": "flag:saw_bell"},
+    {"say": "Who would want a bell quiet?", "to": "tongue"},
+    {"say": "Perhaps it isn't you.", "to": "tongue"}]},
+  {"id":"tongue1", "mood":"angry", "say":["They had her tongue out first. Two men and a blanket, after dark.", "Off to the cloister with it. I can't hear, but I can see a blanket."], "to":"hub"},
+  {"id":"tongue", "mood":"angry", "if":"part:2", "else":"tongue1", "say":["They had her tongue out first. Two men and a blanket, after dark.", "Off to the cloister with it. I can't hear, but I can see a blanket."], "do":["quest:tongue=1"], "to":"hub"},
+  {"id":"for", "mood":"calm", "say":["For the dead, child. You ring one out so it knows which way is up.", "A star's a stranger, its first night. It follows the noise."], "do":["flag:bell_known"], "to":"hub"},
+  {"id":"cloister", "mood":"calm", "say":["Look where it's wet. I'd put a hot thing or a loud thing in water."], "to":"hub"},
+  {"id":"found", "mood":"warm", "act":"wipe", "say":["Let me hold it. Oh, she's cold. Hello, old girl.", "Take her to Hesper Dunn. A tongue's no good without a mouth."], "do":["quest:tongue=3"], "to":"hub"},
+  {"id":"bye", "mood":"calm", "say":["Shut the gate. It bangs. So I'm told."]}
+]},
+{"id":"marrable_door", "who":"marrable", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "act":"laugh", "say":["I've got it, I've got it. I felt the floor go. Who is it?", "Edwin! You're late. We said eight. That was five weeks ago.", "Sit down. It's your deal."], "do":["flag:marrable_let_in"]}
+]},
+{"id":"marrable_end", "who":"marrable", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "if":"flag:marrable_let_in", "else":"b", "say":["Edwin came round. We had cards. He's no better at it."], "do":["flag:talked_marrable"], "choices":[
+    {"say": "Mr Marrable, did you know he was dead?", "to": "knew"},
+    {"say": "Who won?", "to": "won"}]},
+  {"id":"knew", "mood":"warm", "say":["Child, I'm deaf. I'm not daft. You were buried on Saturday."]},
+  {"id":"won", "mood":"wry", "say":["He did. He looked at my hand. He always looks at my hand."]},
+  {"id":"b", "mood":"calm", "say":["Somebody's left a hat on my step. Looks like my brother's."], "do":["flag:talked_marrable"], "choices":[
+    {"say": "I think he came to see you.", "to": "hat"},
+    {"say": "Keep it warm for him.", "to": "hat"}]},
+  {"id":"hat", "mood":"sad", "say":["Did he? Nobody told me. You have to tell me things. I'm deaf."]}
+]}
+]}

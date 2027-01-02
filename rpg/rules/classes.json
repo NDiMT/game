@@ -1,0 +1,15 @@
+{"base": {"skills": 5, "life": 100, "stamina": 100, "magic": 80},
+ "level": {"life": 10, "stamina": 12, "magic": 12},
+ "classes": {
+  "knight": {"name": "Soldier", "life": 120, "stamina": 110, "magic": 60, "skills": {"blade": 15, "shield": 12}, "spells": ["leap"],
+    "gear": ["w:sword:-:0:0", "a:chest:oath:0:0", "a:feet:oath:0:0"], "things": {"red_flask": 2},
+    "gift": {"id": "manners", "name": "Turned Edge", "words": "Once in a fight, a blow that should end you does not.", "does": {"has": ["opinion"]}, "code": "game/player.gd hurt: _refused = the number of the fight"}},
+  "ranger": {"name": "Hunter", "life": 105, "stamina": 125, "magic": 70, "skills": {"bow": 15, "shadow": 12}, "spells": ["volley"],
+    "gear": ["w:bow:-:0:0", "a:helm:moss:0:0", "a:feet:moss:0:0"], "things": {"red_flask": 1, "green_flask": 1},
+    "gift": {"id": "still", "name": "Early Riser", "words": "Nobody notices you until you have moved twice.", "does": {"hook": ["moved"]}, "code": "rules.arrive() moved(): unseen until the second time one starts to walk, in every place"}},
+  "mage": {"name": "Scholar", "life": 90, "stamina": 90, "magic": 120, "skills": {"fire": 15, "frost": 12}, "spells": ["fireball"],
+    "gear": ["w:staff:-:0:0", "a:chest:ash:0:0", "a:hands:ash:0:0"], "things": {"red_flask": 1, "blue_flask": 1},
+    "gift": {"id": "putout", "name": "Banked Fire", "words": "What you set alight, you can put out, and it pays you back.", "does": {"hook": ["putout"]}, "code": "game/monster.gd struck: frost on a burning one ends the fire, then rules.put_out()"}},
+  "cleric": {"name": "Almoner", "life": 105, "stamina": 95, "magic": 105, "skills": {"light": 15, "craft": 12}, "spells": ["light"],
+    "gear": ["w:censer:-:0:0", "a:chest:candle:0:0", "a:helm:candle:0:0"], "things": {"red_flask": 1, "soup": 1},
+    "gift": {"id": "loaf", "name": "Half a Loaf", "words": "Whatever heals you heals a little longer.", "does": {"hook": ["longer"]}, "code": "game/player.gd heal: rules.longer(n) more, spread over the next four seconds"}}}}

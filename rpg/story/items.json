@@ -1,0 +1,22 @@
+{"shops":{"josse": {"sells": ["red_flask", "blue_flask", "soup", "gear:1", "gear:1", "gear:2"], "buys": "all", "cheaper": "like:josse>=1"}, "hesper": {"sells": ["green_flask", "gear:1", "gear:2", "gear:2", "gear:3"], "buys": "weapons and armour", "cheaper": "like:hesper>=2"}},
+"items":{
+"grave_goods":{"kind": "gear", "name": "What You Were Buried With", "text": "The weapon and clothes of your trade, in the order Odo laid them.", "by": "class"},
+"cathedral_key":{"kind": "key", "name": "The Cathedral Key", "text": "Iron, a hand long. Polished where a thumb has worried it."},
+"kings_ring":{"kind": "key", "name": "The King's Ring", "text": "Made for a thumb as thick as your wrist. The Deans wore it on a string."},
+"house_key":{"kind": "key", "name": "Your House Key", "text": "You had forgotten that it sticks."},
+"register":{"kind": "quest", "name": "The Register of Tithes", "text": "Three hundred and one names. Yours is the last."},
+"tam_star":{"kind": "quest", "name": "A Small Star", "text": "Warm as an egg from under the hen. It has stopped humming."},
+"agnes_tongue":{"kind": "quest", "name": "The Tongue of Agnes", "text": "Black iron, as long as your leg. It wants to swing."},
+"my_spoon":{"kind": "quest", "name": "Your Spoon", "text": "Pewter. It has been in better company than you have."},
+"linnet_shoe":{"kind": "quest", "name": "A Very Small Shoe", "text": "Blue. The sole is worn from running to the door."},
+"lamp_oil":{"kind": "drink", "name": "Wenna's Lamp Oil", "text": "Rub it on a blade and the blade burns for a while. Don't drink it."},
+"red_flask":{"kind": "drink", "name": "Red Flask", "text": "Plums, iron, something from a cupboard. Gives back a third of your life."},
+"blue_flask":{"kind": "drink", "name": "Blue Flask", "text": "Cold as a church step. Gives back your magic."},
+"green_flask":{"kind": "drink", "name": "Green Flask", "text": "Hesper drinks it for breakfast. Gives back your breath."},
+"soup":{"kind": "drink", "name": "Wednesday's Soup", "text": "It has got better. Heals slowly, if you do not think about it."},
+"my_boots":{"kind": "gear", "name": "Your Own Boots", "text": "Worn down on the left. You always did walk quietly in them.", "base": "a:feet", "rare": 2, "power": "quiet steps"},
+"good_coat":{"kind": "gear", "name": "Your Good Coat", "text": "Brown, long, with a biscuit in it.", "base": "a:chest", "rare": 2, "power": "warm: frost bites half as deep"},
+"marrable_ring":{"kind": "gear", "name": "A Wedding Present", "text": "A brass curtain ring. He was so pleased to give it.", "base": "ring", "rare": 2, "power": "a little luck, for no reason"},
+"odd_ring":{"kind": "gear", "name": "Somebody's Ring", "text": "To B. from her A. The Robber had it in his cheek.", "base": "ring", "rare": 1, "power": "finds more gold"},
+"agnes_mace":{"kind": "gear", "name": "Agnes", "text": "She rang them out for three hundred years. She is not done.", "base": "w:mace2", "rare": 4, "power": "every third blow tolls: all near you reel"}
+}}

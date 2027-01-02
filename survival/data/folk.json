@@ -1,0 +1,147 @@
+{
+ "note": "Eaves and who lives in it. A talk = nodes: say = [speaker, line] one after the other (tap = next, at most 2 in a row, 90 characters), then up to 4 choices (34 characters). The first greet whose 'if' holds begins; 'once' behind it = each player hears it one time, then it is passed over. if: day>=n, hour:x, tags>=n, has:item[:n], skill:id, noskill:id, word:path (has given his word there), noword, fact:name, nofact:name, errand:id:state (none running done failed), who:person, near:path (leaning), owes. does: teach:id, swear:path (the third skill of that path at once, its rules, the sentence), shop, errand:id, take:item[:n], give:item[:n], fact:name, pay (the debt), close. A choice that cannot be paid is shown pale with its price. {when} in a line = This evening / Tomorrow evening (errand gate). {'teach'} may carry an 'if'. fact resold goes when their table is empty of yours.  The host keeps the talk; each player has his own, facts belong to the world. Nothing here is ever needed to survive.",
+ "people": {
+  "captain": {
+   "name": "Captain Speaking", "roof": "roof_captain", "teaches": "watch",
+   "looks": "A perfect captain's cap, as wide as a cartwheel, gold on the peak. Under it, instead of a face, the flared end of a brass speaking tube. Good shoulders, epaulettes, a chest that means it. From the knees down the uniform is less certain and simply goes into the ground like a post. Salutes with the wrong hand, beautifully.",
+   "voice": "an announcement. Loud, rounded, a click before and after. Never finishes the one about there being no cause for"
+  },
+  "sevens": {
+   "name": "The Sevens", "roof": "roof_sevens", "speakers": {"h": "Harold", "i": "Irene"},
+   "looks": "One very wide evening coat with two hats: his a bowler, hers a small storm of a hat with a pin through it. Between the hats, where two faces should be, a folded menu. Two sleeves, one his, one hers; they do not always agree about the change. The striped roof hangs so low that only the hats and the table show.",
+   "voice": "a married couple at table seven, for ever. He sells, she corrects"
+  },
+  "hush": {
+   "name": "Hush", "roof": "roof_hush", "teaches": "smallhours",
+   "looks": "A deep bonnet, and in the bonnet no face, but a small lamp that is turned down low and turned up when she likes you. A long apron, one rocking foot; nobody has seen the other. Glass roof, green with plants and breath.",
+   "voice": "somebody singing a child to sleep next door. Low, near the ear, rhymes when she is not careful"
+  },
+  "mark": {
+   "name": "Old Mark", "roof": "roof_mark", "teaches": "longgrass",
+   "looks": "A sou'wester pulled down until hat is all there is, water dripping from the brim in dry weather. An oilskin like a tent, and out of it one long arm with a cord and a lead on it, which he lets down in front of each step.",
+   "voice": "a man calling out depths. Numbers first, then the matter, then silence"
+  }
+ },
+ "eaves": {
+  "what": "Four splendid roofs that stand on the ground without walls, in a ring of 9 m round a lamp post, like hats somebody put down. People live under the eaves. Everything said here was said by somebody, somewhere, once.",
+  "day_one": "the roofs smoke; in the square lie four hats. Pull at one: it gives an inch and is pulled back. Nobody else",
+  "hours": {"from": "dawn", "to": "dusk"}, "wakes_on_day": 2,
+  "night": "when the night note sounds they set their hats on the ground and are not there any more. The lamp post goes out. At dawn the hats rise with somebody under them",
+  "lamp": "burns only in dusk; a fire can be built outside the ring only (12 m)",
+  "struck": "a blow goes through, the hat falls off, a wet patch; that roof is shut until the next dawn and a line is said. Twice: one day more",
+  "sign": "five places are laid wherever one looks: cups, hooks, stools"
+ },
+ "barks": {
+  "captain": ["Attention. This is your captain speaking. Carry on.", "Would the party of five report to the square. Four will not do.", "Passengers are reminded that Skulks are not luggage.", "There is absolutely no cause for", "Will the owner of a left shoe please stop.", "We are on time. We are always exactly on time."],
+  "sevens": ["h: They are looking at the fork.", "i: Then stop looking at them looking, Harold.", "h: We had the fish. Did we have the fish?", "i: The bill never came. I have said so from the start.", "h: Lovely evening.", "i: It was, wasn't it."],
+  "hush": ["Hush now. Only weather.", "One for the cradle, two for the stair.", "Somebody has been out without a blanket.", "Count them in, count them in, all but the smallest one.", "Left shoe, right shoe, where have you been."],
+  "mark": ["Three foot of grass. Firm under.", "By the mark, five. No. Four.", "Skulk went by. Quarter past dusk. Limping.", "I sound down. I used to sound up. I gave up sounding up.", "You are one fathom, near enough. Everybody is."]
+ },
+ "knows": {
+  "captain": {"odile": "Madam. We had hoped not to need you on this crossing.", "barnaby": "Ah, the mail. It is late. Well done.", "tuva": "Boiler room! On deck? ...At ease. Good arms.", "lucian": "Sir. The kitchen has asked me to apologise in advance."},
+  "sevens": {"odile": "i: She measured you, Harold. I saw her do it.", "barnaby": "h: Anything for us? No? Not even a bill?", "tuva": "i: Look at those arms. Now look at yours, Harold.", "lucian": "h: That is him. That is the man who wrote about the soup."},
+  "hush": {"odile": "You sit with them when it is over. I sit with them before.", "barnaby": "Feet up, postman. The letters are asleep.", "tuva": "It is dark down there by the fires, isn't it. I know. I know.", "lucian": "Eat. No, don't say anything about it. Eat."},
+  "mark": {"odile": "You measure too. I saw. We use the same cord.", "barnaby": "Long stride, heavy left. You have run from dogs.", "tuva": "You I heard from half a mile. In slippers.", "lucian": "Six foot and an opinion. Shallow."}
+ },
+ "talk": {
+  "captain": {
+   "greet": [["fact:struck_captain", "struck"], ["nofact:met_captain", "first"], ["errand:gate:done", "after_gate", "once"], ["errand:gate:failed", "after_gate_bad", "once"], ["word:watch", "sworn"], ["", "hello"]],
+   "nodes": {
+    "first": {"say": [["captain", "Attention. This is your captain speaking. I am not your captain."], ["captain", "I have the hat. In my experience that is enough."]], "does": ["fact:met_captain"], "choices": [{"text": "Where are we?", "to": "where"}, {"text": "What do you do here?", "to": "what"}, {"text": "As you were.", "does": ["close"]}]},
+    "where": {"say": [["captain", "On course. There is no cause for"], ["captain", "...It always stops there. I have never heard the rest."]], "choices": [{"text": "No cause for what?", "to": "cause"}, {"text": "What can you teach me?", "to": "teach"}, {"text": "As you were.", "does": ["close"]}]},
+    "cause": {"say": [["captain", "I have tried alarm. I have tried complaint. Neither sounds like me."]], "choices": [{"text": "What can you teach me?", "to": "teach"}, {"text": "As you were.", "does": ["close"]}]},
+    "what": {"say": [["captain", "I stand. Things come. I go on standing. It can be learnt."]], "choices": [{"text": "Show me.", "to": "teach"}, {"text": "As you were.", "does": ["close"]}]},
+    "hello": {"say": [["captain", "Attention. You again. Attention over."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Anything wrong here?", "to": "gate", "if": ["errand:gate:none", "day>=2"]}, {"text": "As you were.", "does": ["close"]}]},
+    "teach": {"say": [["captain", "The Watch. Stand fast, and mind the gap. Payment in brass."]], "choices": [{"teach": "stand_fast"}, {"teach": "gap"}, {"text": "And after that?", "to": "word", "if": ["skill:stand_fast", "noword"]}, {"teach": "last_off", "if": ["word:watch"]}, {"text": "Not now.", "does": ["close"]}]},
+    "word": {"say": [["captain", "After that it costs a sentence. One of yours. I shall use it daily."], ["captain", "You will not say it again. And you will step aside like a wardrobe."]], "choices": [{"text": "You have my word.", "does": ["swear:watch"], "to": "given"}, {"text": "I need all my sentences.", "does": ["close"]}]},
+    "given": {"say": [["captain", "Testing. Testing. ...Oh, that is a good one."]], "choices": [{"text": "It was mine.", "does": ["close"]}]},
+    "sworn": {"say": [["captain", "Ah. My better half of a sentence. How are the feet?"]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Anything wrong here?", "to": "gate", "if": ["errand:gate:none", "day>=2"]}, {"text": "As you were.", "does": ["close"]}]},
+    "gate": {"say": [["captain", "Skulks. They come for the hats. {when}, at the note."], ["captain", "I shall be standing there. I would rather not be standing there alone."]], "choices": [{"text": "We will be there.", "does": ["errand:gate"], "to": "gate_yes"}, {"text": "They are only hats.", "to": "gate_no"}]},
+    "gate_yes": {"say": [["captain", "Until the night note. Not before, not after. Bring something heavy."]], "choices": [{"text": "Aye.", "does": ["close"]}]},
+    "gate_no": {"say": [["captain", "Madam, sir, or both: under each of them there is somebody, by day."]], "choices": [{"text": "All right. We will be there.", "does": ["errand:gate"], "to": "gate_yes"}, {"text": "Good luck.", "does": ["close"]}]},
+    "after_gate": {"say": [["captain", "All hats accounted for. I have announced your name. Twice, wrongly."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "As you were.", "does": ["close"]}]},
+    "after_gate_bad": {"say": [["captain", "We regret to announce the loss of a hat. The tarred one. He was mid-sentence."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "I am sorry.", "does": ["close"]}]},
+    "struck": {"say": [["captain", "Passengers will refrain."]], "choices": [{"text": "Sorry.", "does": ["close"]}]}
+   }
+  },
+  "sevens": {
+   "greet": [["fact:struck_sevens", "struck"], ["fact:resold", "yours"], ["nofact:met_sevens", "first"], ["has:small_cup", "cup_here"], ["fact:cup_kept", "knows_cup"], ["", "hello"]],
+   "nodes": {
+    "first": {"say": [["h", "Evening. Everything on the table is for sale."], ["i", "Not the table, Harold. Not again."]], "does": ["fact:met_sevens"], "choices": [{"text": "What have you got?", "does": ["shop"]}, {"text": "How does one pay?", "to": "pay"}, {"text": "Enjoy your meal.", "does": ["close"]}]},
+    "pay": {"say": [["h", "Brass tags. With numbers. Or bring us something and we give you tags."], ["i", "No fives. There are no fives. He looks every time."]], "choices": [{"text": "What have you got?", "does": ["shop"]}, {"text": "Why no fives?", "to": "fives"}, {"text": "Enjoy your meal.", "does": ["close"]}]},
+    "fives": {"say": [["i", "Somebody is keeping it. Wouldn't you?"]], "choices": [{"text": "What have you got?", "does": ["shop"]}, {"text": "Enjoy your meal.", "does": ["close"]}]},
+    "hello": {"say": [["h", "Back again. They like us, Irene."], ["i", "They like the fork."]], "choices": [{"text": "Show me.", "does": ["shop"]}, {"text": "You are laid for five.", "to": "cup", "if": ["errand:cup:none"]}, {"text": "Enjoy your meal.", "does": ["close"]}]},
+    "cup": {"say": [["h", "Five saucers. Four cups. The landlord took the fifth. Tall fellow. Bill like two spoons."], ["i", "We cannot start without it. We have not started for years."]], "choices": [{"text": "I will look for it.", "does": ["errand:cup", "close"]}, {"text": "Start without it.", "to": "cup_no"}]},
+    "cup_no": {"say": [["i", "Listen to them, Harold. Start without it. Were they raised on deck?"]], "choices": [{"text": "I will look for it.", "does": ["errand:cup", "close"]}, {"text": "Enjoy your meal.", "does": ["close"]}]},
+    "cup_here": {"say": [["h", "That is it. Give it here and the fork is yours. I only point with it."], ["i", "Give it to me, dear. He drops things. I have a pin for you."]], "choices": [{"text": "To Harold.", "does": ["take:small_cup", "give:toasting_fork", "fact:cup_harold", "errand:cup:done"], "to": "cup_h"}, {"text": "To Irene.", "does": ["take:small_cup", "give:hatpin", "fact:cup_irene", "errand:cup:done"], "to": "cup_i"}, {"text": "Cup? What cup?", "does": ["fact:cup_kept", "errand:cup:done"], "to": "cup_k"}]},
+    "cup_h": {"say": [["h", "One tag off everything of mine, for ever."], ["i", "Mine has just gone up."]], "choices": [{"text": "Enjoy your meal.", "does": ["close"]}]},
+    "cup_i": {"say": [["i", "Such a nice person. One tag off. The good side of the table, dear."], ["h", "That was my cup."]], "choices": [{"text": "Enjoy your meal.", "does": ["close"]}]},
+    "cup_k": {"say": [["i", "Say nothing, Harold."], ["h", "I am saying nothing."]], "choices": [{"text": "Well then.", "does": ["close"]}]},
+    "knows_cup": {"say": [["h", "We were just saying how nice it must be. To have a cup."]], "choices": [{"text": "Show me what you have.", "does": ["shop"]}, {"text": "Enjoy your meal.", "does": ["close"]}]},
+    "yours": {"say": [["h", "Came in this morning. Hardly worn. Previous owner very careless."], ["i", "Harold. It is them."]], "choices": [{"text": "That is my pack.", "does": ["shop:resold"]}, {"text": "I want it back. Free.", "to": "free"}, {"text": "Later.", "does": ["close"]}]},
+    "free": {"say": [["h", "We paid a bird for that."], ["i", "Half, then. And wipe your face, dear."]], "does": ["fact:resold_half"], "choices": [{"text": "Show me.", "does": ["shop:resold"]}, {"text": "Later.", "does": ["close"]}]},
+    "struck": {"say": [["i", "My hat, Harold. Did you see that. My hat."]], "choices": [{"text": "Sorry.", "does": ["close"]}]}
+   }
+  },
+  "hush": {
+   "greet": [["fact:struck_hush", "struck"], ["owes", "owes"], ["nofact:met_hush", "first"], ["errand:soup:done", "after_soup", "once"], ["errand:soup:failed", "after_soup_bad", "once"], ["word:smallhours", "sworn"], ["", "hello"]],
+   "nodes": {
+    "first": {"say": [["hush", "There you are. Wipe your feet, love. Never mind on what."], ["hush", "You are thinner than last time. There was no last time. Sit."]], "does": ["fact:met_hush"], "choices": [{"text": "Who are you?", "to": "who"}, {"text": "What are you humming?", "to": "hum"}, {"text": "Good night.", "does": ["close"]}]},
+    "who": {"say": [["hush", "I am what one says at the edge of a bed. There was a bed. There was a small person in it."]], "choices": [{"text": "What are you humming?", "to": "hum"}, {"text": "Good night.", "does": ["close"]}]},
+    "hum": {"say": [["hush", "Petal, pitch and salt by the fire, and carry some home. Home, home, home."], ["hush", "It does something, if you know how to put them down."]], "choices": [{"text": "Show me.", "to": "teach"}, {"text": "Good night.", "does": ["close"]}]},
+    "hello": {"say": [["hush", "Back before dark. Good child. How many of you are there tonight?"]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Is there anything to eat?", "to": "eat"}, {"text": "Good night.", "does": ["close"]}]},
+    "eat": {"say": [["hush", "There is soup. It is not for you, love. It is for the one who will not come down."]], "choices": [{"text": "Who will not come down?", "to": "soup", "if": ["errand:soup:none"]}, {"text": "Good night.", "does": ["close"]}]},
+    "soup": {"say": [["hush", "Up on the stones. Lights a fire at dusk and is gone when you get there. Eats nothing."], ["hush", "Put it by the fire today, at dusk. Hot. Both hands. No hopping."]], "choices": [{"text": "I will carry it.", "does": ["errand:soup", "give:soup_tin", "close"]}, {"text": "Not today.", "does": ["close"]}]},
+    "after_soup": {"say": [["hush", "The bowl came back. Washed. With a bit of red in it. Well. Well, well."]], "choices": [{"text": "Who was it?", "to": "who_ate"}, {"text": "Teach me something.", "to": "teach"}, {"text": "Good night.", "does": ["close"]}]},
+    "who_ate": {"say": [["hush", "Somebody who washes up in the dark, love, and then counts the spoons."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Good night.", "does": ["close"]}]},
+    "after_soup_bad": {"say": [["hush", "It went cold. Things do. There was no fire up there last night."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "I am sorry.", "does": ["close"]}]},
+    "teach": {"say": [["hush", "The Small Hours. They cost brass. Then they cost sleep."]], "choices": [{"teach": "lay_ring"}, {"teach": "night_eyes"}, {"text": "And after that?", "to": "word", "if": ["skill:lay_ring", "noword"]}, {"text": "Good night.", "does": ["close"]}]},
+    "word": {"say": [["hush", "Give me one thing you say, love. I will say it to you when you cannot sleep."], ["hush", "And you will not sleep. Not as you did. I am sorry about that part."]], "choices": [{"text": "You have my word.", "does": ["swear:smallhours"], "to": "given"}, {"text": "I like my sleep.", "does": ["close"]}]},
+    "given": {"say": [["hush", "Hush. Let me try it on. ...It is warm from you."]], "choices": [{"text": "Look after it.", "does": ["close"]}]},
+    "sworn": {"say": [["hush", "Awake, are we. So am I. Shall we do something foolish with salt?"]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Is there anything to eat?", "to": "eat"}, {"text": "Good night.", "does": ["close"]}]},
+    "owes": {"say": [["hush", "Open wide. No? Then four tags for the soup, love. I am soft. The soup was not free."]], "choices": [{"text": "Here.", "if": ["tags>=4"], "does": ["pay"]}, {"text": "I could carry something for you.", "to": "soup", "if": ["errand:soup:none"]}, {"text": "Later.", "does": ["close"]}]},
+    "struck": {"say": [["hush", "Oh, love. Not with your hands."]], "choices": [{"text": "Sorry.", "does": ["close"]}]}
+   }
+  },
+  "mark": {
+   "greet": [["fact:struck_mark", "struck"], ["fact:hat_back", "back", "once"], ["nofact:met_mark", "first"], ["word:longgrass", "sworn"], ["", "hello"]],
+   "nodes": {
+    "first": {"say": [["mark", "One fathom. Soft bottom. Talks."], ["mark", "That is you done. Next."]], "does": ["fact:met_mark"], "choices": [{"text": "What are you measuring?", "to": "what"}, {"text": "Heard anything?", "to": "news"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "what": {"say": [["mark", "How far down. Everywhere the same, and then something beats."], ["mark", "Once I let the line go up. I do not care to say what it touched."]], "choices": [{"text": "Heard anything?", "to": "news"}, {"text": "Teach me something.", "to": "teach"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "hello": {"say": [["mark", "Heel first again. I heard you at forty."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Heard anything?", "to": "news"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "news": {"say": [["mark", "Two things. In the wood: eleven steps, and no bottom to them. I let out forty fathoms."], ["mark", "And Skulks sleep by day under the big roots, east of there. Nose in, tail out."]], "choices": [{"text": "No bottom?", "to": "steps"}, {"text": "Teach me something.", "to": "teach"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "steps": {"say": [["mark", "Everybody looks where stairs go up. I am a down man. Take a spade."], ["mark", "And take something you can spare. It asks first. Let it."]], "choices": [{"text": "What asks?", "to": "asks"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "asks": {"say": [["mark", "Has no eyes. Hears like me. Four arms, and hates to hold wet fire. Three fathoms of it."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "teach": {"say": [["mark", "The Long Grass. Two lessons for brass. The rest for something better."]], "choices": [{"teach": "soft_foot"}, {"teach": "trapwright"}, {"text": "Something better?", "to": "word", "if": ["skill:soft_foot", "noword"]}, {"teach": "hare_turn", "if": ["word:longgrass"]}, {"text": "Mind your step.", "does": ["close"]}]},
+    "word": {"say": [["mark", "One sentence. Yours, used, in good order. I run out of things to call."], ["mark", "After that, iron will hang on you like a debt."]], "choices": [{"text": "You have my word.", "does": ["swear:longgrass"], "to": "given"}, {"text": "No.", "does": ["close"]}]},
+    "given": {"say": [["mark", "Hm. Firm. Good bottom to it. And it floats."]], "choices": [{"text": "Mind your step.", "does": ["close"]}]},
+    "back": {"say": [["mark", "...forty fathoms, and then a draught. Where was I."], ["mark", "You opened that cupboard. I counted your steps. Obliged. Do not tell the hat."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Heard anything?", "to": "news"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "sworn": {"say": [["mark", "Did not hear you. Good. Once more, and I will pretend again."]], "choices": [{"text": "Teach me something.", "to": "teach"}, {"text": "Heard anything?", "to": "news"}, {"text": "Mind your step.", "does": ["close"]}]},
+    "struck": {"say": [["mark", "Two pounds. Left hand. Poor aim."]], "choices": [{"text": "Sorry.", "does": ["close"]}]}
+   }
+  }
+ },
+ "shop": {
+  "note": "One page: their table. Left what they sell (h = his side, i = hers), right what they buy. Prices in tags. Each thing once a day, restocked at dawn. They buy for 20 tags a day for one player, 8 more for each other; what they took most of yesterday is worth half today. All reductions (Lucian, Good Hat, the cup) together take off at most 2, and nothing ever costs under 2; halves are added up, then rounded down.",
+  "purse": [20, 28, 36, 44],
+  "sells": [
+   ["toasting_fork", 14, "h"], ["trunk", 18, "h"], ["pack", 12, "h"],
+   ["left_shoes", 8, "i"], ["hide", 6, "i"], ["char", 3, "i"], ["salts", 6, "i"]],
+  "buys": {"resin": 1, "salt": 1, "shell": 1, "hide": 3, "feather": 2, "thatch": 1, "char": 1, "nut": 0.5, "petals": 0.25, "good_hat": 6, "left_shoes": 4, "fish_knife": 7, "boathook": 8},
+  "asks": {"note": "one thing each day, by the seed, for double", "of": ["resin", "salt", "shell", "feather", "thatch"]},
+  "never": "tickets: one of them opens the way below, all five are needed in the full game. They look at it, give it back and talk about the weather. And nothing they sell may ever be worth more to them on the same day",
+  "refuses": ["slop", "muck"], "refusal": ["i", "We have both eaten, thank you."],
+  "sold": [["h", "A pleasure."], ["i", "It was a pleasure for him."]]
+ },
+ "errands": {
+  "soup": {"name": "Hot Soup", "from": "hush", "days": [2, 99], "limit": "the end of today's dusk", "needs": "soup_tin set down at late_camp while its fire burns (dusk), hot", "warm": "75 s in the hand, any fire warms it again",
+   "done": {"gives": [["tag", 8]], "facts": ["soup_eaten"], "next_dawn": "bowl back on Hush's step, washed, red thread in it", "changes": "from then on, each third night somebody feeds your fire once while nobody looks (+60 s), and the camp on the height has salts again"},
+   "failed": {"facts": ["soup_cold"], "changes": "for two dusks no fire burns on the height: no salts, no light to steer by; Hush asks two tags more for everything"}},
+  "gate": {"name": "The Square at Dusk", "from": "captain", "days": [2, 99], "limit": "the dusk of day 3, or of the day after somebody first spoke to anybody in Eaves, whichever is later (so nobody loses a hat he never saw): be within 12 m of the lamp post from the low note to the night note", "needs": "no Skulk carries off a hat. They come whether anybody has promised or not", "skulks_by_players": [2, 3, 4, 5], "instead": "these Skulks ARE the wave of that evening: nobody else is hunted on that dusk", "with_you": "the Captain holds one of them by standing there",
+   "done": {"gives": [["boarding_axe", 1], ["tag", 4]], "facts": ["gate_held"], "changes": "Skulks give Eaves a wide berth for good; the deed for Last One Off"},
+   "failed": {"facts": ["hat_lost"], "changes": "Old Mark's hat is gone, his roof is dark and he with it. It hangs in the Skulk Larder: open that, and the next dawn he stands under it, goes on in the middle of the sentence and teaches the next thing for nothing"}},
+  "cup": {"name": "The Fifth Cup", "from": "sevens", "days": [2, 99], "limit": "", "needs": "small_cup from the Filch's hoard in Honeygrass: the first time one opens it, asked or not",
+   "done": {"gives": [], "changes": "Harold: the Toasting Fork, his side 1 tag less, hers 1 more. Irene: her Hatpin (nowhere else to be had), the other way round. Kept: tea from it gives 10 mind more, and they know"},
+   "failed": {"changes": ""}}
+ }
+}

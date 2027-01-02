@@ -1,0 +1,1 @@
+{"src": ["kit.glsl", "walls.glsl"], "all": {"aoh": 0.03, "edge": 0.010, "crease": 0.8}, "parts": {"a": {"fn": "ossuary", "box": [-1.0, -0.005, -0.24, 1.0, 0.26, 0.24], "cell": 0.0085, "tris": 3400, "share": 0.2, "away": 12}}}

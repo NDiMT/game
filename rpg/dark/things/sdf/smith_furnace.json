@@ -1,0 +1,1 @@
+{"src": ["kit.glsl", "smith.glsl"], "all": {"aoh": 0.06, "edge": 0.015, "crease": 0.8}, "parts": {"a": {"fn": "half_furnace", "box": [-1.25, -0.005, -0.025, 1.25, 3.275, 1.0], "cell": 0.021, "tris": 5200, "share": 0.35, "away": 14}}}

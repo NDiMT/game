@@ -1,0 +1,8 @@
+// node face/bake/mesh.mjs [part/of] [only=a,b]    skins the sculptures of items.mjs: face/mesh/i_<item>.bin, b_<thing>.bin (layout: core/mesh.gd). A hand holds them, they lie on the ground, they stand in the camp.
+import fs from "node:fs";import path from "node:path";import {fileURLToPath} from "node:url";import {I,T} from "./items.mjs";import {bake,nets} from "../../tools/bake/sdf.mjs";
+const a=process.argv.slice(2),o=Object.fromEntries(a.filter(x=>x.includes("=")).map(x=>x.split("="))),[p,n]=(a.find(x=>/^\d+\/\d+$/.test(x))||"0/1").split("/").map(Number),dir=path.join(path.dirname(fileURLToPath(import.meta.url)),"../mesh");
+const GEAR=fs.readFileSync(new URL("./gear.gd",import.meta.url),"utf8").match(/const L := \[(.*)\]/)[1].match(/\w+/g);      // what is held or worn is sculpted in people/gear: its picture comes from there (gear.gd, gear.py), no mesh here
+const LATER=[...GEAR,"garter","tray","steward_jacket","oven_gloves"],l=[...Object.entries(I).filter(([k])=>!LATER.includes(k)).map(([k,f])=>["i_"+k,f]),...Object.entries(T).map(([k,f])=>["b_"+k,f])].filter(([k],i)=>o.only?o.only.split(",").includes(k):i%n===p);
+for(const[k,f]of l){const q=f(),[lo,hi]=q.b.box(),big=Math.max(...hi.map((v,i)=>v-lo[i]));const t=q.tris||(/^i_(stone|flint|log|scrap|roast_scrap|salt|char|hide|nut|plank|muck)$/.test(k)?260:420);
+  // the long thin ones want finer cells than their length says
+  const thin=/spear|boathook|fork|hatpin|resin_lamp|axe|pick|spade|knife|skewer|twigs|sling|snare|grass|torch/.test(k);bake(k,q.b,{cell:big/(thin?120:78),tris:t,lo:Math.max(60,t*.3|0),floor:1,ao:big*.5,crease:42},dir);}

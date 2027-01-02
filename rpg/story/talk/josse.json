@@ -1,0 +1,47 @@
+{"talk":[
+{"id":"josse_stall", "who":"josse", "start":"a", "nodes":[
+  {"id":"a", "mood":"wry", "act":"laugh", "if":"!flag:met_josse", "else":"hub", "say":["There {he} is! No hard feelings. I paid a fair price.", "You look well. Considering. Can I interest the deceased in anything?"], "do":["flag:met_josse"], "to":"hub"},
+  {"id":"hub", "mood":"wry", "choices":[
+    {"say": "Show me what you have.", "to": "shop"},
+    {"say": "Those are my boots.", "to": "boots", "if": "quest:estate & !flag:got_boots"},
+    {"say": "What do people say about me?", "to": "say", "once": true},
+    {"say": "Who sells you dead men's rings?", "to": "rings", "once": true},
+    {"say": "I'm going under the cathedral.", "to": "under", "once": true},
+    {"say": "Not today.", "to": "bye"}]},
+  {"id":"shop", "mood":"wry", "say":["Everything on the left is honest. Everything on the right is cheaper."], "do":["shop:josse"]},
+  {"id":"boots", "mood":"wry", "say":["They were. Then there was a gap, and now they're fifteen gold."], "choices":[
+    {"say": "Fifteen, then.", "to": "paid", "need": "gold>=15", "do": ["gold:-15"]},
+    {"say": "Look under the tongue. That's my stitching.", "to": "stitch", "need": "skill:craft>=12"},
+    {"say": "I asked who would come with me. You were there.", "to": "soup", "need": "flag:wenna_soup", "hint": "Learn what you did on Wednesday"},
+    {"say": "They'll be there tomorrow.", "to": "hub"}]},
+  {"id":"paid", "mood":"wry", "act":"give", "say":["Pleasure. There's a stone in the left one. No charge for the stone."], "to":"gotboots"},
+  {"id":"stitch", "mood":"wry", "act":"give", "say":["So it is. Blast. Nobody ever looks under the tongue."], "do":["skill:craft+1"], "to":"gotboots"},
+  {"id":"soup", "mood":"sad", "act":"give", "say":["You asked the whole room. I had a mouth full of soup.", "Take them. Go on. Take them."], "do":["like:josse+1"], "to":"gotboots"},
+  {"id":"gotboots", "who":"none", "say":["It isn't a stone. It is a letter, folded small, in your own hand."], "do":["give:my_boots", "scrap:own_letter", "flag:got_boots"], "to":"settle"},
+  {"id":"settle", "who":"none", "if":"flag:coat_done & flag:got_spoon", "else":"hub", "do":["quest:estate=2"], "to":"hub"},
+  {"id":"say", "mood":"wry", "say":["Half say miracle, half say shovel. I'm selling to both."], "to":"hub"},
+  {"id":"rings", "mood":"afraid", "say":["A man with a sack. He comes up the drain by the cathedral. I don't ask.", "He's not been this week. I've stopped hoping he's ill."], "to":"hub"},
+  {"id":"under", "mood":"wry", "say":["Are you? Then buy two of the red ones. I say that as a friend.", "I'd say it as a shopkeeper too, but I'd say it louder."], "to":"hub"},
+  {"id":"bye", "mood":"wry", "say":["Mind how you go. You still owe the bar for Wednesday."]}
+]},
+{"id":"josse_door", "who":"josse", "start":"a", "nodes":[
+  {"id":"a", "mood":"afraid", "say":["That's him. He wants the scales. They were never right and he knew it.", "He told me on the last night. Give it back, Joss. I said yes, Dad."], "choices":[
+    {"say": "Did you?", "to": "did"},
+    {"say": "Then tell him you will.", "to": "will"}]},
+  {"id":"did", "mood":"sad", "act":"shake", "say":["I bought velvet."], "choices":[
+    {"say": "Then tell him you will.", "to": "will"},
+    {"say": "Take the velvet off. He won't mind.", "to": "will"}]},
+  {"id":"will", "mood":"sad", "say":["Dad? Come in, Dad. Wipe your. No. No, come in as you are."], "do":["flag:josse_let_in"]}
+]},
+{"id":"josse_end", "who":"josse", "start":"a", "nodes":[
+  {"id":"a", "mood":"warm", "if":"flag:josse_let_in", "else":"b", "say":["He held the scales, and he looked at me, and he nodded. Then off he went.", "I've put them right. I'll be ruined by harvest."], "do":["flag:talked_josse"], "choices":[
+    {"say": "Then I'll have to shop here.", "to": "shop"},
+    {"say": "He'd be pleased.", "to": "pleased"}]},
+  {"id":"shop", "mood":"wry", "say":["You'll pay full weight, mind. No. You won't. Oh, this is awful."]},
+  {"id":"pleased", "mood":"sad", "act":"wipe", "say":["He'd say it was about time. He'd cough first."]},
+  {"id":"b", "mood":"sad", "say":["He knocked with his stick. I know that stick.", "There's a dent in the door I'll be polishing till I die."], "do":["flag:talked_josse"], "choices":[
+    {"say": "Leave the dent.", "to": "dent"},
+    {"say": "I'm sorry, Josse.", "to": "dent"}]},
+  {"id":"dent", "mood":"sad", "act":"nod", "say":["I'll leave the dent."]}
+]}
+]}

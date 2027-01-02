@@ -1,0 +1,53 @@
+// Sculpture and ruin of the drowned nave. Surface numbers of dark/surface.gdshaderinc.
+float wob(vec3 p,float f){return vnoise(p*f)-.5;}
+float seg2(vec2 p,vec2 a,vec2 b,float r){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.))-r;}
+// a robe that falls: an upright cone, wide = its radii below and above, with folds that open downwards
+float robe(vec3 p,float h,float r0,float r1,float n,float deep,float sq){float k=clamp(p.y/h,0.,1.),a=atan(p.x,p.z),r=mix(r0,r1,pow(k,.62));float f=sin(a*n+sin(a*2.+1.)*1.6+k*1.3)+.45*sin(a*(n*2.+1.)+2.-k*2.);
+	float d=length(vec2(p.x,p.z*sq))-r-deep*f*(1.-k*.75);return max(d*.72,max(p.y-h,-p.y));}
+float hood(vec3 p,float s){p/=s;float o=sdEll(p-vec3(0,.02,-.03),vec3(.175,.225,.21));o=smin(o,sdCone(p,vec3(0,.10,-.08),vec3(0,.24,-.20),.10,.03),.08);o=smin(o,sdEll(p-vec3(0,-.20,-.02),vec3(.26,.10,.19)),.10);
+	float in_=sdEll(p-vec3(0,-.005,.12),vec3(.112,.165,.20));o=smax(o,-in_,.03);o+=.006*sin(p.y*46.+p.z*20.);return o*s*.8;}
+vec2 veil(vec3 p,float s){return vec2(sdEll((p/s)-vec3(0,-.01,.03),vec3(.088,.135,.10))*s,0.);}
+float sleeve(vec3 p,vec3 a,vec3 b,vec3 c,float r){float d=smin(sdCone(p,a,b,r*1.05,r*1.1),sdCone(p,b,c,r*1.15,r*.80),.05);d=smin(d,sdCone(p,b,b+vec3(0,-.26,.02),r*1.05,r*.35),.08);return d+.008*sin(p.y*42.+p.x*30.);}
+float chips(vec3 p,float d){float c=wob(p,7.)*.035+wob(p,17.)*.012;return d+max(c-.004,0.)*1.4+(vnoise(p*3.1+7.)>.80?.02:0.);}
+float plinth(vec3 p,float w,float h){float d=sdBox(p-vec3(0,h*.5,0),vec3(w,h*.5,w));d=min(d,sdBox(p-vec3(0,.06,0),vec3(w+.06,.06,w+.06)));d=min(d,sdBox(p-vec3(0,h-.05,0),vec3(w+.05,.04,w+.05)));d=max(d,-(sdBox(p-vec3(0,h*.5+.0,w),vec3(w*.7,h*.24,.025))));return d;}
+// cloth that hangs: radius r, n folds with sharp valleys that die out upwards
+float folds(vec3 p,float n,float s){float a=atan(p.x,p.z)+.10*sin(p.y*2.3+s);float f=1.-abs(sin(a*n*.5+s+.5*sin(a*3.+s)));float g=1.-abs(sin(a*n*.83+s*2.3+.7*sin(a*2.)));return max(f,g*.75);}
+float drape(vec3 p,float r,float n,float s,float deep,float sq){return (length(vec2(p.x,p.z*sq))-r-deep*(folds(p,n,s)-.5))*.62;}
+float bell(vec3 p,vec3 sh,vec3 el,vec3 ha,float r){float d=smin(sdCone(p,sh,el,r*.95,r),sdCone(p,el,ha,r*1.02,r*.72),.03);                  // an arm in a wide sleeve whose end falls down
+	vec3 q=p-mix(el,ha,.62);float k=clamp(-q.y/.34,0.,1.);float w=sdEll(q-vec3(0,-.13,0),vec3(r*.52,.20,r*1.15));d=smin(d,w,.045);return d+.007*sin(dot(p,vec3(17.,44.,23.)))+.006*sin(p.y*70.+p.z*31.);}
+vec2 st_pray(vec3 p){vec3 q=p;q.z+=.03*sin(p.y*1.9);float k=q.y/1.62,r=mix(.31,.155,pow(clamp(k,0.,1.),.75))+.07*exp(-q.y*9.);float d=max(drape(q,r,13.,.4,.05*(1.1-k*.6),1.18),q.y-1.52);
+	d=smin(d,sdEll(q-vec3(0,1.44,-.01),vec3(.205,.13,.135)),.06);float c=max(drape(q,.20+.105*clamp((1.60-q.y)/.42,0.,1.),9.,2.1,.030,1.25),max(q.y-1.62,1.16+.10*cos(atan(q.x,q.z))-q.y+.03*sin(atan(q.x,q.z)*7.)));d=min(d,c);
+	for(float s=-1.;s<2.;s+=2.){vec3 e=q;e.x*=s;d=min(d,bell(e,vec3(.17,1.42,.0),vec3(.235,1.13,.06),vec3(.035,1.24,.245),.062));}
+	d=min(d,sdEll(q-vec3(.014,1.335,.262),vec3(.019,.095,.036)));d=min(d,sdEll(q-vec3(-.014,1.335,.262),vec3(.019,.095,.036)));
+	vec3 h=q-vec3(0,1.715,.045);h.yz*=rot(.36);float hd=sdEll(h-vec3(0,.0,-.02),vec3(.118,.165,.150));hd=smin(hd,sdCone(h,vec3(0,.10,-.05),vec3(0,.205,-.12),.07,.012),.05);float in_=sdEll(h-vec3(0,-.02,.115),vec3(.074,.122,.13));hd=smax(hd,-in_,.02);hd=min(hd,max(abs(in_)-.012,h.z-.13)+.004);d=smin(d,hd,.02);d=min(d,sdEll(h-vec3(0,-.02,.03),vec3(.062,.10,.062)));
+	d=min(d,max(abs(length(q.xz*vec2(1.,1.18))-r-.012)-.013,abs(q.y-1.0+.06*q.x)-.022));d=min(d,sdCaps(q,vec3(.05,.98,.255),vec3(.07,.52,.31),.014));d=min(d,sdCaps(q,vec3(.08,.98,.25),vec3(.12,.62,.30),.012));return vec2(chips(p,d),0.);}
+// who guarded: a helm with a slit, hands on the pommel of a great sword; half of the helm is gone
+vec2 st_guard(vec3 p){vec3 q=p;float d=9.;for(float s=-1.;s<2.;s+=2.){vec3 e=q;e.x*=s;float l=sdCone(e,vec3(.10,.78,0),vec3(.115,.44,.02),.095,.068);l=min(l,sdEll(e-vec3(.115,.45,.05),vec3(.062,.072,.062)));l=min(l,sdCone(e,vec3(.115,.40,.015),vec3(.12,.09,-.01),.066,.050));l=min(l,sdEll(e-vec3(.125,.035,.07),vec3(.062,.050,.145)));l=min(l,abs(e.y-.12)<.02?l-.01:l);d=min(d,l);}
+	float k=clamp((q.y-.42)/.62,0.,1.);float sk=max(abs(drape(q,mix(.265,.165,k),11.,1.,.045*(1.2-k),1.25))-.016,max(q.y-1.05,.44+.06*sin(atan(q.x,q.z)*9.)-q.y));sk=max(sk,-(sdBox(q-vec3(0,.55,.25),vec3(.035+.05*(1.-k),.40,.2))));d=min(d,sk);d=min(d,max(drape(q,.15,8.,0.,.0,1.25),max(q.y-1.05,.7-q.y)));
+	d=smin(d,sdEll(q-vec3(0,1.25,.0),vec3(.185,.27,.135)),.03);d=min(d,sdEll(q-vec3(0,1.30,.035),vec3(.165,.17,.125))-.004);d=min(d,max(abs(length(q.xz*vec2(1.,1.2))-.168)-.018,abs(q.y-1.02)-.028));d=min(d,sdRBox(q-vec3(0,1.02,.155),vec3(.035,.035,.015),.01));
+	for(float s=-1.;s<2.;s+=2.){vec3 e=q;e.x*=s;float a=9.;for(float i=0.;i<4.;i++){vec3 c=e-vec3(.215+.017*i,1.445-.052*i,-.005);a=min(a,max(sdEll(c,vec3(.095-.006*i,.060,.098)),-(c.y+.018)));}a=min(a,sdCone(e,vec3(.225,1.40,0),vec3(.265,1.17,.055),.055,.048));a=min(a,sdEll(e-vec3(.268,1.165,.05),vec3(.055,.060,.062)));a=min(a,sdCone(e,vec3(.262,1.155,.06),vec3(.055,1.10,.235),.052,.038));a=min(a,sdCone(e,vec3(.12,1.12,.185),vec3(.085,1.11,.215),.056,.05));a=min(a,sdEll(e-vec3(.028,1.095,.245),vec3(.042,.036,.046)));d=min(d,a);}
+	d=min(d,sdBox(q-vec3(0,.56,.245),vec3(.040-.012*(1.-q.y),.40,.011)));d=min(d,sdBox(q-vec3(0,.56,.245),vec3(.010,.40,.017)));d=min(d,sdBox(q-vec3(0,.955,.245),vec3(.150,.020,.020)));d=min(d,sdCyl(q-vec3(0,1.03,.245),.016,.08));d=min(d,sdSphere(q-vec3(0,1.145,.245),.034));
+	vec3 h=q-vec3(0,1.68,.02);h.yz*=rot(.16);float hm=max(length(vec2(h.x,h.z*.88-max(h.z,0.)*.18))-.105-.012*smoothstep(.0,.12,h.y),abs(h.y)-.135);hm=min(hm,max(length(h.xz*vec2(1.,.8))-.112,abs(h.y-.035)-.012));hm=min(hm,sdBox(h-vec3(0,.0,.115),vec3(.011,.13,.020)));hm=max(hm,-sdBox(h-vec3(.047,.055,.12),vec3(.034,.008,.05)));hm=max(hm,-sdBox(h-vec3(-.047,.055,.12),vec3(.034,.008,.05)));
+	hm=max(hm,(dot(h-vec3(-.03,.07,0.),normalize(vec3(-.9,.75,-.25)))+wob(q,16.)*.05));d=min(d,hm);d=smin(d,sdCyl(q-vec3(0,1.54,0),.085,.05),.03);
+	float r=.235+.12*clamp(1.46-q.y,0.,1.4);d=min(d,max(max(abs(drape(q+vec3(0,0,.03),r,12.,3.,.045,1.45))-.013,q.z+.035+.05*q.y),max(q.y-1.47,.05+.03*sin(q.x*30.)-q.y)));return vec2(chips(p,d),0.);}
+// the Mother of the choir, four metres of her: a mantle open in front, a bowl in her hands, behind her head a ring of rays, broken
+vec2 st_mother(vec3 p){vec3 q=p;q.z-=.07*smoothstep(1.,1.8,p.y);float k=clamp(q.y/1.6,0.,1.);float d=max(drape(q,mix(.36,.15,pow(k,.7))+.10*exp(-q.y*7.),15.,.7,.055*(1.1-k*.6),1.1),q.y-1.5);d=smin(d,sdEll(q-vec3(0,1.42,-.02),vec3(.21,.15,.14)),.05);
+	float mr=mix(.60,.215,pow(k,.62))+.05*exp(-q.y*8.);float open=.055+.20*pow(clamp(1.45-q.y,0.,1.5),1.1)*.62;float m=max(abs(drape(q+vec3(0,0,.03),mr,15.,1.9,.060*(1.2-k*.7),1.12))-.017,q.y-1.52);m=max(m,-(max(abs(q.x)-open,-q.z)));d=min(d,m);
+	for(float s=-1.;s<2.;s+=2.){vec3 e=q;e.x*=s;d=min(d,bell(e,vec3(.19,1.40,.02),vec3(.27,1.10,.13),vec3(.13,1.15,.35),.072));for(float i=0.;i<4.;i++)d=min(d,sdCaps(e,vec3(.135-.010*i,1.150-.016*i,.335+.032*i),vec3(.045,1.095,.37+.028*i),.0145));}
+	float b=max(length((q-vec3(0,1.235,.395))*vec3(1,1.45,1))-.165,q.y-1.245);b=max(b,-(length((q-vec3(0,1.275,.395))*vec3(1,1.45,1))-.150));d=min(d,b*.7);d=min(d,sdTorus(q-vec3(0,1.24,.395),.162,.011));
+	vec3 h=q-vec3(0,1.70,.055);h.yz*=rot(.40);float hd=sdEll(h-vec3(0,.0,-.02),vec3(.130,.175,.155));hd=smin(hd,sdEll(h-vec3(0,-.17,-.02),vec3(.19,.09,.15)),.07);float in_=sdEll(h-vec3(0,-.015,.12),vec3(.080,.130,.13));hd=smax(hd,-in_,.02);hd=min(hd,max(abs(in_)-.012,h.z-.125)+.004);d=smin(d,hd,.02);d=min(d,sdEll(h-vec3(0,-.01,.03),vec3(.066,.108,.068)));
+	vec3 g=p-vec3(0,1.80,-.10);float a=atan(g.x,g.y),R=length(g.xy);float ring=max(abs(R-.29)-.016,abs(g.z)-.020);ring=min(ring,max(abs(R-.235)-.007,abs(g.z)-.014));float sa=PI/10.,ai=floor(a/sa+.5),da=a-ai*sa;float len=.40+.10*mod(ai+20.,2.);float ray=max(max(abs(R*sin(da))-.016*(1.-(R-.30)/(len-.29)*.85),abs(g.z)-.012),max(.29-R,R-len));ring=min(ring,ray*.8);
+	ring=max(ring,-max(abs(a-1.05)-.42-.10*wob(p,12.),.2-R));d=min(d,ring);d=min(d,sdCaps(p,vec3(0,1.62,-.10),vec3(0,2.05,-.10),.018));return vec2(chips(p,d),0.);}
+// a knight asleep in stone on his lid
+vec2 st_lying(vec3 p){vec3 q=p.xzy;q.y+=.95;vec3 b=vec3(q.x,q.y,q.z);float d=sdEll(b-vec3(0,1.28,.13),vec3(.22,.32,.13));d=smin(d,robe(vec3(b.x,b.y*1.0,b.z-.10),1.05,.25,.20,7.,.018,1.8),.05);for(float s=-1.;s<2.;s+=2.){vec3 e=b;e.x*=s;d=min(d,sdCone(e,vec3(.26,1.47,.12),vec3(.31,1.17,.13),.085,.06));d=min(d,sdCone(e,vec3(.31,1.17,.13),vec3(.04,1.26,.28),.058,.042));d=min(d,sdEll(e-vec3(.09,.06,.17),vec3(.055,.06,.13)));}
+	d=min(d,sdBox(b-vec3(0,.82,.27),vec3(.04,.44,.014)));d=min(d,sdBox(b-vec3(0,1.24,.29),vec3(.15,.02,.02)));d=min(d,sdEll(b-vec3(0,1.73,.15),vec3(.12,.155,.13)));d=min(d,sdBox(b-vec3(0,1.73,.27),vec3(.085,.012,.03)));d=min(d,sdRBox(b-vec3(0,1.74,.03),vec3(.24,.16,.05),.03));d=max(d,-b.z);return vec2(chips(p,d),0.);}
+float cut(vec3 p,float s){float d=sdBox(p,vec3(.30,.20,.24));for(float i=0.;i<9.;i++){vec3 n=normalize(vec3(h11(i+s),h11(i*3.1+s),h11(i*7.7+s))-.5);d=max(d,dot(p,n)-.17-.13*h11(i*5.3+s));}return d+wob(p,9.)*.02;}
+vec2 rk_a(vec3 p){return vec2(cut(p-vec3(0,.15,0),1.),0.);}
+vec2 rk_b(vec3 p){return vec2(cut((p-vec3(0,.13,0))*vec3(.8,1.2,1.),5.),0.);}
+vec2 rk_heap(vec3 p){float d=p.y+.02;d=max(d,length(p.xz)-.9);for(float i=0.;i<15.;i++){float a=i*2.4,r=.85*sqrt(h11(i+3.));vec3 q=p-vec3(cos(a)*r,.09+.30*(1.-r)*h11(i+9.),sin(a)*r);q.xz*=rot(i*1.7);q.xy*=rot(h11(i)*1.6-.8);float s=.62+.55*h11(i*2.);d=min(d,cut(q/s,i)*s);}
+	d=smin(d,(length(p*vec3(1,2.6,1))-.80+wob(p,6.)*.22)*.5,.06);return vec2(d,0.);}
+// candles that have run into one another
+vec2 wx_heap(vec3 p){vec2 r=vec2(9.,11.);for(float i=0.;i<9.;i++){float a=i*2.4+.5,q=.05+.052*sqrt(i)*1.5;vec2 c=vec2(cos(a),sin(a)*.8)*q*(i<1.?0.:1.);float h=.09+.24*h11(i*1.7+.6)*(1.-q*1.4),R=.024+.013*h11(i+2.);vec3 e=p-vec3(c.x,0,c.y);float an=atan(e.x,e.z);
+	float d=max(length(e.xz)-R-.005*sin(an*5.+i)*smoothstep(h,h*.4,p.y),p.y-h+.008*cos(an+i));d=max(d,-(length(e-vec3(0,h+.006,0))-R*.75));for(float j=0.;j<3.;j++){float b=j*2.1+i;d=min(d,sdCaps(e,vec3(cos(b)*R,h-.01,sin(b)*R),vec3(cos(b)*R*1.25,h*(.25+.4*h11(i+j)),sin(b)*R*1.25),.0075));}r.x=smin(r.x,d,.018);
+	float w=sdCaps(e,vec3(0,h-.01,0),vec3(.003,h+.022,0),.0035);if(w<r.x)r=vec2(w,12.);}
+	float pool=sdEll(p-vec3(0,.0,0),vec3(.27,.035,.22))+.016*sin(atan(p.x,p.z)*7.)+wob(p,26.)*.012;if(r.y<11.5)r.x=smin(r.x,pool,.04);return vec2(max(r.x,-p.y),r.y);}

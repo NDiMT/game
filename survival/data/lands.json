@@ -1,0 +1,54 @@
+{
+ "note": "x = east, z = south, metres, middle of the world = 0,0. The island is the union of the shapes, its edge bent by noise of +-4 m. 'per_1000' = pieces on 1000 square metres. clump = pieces together within 3 m. The three sandbars cannot be walked: shallow water, a promise. NOBODY SAYS that the outline is a hand; the map shows only what was walked.",
+ "size": 160,
+ "sea": {"deep": "#1b4a6b", "shallow": "#5fc3b4", "foam": "#f3ead2", "edge": 6},
+ "start": {"at": [0, 22], "radius": 20, "always": {"sapling": 4, "flint_bit": 3, "grass_tuft": 7, "berry_bush": 2, "stone_bit": 3, "tuliptree": 3, "flower": 2}, "never": ["clinker_heap", "boulder"]},
+ "lands": {
+  "honeygrass": {
+   "name": "Honeygrass", "what": "the wide meadow, gold over green", "part": "palm",
+   "shapes": [{"ellipse": [0, 22], "radii": [54, 50]}],
+   "height": [0.6, 3.5], "rolls": 0.05,
+   "ground": {"day": ["#5cae4c", "#96c45e", "#dca688"], "dusk": ["#c88484", "#eca088", "#c07cb4"], "night": ["#2c5f6b", "#35708a", "#26455f"], "path": "#ecd9ae"},
+   "leaf": ["#a5cc4f", "#f0c74a"], "light": "#ffeccb", "fog": "#f3dca6",
+   "per_1000": {"grass_tuft": 12, "sapling": 5.5, "berry_bush": 3.0, "flower": 6, "flint_bit": 1.6, "stone_bit": 1.8, "root_top": 2.4, "hopkin_hole": 1.1, "tuliptree": 3.5, "boulder": 0.3, "mushroom_ring": 0.3},
+   "clump": {"grass_tuft": 5, "flower": 4, "berry_bush": 2, "root_top": 3, "hopkin_hole": 2},
+   "herds": {"thatcher": 1}, "one": {"filch_hoard": 1, "spoon": 1},
+   "sound": "larks made of two notes, grass"
+  },
+  "tallowwood": {
+   "name": "Tallow Wood", "what": "tall wood with lit leaves, mushrooms under it", "part": "forefinger",
+   "shapes": [{"capsule": [[4, -22], [-4, -60]], "radius": 27}],
+   "height": [1.5, 6.0], "rolls": 0.1,
+   "ground": {"day": ["#4f8f5a", "#7aa04e", "#8a6a4e"], "dusk": ["#5a5f8a", "#9a5f86", "#5d4a63"], "night": ["#1f4a5c", "#1c5a63", "#22365a"], "path": "#cdbb94"},
+   "leaf": ["#3fa57a", "#e8a24a"], "light": "#d9f0a0", "fog": "#9fcdb0",
+   "per_1000": {"tuliptree": 17, "wrackpine": 15, "sapling": 4.5, "mushroom_ring": 5.0, "berry_bush": 2.0, "grass_tuft": 3, "flower": 1.5, "flint_bit": 1.0, "stone_bit": 0.8, "root_top": 0.6, "boulder": 0.5},
+   "clump": {"mushroom_ring": 2, "tuliptree": 3, "wrackpine": 4, "berry_bush": 2},
+   "herds": {}, "one": {"stair": 1, "filch_hoard": 1},
+   "sound": "creaking, a slow breath of leaves, drops"
+  },
+  "clatter": {
+   "name": "The Clatter", "what": "a height of slabs and loose stone, coral lichen", "part": "thumb",
+   "shapes": [{"capsule": [[40, 8], [66, -34]], "radius": 24}],
+   "height": [3.0, 11.0], "rolls": 0.25,
+   "ground": {"day": ["#8c93a8", "#b9a79a", "#d9835f"], "dusk": ["#8a6f9a", "#c9707a", "#6a5a8a"], "night": ["#33507a", "#3d6288", "#2a3b63"], "path": "#d8cfc0"},
+   "leaf": ["#e0764f", "#c9b84a"], "light": "#fff0d0", "fog": "#c5c9dc",
+   "per_1000": {"boulder": 11, "flint_bit": 4.5, "stone_bit": 6, "salt_crust": 1.8, "clinker_heap": 1.1, "wrackpine": 3.5, "sapling": 2.0, "grass_tuft": 3, "mushroom_ring": 0.8, "flower": 1.5, "root_top": 0.8, "berry_bush": 0.7},
+   "clump": {"boulder": 2, "flint_bit": 2, "stone_bit": 2},
+   "herds": {}, "one": {"teacup": 1, "tally": 1},
+   "sound": "wind over an edge, a stone that rolls and then stops"
+  }
+ },
+ "sandbars": [{"capsule": [[-26, -24], [-44, -58]], "radius": 11}, {"capsule": [[-46, -2], [-72, -28]], "radius": 10}, {"capsule": [[-50, 24], [-76, 12]], "radius": 8}],
+ "places": {
+  "signal": {"at": [30, -10], "free": 6, "land": "honeygrass"},
+  "cots": {"at": [-6, -62], "free": 7, "land": "tallowwood"},
+  "house": {"at": [-30, 38], "free": 9, "land": "honeygrass"},
+  "late_camp": {"at": [66, -38], "free": 6, "land": "clatter"},
+  "eaves": {"at": [35, 41], "free": 11, "land": "honeygrass"},
+  "larder": {"at": [19, -47], "free": 4, "land": "tallowwood"}
+ },
+ "places_move": "each seed moves every place by up to 6 m and turns it",
+ "trees_at_start": {"young": 0.25, "grown": 0.5, "old": 0.25},
+ "paths": [[[0, 66], [2, 40], [10, 20], [26, -4], [30, -10]], [[10, 20], [-14, 30], [-30, 36]], [[4, 4], [0, -24], [-6, -58]], [[2, 42], [18, 46], [35, 41]]],
+ "paths_note": "four pale paths that nobody walked; the first breaks off 4 m before the Signal, the fourth ends in the square of Eaves"
+}

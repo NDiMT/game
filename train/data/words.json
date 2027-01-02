@@ -1,0 +1,20 @@
+{
+ "note": "All other words the player sees. Short, dry, one at a time. FACE keeps this file. Buttons at most 9 letters; `shout` at most two words; `first` is said once in a life, only when it can be done at that moment.",
+ "title": "MIND THE GULP", "under": "A co-op train, 1 to 4",
+ "buttons": {"none": "", "take": "TAKE", "load": "LOAD", "seat": "GUN", "leave_seat": "", "lift_gun": "LIFT", "set_gun": "SET", "coal": "COAL", "mend": "MEND", "wind_helper": "WIND", "fix_gun": "WHACK", "uncouple": "UNHOOK", "hook": "HOOK", "haul": "HAUL", "ready": "READY", "swing": "SHOVEL", "aim": "AIM", "fire": "LET GO"},
+ "menu": {"continue": "Go on", "alone": "Alone", "host": "Together", "join": "Code", "go": "Go", "back": "Back", "home": "Leave", "pause": "Tea break", "sound": "Sound", "shake": "Shaking"},
+ "pages": {"code": "What is the code?", "wait": "Looking for %s", "door": "Opening the door", "crew": "Who are you?", "share": "Tell a friend", "map": "Pick a track", "one": "Take one"},
+ "traits": {"gaskell": "Big shovel. Coal counts double.", "oona": "Runs faster than the clock.", "pim": "Carries two loads.", "tipple": "Walks fires out."},
+ "warn": {"tunnel": "TUNNEL!", "bridge": "BRIDGE!", "curve": "HOLD ON!", "beam": "DUCK!", "points": "SIGNAL!", "bale": "AHEAD!", "red": "TOO HOT!", "cold": "COAL!", "gun_out": "WHACK IT!", "off": "Pumping back", "low": "SHE HURTS!", "broken": "UNHOOK IT!"},
+ "shout": {"boss": "TIDY!", "lost": "SWALLOWED", "won": "ALL CLEAR!", "poor": "TOO DEAR", "came": "%s is aboard", "went": "%s got off", "ready": "%d of %d ready"},
+ "link": {"nobody": "Nobody is there.", "full": "Four are aboard already.", "version": "Reload the page.", "unreachable": "No line to friends here.", "lost": "Line lost."},
+ "first": {"move": "Run", "take": "Take a load", "load": "Load the gun", "aim": "Drag, let go", "swing": "Shovel it off!", "pick": "Whack one open", "mend": "Hold to mend", "coal": "Feed the boiler", "map": "Pick a track"},
+ "harm_by": {"ram": "a Bumpkin", "gnaw": "a Burr", "fork": "a fork", "egg": "an egg", "fire": "fire", "gate": "a Gatecrasher", "bale": "a bale", "zap": "sparks", "beam": "a beam", "boiler": "your own boiler", "reel": "Aunt Thresher", "straw": "Aunt Thresher", "gulp": "the Gulp"},
+ "blame": "Blame %s.",
+ "deeds": {"fire": "%d bangs", "load": "%d loads", "mend": "%d holes", "coal": "%d shovels", "swing": "%d whacks", "fall_off": "%d short flights", "idle": "Held the door"},
+ "swallowed": ["It kept one shoe.", "Chewed twice. No refunds.", "Coal tastes awful, it says.", "The Gulp burps. You are home."],
+ "won": ["The fields are tidy. Ish.", "Next stop: somewhere worse."],
+ "stops": {"shop": {"name": "Madame Lint", "says": "Found it. Did not steal it."}, "shed": {"name": "Brothers Rivet", "says": "One thing. He says two."}, "home": {"name": "Nan Dobbin", "says": "Ah. You are wet again."}},
+ "goods": {"mend": "A few new planks", "express": "Express", "express_line": "No stops for crying.", "twice": "Polished: half as strong again"},
+ "gulp": {"3": "", "2": "It is coming.", "1": "It is right behind you.", "0": "It is here."}
+}

@@ -1,0 +1,1 @@
+{"src":["../../things/sdf/kit.glsl","scene.glsl"],"all":{"thin":0.09,"aoh":0.03,"edge":0.008,"crease":0.8},"parts":{"a":{"fn":"hoard","box":[-1.75,-0.02,-1.6,1.75,0.95,1.75],"cell":0.0165,"tris":7000,"share":0.25,"away":12}}}

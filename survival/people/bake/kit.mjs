@@ -1,0 +1,41 @@
+// What the figures are made of: pieces -> one body with bones. Used by bodies.mjs and gear.mjs.
+//   sdf(Body, {cell, tris, lo})        sculpted piece (tools/bake/sdf.mjs)          -> {fine, lo}
+//   loft(rows, {segs, col, ...})       smooth tube of rings along y (coats, sleeves, legs): keeps its rings where it has to bend
+//   cap(o)                             part of a ball: eyes, lids
+//   rig(piece, skin)                   skin = bone name, or (x,y,z) -> ["bone"] | ["bone","second",weight of the second]
+//   flip(piece)                        the other side (x -> -x); names of bones must then be given anew
+//   join(...pieces)  move(piece,[x,y,z],turn,scale)  write(path,[pieces])  : levels fine, lo, fine, lo ...
+// Corners as creatures/bake/rig.mjs: UV2 = [second bone + weight*.98, code + 8*bone]; without rig(): [give in the wind, code], the layout of core/mesh.gd
+import * as s from "../../tools/bake/sdf.mjs";
+export const BONES=["hip","chest","head","uarmL","farmL","handL","gripL","uarmR","farmR","handR","gripR","thighL","shinL","footL","thighR","shinR","footR","eyeL","eyeR","lidL","lidR","browL","browR","mouth","tail","pack","hat","hair"];
+const H=Math.hypot,mx=Math.max,mn=Math.min,PI=Math.PI;
+const no=n=>{const i=BONES.indexOf(n);if(i<0)throw Error("no bone "+n);return i;};
+export const empty=()=>({p:[],n:[],uv:[],uv2:[],c:[],I:[]});
+const each=(q,f)=>({fine:f(q.fine),lo:f(q.lo)});
+export function sdf(body,o){let[l,h]=body.box();const g=s.nets((x,y,z)=>body.f(x,y,z),l,h,o.cell);const A=s.thin(g.P,g.T,o.tris,o.even,o.focus),d=s.dress(body,A,o);const B=s.thin(A.P,A.T,o.lo||mx(24,o.tris*.28|0)),lo=s.dress(body,B,o);if(o.after)o.after(d,lo);return {fine:d,lo};}
+const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+// rows [{y,rx,rz,x,z,ao}] from one end to the other; u = part of a turn from the front (+z) over the left side (+x)
+export function loft(rows,o={}){const R=rows.map(r=>({x:0,z:0,ao:.92,...r})),n=R.length-1,at=(k,v)=>{const i=mn(n-1,mx(0,Math.floor(v))),t=v-i,g=j=>R[mx(0,mn(n,j))][k];return o.hard?g(i)+(g(i+1)-g(i))*t:cr(g(i-1),g(i),g(i+1),g(i+2),t);};
+  const P=(u,v)=>{const a=u*2*PI,f=1+(o.fold?o.fold(u,v,at("y",v)):0),pw=o.pw||1,sg=(q)=>Math.sign(q)*Math.pow(Math.abs(q),pw);let p=[at("x",v)+sg(Math.sin(a))*at("rx",v)*f,at("y",v),at("z",v)+sg(Math.cos(a))*at("rz",v)*f];return o.bend?o.bend(p,u,v):p;};
+  const u0=o.u0??0,u1=o.u1??1,wrap=o.u0===undefined;const make=(segs,vs)=>{const q=empty(),W=wrap?segs:segs+1;const id=(i,j)=>i*W+(wrap?j%segs:j);
+    vs.forEach((v,i)=>{for(let j=0;j<W;j++){const u=u0+(u1-u0)*j/segs,e=.004,p=P(u,v),a=P(u+e,v),b=P(u-e,v),c=P(u,mn(n,v+.02)),d=P(u,mx(0,v-.02)),x=[0,1,2].map(k=>a[k]-b[k]),y=[0,1,2].map(k=>c[k]-d[k]);let N=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];const l=H(...N)||1;N=N.map(k=>k/l);const out=o.axis?o.axis(p):[p[0]-at("x",v),0,p[2]-at("z",v)];if(N[0]*out[0]+N[1]*out[1]+N[2]*out[2]<0)N=N.map(k=>-k);
+      q.p.push(...p);q.n.push(...N);const ao=at("ao",v)*(o.ao?o.ao(u,v,p):1);q.uv.push(mx(0,mn(1,ao)),typeof o.gl==="function"?o.gl(u,v,p):(o.gl??.3));q.uv2.push(0,o.code||0);const C=typeof o.col==="function"?o.col(p[0],p[1],p[2],u,v):o.col;q.c.push(...C.map(k=>Math.round(255*Math.sqrt(mx(0,mn(1,k))))),Math.round(255*(o.th??.14)));}});
+    const tri=(a,b,c)=>{const g=k=>[0,1,2].map(j=>q.p[k*3+j]),A=g(a),B=g(b),C=g(c),x=B.map((w,j)=>w-A[j]),y=C.map((w,j)=>w-A[j]),m=[0,1,2].map(j=>q.n[a*3+j]+q.n[b*3+j]+q.n[c*3+j]),X=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];if(H(...X)<1e-9)return;(X[0]*m[0]+X[1]*m[1]+X[2]*m[2])<0?q.I.push(a,b,c):q.I.push(a,c,b);};
+    for(let i=0;i<vs.length-1;i++)for(let j=0;j<segs;j++){tri(id(i,j),id(i+1,j),id(i+1,j+1));tri(id(i,j),id(i+1,j+1),id(i,j+1));}
+    return q;};
+  const sub=o.sub||1,vs=[];for(let i=0;i<n;i++)for(let k=0;k<sub;k++)vs.push(i+k/sub);vs.push(n);const lo=vs.filter((_,i)=>i%2===0||i===vs.length-1);return {fine:make(o.segs||12,vs),lo:make(o.slo||mx(5,Math.round((o.segs||12)*.55)),lo)};}
+// a part of a ball round c: a from a0 to a1 degrees over the x axis (0 = front, 90 = up), b sideways. col(a,b)
+export function cap(c,r,o={}){const mk=(na,nb)=>{const q=empty(),[a0,a1]=o.a||[-90,90],[b0,b1]=o.b||[-90,90];for(let i=0;i<=na;i++)for(let j=0;j<=nb;j++){const a=(a0+(a1-a0)*i/na)*PI/180,b=(b0+(b1-b0)*j/nb)*PI/180;let d=[Math.sin(b),Math.cos(b)*Math.sin(a),Math.cos(b)*Math.cos(a)];if(o.rot)d=s.mul(s.M(...o.rot),d);q.p.push(c[0]+d[0]*r,c[1]+d[1]*r,c[2]+d[2]*r);q.n.push(...d);q.uv.push(o.ao??.9,o.gl??.3);q.uv2.push(0,o.code||0);const C=typeof o.col==="function"?o.col(i/na,j/nb,d):o.col;q.c.push(...C.map(k=>Math.round(255*Math.sqrt(mx(0,mn(1,k))))),Math.round(255*(o.th??.3)));}
+    const W=nb+1;for(let i=0;i<na;i++)for(let j=0;j<nb;j++){const a=i*W+j;q.I.push(a,a+W,a+1,a+1,a+W,a+W+1);}wind(q);return q;};return {fine:mk(o.na||4,o.nb||6),lo:mk(o.la||2,o.lb||3)};}
+export function wind(q){for(let t=0;t<q.I.length;t+=3){const[a,b,c]=[q.I[t],q.I[t+1],q.I[t+2]],g=k=>[0,1,2].map(j=>q.p[k*3+j]),A=g(a),B=g(b),C=g(c),x=B.map((w,j)=>w-A[j]),y=C.map((w,j)=>w-A[j]),m=[0,1,2].map(j=>q.n[a*3+j]+q.n[b*3+j]+q.n[c*3+j]);if((x[1]*y[2]-x[2]*y[1])*m[0]+(x[2]*y[0]-x[0]*y[2])*m[1]+(x[0]*y[1]-x[1]*y[0])*m[2]>0){q.I[t+1]=c;q.I[t+2]=b;}}return q;}
+// an eye: ball that looks to +z; rings of colour
+export function eye(c,r,o){const ring=[[0,o.pupil],[o.pr||20,o.pupil],[o.pr||20,o.iris],[o.ir||44,o.iris2||o.iris],[(o.ir||44)+5,o.edge||o.pupil],[(o.ir||44)+6,o.white],[100,o.white]];const mk=(segs,rs)=>{const q=empty();rs.forEach(([a,C])=>{for(let j=0;j<segs;j++){const b=j/segs*2*PI,A=a*PI/180,d=[Math.sin(A)*Math.cos(b),Math.sin(A)*Math.sin(b),Math.cos(A)];q.p.push(c[0]+d[0]*r,c[1]+d[1]*r,c[2]+d[2]*r);q.n.push(...d);q.uv.push(.95,.75);q.uv2.push(0,1);const k=C===o.iris||C===o.iris2?1+.9*mx(0,-d[1]/Math.sin(A+.01))-.35*mx(0,d[1]/Math.sin(A+.01)):1;q.c.push(...C.map(v=>Math.round(255*Math.sqrt(mn(1,v*k)))),20);}});for(let i=0;i<rs.length-1;i++){if(rs[i][0]===rs[i+1][0])continue;for(let j=0;j<segs;j++){const a=i*segs+j,b=i*segs+(j+1)%segs;if(i>0)q.I.push(a,a+segs,b);q.I.push(b,a+segs,b+segs);}}return wind(q);};
+  return {fine:mk(10,ring),lo:mk(6,[ring[0],ring[3],ring[5],ring[6]])};}
+export function rig(piece,skin){return each(piece,q=>{const uv2=[];for(let i=0;i<q.p.length/3;i++){const k=typeof skin==="function"?skin(q.p[i*3],q.p[i*3+1],q.p[i*3+2],q.uv2[i*2]):[skin],code=q.uv2[i*2+1]%8;let[a,b,w]=k;w=w||0;if(w>.5){[a,b]=[b,a];w=1-w;}if(w<.02){b=a;w=0;}uv2.push(no(b)+mn(1,w)*.98,code+8*no(a));}return {...q,uv2};});}
+export const flip=piece=>each(piece,q=>{const o={...q,p:q.p.slice(),n:q.n.slice(),I:q.I.slice()};for(let i=0;i<o.p.length;i+=3){o.p[i]=-o.p[i];o.n[i]=-o.n[i];}for(let i=0;i<o.I.length;i+=3)[o.I[i+1],o.I[i+2]]=[o.I[i+2],o.I[i+1]];return o;});
+export const move=(piece,at,rot=[0,0,0],sc=1)=>{const m=s.M(...rot),S=Array.isArray(sc)?sc:[sc,sc,sc];return each(piece,q=>{const p=[],n=[];for(let i=0;i<q.p.length;i+=3){const a=s.mul(m,[q.p[i]*S[0],q.p[i+1]*S[1],q.p[i+2]*S[2]]);p.push(a[0]+at[0],a[1]+at[1],a[2]+at[2]);const b=s.mul(m,[q.n[i]/S[0],q.n[i+1]/S[1],q.n[i+2]/S[2]]),l=H(...b)||1;n.push(...b.map(v=>v/l));}return {...q,p,n};});};
+const cat=l=>{const o=empty();for(const q of l){const z=o.p.length/3;for(const k of["p","n","uv","uv2","c"])for(const v of q[k])o[k].push(v);for(const i of q.I)o.I.push(i+z);}return o;};
+export const join=(...l)=>({fine:cat(l.map(q=>q.fine)),lo:cat(l.map(q=>q.lo))});
+export const tris=q=>q.fine.I.length/3+"/"+q.lo.I.length/3;
+const round=(l,k)=>l.map(v=>Math.round(v*k)/k);                                   // short numbers pack small
+export function write(path,pieces){const L=[];for(const q of pieces)for(const m of[q.fine,q.lo])for(const w of['p','n','uv','uv2'])for(let i=0;i<m[w].length;i++)if(!Number.isFinite(m[w][i])){if(!globalThis.NAN_||globalThis.NAN_<6){globalThis.NAN_=(globalThis.NAN_||0)+1;const v=(i/(w[0]==='u'?2:3)|0)*3;console.log('NaN',path.split('/').pop(),w,[...m.p.slice(v,v+3)].map(x=>+x.toFixed(3)).join(' '));}m[w][i]=w==='n'?.577:0;}for(const q of pieces)for(const m of[q.fine,q.lo])L.push({...m,p:round(m.p,1024),n:round(m.n,32),uv:round(m.uv,16),uv2:round(m.uv2,64),c:m.c.map(v=>Math.min(255,Math.round(v/5)*5))});s.save(path,L);}
