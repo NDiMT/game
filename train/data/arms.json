@@ -1,22 +1,22 @@
 {
  "note": "Guns: a load fills `shots` shots; a gun holds `holds` loads in a row (kinds may differ and come out in order). pause times boiler.gun_pause. Harm of one shot = ammo.harm * gun.times * (each pellet). Aim: drag, a dotted line to where it lands, release = fire; holding the drag fires nothing. Leave the seat with the stick.",
  "guns": {
-  "longnose": {"name": "Long Nose", "line": "Far and straight.", "price": 50, "shots": 3, "holds": 2, "pause": 0.72, "times": 1.0, "pellets": 1, "spread": 0, "speed": 30, "reach": 24, "shove": 0.3, "recoil": 0.35, "help_aim_deg": 7, "look": "brass trumpet snout on a wooden cradle, sneezes: squashes short, then shoots long, soot ring rolls off", "sound": "deep bonk, then clink of the case"},
+  "longnose": {"name": "Long Nose", "line": "Far and straight.", "price": 50, "shots": 3, "holds": 2, "pause": 0.6, "times": 1.0, "pellets": 1, "spread": 0, "speed": 30, "reach": 24, "shove": 0.3, "recoil": 0.35, "help_aim_deg": 7, "look": "brass trumpet snout on a wooden cradle, sneezes: squashes short, then shoots long, soot ring rolls off", "sound": "deep bonk, then clink of the case"},
   "widemouth": {"name": "Wide Mouth", "line": "Near, wide, rude.", "price": 50, "shots": 2, "holds": 2, "pause": 1.0, "times": 0.52, "pellets": 4, "spread": 38, "speed": 24, "reach": 11, "shove": 1.6, "recoil": 0.7, "help_aim_deg": 10, "look": "a bell-mouthed soup pot of a gun with a lower lip, burps a cloud", "sound": "belch and a shower of cutlery"}
  },
  "ammo": {
-  "doorknob": {"name": "Doorknobs", "line": "Endless. Nobody asks whose.", "harm": 10, "endless": true, "colour": "#d9b25a", "look": "brass doorknobs, spin and glint"},
-  "hotcoal": {"name": "Hot Coals", "line": "Sets them alight.", "harm": 8, "states": [["burning", 4.0]], "price": 10, "loads": 4, "colour": "#ff6a2a", "look": "glowing lump with a tail of sparks"},
-  "pincushion": {"name": "Pincushions", "line": "Bursts. Good in a crowd.", "harm": 9, "burst": {"harm": 5, "radius": 3.0, "most": 5}, "price": 10, "loads": 4, "colour": "#e0557f", "look": "fat red velvet cushion, pops into pins"},
-  "jam": {"name": "Jam Jars", "line": "Slow and sticky. Burns well.", "harm": 8, "states": [["sticky", 5.0]], "price": 9, "loads": 4, "colour": "#b0245a", "look": "jar with a cloth lid, leaves a red puddle and bootprints"},
-  "icepudding": {"name": "Ice Puddings", "line": "Two freeze it. Then hit it.", "harm": 8, "states": [["chilled", 5.0]], "price": 11, "loads": 4, "colour": "#9fe4ff", "look": "wobbling blue pudding, freezes into a clear block with a surprised face in it"},
-  "thunderjar": {"name": "Thunder Jars", "line": "Jumps to the next three.", "harm": 8, "bolt": {"harm": 6, "jumps": 3, "radius": 6.0}, "price": 12, "loads": 4, "colour": "#ffe94a", "look": "pickle jar with a small storm inside"}
+  "doorknob": {"name": "Doorknobs", "line": "Endless. Nobody asks whose.", "harm": 12, "endless": true, "colour": "#d9b25a", "look": "brass doorknobs, spin and glint"},
+  "hotcoal": {"name": "Hot Coals", "line": "Sets them alight.", "harm": 12, "states": [["burning", 4.0]], "price": 10, "loads": 4, "colour": "#ff6a2a", "look": "glowing lump with a tail of sparks"},
+  "pincushion": {"name": "Pincushions", "line": "Bursts. Good in a crowd.", "harm": 12, "burst": {"harm": 8, "radius": 3.0, "most": 5}, "price": 10, "loads": 4, "colour": "#e0557f", "look": "fat red velvet cushion, pops into pins"},
+  "jam": {"name": "Jam Jars", "line": "Slow and sticky. Burns well.", "harm": 12, "states": [["sticky", 5.0]], "price": 9, "loads": 4, "colour": "#b0245a", "look": "jar with a cloth lid, leaves a red puddle and bootprints"},
+  "icepudding": {"name": "Ice Puddings", "line": "Two freeze it. Then hit it.", "harm": 12, "states": [["chilled", 5.0]], "price": 11, "loads": 4, "colour": "#9fe4ff", "look": "wobbling blue pudding, freezes into a clear block with a surprised face in it"},
+  "thunderjar": {"name": "Thunder Jars", "line": "Jumps to the next three.", "harm": 12, "bolt": {"harm": 6, "jumps": 3, "radius": 5.0}, "price": 12, "loads": 4, "colour": "#ffe94a", "look": "pickle jar with a small storm inside"}
  },
  "states": {
-  "burning": {"harm_per_s": 3, "if_sticky": 2.0, "again": "starts anew, never adds up", "look": "flames on the head, runs in panic"},
+  "burning": {"harm_per_s": 4, "if_sticky": 2.0, "again": "starts anew, never adds up", "look": "flames on the head, runs in panic"},
   "sticky": {"pace": 0.5, "pause": 1.4, "look": "red boots, strings to the ground"},
   "chilled": {"pace": 0.8, "again_makes": "frozen", "look": "blue nose, breath"},
-  "frozen": {"secs": 2.2, "next_hit_times": 2.0, "then_safe_s": 4.0, "boss_secs": 0.0, "boss_hit_times": 1.5, "look": "ice block, falls behind a little, next hit shatters it"},
+  "frozen": {"secs": 2.2, "next_hit_times": 2.5, "then_safe_s": 4.0, "boss_secs": 0.0, "boss_hit_times": 1.5, "look": "ice block, falls behind a little, next hit shatters it"},
   "stunned": {"look": "stars", "boss_secs": 0}
  }
 }

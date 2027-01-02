@@ -9,7 +9,7 @@ const float LAP=120.;
 float way_h(vec2 p){                                              // height of the ground at p.x metres of the line, p.y beside it: flat where things run, hills further off, the open hill of a tunnel, the gorge of a bridge
 	float a=abs(p.y),h=smoothstep(11.,22.,a)*(1.6+1.5*sin(p.x*.071+p.y*.2)+1.1*sin(p.x*.033-1.+p.y*.1));
 	float q=smoothstep(g_cut.x-.35,g_cut.x+.35,p.x)*(1.-smoothstep(g_cut.y-.35,g_cut.y+.35,p.x));
-	if(g_cut.z>0.)h=mix(h,g_cut.z,q*smoothstep(2.75,2.95,a));else if(g_cut.z<0.){float r=smoothstep(g_cut.x,g_cut.x+5.,p.x)*(1.-smoothstep(g_cut.y-5.,g_cut.y,p.x));h=mix(h,g_cut.z,r);}
+	if(g_cut.z>0.)h=mix(h,g_cut.z,q*smoothstep(5.3,5.7,a));else if(g_cut.z<0.){float r=smoothstep(g_cut.x,g_cut.x+5.,p.x)*(1.-smoothstep(g_cut.y-5.,g_cut.y,p.x));h=mix(h,g_cut.z,r);}
 	return h;}
 vec3 way(vec3 w,vec3 o,float fixed_){                            // a thing's corner w, its foot o
 	if(fixed_>.5){w.x-=g_dist;return w;}

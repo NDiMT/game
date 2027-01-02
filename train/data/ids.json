@@ -17,7 +17,7 @@
  "encounters": ["cow", "piano", "small_gulp", "inspectors"],
  "states": ["burning", "sticky", "chilled", "frozen", "stunned"],
  "jobs": ["none", "take", "load", "seat", "leave_seat", "lift_gun", "set_gun", "coal", "mend", "wind_helper", "fix_gun", "uncouple", "hook", "haul", "ready"],
- "acts": ["idle", "run", "carry", "load", "aim", "fire", "swing", "coal", "mend", "duck", "knocked", "fall_off", "handcar", "haul", "cheer", "sit", "wave", "talk"],
+ "acts": ["idle", "run", "carry", "load", "aim", "fire", "swing", "coal", "mend", "duck", "knocked", "fall_off", "handcar", "haul", "cheer", "sit", "wave", "talk", "take"],
  "harms": ["ram", "gnaw", "fork", "egg", "fire", "gate", "bale", "zap", "beam", "boiler", "reel", "straw", "gulp"],
  "loot": ["coins", "cogs", "ammo", "trinket", "wagon", "gun", "mend"],
  "unlocks": ["start_kit", "gun_widemouth", "ammo_jam", "ammo_icepudding", "ammo_thunderjar", "trinkets_warm", "trinkets_cold", "trinkets_rich", "wagon_canteen", "wagon_henhouse", "coal_1", "helper_1", "hull_1", "hull_2", "shelf_1", "shop_1"]

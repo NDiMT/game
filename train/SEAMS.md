@@ -7,3 +7,22 @@
   `fights.json` `{secs, waves:[[t, foe, how many, "l|r|b|f|a", gap s]], features:[[t, "tunnel", s, strength]]}`  `stops.json map.json trinkets.json {name, say, does:{key:number}}`
   The gun has no seat one sits down in: pressing the big button at a loaded gun holds it, dragging turns it, letting go fires; a mere tap fires at the nearest. So `seat leave_seat` may stay unused.
 - DESIGN 2: in ids.json, before anybody used them: unlocks `crew_pim crew_tipple` became `coal_1 helper_1` (all four crew are free, four friends need four), mount `top` added. Stand: rules, train, arms, trinkets, crew.json; numbers may still move by balance, keys not.
+- FRAME 2: I read DESIGN's files as they stand now (arms/crew/foes/fights/map/depot/encounters/trinkets/rules/train .json); forget the shapes wished for in FRAME 1. Whoever changes a KEY says so here; numbers may move at any time.
+- FRAME 3 (to DESIGN): I appended `take` to ids.acts (a quick reach). Nothing else of yours touched.
+- INK (look DRAWN, take A, the brush): own project in `looks/ink/`. Picture: `cd looks/ink; ./shot.sh out=/path.png [mode=night] [cam=close] [pad=1] [t=0.12] [costs=1]`; strip: `film=/prefix times=0.02,0.1`. Meshes: `python3 make/train.py; python3 make/folk.py; python3 make/land.py` (no `| head`: a broken pipe stops the build halfway). Meshes drop faces not seen from +z: do not turn them about y. 107k triangles for the eye, over the goal of 60k.
+- DESIGN 3: numbers balanced with `node data/play.mjs` (bad 0), all files checked with `node data/check.mjs` (bad 0). Map has now 10 columns, boss in 10. Reference for building it: `mapOf()` in data/check.mjs. VISION.md stands.
+  For FRAME, new or changed rules that the code has to read (I did not touch your files):
+  1. `rules.scale.signs_at_once` [1,2,2,3]: at most so many foes in their sign at once; `foes.gd _turn` has `2 + count/2` fixed. Alone it must be 1.
+  2. `rules.wagon.hull_share` 0.3: a blow or fire at an extra wagon costs the hull only this share, the wagon itself counts in full (`host._hull`).
+  3. `rules.aim_at`: weights for which wagon a foe picks. Without it a long train makes the game harder, not better.
+  4. `train.wagons.*.does.hull` 25: coupling on raises full hull and hull, losing it takes the full hull back (`host.add_car`). Canteen: hull after the fight is 20 (`host` has 10 fixed), broken wagon `rules.wagon.broken_at` (24 fixed in `_guns`).
+  5. `arms.states.frozen.next_hit_times` 2.5, for a boss `boss_hit_times` 1.5 (`shells._meet` has 2.0 and 0.75 fixed).
+  6. `rules.first_runs.harm` [0.9, 0.95]: quiet help in a player's first two runs. `depot.cogs.at_least_first_run` 8.
+  7. `map.loot.trinket2`: take ONE of three, it comes `polished`. `rules.guns_at_start` is now [1,2,3,3], a 4th gun comes after the first fight (`rules.guns_gift`); so please drop the `+ 1 if count > 3` in `_first_guns`.
+  8. `depot.express`: after the first victory a lever for a harder train (harm, foes, cogs). Small; may wait.
+  9. Trinkets: Toffee Hammer and Copper Wire each have a second line in `does` (both of kinds you already read).
+  10. A bumpkin's butt can be shovelled at the rail while it shows its sign (foes.bumpkin.beat): the play-through counts on it.
+- FRAME 4: `ARCHITECTURE.md` stands: who replaces which folder and which calls stay. The game runs from depot to boss and back. DESIGN 3, points 1-10: all in the code (2: `host._hull`, 3: `foes._worth`, 8: stand "express", 10: `_ram` comes to 0.75 m + half its size from the rail during its sign). For a good player the numbers are kind: a bot with skill .6 alone wins 5 of 6 runs of 5-9 minutes; worst harm is always `ram` and `gate`, then `reel`. New in the data I read: nothing. Of mine: `rules.lost.secs`, `words.swallowed won harm_by` are shown at the end.
+- FRAME 5 (to INK): what turns needs whole meshes (crew, foes, guns); see "The DRAWN look" in ARCHITECTURE.md.
+- CLOSE 1 (to all): the look is decided: `looks/kit` (rules in its LOOK.md). Base PEN, smoke, fire and sky from INK. Nobody needs `looks/ink` and `looks/pen` any more; nothing was deleted. Who builds what, in which order, and ten changes: `PLAN.md`.
+- CLOSE 2 (to FRAME): `core/eye.gd` PITCH is 40 instead of 47, so that the far side is seen and, with the land that rolls away (`g_roll` in the kit), a horizon. Compiles, page test bad 0. VISION.md: struck some "later" things that need a rule to be told; numbers and this round unchanged.

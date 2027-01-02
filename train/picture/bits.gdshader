@@ -5,7 +5,7 @@ shader_type spatial;render_mode unshaded,cull_disabled;
 varying vec3 w;varying vec3 n;varying vec4 c;varying vec2 k;
 vec3 turn(vec3 p,vec3 a,float r){return p*cos(r)+cross(a,p)*sin(r)+a*dot(a,p)*(1.-cos(r));}
 void vertex(){float s=MODEL_MATRIX[0].x,t=g_time-MODEL_MATRIX[0].y,life=MODEL_MATRIX[0].z,i=INSTANCE_CUSTOM.x,g=MODEL_MATRIX[2].x,d=MODEL_MATRIX[2].y,f=MODEL_MATRIX[2].z;vec3 o=MODEL_MATRIX[3].xyz,v=MODEL_MATRIX[1].xyz,p;float q=t/life;c=COLOR;
-	if(q<0.||q>=1.){POSITION=vec4(2.,2.,2.,1.);w=o;n=vec3(0.,1.,0.);}else{
+	if(q>-.1&&q<0.){t=0.;q=0.;}if(q<0.||q>=1.){POSITION=vec4(2.,2.,2.,1.);w=o;n=vec3(0.,1.,0.);}else{
 	float e=d>.01?(1.-exp(-d*t))/d:t;vec3 ax=normalize(vec3(sin(i*50.),cos(i*71.),sin(i*23.)+.1));vec3 l=VERTEX,m=NORMAL;
 	if(INSTANCE_CUSTOM.y<.5){                                                       // a piece: two hops, then it lies and goes away with the land
 		p=o+v*e;float h=max(o.y-f,0.),t1=(v.y+sqrt(v.y*v.y+2.*g*h))/g,v2=.38*(g*t1-v.y),t2=2.*v2/g,lie=f<.5?g_speed:0.;

@@ -3,7 +3,7 @@ extends RefCounted
 ##   COLOR  rgb = square root of the colour, a = how much light goes through (leaf 0.7, wax 0.3, stone 0)      NORMAL
 ##   UV     x = occlusion 0..1, y = polish 0..1        UV2   x = how far it gives in the wind (m), y = code + 8 * bone: code 0 wax, 1 ceramic, 2 metal, 3 ice, 4 shines by itself, 6 flame
 ## get_("country/mesh/stones")       reads res://country/mesh/stones.bin (tools/bake/sdf.mjs writes them) -> ArrayMesh; get_(name, 1) its coarse twin for shadows and for far away
-## of(key, parts)                    puts one together out of plain bodies, once: part [body, place, turn in degrees, size, "colour", {through, polish, give, code, dark}]; body "ball" "rod" (height 1, foot at 0) "cone" "box" "disc"
+## of(key, parts)                    puts one together out of plain bodies, once: part [body, place, turn in degrees, size, "colour", {through, polish, give, code, dark}]; body "ball" "lump" (a coarse ball) "blade" (a leaf, 2 triangles) "rod" (height 1, foot at 0) "cone" "box" "disc"
 const LAYOUT := "u32 levels, [u32 corners, u32 indices] each; then per level: places f32x3, normals f32x3, uv f32x2, uv2 f32x2, colour u8x4, indices u32"
 static var _all := {}
 static func get_(n: String, level := 0) -> ArrayMesh:
@@ -38,6 +38,8 @@ static func _body(k: String) -> Array:
 	var m: PrimitiveMesh; var up := 0.0
 	match k:
 		"ball": var s := SphereMesh.new(); s.radius = 0.5; s.height = 1.0; s.radial_segments = 12; s.rings = 6; m = s
+		"lump": var s := SphereMesh.new(); s.radius = 0.5; s.height = 1.0; s.radial_segments = 8; s.rings = 3; m = s              # smoke: 48 triangles
+		"blade": _bodies[k] = [PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.05, 1, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0), Vector3(0.05, 1, 0)]), PackedVector3Array([Vector3(0, 0.6, 0.8), Vector3(0, 0.6, 0.8), Vector3(0, 0.6, 0.8), Vector3(0, 0.6, 0.8), Vector3(0, 0.6, 0.8), Vector3(0, 0.6, 0.8)]), PackedInt32Array([0, 2, 1, 3, 5, 4])]; return _bodies[k]      # a leaf: 2 triangles
 		"box": var s := BoxMesh.new(); s.size = Vector3.ONE; m = s
 		"disc": var s := CylinderMesh.new(); s.top_radius = 0.5; s.bottom_radius = 0.5; s.height = 1.0; s.radial_segments = 12; s.rings = 0; m = s; up = 0.5
 		_: var s := CylinderMesh.new(); s.top_radius = 0.36 if k == "rod" else 0.02; s.bottom_radius = 0.5; s.height = 1.0; s.radial_segments = 8; s.rings = 0; m = s; up = 0.5

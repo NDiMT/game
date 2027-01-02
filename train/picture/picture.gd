@@ -92,7 +92,11 @@ func set_tier(n: int) -> void:
 
 # ------------------------------------------------------------------ things in the picture
 func material(n: String) -> ShaderMaterial: return mats[n]
-class Batch: var node: MultiMeshInstance3D; var buf := PackedFloat32Array(); var n := 0; var was := 0
+class Batch:
+	var node: MultiMeshInstance3D
+	var buf := PackedFloat32Array()
+	var n := 0
+	var was := 0
 var _now := {}                                                  # mesh -> Batch
 func draw(m: Mesh, x: Transform3D, c := Color.WHITE, k := Color(0, 0, 0, 0), casts := true) -> void:
 	var q: Batch = _now.get(m); if q == null: q = Batch.new(); q.node = put(m, PackedFloat32Array(), "thing", casts); _now[m] = q

@@ -7,8 +7,8 @@ var d := {}
 var ids := {}
 var _no := {}
 func _init() -> void:
-	for f in DirAccess.get_files_at("res://data"): if f.ends_with(".json"):
-		var j := JSON.new(); var e := j.parse(FileAccess.get_file_as_string("res://data/" + f)); if e != OK: push_error("data/%s line %d: %s" % [f, j.get_error_line(), j.get_error_message()])
+	for f in DirAccess.get_files_at("res://data"):
+		if f.ends_with(".json"): var j := JSON.new(); var e := j.parse(FileAccess.get_file_as_string("res://data/" + f)); if e != OK: push_error("data/%s line %d: %s" % [f, j.get_error_line(), j.get_error_message()])
 		else: d[f.trim_suffix(".json")] = j.data
 	ids = d.get("ids", {}); for l: String in ids: if ids[l] is Array: _no[l] = {}; for i: int in ids[l].size(): _no[l][ids[l][i]] = i
 func no(l: String, k: String) -> int: return _no.get(l, {}).get(k, -1)

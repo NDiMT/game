@@ -26,7 +26,7 @@ export function short(t){
     const k=chunks.filter(c=>{const w=name(c);return !w||n.get(w)>own.get(w);});more=k.length<chunks.length;chunks=k;}
   return chunks.join("\n");}
 /* ---- the runs: the whole game goes once past the eye, everything is drawn with that can be: hours, weather, seasons, ghost of a building, the pages. A new shader that is not drawn by this is not in the list: add it to TOUR, and to picture.gd warm_begin() */
-const TOUR="wait 1; give log 20; give flint 8; give twigs 20; give grass 20; make campfire; wait 1; act 0.4; wait 1; hour 20; wait 1; hour 1; wait 1; page make; wait 1; close; hour 12; wait 1; strike 0.5; wait 0.5; look; say TOURED";
+const TOUR="wait 1; fill doorknob; to gun0; act; wait .3; aim 90 .3; wait .5; swing; wait .5; x host._hole(Vector3(0,1.2,1), 8.0); x S.fires.append([99,1.0,1.0,5.0]); foe sower l 2; foe badger r; wait 2; say TOURED";
 async function main(){
   const o=Object.fromEntries(process.argv.slice(2).filter(a=>/^\w+=/.test(a)).map(a=>a.split(/=(.*)/s).slice(0,2))),dir=path.resolve(process.argv.slice(2).find(a=>!/^\w+=/.test(a))||path.join(root,"build/web")),tmp=fs.mkdtempSync(path.join(os.tmpdir(),"glsl-")),K=key();
   for(const f of fs.readdirSync(dir))if(f!=="game.json"&&f!=="glsl.json")fs.symlinkSync(path.join(dir,f),path.join(tmp,f));
@@ -43,7 +43,7 @@ async function main(){
       const a=all.get(k)||{v:vs,f:fs_,tf:q.tf,n:who,x:1,g:2,o:1e9};a.g=Math.min(a.g,q.first[1]?2:0);a.o=Math.min(a.o,(first?0:1e7)+q.first[0]);all.set(k,a);}
     for(const [k,l] of n)all.get(k).x=Math.max(all.get(k).x,...l.map(([t])=>l.filter(([a,b])=>a<=t&&t<b).length));                          // so many of them alive at once
     console.log(`  ${hash.slice(0,40)}: ${made} programs asked for, ${l.length} drawn with, ${all.size} different so far`);await c.close();}
-  await run("new=1&do="+encodeURIComponent(TOUR),true);await run("new=1&day=24&do="+encodeURIComponent("wait 1; hour 12; wait 1; say TOURED"),false);
+  await run("new=1&fight=first_furrow&god=1&do="+encodeURIComponent(TOUR),true);for(const [f,t] of [["the_cutting&feat=tunnel",3],["long_bridge&feat=bridge",4],["telegraph_bend&feat=bend",3],["aunt_thresher",5]])await run("new=1&god=1&fight="+f+"&do="+encodeURIComponent("wait "+t+"; say TOURED"),false);
   const late=[...all.values()].filter(q=>q.g===2);if(late.length)console.log("  drawn for the first time AFTER the title (picture.gd warm_begin() should draw them):",late.map(q=>(q.n||"engine")+(/#define USE_INSTANCING/.test(q.f)?" many":" one")).join(", "));
   const code=parts.flatMap(function f(d){return fs.readdirSync(path.join(root,d),{withFileTypes:true}).flatMap(x=>x.isDirectory()?f(d+"/"+x.name):/\.gd$/.test(x.name)?[fs.readFileSync(path.join(root,d,x.name),"utf8")]:[]);}).join("\n"),idle=n=>{const k=n.split("/").pop();return !code.includes(k+".gdshader\"")&&!(n.startsWith("picture/")&&code.includes('"'+k+'"'));};   // a shader that no script names yet: somebody is still at it
   for(const n of mine)if(![...all.values()].some(q=>q.n===n))idle(n)?console.log("  (nobody uses "+n+" yet)"):wrong.push(n+" was never drawn");
